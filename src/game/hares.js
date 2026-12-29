@@ -37,7 +37,7 @@ export const HARES = {
    `t`: how long she is about it, `keep`: the share of her pace she has at the middle of it, `out`: and as it ends; `rest`:
    seconds before the next */
 export const JINK = { from: 4, off: 0.8, t: 0.3, keep: 0.45, out: 0.72, rest: 0.22 };
-const RULE = Object.assign(Object.create(RIDE), { face: 1.6, hill: [0.75, 1.05], wood: [0.8, 0.95], round: [1.4, 2.6, 0.6], back: [0.1, 0.06, 0.035] }); /* (`back`: the third is at the lope, where a horse gets none) */
+const RULE = Object.assign(Object.create(RIDE), { face: 1.6, hill: [0.75, 1.75], round: [1.4, 2.6, 0.6], back: [0.1, 0.06, 0.035] }); /* (`back`: the third is at the lope, where a horse gets none) */
 const STEP = 0.35; /* ridden, she is stepped no further than this at once, metres, or at her run a slow frame would put her through a wall */
 const PACES = ['still', 'hop', 'lope', 'run', 'bound'], LOUD = { hop: 0.32, lope: 0.5, run: 0.65, bound: 0.85 }, GRAV = 24 /* actors/actor.js */;
 const THUD = { step_grass: 'hare_grass', step_dirt: 'hare_dirt', step_stone: 'hare_stone', step_wood: 'hare_wood' };

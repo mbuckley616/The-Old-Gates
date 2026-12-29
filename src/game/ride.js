@@ -21,8 +21,9 @@
 //                 `stamina` seconds, it comes back at a stand or a walk, slowly at a trot and not at all faster. A road
 //                 adds a tenth.
 //   where it      it will not go up or down a face a walker would slide on, nor into water over its belly: it stops,
-//   will not go   blows, and must be turned away. Steep ground, shallow water and thick wood bring it down to a trot or
-//                 a walk whatever is asked. What stands in its way at speed stops it.
+//   will not go   blows, and must be turned away. A steep hill and a ford slow it little by little, by how steep and
+//                 how deep. A wood does not slow it: it slips by a trunk of itself (`WEAVE`), and glances off one met
+//                 squarely. Only what is as wide as itself, met head on, stops it.
 //   the jump      jump jumps the horse, from any pace: a rail, a log, a brook. Your own powers are on foot only.
 //   fighting      none from the saddle. The weapon is put away while you sit. A blow that lands on you at a gallop
 //                 throws you (actors/taken.js) and the horse runs on twenty metres and stands; at any slower pace you
@@ -47,7 +48,7 @@ import { Actor } from '../actors/actor.js';
 import { buildHorse, HorseAnim } from '../actors/horse.js';
 import { take, fling } from '../actors/taken.js';
 import { Zones, isOpen } from '../world/collide.js';
-import { waterAt, forestAt, maskAt } from '../world/land.js';
+import { waterAt, maskAt } from '../world/land.js';
 import { regionOf } from '../world/regions.js';
 import { flag, S, standHorse } from './state.js';
 import { HORSES, SALE, YARD, inTown, indoors, wayTo, clearRun, onScreen, unseen, footing } from './horses.js';
@@ -59,10 +60,10 @@ import { clamp, damp, dampAngle, angDelta, lerp, smooth, sat, rng } from '../cor
    must be back before a spent horse gallops again; `jump`: the speed it leaves the ground at (1.15 m of rise);
    `reach`: how near its saddle you must stand to mount; `up`, `down`: seconds getting up and down, and `to`: seconds
    stepping to its side first; `belly`: water deeper than this ahead is refused; `face`: a rise or a drop steeper than
-   this ahead is refused, and `hill`: the grades that bring it to a trot and to a walk; `wood`: the forest's thickness
-   that does the same; `away`: how far it runs when you are thrown; `come`: how near it comes when whistled */
+   this ahead is refused, and `hill`: the grade at which it begins to go slower, and the one at which it would have lost `HEAVY` of its pace; `ford`: the
+   same of the water's depth, metres (Session 4064: they were steps, down to a trot and then a walk, and so was the thickness of a wood, which is nothing to it now); `away`: how far it runs when you are thrown; `come`: how near it comes when whistled */
 export const RIDE = { walk: 1.7, trot: 4.0, canter: 0.563, road: 1.1, back: [0.1, 0.03], blown: 0.3, reach: 2.6, up: 1.4, down: 1.2, step: 2.3, hold: 0.85, dwell: 0.45, turn: [1, 3.4, 6], round: [0.9, 2.3, 0.85],
-  belly: 0.9, face: 1.2, hill: [0.4, 0.65], wood: [0.55, 0.8], away: 20, come: 2.8, seat: { y: 1.585, z: -0.1 }, beside: 0.74 };
+  belly: 0.9, face: 1.2, hill: [0.4, 1.35], ford: [0.25, 1], away: 20, come: 2.8, seat: { y: 1.585, z: -0.1 }, beside: 0.74 };
 /* (`walk`, `trot`: every horse's, metres a second, and `canter`: its share of the horse's top speed; `up`, `down`:
    seconds getting up and down, and `step`: the pace of the walk to its side first; `hold`: with forward held, the
    share of a pace's speed it must reach before it is asked for the next, and `dwell`: the least time in a pace first,
@@ -73,6 +74,13 @@ export const RIDE = { walk: 1.7, trot: 4.0, canter: 0.563, road: 1.1, back: [0.1
 /* (the horses' five numbers are in game/horses.js since Session 3578, and are read from there or from here) */
 export { HORSES };
 const NAMES = ['stand', 'walk', 'trot', 'canter', 'gallop'], GRAV = 24 /* actors/actor.js */;
+/* what a hill or a ford can take of its pace, and no more */
+const HEAVY = 0.7;
+/* among trees (Session 4064; Michael, 29 Dec 2026: "You should be able to race through a forest. Same goes for horses"). It goes where it is pointed, and slips by what stands in the
+   line by itself: aside, a body's width or so, with its heading never turned. `from`: the pace it does so from; `see`: seconds ahead that it looks; `most`: the furthest aside it goes for
+   one thing, metres, and `step`: how finely it looks; `room`: what it leaves beside the thing; `quick`: metres a second aside at the most, and `share`: no more than this of its pace;
+   `wide`: met squarely, a trunk of this radius or less is glanced off, and `keep`: the share of its pace it has after; `held`: seconds of that before it is stopped after all */
+export const WEAVE = { from: 1.2, see: 0.65, most: 3, step: 0.2, room: 0.14, quick: 6.5, share: 0.42, wide: 1.3, keep: 0.8, held: 0.5 };
 /* where the test horses stand on each link, by the flag's value: rows of [x, z, yaw, horse], set by the jump-ins (game/jumps.js) */
 export const RIDE_AT = {};
 /* a mount that is no horse, by the key a row names: its class (game/hares.js; Session 3808) */
@@ -144,28 +152,54 @@ export class Mount extends Actor {
   snort() { if (this.snortT <= 0) { say('horse_snort', this.pos, 0.7); this.snortT = 2.5; } }
   onLand(sp) { if (sp > 2) { say(this.wet > 0.06 ? 'hoof_water' : 'hoof_dirt', this.pos, 0.9); G.fx?.footDust(this.pos, 12); if (Ride.phase === 'on') G.cam?.shake(clamp(sp / 40, 0.08, 0.22)); } }
   pose(dt, look = null, alert = false) {
-    const s = this.s; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.v = this.v; s.turn = this.turn; s.look = look; s.alert = alert; s.rest = this.rest;
+    const s = this.s; s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; const lat = this.lat || 0; s.yaw = this.yaw - 0.6 * Math.atan2(lat, Math.max(4, this.v)); s.v = this.v; s.turn = this.turn - lat * 0.25; /* (slipping by a trunk it is drawn a little into it) */ s.look = look; s.alert = alert; s.rest = this.rest;
     s.air = !this.grounded && this.airT > 0.05; s.vy = this.vel.y; this.anim.update(dt, s);
   }
   /* what lies ahead of it: the fastest pace the ground lets it keep (`cap`, a row of PACE), and whether it will go at all */
   ahead() {
     const z = Zones[this.zone], p = this.pos, d = 1.5 + Math.abs(this.v) * 0.22, fx = this.fx, fz = this.fz, ax = p.x + fx * d, az = p.z + fz * d;
-    let cap = 4, no = false;
+    let cap = 4, no = false, grade = 0;
     const here = z.groundAt(p.x, p.z, p.y + 0.5), there = z.groundAt(ax, az, p.y + 1.2), land = z.land && Math.abs(z.ground(ax, az) - there) < 0.05 && Math.abs(z.ground(p.x, p.z) - here) < 0.3;
     if (land) {
       const g = (there - here) / d, m = Math.abs(g), near = Math.abs(z.ground(p.x + fx * 0.9, p.z + fz * 0.9) - here) / 0.9;
-      if (Math.max(m, near) > this.rule.face) no = true; else if (m > this.rule.hill[1]) cap = 1; else if (m > this.rule.hill[0]) cap = 2;
+      if (Math.max(m, near) > this.rule.face) no = true; else grade = m;
     } else if (there - here > 0.5) {   /* a step up too tall for it: a wall's foot, a ledge. Looked for a stride at a time: a paved street that climbs one in nine rises as much over the five metres a gallop looks ahead (Session 3645) */
       const n = Math.ceil(d / 0.8); let y = here; for (let i = 1; i <= n && !no; i++) { const g = z.groundAt(p.x + fx * d * i / n, p.z + fz * d * i / n, y + 1.2); if (g - y > 0.5) no = true; y = g; }
     }
     if (z.open) {
       const deep = waterAt(ax, az) - there; if (deep > RIDE.belly) no = true;
-      if (this.wet > 0.55) cap = Math.min(cap, 1); else if (this.wet > 0.2) cap = Math.min(cap, 2);
-      const f = z.land ? forestAt(p.x, p.z) : 0; if (f > this.rule.wood[1]) cap = Math.min(cap, 1); else if (f > this.rule.wood[0]) cap = Math.min(cap, 2);
       this.road = maskAt(p.x, p.z, 0) > 0.3 || maskAt(p.x, p.z, 1) > 0.45;
     } else this.road = false;
-    if (this.own) { this.cap = cap; return this.mind(z, ax, az, here, there, land, d) || no; }
+    this.grade = grade; if (this.own) { this.cap = cap; return this.mind(z, ax, az, here, there, land, d) || no; }
     this.cap = cap; return no;
+  }
+  /* the share of its pace that the hill and the water leave it: by how steep and how deep, and not all at once */
+  labour(dt) { const H = this.rule.hill, W = RIDE.ford; this.toil = damp(this.toil || 0, HEAVY * Math.max(smooth(H[0], H[1], this.grade || 0), smooth(W[0], W[1], this.wet)), 5, dt); return 1 - this.toil; }
+  /* the trunks, posts and stones ahead, as [ahead, aside, how near its middle may come], and how fast it is to go aside of them. It is only ever put aside, never turned */
+  weave(dt) {
+    const S = WEAVE, v = this.v, L = this.posts || (this.posts = []); let want = 0; L.length = 0;
+    if (v > S.from) {
+      const look = 2 + v * S.see, fx = this.fx, fz = this.fz, p = this.pos, Z = Zones[this.zone], low = Z.land && p.y - Z.ground(p.x, p.z) < 0.6;
+      /* (a boulder on a slope is under the knees from above it, and over them once you are down beside it: it is judged by the ground it stands in) */
+      Z.rounds(p.x + fx * look / 2, p.z + fz * look / 2, look / 2 + 3, low ? p.y - 4 : p.y, this.height + (low ? 4 : 0), (it) => { if (low && it.y1 < Math.min(p.y, Z.ground(it.x, it.z)) + 0.35) return; const dx = it.x - p.x, dz = it.z - p.z, a = dx * fx + dz * fz, s = dz * fx - dx * fz, near = it.r + this.radius + S.room; if (a > -1.2 - it.r && a < look + it.r && Math.abs(s) < near + S.most) L.push([a - it.r, s, near, it.r]); });
+      /* where along each line aside the first of them stands; the best is a clear one near by, and else the one that is clear the longest */
+      const first = (o) => { let d = look; for (const q of L) if (Math.abs(q[1] - o) < q[2]) d = Math.min(d, Math.max(0, q[0])); return d; }, here = first(0);
+      if (here < look) {
+        let best = 0, bc = 1e9; for (let i = 0; i <= S.most / S.step; i++) for (const e of i ? [1, -1] : [1]) {
+          const o = i * S.step * e, d = o ? first(o) : here; if (o && L.some((q) => q[0] < 1.3 && q[1] * e > 0 && Math.abs(q[1]) < Math.abs(o) + q[2] && Math.abs(q[1]) > 0.3)) continue; /* (not through what is beside it) */
+          const c = Math.abs(o) + (1 - d / look) * 5 - (o * (this.lat || 0) > 0 ? 0.3 : 0); if (c < bc) { bc = c; best = o; }
+        }
+        /* (never aside off a quay, a bridge or a bank) */
+        const e = Math.sign(best), at = Math.min(here, 4), sx = p.x + fx * at - fz * (best + e * this.radius), sz = p.z + fz * at + fx * (best + e * this.radius), y = best ? Z.groundAt(sx, sz, p.y + 1.2) : p.y, lost = p.y - y > 1.2 + at || Z.groundAt(p.x - fz * (best + e * this.radius), p.z + fx * (best + e * this.radius), p.y + 1.2) < p.y - 1.4 || (Z.open && waterAt(sx, sz) - y > RIDE.belly);
+        if (!lost) want = best / Math.max(0.1, (here - 1.4) / v * 0.8);
+      }
+    }
+    const m = Math.min(S.quick, Math.abs(v) * S.share); this.lat = damp(this.lat || 0, clamp(want, -m, m), 16, dt); if (Math.abs(this.lat) < 0.02 && !want) this.lat = 0;
+  }
+  /* met squarely all the same: true if it is one to be glanced off, and it goes on round it with most of its pace */
+  glance(dt) {
+    const S = WEAVE, p = this.pos; let hit = null, bd = 0.25; Zones[this.zone].rounds(p.x, p.z, 3.2, p.y, this.height, (it) => { if (it.r > S.wide) return; for (const o of [0, LONG[0] * this.size]) { const x = p.x + this.fx * o, z = p.z + this.fz * o, d = Math.hypot(it.x - x, it.z - z) - it.r - (o ? 0.3 : this.radius); if (d < bd) { bd = d; hit = it; } } });
+    if (!hit) return false; if ((this.held_ = (this.held_ || 0) + dt) > S.held) return false; const s = (hit.z - p.z) * this.fx - (hit.x - p.x) * this.fz; if (!(this.met > G.t)) { this.met = G.t + 0.6; this.v *= S.keep; this.way = s > 0 ? -1 : 1; } this.lat = this.way * Math.min(S.quick, Math.max(2.5, this.v * S.share)); return true;
   }
   /* what your own horse minds besides (Session 3578): a town's streets, people, a way in, and the edge of a drop */
   mind(z, ax, az, here, there, land, d) {
@@ -193,11 +227,11 @@ export class Mount extends Actor {
   }
   /* over the ground at `v` along the way it faces; true if something stopped it */
   go(dt) {
-    const ox = this.pos.x, oz = this.pos.z; this.vel.x = this.fx * this.v; this.vel.z = this.fz * this.v; this.physics(dt);
+    const ox = this.pos.x, oz = this.pos.z; const lat = this.lat || 0; this.vel.x = this.fx * this.v - this.fz * lat; this.vel.z = this.fz * this.v + this.fx * lat; this.physics(dt);
     /* it is longer than the round body it is stepped as: ridden, its head and its quarters are kept out of a wall too (Session 3661) */
     if (this.state === 'ridden') { const z = Zones[this.zone]; for (const o of LONG) { const x = this.pos.x + this.fx * o * this.size, y = z.groundAt(x, this.pos.z + this.fz * o * this.size, this.pos.y + 0.6), q = _long; q.x = x; q.y = Math.max(y, this.pos.y); q.z = this.pos.z + this.fz * o * this.size; const zz = q.z; if (z.resolve(q, 0.3, q.y, 1.6)) { this.pos.x += q.x - x; this.pos.z += q.z - zz; } } }
     if (this.own && this.grounded && !this.steep && this.wet < RIDE.belly) { const g = this.good; g.zone = this.zone; g.x = this.pos.x; g.y = this.pos.y; g.z = this.pos.z; g.yaw = this.yaw; }
-    const want = Math.abs(this.v) * dt, got = Math.hypot(this.pos.x - ox, this.pos.z - oz);
+    const want = Math.abs(this.v) * dt, got = lat ? Math.abs((this.pos.x - ox) * this.fx + (this.pos.z - oz) * this.fz) : Math.hypot(this.pos.x - ox, this.pos.z - oz);
     return want > 0.02 && got < want * 0.3;
   }
   /* ridden: what the hands and the legs ask of it */
@@ -211,7 +245,7 @@ export class Mount extends Actor {
        holding W would just transition from a walk to a trot/cantor"). Back, pressed: down a pace; held, it pulls up,
        and at a stand it backs */
     this.gearT += dt; const was = this.was;
-    if (fore && this.gear < 3 && (was <= 0.5 || (this.gearT > RIDE.dwell * HORSES.plain.accel / h.accel && this.v >= PACE[Math.min(this.gear, this.cap)] * RIDE.hold && this.gear <= this.cap && !(G.player.walk && this.gear > 0)))) { this.gear++; this.gearT = 0; }
+    if (fore && this.gear < 3 && (was <= 0.5 || (this.gearT > RIDE.dwell * HORSES.plain.accel / h.accel && this.v >= PACE[Math.min(this.gear, this.cap)] * RIDE.hold * (1 - (this.toil || 0)) && this.gear <= this.cap && !(G.player.walk && this.gear > 0)))) { this.gear++; this.gearT = 0; }
     else if (go && !this.gear) { this.gear = 1; this.gearT = 0; }
     if (rein && !this.reined && this.gear > 0) { this.gear--; this.gearT = 0; } this.reined = rein;
     this.backT = rein ? this.backT + dt : 0; if (this.backT > 0.3) this.gear = 0;
@@ -223,7 +257,7 @@ export class Mount extends Actor {
     const ask = ctl && I.down('sprint') && this.gear >= 1 && !this.blown && this.cap >= 4 && !no;
     let want = PACE[Math.min(this.gear, this.cap)]; if (ask) { want = PACE[4]; this.gear = 3; }
     if (this.road && want >= PACE[3]) want *= RIDE.road;
-    if (no || this.wait) want = Math.min(want, 0);
+    { const k = this.labour(dt); if (want > 0) want *= k; } if (no || this.wait) want = Math.min(want, 0);
     if (this.gear === 0 && this.backT > 0.3 && this.v < 0.3) want = -1.4;
     /* asked right round, it checks itself and comes round short */
     const R = this.rule.round; if (want > 0) want *= 1 - R[2] * smooth(R[0], R[1], Math.abs(off));
@@ -241,7 +275,7 @@ export class Mount extends Actor {
     /* the jump */
     if (ctl && this.grounded && this.wet < 0.35 && this.leaps(no) && I.buffered('jump', 0.15)) { this.vel.y = Math.sqrt(2 * GRAV * h.jump); this.grounded = false; this.airT = 0; if (this.v < 3) this.v = 3; say('jump', this.pos, 0.8); G.emit('horseJumped', this); }
     /* what it cannot pass stops it: it stands at it, and blows if it came on fast */
-    if (this.go(dt) && this.v > 1.2 && G.control && !(this.springs && !this.grounded) /* (a hare in the air is not stopped by the face of what she is leaping: Session 3808) */) { if (this.v > 4) this.snort(); this.v = Math.min(this.v, 0.5); this.gear = 0; if (G.t - (this.refused || -9) > 1.5) { this.refused = G.t; G.emit('refused', this); } }
+    this.weave(dt); const hit = this.go(dt); if (!hit) this.held_ = Math.max(0, (this.held_ || 0) - dt); if (hit && this.v > 1.2 && G.control && !this.glance(dt) && !(this.springs && !this.grounded) /* (a hare in the air is not stopped by the face of what she is leaping: Session 3808) */) { if (this.v > 4) this.snort(); this.v = Math.min(this.v, 0.5); this.gear = 0; if (G.t - (this.refused || -9) > 1.5) { this.refused = G.t; G.emit('refused', this); } }
     this.rest = 0; this.pose(dt);
   }
   /* by itself: it stands where it was left; called, it comes; after a fall, it runs on and stands */
@@ -256,11 +290,11 @@ export class Mount extends Actor {
     if (this.to) {
       const dx = this.to[0] - this.pos.x, dz = this.to[1] - this.pos.z, l = Math.hypot(dx, dz);
       if (!this.path && l < 0.8 + this.v * 0.3) { this.to = null; if (this.state !== 'off') this.state = 'stand'; }
-      else { yawTo = Math.atan2(-dx, -dz); const off = Math.abs(angDelta(this.yaw, yawTo)); this.ahead(); want = Math.min(this.to[2], PACE[this.path || this.state === 'off' ? this.freed() : Math.max(1, this.cap)]) * sat(1.25 - off * 0.9); }
+      else { yawTo = Math.atan2(-dx, -dz); const off = Math.abs(angDelta(this.yaw, yawTo)); this.ahead(); want = Math.min(this.to[2], PACE[this.path || this.state === 'off' ? this.freed() : Math.max(1, this.cap)]) * sat(1.25 - off * 0.9) * this.labour(dt); }
     }
     const y0 = this.yaw; this.yaw = dampAngle(this.yaw, yawTo, this.path ? 3.4 : this.v > 5 ? 1.8 : 2.6, dt); this.turn = dt > 0 ? angDelta(y0, this.yaw) / dt : 0;
     if (this.grounded) this.v = damp(this.v, want, want > this.v ? 1.8 : 2.6, dt); if (this.v < 0.03 && !want) this.v = 0;
-    if (this.go(dt) && this.to) { this.stuck += dt; if (this.path) { if (this.stuck > 0.6) { this.stuck = 0; Ride.reroute(this); } } else if (this.stuck > 1.5 && this.state !== 'off') { this.to = null; this.state = 'stand'; this.stuck = 0; } } else this.stuck = Math.max(0, this.stuck - dt);
+    this.weave(dt); if (this.go(dt) && this.to) { this.stuck += dt; if (this.path) { if (this.stuck > 0.6) { this.stuck = 0; Ride.reroute(this); } } else if (this.stuck > 1.5 && this.state !== 'off') { this.to = null; this.state = 'stand'; this.stuck = 0; } } else this.stuck = Math.max(0, this.stuck - dt);
     /* someone walks into it: they are put off it, fore and aft, and it does not give way */
     if (up && d < 2.2 && p.mode !== 'roll' && p.mode !== 'ride') for (const o of [-0.62, 0, 0.62]) { const cx = this.pos.x - Math.sin(this.yaw) * o * this.size, cz = this.pos.z - Math.cos(this.yaw) * o * this.size, ax = p.pos.x - cx, az = p.pos.z - cz, l = Math.hypot(ax, az), min = 0.42 * this.size + (p.radius || 0.35); if (l < min && l > 1e-4) { p.pos.x += ax / l * (min - l); p.pos.z += az / l * (min - l); } }
     this.restT -= dt; if (this.restT <= 0) { this.restT = 9 + Math.random() * 14; this.rest = this.v > 0 ? 0 : Math.random() < 0.6 ? (Math.random() < 0.5 ? 1 : -1) : 0; } if (this.v > 0) this.rest = 0;
@@ -282,7 +316,7 @@ export class Mount extends Actor {
   }
   halt() { this.state = 'stand'; this.to = null; this.path = null; this.stuck = 0; if (this.own) G.emit('save'); }
   /* held still while someone gets up or down */
-  held(dt) { this.v = damp(this.v, 0, 6, dt); this.turn = 0; this.vel.x = 0; this.vel.z = 0; this.physics(dt); this.rest = 0; this.pose(dt); }
+  held(dt) { this.lat = 0; this.v = damp(this.v, 0, 6, dt); this.turn = 0; this.vel.x = 0; this.vel.z = 0; this.physics(dt); this.rest = 0; this.pose(dt); }
 }
 
 // ---- the rider and the rules
@@ -497,7 +531,7 @@ export const Ride = {
       /* up, the body turns from facing the horse to facing its way; down, it turns less far and is square again as the feet land */
       p.yaw = this.phase === 'up' ? lerpAngle(this.yaw0, m.yaw + this.side * tk(U.yaw, k), smooth(0, 0.15, k)) : m.yaw + this.side * tk(U.yaw, k) * 0.55 * smooth(0, 0.24, k);
     }
-    p.vel.set(0, 0, 0); p.zone = m.zone;
+    p.vel.set(0, 0, 0); p.zone = m.zone; r.fast = m.v > 4 ? 0.8 : Math.max(0, (r.fast || 0) - dt); /* the view is not brought in by a trunk that goes by (Cam.update) */
     /* the camera: further off and higher with speed, and it comes round behind the horse when the view is left alone */
     this.look = Math.abs(I.lookX) + Math.abs(I.padLook[0]) > 0.01 ? 1.6 : Math.max(0, this.look - dt);
     const sp = sat(Math.abs(m.v) / 13.5) + 0.4 * smooth(18, 27, Math.abs(m.v)); /* (more of it at a hare's run: Session 4004) */

@@ -73,14 +73,20 @@ Nothing else makes them stronger. The page of powers (P) says what each does now
 
 | Arcana | Still Air | The Spring |
 |---|---|---|
-| start | 12 m, 6 s, wait 20; the blast pushes whoever is within 5 m | 10 m across, 10 s, wait 30, 35% of your health; enemies in it lose up to 30% of their speed |
+| start | 12 m, 6 s, wait 20; the blast pushes whoever is within 5 m | 10 m across, 10 s, wait 30, 35% of your health; enemies in it lose up to 30% of their speed; a low sill of ice at its edge, higher at each step, that stops nobody |
 | 25 | 15 m; the blast reaches 8 m; what goes out of it hits 25% harder | 13 m across; 40% slower |
 | 50 | 8 s; 50% harder; **the blast knocks down whoever is within 5 m; each thing you left hanging finds an enemy by itself** | 16 m across; wait 27; 50% slower, and sooner; **its edge stands up and takes enemy arrows out of the air; washes out poison, and your stamina comes back twice as fast in it** |
 | 75 | wait 14; **the wind comes back hard, and staggers every enemy still in it** | 19 m across; 12 s, wait 24, 42%; **enemies soon move at a third of their pace** |
-| 100 | 10 s, and it goes with you; **the blast knocks down everyone within 15 m, and what goes out hits twice as hard** | 22 m across; wait 20, 46%; **enemies freeze solid in 1.2 seconds, for 3.5; the blow that breaks the ice does half as much again**; press again away from it and it comes to you, once |
+| 100 | 10 s, and it goes with you; **the blast knocks down everyone within 15 m, and what goes out hits twice as hard** | 22 m across; wait 20, 46%; **enemies freeze solid in 1.2 seconds, until the spring ends; a blow frees the one it hits and does half as much again; a wall of ice over your head stands at its edge**; press again away from it and it comes to you, once |
 
 Taken, The Spring already goes with you, for half as long and seven tenths as wide, at every step: 7 metres across at first, 15 at 100. *(His note of 29 Dec 2026: "Water spell is still pretty
 weak, maybe the radius can increase as well with spell level?" Session 4006.)*
+
+**What it freezes, and its wall** *(his note of 29 Dec 2026: "Enemies should continue to be frozen once they become frozen, while the spring is active. They should only start to unfreeze after the
+spell has ended." and "a solid ice wall at the edges (head-height) to keep other enemies from entering would be a good addition." Session 4065.)* Nothing but a blow frees one before the spring ends; then the ice runs off
+each from the head down in one to two seconds, no two together. One freed by a blow cannot freeze again for five seconds. Bosses, bears and trolls are slowed and never frozen. The wall comes at Arcana 100, where the
+freezing does. It stops enemies, their arrows and their blows, and nobody else: you, whoever is with you and what you shoot go through. A boss, a bear or a troll leans on it for a second and breaks a gap,
+which stays open and which the others then use. Spiders climb over. What flies over the top or is taller than a house is not stopped. Taken, the pool goes with you, and has no wall: its edge stays water.
 
 **The four not built** (words only, for whoever builds them; two of each change what it does):
 

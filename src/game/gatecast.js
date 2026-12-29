@@ -30,6 +30,8 @@ import { SPELLS } from './quests.js';
 import { Shots } from './shots.js';
 import { U } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
+import { Rime } from './rimewall.js';
+import { Ice } from '../fx/rimefx.js';
 import { Spill } from '../world/spill.js';
 import { Vanes } from '../world/gatevanes.js';
 import { Looks } from '../fx/gatecastfx.js';
@@ -74,30 +76,31 @@ export const CASTS = {
   /* water: a spring where you stand. It heals you and freezes them (his note of 28 Dec 2026, Session 3982: "maybe instead of healing enemies it rapidly freezes them? There's not much
      incentive to stay put inside of it"; until then it healed an enemy as well). Mended it stays there, and heals whoever fights beside you too; taken, it goes with you, heals nobody else,
      and is half as long and seven tenths as wide. It is wider at every step (his, 29 Dec, Session 4006: "maybe the radius can increase as well with spell level?"), and from 50 its rim stands up and
-     takes the speed out of whatever an enemy shoots into it from outside (`stand`): that falls, and can be picked up. Where it lies is a `Spill` (world/spill.js), `L.pool`: ask that, never the radius. It puts out fire and cools what glows. `cold`, `slow`, `solid`: game/cold.js */
-  spring: { school: 'uisce', name: 'The Spring', gloss: 'tobar', line: 'Water rises where you stand. In it you heal, and enemies grow cold and slow.', cost: 30, wait: 30, secs: 10, r: 5, heal: 0.035 /* of a whole body's health, a second */, cold: 4, slow: 0.3, solid: 0,
+     takes the speed out of whatever an enemy shoots into it from outside (`stand`): that falls, and can be picked up. Mended, that rim is ice, `wall` metres high: a sill at first, and at 100 a wall over the head
+     that no enemy comes in by (game/rimewall.js; his, 29 Dec, Session 4065). Taken, the pool goes with you, and a wall that did would push the whole field before it: its rim stays water. (At 50 and 75 a wall made the spell worse: the crowd that had been slowed and cut down in the pool waited whole outside it.) Where it lies is a `Spill` (world/spill.js), `L.pool`: ask that, never the radius. It puts out fire and cools what glows. `cold`, `slow`, `solid`: game/cold.js */
+  spring: { school: 'uisce', name: 'The Spring', gloss: 'tobar', line: 'Water rises where you stand. In it you heal, and enemies grow cold and slow.', cost: 30, wait: 30, secs: 10, r: 5, heal: 0.035 /* of a whole body's health, a second */, cold: 4, slow: 0.3, solid: 0, wall: 0.25,
     /* its healing hardly grows, on purpose: a flask's drink is half your health in a moment, and the pool never gives as much, nor as fast (Session 3933's table) */
     steps: [
-      [25, { r: 6.5, slow: 0.4 }, 'The pool is wider, and enemies in it are slower.'],
-      [50, { r: 8, wait: 27, clean: true, stand: true, cold: 3, slow: 0.5 }, 'Wider again. The water stands up at its edge, and enemy arrows fall as they pass it. It washes poison out of you, and your stamina comes back twice as fast in it.', 'The water stands up at its edge, and enemy arrows fall as they pass it. It washes out poison, and your stamina comes back twice as fast in it.'],
-      [75, { r: 9.5, secs: 12, wait: 24, cold: 2.2, slow: 0.65 }, 'It is wider, and lasts longer. Enemies in it soon move at a third of their pace.'],
-      [100, { r: 11, wait: 20, heal: 0.038, call: true, cold: 1.2, solid: 3.5 }, (how) => 'It is wider than ever, and enemies in it freeze solid in little more than a second.' + (how === 'take' ? '' : ' Press the key again away from it, and it comes to you, once.'), (how) => 'The blow that breaks the ice does half as much again. Bosses, bears and trolls are slowed, and never frozen.' + (how === 'take' ? '' : ' Press the key again away from the pool, and it comes to you, once.')],
+      [25, { r: 6.5, wall: 0.4, slow: 0.4 }, 'The pool is wider, and enemies in it are slower.'],
+      [50, { r: 8, wait: 27, clean: true, stand: true, wall: 0.55, cold: 3, slow: 0.5 }, 'Wider again. The water stands up at its edge, and enemy arrows fall as they pass it. It washes poison out of you, and your stamina comes back twice as fast in it.', 'The water stands up at its edge, and enemy arrows fall as they pass it. It washes out poison, and your stamina comes back twice as fast in it.'],
+      [75, { r: 9.5, wall: 0.8, secs: 12, wait: 24, cold: 2.2, slow: 0.65 }, 'It is wider, and lasts longer. Enemies in it soon move at a third of their pace.'],
+      [100, { r: 11, wait: 20, heal: 0.038, call: true, wall: 2, cold: 1.2, solid: 1 }, (how) => 'It is wider than ever, and enemies in it freeze solid in little more than a second, until it ends.' + (how === 'take' ? '' : ' A wall of ice stands round it: you can walk through, and enemies and their arrows cannot, unless they are very strong. Press the key again away from it, and it comes to you, once.'), (how) => 'A blow frees the one it hits, and does half as much again. Bosses, bears and trolls are slowed, and never frozen.' + (how === 'take' ? '' : ' Enemies cannot come through the wall of ice at its edge, nor shoot through it; you can walk through. Press the key again away from the pool, and it comes to you, once.')],
     ],
     ways: { mend: 'It stays where it is, and heals whoever fights beside you too.', take: 'It goes with you and heals only you. It is smaller, and lasts half as long.' },
-    how(q, how) { if (how !== 'take') return; q.secs *= 0.5; q.r = Math.round(q.r * 7) / 10; q.call = false; },
-    facts: (q) => `${Math.round(q.r * 2)} metres across, for ${q.secs} seconds: ${Math.round(q.heal * q.secs * 100)}% of your health in all. Then a wait of ${q.wait}. Enemies in it ${q.solid ? 'freeze solid for ' + q.solid + ' seconds' : 'lose up to ' + Math.round(q.slow * 100) + '% of their speed'}.`,
+    how(q, how) { if (how !== 'take') return; q.secs *= 0.5; q.r = Math.round(q.r * 7) / 10; q.call = false; q.wall = 0; },
+    facts: (q) => `${Math.round(q.r * 2)} metres across, for ${q.secs} seconds: ${Math.round(q.heal * q.secs * 100)}% of your health in all. Then a wait of ${q.wait}. Enemies in it ${q.solid ? 'freeze solid until it ends' : 'lose up to ' + Math.round(q.slow * 100) + '% of their speed'}.`,
     move: { dur: 1.05, fire: 0.5, noHit: true, left: [-0.2, 0.42, -0.42], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.34, 0.36, 0.86, -0.1, 0.1, 0.3, -0.95, 0.1, 0.42, 0.42], [0.5, 0.36, 0.8, -0.06, 0.1, 0.3, -0.95, 0.14, 0.52, 0.5], [0.76, 0.36, 0.8, -0.06, 0.1, 0.3, -0.95, 0.14, 0.5, 0.48], [1.05, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] },
-    begin(L) { L.pool = new Spill(); L.deck = G.player.deck || null; if (L.deck) L.on = _a.set(L.x, L.y, L.z).clone().applyMatrix4(L.deck.inv); pour(L); say('spring_rise', G.player.pos); quench(L); },
+    begin(L) { L.pool = new Spill(); L.deck = G.player.deck || null; if (L.deck) L.on = _a.set(L.x, L.y, L.z).clone().applyMatrix4(L.deck.inv); pour(L); if (L.wall) L.rime = new Rime(L); say('spring_rise', G.player.pos); quench(L); },
     tick(L, dt) {
-      const p = G.player; if (L.how === 'take') { L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; } else if (L.deck) { if (L.deck.on && L.deck.zone === L.zone) { _a.copy(L.on).applyMatrix4(L.deck.m); L.x = _a.x; L.y = _a.y; L.z = _a.z; } else L.deck = null; } pour(L);
+      const p = G.player; if (L.how === 'take') { L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; } else if (L.deck) { if (L.deck.on && L.deck.zone === L.zone) { _a.copy(L.on).applyMatrix4(L.deck.m); L.x = _a.x; L.y = _a.y; L.z = _a.z; } else L.deck = null; } pour(L); if (L.rime) L.rime.tick(dt);
       const n = Math.floor(L.t * 2) !== Math.floor((L.t - dt) * 2); if (n) quench(L);
       if (L.t < 0.5) return;
       for (const f of G.foes) if (alive(f) && f.team === 'foe' && within(L, f)) Cold.chill(f, dt, L);
       if (L.clean && within(L, p)) { cure(); if (G.t - p.stamT > 0.75) p.stam = Math.min(p.stamMax, p.stam + (p.block ? 11 : 34) * p.regenK * dt); }
       for (const o of L.how === 'take' ? [p] : [p, G.ally]) if (o && !o.dead && !o.gone && o.zone === L.zone && o.hp < o.hpMax && within(L, o)) { o.hp = Math.min(o.hpMax, o.hp + o.hpMax * L.heal * dt); if (n) Looks.mend(o); }
     },
-    again(L) { const p = G.player; if (!L.call || within(L, p) || !p.grounded) return false; L.call = false; L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; L.deck = p.deck || null; if (L.deck) L.on = _a.copy(p.pos).clone().applyMatrix4(L.deck.inv); pour(L); say('spring_rise', p.pos); Looks.begin(L); quench(L); return true; },
-    end(L) { say('spring_sink', _a.set(L.x, L.y, L.z)); },
+    again(L) { const p = G.player; if (!L.call || within(L, p) || !p.grounded) return false; L.call = false; L.x = p.pos.x; L.y = p.pos.y; L.z = p.pos.z; L.deck = p.deck || null; if (L.deck) L.on = _a.copy(p.pos).clone().applyMatrix4(L.deck.inv); if (L.rime) L.rime.fall(true); pour(L); if (L.wall) { L.rime = new Rime(L); } say('spring_rise', p.pos); Looks.begin(L); quench(L); return true; },
+    end(L) { if (L.rime) L.rime.fall(); Cold.over(L); say('spring_sink', _a.set(L.x, L.y, L.z)); },
   },
   /* stone: standing stones in a circle, that keep in who is in and out who is out (Session 4071): a file of its own */
   ring: RING,
@@ -158,7 +161,7 @@ export const GateCast = {
   /* seconds until `id` may be cast again */
   left: (id) => waits()[id] || 0,
   /* what `id` is at a level of Arcana: the row's own numbers, and every step reached laid over them */
-  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const k of ['blast', 'bowl', 'force', 'cold', 'slow', 'solid', 'lie', 'hurt', 'away']) if (r[k] !== undefined) q[k] = r[k]; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
+  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const k of ['blast', 'bowl', 'force', 'cold', 'slow', 'solid', 'wall', 'lie', 'hurt', 'away']) if (r[k] !== undefined) q[k] = r[k]; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
   how: (id) => (S.c.casts && S.c.casts[CASTS[id].school]) || 'mend',
   /* the spells you have, in their numbers' order */
   had: () => Object.keys(CASTS).filter((id) => S.c.casts && S.c.casts[CASTS[id].school]).sort((a, b) => KEYS[CASTS[a].school] - KEYS[CASTS[b].school]),
@@ -184,7 +187,7 @@ export const GateCast = {
   },
   end() { const L = live; if (!L) return; live = null; waits()[L.id] = L.wait; L.row.end(L); Looks.end(L); },
   /* all of it gone: another telling is taken up, whose own waits came with it */
-  clear() { if (live) { const L = live; live = null; L.gust = false; L.row.end(L); } tell = null; look = 0; Looks.clear(); Cold.clear(); },
+  clear() { if (live) { const L = live; live = null; L.gust = false; L.row.end(L); } tell = null; look = 0; Looks.clear(); Ice.clear(); Cold.clear(); },
   update(dt) {
     const L = live, p = G.player, W = waits(); if (dt > 0) for (const k in W) if ((W[k] -= dt) <= 0) delete W[k];
     if (G.started && dt > 0) { this.keys(); if ((look -= dt) <= 0) { look = 0.25; owed(); } }
@@ -192,7 +195,7 @@ export const GateCast = {
     /* the wind of the whole place goes down with it: grass, cloth and what is heard */
     turned = damp(turned, live && live.id === 'still' ? 0 : 1, live ? 9 : 3, dt); if (turned > 0.995) turned = 1; G.airless = 1 - turned;
     const w = U.uWind.value; if (turned < 1) { if (wind === null) wind = w.z; w.z = wind * turned; } else if (wind !== null) { w.z = wind; wind = null; }
-    Cold.update(dt); Looks.update(live, dt); for (const q of this.props) q.update(dt);
+    Cold.update(dt); Ice.update(dt); if (S.c.spell === 'spring') Ice.ahead(); Looks.update(live, dt); for (const q of this.props) q.update(dt);
   },
   /* the number of a spell puts it on F, and left on a pad's cross the next one; P has the page, where nothing else has opened it (game/schools.js). On the schools' test links those keys are theirs */
   keys() {
@@ -211,6 +214,10 @@ export const GateCast = {
     const L = live; if (!L || s.zone !== L.zone) return false;
     if (L.row.holds) return L.row.holds(L, s, dt);
     if (L.id === 'spring') {   /* the rim that stands takes the speed out of what an enemy sends in from outside it */
+      if (L.rime && L.rime.high > 1) {   /* ice: an arrow stands in it, and what bursts or is only light is gone on it. Over the top of it a shot comes in */
+        const u = L.rime.met(s, dt); if (u === null) return false; s.p.addScaledVector(s.v, u); say('ice_crack', s.p, 0.7); if (!s.m) { G.fx?.burst(s.p, s.def.color || [1, 1, 1], 10, 1.8, 0.06); return 'gone'; }
+        Shots.stick(s); L.rime.stuck.push(Shots.stuck[Shots.stuck.length - 1]); return 'left';
+      }
       if (!L.stand || L.t < 0.5 || s.att.team !== 'foe' || Math.hypot(s.x - L.x, s.z - L.z) < L.r) return false; const y = L.pool.at(s.p.x, s.p.z); if (y === null || s.p.y < y - 0.5 || s.p.y > y + STANDS) return false;
       Looks.took(s.p, s.v, y); say('water_catch', s.p); s.v.set(s.v.x * 0.03, 0, s.v.z * 0.03); s.dropped = true; return true;
     }
