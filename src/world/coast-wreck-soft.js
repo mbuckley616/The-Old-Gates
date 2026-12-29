@@ -64,13 +64,14 @@ export function lie(an, dt, A, tip, dead) {
     p.copy(_a);
   }
   /* struck, it starts away from the blow, there most, and shudders */
-  for (const h of an.hits) { h.t += dt; const k = Math.exp(-h.t * 5) * Math.cos(h.t * 24) * 0.55 * Math.min(1, h.t * 30); for (let i = 1; i < SOFT; i++) an.lz[i].addScaledVector(h.d, k * Math.exp(-((i - h.i) ** 2) / 3)); } if (an.hits.length && an.hits[0].t > 1.2) an.hits.shift();
+  for (const h of an.hits) { h.t += dt; const k = Math.exp(-h.t * 5) * Math.cos(h.t * 24) * 0.55 * Math.min(1, h.t * 30); for (let i = 1; i < SOFT; i++) an.lz[i].addScaledVector(h.d, k * (h.big ? 1.5 : 1) * Math.exp(-((i - h.i) ** 2) / 3)); } if (an.hits.length && an.hits[0].t > 1.2) an.hits.shift();
   /* and in the world; while it stands it holds all this drawn up short behind its shell (Session 3796) */
   for (let i = 0; i < SOFT; i++) { const u = i / N, o = an.soft[i], p = an.lz[i]; an.softWas[i].copy(o); _b.set(0.14 * Math.sin(u * 3.2), AXIS + 1.0 + 0.5 * u, 0.1 + an.inn * 2.2 + i * 0.32); o.set(s * (HULL.half - p.y), AXIS + p.x, p.z); o.lerpVectors(_b, _c.copy(o), g).applyMatrix4(M); }
   _d.setFromMatrixColumn(M, 1).lerp(UP, g); for (let i = 0; i < SOFT; i++) {
     const a = an.soft[Math.max(0, i - 1)], b = an.soft[Math.min(N, i + 1)]; _z.subVectors(b, a).normalize(); if (!i) _x.crossVectors(_d, _z); else _x.addScaledVector(_z, -_x.dot(_z)); if (_x.lengthSq() < 1e-6) _x.set(1, 0, 0); _x.normalize(); _y.crossVectors(_z, _x);
     let q = 1 + live * 0.035 * Math.sin(w * 4.2 - i * 0.9) ; for (const h of an.hits) q -= 0.16 * Math.exp(-h.t * 4 - ((i - h.i) ** 2) / 1.5); q *= 1 - 0.55 * (1 - g); A[J.soft(i)].makeBasis(_x, _y, _z).scale(_q.set(q, q, 1)).setPosition(an.soft[i]);
   }
+  { const h = an.hits[an.hits.length - 1], D = U.dent.value; if (h && !dead) { D.set(h.p.x, h.p.y, h.p.z + h.i * TAIL.step, h.t < 0.05 ? h.t / 0.05 : Math.exp(-(h.t - 0.05) * 7) * Math.cos((h.t - 0.05) * 21)); D.w *= h.big ? 0.62 : 0.4; } else D.w = 0; }   /* it gives under the blow, and comes back past where it was */
   hinds(an, dt, A, g, live, st); if (!G.noDraw && an.hits.length) spill(an, dt);
 }
 
@@ -94,11 +95,22 @@ function spill(an, dt) {
   const F = G.fx && G.fx.soft; if (!F) return; for (const h of an.hits) if (h.t < 1.1) { _a.copy(h.p).applyMatrix4(an.body.at[J.soft(h.i)]); for (let n = Math.floor(dt * 70 * (1.1 - h.t) + Math.random()); n > 0; n--) F.emit(_a.x + (Math.random() - 0.5) * 0.25, _a.y, _a.z + (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 1.2 - h.k.x * 0.8, 0.5 * Math.random(), (Math.random() - 0.5) * 1.2 - h.k.z * 0.8, 0.8, 0.07 + Math.random() * 0.1, 0.17, 0.008, 0.012, 0.95, 9, 0.3, 0.4); }
 }
 /* struck in the soft of it: `p`, where; it is marked there, it starts, its folds darken and it spills */
-export function struck(f, p, from, lost) {
+export function struck(f, p, from, big) {
   const an = f.anim; G.fx?.burst(p, [0.24, 0.012, 0.018], 14, 3.4, 0.1); if (!an.lz) return; let k = -1, b = 1e9; for (let i = 0; i < SOFT; i++) { const d = p.distanceTo(an.soft[i]) - TAIL.r[i]; if (d < b) { b = d; k = i; } } an.fury = Math.min(1, an.fury + 0.7); if (b > 0.8) return;   /* its belly, and not this */
   const m = an.body.at[J.soft(k)], q = _a.copy(p).applyMatrix4(_m.copy(m).invert()), r = Math.hypot(q.x, q.y) || 1; if (r > TAIL.r[k]) { q.x *= TAIL.r[k] / r; q.y *= TAIL.r[k] / r; } q.z = clamp(q.z, -0.6, 0.6); const w = an.body.u.sore.value[an.sores++ % SORES]; w.set(q.x, q.y, q.z + k * TAIL.step, 1);
-  const d = into(f, p, new V3()).sub(an.lz[k]).multiplyScalar(-1).normalize(), kx = from && from.pos ? _b.subVectors(p, from.pos).setY(0).normalize().clone() : new V3(); d.y = Math.max(d.y, -0.2); an.hits.push({ i: k, d, p: q.clone(), k: kx, t: 0 }); if (an.hits.length > 5) an.hits.shift(); void lost;
+  const d = into(f, p, new V3()).sub(an.lz[k]).multiplyScalar(-1).normalize(), kx = from && from.pos ? _b.subVectors(p, from.pos).setY(0).normalize().clone() : new V3(); d.y = Math.max(d.y, -0.2); an.hits.push({ i: k, d, p: q.clone(), k: kx, t: 0, big }); if (an.hits.length > 5) an.hits.shift();
 }
+
+// ---- what of it a blade meets besides the round of it
+/* the spread blades of its fan and its two hooked legs, as they are drawn on this frame: is a point in one (Session 4067: a blade seen to go into them did nothing) */
+const FAN = [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9];
+export function fringe(an, p, pad) {
+  if (!an.lz || an.sag < 0.6) return false; for (const h of an.hind) { if (segP(p, h.hip, h.knee) < 0.24 + pad) return true; _b.set(0, 0.36, -HIND[1] * 0.5).applyMatrix4(an.body.at[J.hind(h.i, 1)]); /* the shin is bowed */ if (segP(p, h.knee, _b) < 0.22 + pad || segP(p, _b, h.tip) < 0.2 + pad) return true; }
+  if (p.distanceTo(an.soft[N]) > 3.2) return false; const s = an.body.u.spread.value; _c.copy(p).applyMatrix4(_m.copy(an.body.at[J.soft(N)]).invert()); for (const w of FAN) { const a = w * (0.55 + 0.75 * s), l = 2.2 - 0.55 * w * w; _a.set(0, 0.05, -0.2); _b.set(Math.sin(a) * l, 0.4 + 0.45 * s * l, Math.cos(a) * l - 0.2); if (segP(_c, _a, _b) < 0.15 + pad) return true; } return false;
+}
+const segP = (p, a, b) => { _x.subVectors(b, a); _y.subVectors(p, a); const u = clamp(_x.dot(_y) / (_x.lengthSq() || 1), 0, 1); return _y.addScaledVector(_x, -u).length(); };
+/* the place on its skin nearest one who stands at `c` (their chest), for each length of it: calls `fn(place, how far)` */
+export function skins(an, c, fn) { for (let i = 0; i < N; i++) { const a = an.soft[i], b = an.soft[i + 1]; _x.subVectors(b, a); _y.subVectors(c, a); const u = clamp(_x.dot(_y) / (_x.lengthSq() || 1), 0, 1), r = lerp(TAIL.r[i], TAIL.r[i + 1], u) * 0.95; _a.copy(a).addScaledVector(_x, u); _z.subVectors(c, _a); const d = _z.length() || 1; fn(_b.copy(_a).addScaledVector(_z, Math.min(1, r / d)), d - r); } }
 
 // ---- when it strikes, and whom
 /* could each of the three get to one who stands there: `q` is where they are in the ship's frame */
