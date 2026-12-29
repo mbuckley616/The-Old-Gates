@@ -10,7 +10,7 @@ import * as P from './mark-plan.js';
 import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { C, S, Build, pol } from './mark-landing-kit.js';
-import { buildTower, towerAt, TOWER, CHEST, NIGHT, DAY, HEARTH } from './mark-landing-tower.js';
+import { buildTower, towerAt, TOWER, CHEST, NIGHT, DAY, HEARTH, LAMP, lights } from './mark-landing-tower.js';
 import { buildLanding, buildWalk, cliffStair, greyHalls, FIRE, HULK, WALK, UPPER } from './mark-landing-shore.js';
 import { planks, BEASTS } from './mark-landing-prows.js';
 import { watchFire, Keeper } from './mark-landing-live.js';
@@ -28,6 +28,7 @@ mapMark('mark', 'The watch fire', Math.round(AT[0]), Math.round(AT[1]), 'tower',
 /* what is in the tower's rooms */
 function furnish(M, R) {
   const at = (a, r, y, turn = 0) => { M.mid(T.s, T.w, T.y); const p = towerAt(M, a, r, y); M.at(p[0], p[1], p[2], P.YAW - a * Math.PI / 180 + turn); };   /* own x is out from the middle */
+  const glim = lights(M); M.lit = glim.room;
   /* the hearth, and a pot on it */
   at(HEARTH[0], HEARTH[1], 0.03); M.ink(C.dark, S.loose); for (const [x, z, hx, hz] of [[0.62, 0, 0.2, 0.95], [0, -0.8, 0.62, 0.2], [0, 0.8, 0.62, 0.2], [-0.62, 0, 0.18, 0.9]]) M.box(x, 0.18, z, hx, 0.2, hz); M.hard(0, 0.25, 0, 0.8, 0.3, 1); M.ink(0xff8a2a, S.ember, 0.2).box(0, 0.12, 0, 0.46, 0.1, 0.62); for (const z of [-0.3, 0.1, 0.35]) M.ink(C.char, S.wood).beam([-0.4, 0.26, z], [0.4, 0.34, z * 0.4], 0.13); M.ink(C.iron, 0).beam([0.9, 1.35, 0], [0, 1.35, 0], 0.06).beam([0, 1.35, 0], [0, 0.95, 0], 0.03).drum(0, 0.62, 0, 0.2, 0.26, 0.32, 9);
   /* a cot under the stair, with a bear's skin on it */
@@ -37,12 +38,14 @@ function furnish(M, R) {
   at(158, 4.7, 0.03, Math.PI / 2); planks(M, R, 1.35, 0.7, 9); at(192, 4.9, 0.03, Math.PI / 2); planks(M, R, 1.2, 0.5, 6);
   /* and a head that has just come up from the shore, laid by */
   at(288, 4.7, 0.05, 2.2); { const m = M.m.clone(); M.m.multiply(new THREE.Matrix4().makeRotationZ(-0.2).scale(new THREE.Vector3(0.52, 0.52, 0.52))); BEASTS.bird(M, R, 0x574636, 0x8d6428); M.m.copy(m); M.post(0.2, 0, 0.35, 0, 1.6); }
+  M.lit = null;
   /* the first floor: what fell, and the snow that comes in after it */
   at(75, 3.9, T.one); for (let i = 0; i < 16; i++) { const q = 0.2 + R() * 0.24, x = R.range(-1, 1), z = R.range(-1.6, 1.6); M.ink(R.pick([C.stone, C.dark, C.slab]), S.loose, 0.1).box(x, q * 0.7 + (Math.abs(x) + Math.abs(z) < 1 ? 0.3 : 0), z, q * 1.4, q, q, R() * 3); } M.hard(0, 0.4, 0, 1.2, 0.5, 1.7);
-  M.mid(T.s, T.w, T.y); for (let a = 158; a < 208; a += 5) for (const [r0, r1, h0, h1] of [[2.4, 4, 0.01, 0.2], [4, 5.72, 0.2, 0.42]]) { if (a > 183 && r0 > 3) continue; M.ink(C.snow, 0, 0.02).face([pol(a, r0, T.one + h0), pol(a + 5, r0, T.one + h0), pol(a + 5, r1, T.one + h1), pol(a, r1, T.one + h1)], [0, 1, 0]); }
+  M.mid(T.s, T.w, T.y); { const deep = (a, r) => { const e = Math.max(0, 1 - Math.abs(a - 183) / 24) * Math.max(0, (r - 3.1 + 0.7 * Math.sin(a * 0.31)) / 2.6); return e > 0 ? 0.52 * e ** 0.8 : -0.03; }; M.ink(C.snow, 0, 0); for (let a = 158; a < 208; a += 2.5) for (let r = 2.5; r < 5.75; r += 0.41) { if (a > 183.5 && r > 3.2 || deep(a, r) + deep(a + 2.5, r + 0.41) < 0) continue; const q = (u, v) => pol(u, v, T.one + deep(u, v)); M.face([q(a, r), q(a + 2.5, r), q(a + 2.5, r + 0.41), q(a, r + 0.41)], [0, 1, 0]); } }
   /* the store: more planks, rolled sails, a barrel or two of oil */
-  at(262, 3.9, T.two, Math.PI / 2); planks(M, R, 1.5, 0.75, 7); at(222, 4.4, T.two, Math.PI / 2); for (const [y, z, h] of [[0.24, -0.3, C.red], [0.24, 0.22, C.sail], [0.62, -0.04, C.bone]]) M.ink(h, S.cloth).log(0, y, z, 0.24, 1.3, 9); M.hard(0, 0.4, 0, 1.3, 0.42, 0.55);
+  M.lit = glim.store; at(262, 3.9, T.two, Math.PI / 2); planks(M, R, 1.5, 0.75, 7); at(222, 4.4, T.two, Math.PI / 2); for (const [y, z, h] of [[0.24, -0.3, C.red], [0.24, 0.22, C.sail], [0.62, -0.04, C.bone]]) M.ink(h, S.cloth).log(0, y, z, 0.24, 1.3, 9); M.hard(0, 0.4, 0, 1.3, 0.42, 0.55);
   for (const [a, r] of [[112, 4.5], [98, 4.6], [126, 4.7]]) { at(a, r, T.two); M.ink(C.log2, S.wood).drum(0, 0, 0, 0.3, 0.36, 0.45, 10).drum(0, 0.45, 0, 0.36, 0.3, 0.45, 10); M.ink(C.iron, 0).drum(0, 0.2, 0, 0.345, 0.35, 0.06, 10, false).drum(0, 0.64, 0, 0.35, 0.345, 0.06, 10, false); M.post(0, 0, 0.36, 0, 0.9); }
+  at(LAMP[0], LAMP[1], LAMP[2]); M.ink(C.iron, 0).beam([0, 0.3, 0], [0, 4.1, 0], 0.03).drum(0, 0.22, 0, 0.17, 0.05, 0.1, 6).drum(0, -0.24, 0, 0.12, 0.15, 0.05, 6); M.ink(0xffb050, S.ember, 0).drum(0, -0.19, 0, 0.09, 0.09, 0.38, 6); M.lit = null;
   /* its head: wood for the night, the crane that brings it up, and one old head left looking out to sea */
   at(310, 4.35, T.top, Math.PI / 2); planks(M, R, 1.1, 0.5, 6); M.mid(T.s, T.w, T.y);
   { const y = T.top, a = 92, p = pol(a, 4.5, y), q = pol(a, 10.6, y + 3.7), b = pol(a, 3.3, y + 3.1); M.ink(C.log2, S.wood).beam(p, [p[0], y + 3.3, p[2]], 0.26); M.beam(b, q, 0.2, 0.26); M.beam([p[0], y + 1.4, p[2]], pol(a, 7.2, y + 3.4), 0.15); M.post(p[0], p[2], 0.2, y, y + 3); M.ink(C.iron, 0).drum(q[0], q[1] - 0.45, q[2], 0.16, 0.16, 0.3, 8); M.ink(C.rope, 0).beam([q[0], q[1] - 0.4, q[2]], [q[0], y - 6.3, q[2]], 0.05); for (let i = 0; i < 6; i++) { const z = q[2] + (i % 3 - 1) * 0.28, h = y - 6.5 - (i > 2 ? 0.14 : 0); M.ink(R.pick([C.plank2, C.log2]), S.wood, 0.1).beam([q[0] - 1.6 + R() * 0.3, h, z], [q[0] + 1.6 - R() * 0.3, h + 0.08, z], 0.24, 0.1); } M.ink(C.rope, 0).box(q[0], y - 6.56, q[2], 0.05, 0.2, 0.48); }
@@ -69,14 +72,14 @@ export const LANDING = {
     const roof = (id, hx, y0, y1, open) => shelter({ id: 'mark:landing:' + id, zone: 'mark', kind: 'wood', x: AT[0], z: AT[1], yaw: P.YAW, hx, hz: hx, top: T.y + y1, floor: T.y + y0, open }); roof('room', 4.6, -1, T.one - 0.2); roof('broken', 4.4, T.one - 0.5, T.two - 0.2, true); roof('store', 4.1, T.two - 0.5, T.top - 0.4);
     if (!keeper) { const spot = (q, to) => { const p = by(...q), t = by(...to); return { x: p[0], y: p[1], z: p[2], yaw: Math.atan2(-(t[0] - p[0]), -(t[2] - p[2])) }; }; keeper = new Keeper(zone, spot(NIGHT, [0, 0, 0]), spot(DAY, [...HEARTH, 0])); G.actors.push(keeper); }
     const c = by(...CHEST);
-    return { fires: [{ x: top[0], y: top[1], z: top[2], r: 1.9 }, { x: h[0], y: h[1], z: h[2], r: 0.7 }, { x: f[0], y: fy, z: f[1], r: 1 }], smokes: [{ x: top[0], y: top[1] + 3.5, z: top[2], k: 1.6, dark: 0.7, tall: 46, wide: 6 }, { x: f[0], y: fy + 1, z: f[1], k: 0.7 }], chests: [{ id: 'mark:landing:watch', x: c[0], y: c[1], z: c[2], yaw: Math.atan2(c[0] - AT[0], c[2] - AT[1]), reach: 2 }] };
+    return { fires: [{ x: top[0], y: top[1], z: top[2], r: 1.9 }, { x: h[0], y: h[1], z: h[2], r: 0.7 }, { x: f[0], y: fy, z: f[1], r: 1 }], smokes: [{ x: top[0], y: top[1] + 4.5, z: top[2], k: 1.6, dark: 0.7, tall: 46, wide: 6 }, { x: f[0], y: fy + 1, z: f[1], k: 0.7 }], chests: [{ id: 'mark:landing:watch', x: c[0], y: c[1], z: c[2], yaw: Math.atan2(c[0] - AT[0], c[2] - AT[1]), reach: 2 }] };
   },
   views: [{ jump: 'mark-watch-top', name: 'The Mark: the city from the watch tower' }],
   jumps(kit) {
     const get = () => kit.glider(200), air = () => { kit.glider(200); kit.S.c.glide = true; };
     return {
-      'mark-watch': { name: 'The Mark: the old watch tower', what: 'on the cliff across the water from the city, at the door of an old tower with a great fire on its head. The carved heads of old ships stand along the cliff behind you. The way up goes in, out round the outside and in again', hour: 15.2, zone: 'mark', say: 'Climb it. The stair begins inside.', at: TO([146, 102.6], [T.s, T.w]), pitch: -0.24, setup: get },
-      'mark-watch-top': { name: 'The Mark: the city from the watch tower', what: 'at the head of the same tower, by its fire, with the whole city across the water. The air over the fire carries a glider: jump into it and hold. The glide is yours', hour: 10.2, zone: 'mark', say: 'Jump by the fire and hold jump: it carries you up. Glide over to the city.', at: TO(tow(62, 3.9), [320, -230]), y: T.y + T.top + 0.02, pitch: 0.02, setup: air },
+      'mark-watch': { name: 'The Mark: the old watch tower', what: 'on the cliff across the water from the city, at the door of an old tower with a great fire on its head. The carved heads of old ships stand along the cliff behind you. The way up goes in, out round the outside and in again', hour: 15.2, zone: 'mark', say: 'Climb it. The stair begins inside.', at: TO([159, 103], [T.s, T.w]), pitch: -0.2, setup: get },
+      'mark-watch-top': { name: 'The Mark: the city from the watch tower', what: 'at the head of the same tower, by its fire, with the whole city across the water. The air over the fire carries a glider: jump into it and hold. The glide is yours', hour: 10.2, zone: 'mark', say: 'Jump by the fire and hold jump: it carries you up. Glide over to the city.', at: TO(tow(50, 3.9), [320, -230]), y: T.y + T.top + 0.02, pitch: 0.02, setup: air },
       'mark-watch-night': { name: 'The Mark: the watch fire by night', what: 'at the foot of the same tower after dark, with its fire going. Whoever keeps it is at the top', hour: 21.4, zone: 'mark', say: 'The keeper is at the top.', at: TO([172, 101.4], [T.s, T.w]), pitch: -0.16, setup: get },
       'mark-landing': { name: 'The Mark: the far landing', what: 'on the jetty across the water from the city, where old ships are hauled out and broken up. A wooden stair goes up the cliff on the left, to the tower with the fire', hour: 11, zone: 'mark', say: 'Go up the stair on the cliff, and along to the tower.', at: TO([424, 70], [420, 110]), y: 2.37, pitch: -0.1, setup: get },
     };

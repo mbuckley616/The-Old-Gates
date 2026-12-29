@@ -3,7 +3,7 @@
 import { lerp } from '../core/util.js';
 import { C, S } from './mark-landing-kit.js';
 
-const PAINT = [0x7e2a20, 0x8d6428, 0x2f4a52, 0x6b2a24];
+const PAINT = [0x6b2c22, 0x755a30, 0x35474c, 0x5c2a24];
 /* a neck of `n` bands along the points P [x, y, half thick, half deep] */
 function neck(M, R, P, hex, paint, z = 0) {
   const out = []; for (let i = 0; i < P.length - 1; i++) for (let k = 0; k < 3; k++) out.push(P[i].map((v, j) => lerp(v, P[i + 1][j], k / 3))); out.push(P[P.length - 1]);

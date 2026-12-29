@@ -6,7 +6,7 @@ import { lerp } from '../core/util.js';
 import * as P from './mark-plan.js';
 
 export const C = { log: 0x3a2a20, log2: 0x4a372a, plank: 0x6d5a45, plank2: 0x5c4b3a, grey: 0x7b746a, char: 0x1c1815, stone: 0x54565a, dark: 0x3f4146, slab: 0x64666b, black: 0x25272b, snow: 0xdfe7f0, rope: 0x8a7a5e, iron: 0x2a2b2e, red: 0x7e2a20, sail: 0x34312f, ochre: 0x9a6f34, bone: 0xcfc6ae, hide: 0x7a5c40, fish: 0xb9a888 };
-export const S = { plain: 0, wood: 4, cloth: 6, ember: 9, block: 14, loose: 15 };
+export const S = { plain: 0, wood: 4, cloth: 6, ember: 9, block: 14, loose: 8 /* (no moss: it is too cold for it) */ };
 const _v = new THREE.Vector3(), D = Math.PI / 180;
 export const pol = (a, r, y) => [Math.cos(a * D) * r, y, Math.sin(a * D) * r];
 
