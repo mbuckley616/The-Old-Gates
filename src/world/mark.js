@@ -30,7 +30,7 @@ const water = (x, z, y) => { let h = -1e9; for (let i = 0; i < WET.length; i++) 
 
 /* ---------------- what grows ---------------- */
 let CLEAR = [];
-/* asked of every tree there might be: only the clearings near a place are looked at, by squares of `CS` metres, each with those that come within `REACH` of it (Session 4038) */
+/* asked of every tree there might be: only the clearings near a place are looked at, by squares of `CS` metres, each with those that come within `REACH` of it (Session 4049) */
 const CS = 64, REACH = 4, NONE = []; let NEAR = null;
 const nearClear = () => { NEAR = new Map(); for (const c of CLEAR) { const [a, b, d, e] = c.box || [c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r]; for (let j = Math.floor((d - REACH) / CS); j <= Math.floor((e + REACH) / CS); j++) for (let i = Math.floor((a - REACH) / CS); i <= Math.floor((b + REACH) / CS); i++) { const k = j * 4096 + i, l = NEAR.get(k); if (l) l.push(c); else NEAR.set(k, [c]); } } };
 const inClear = (x, z, wide) => (NEAR.get(Math.floor(z / CS) * 4096 + Math.floor(x / CS)) || NONE).some((c) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : Math.hypot(x - c.x, z - c.z) < c.r + wide));

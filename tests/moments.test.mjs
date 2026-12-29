@@ -1647,6 +1647,16 @@ try {
   });
   t.check('the cold: slower in warm clothes, by the clock and not the frame, still in a menu and a talk, gone at a fire, never a death on land, half a minute in the sea whatever is worn, and time to climb out and reach the fire', cold.none && cold.clock && cold.worn && cold.still && cold.land && cold.fire && cold.in && cold.sea && cold.out, JSON.stringify(cold));
 
+  // the unfinished keep's outlaws come up the scaffold after whoever is on it, as far as the gap, and the man at the crane knows of nobody under him; the cliff stair's four each hold their own stretch, whoever shouts (Session 4038; world/fieldkeep.js)
+  const held = await page.evaluate(async () => {
+    const { keepAt, keepBase, KEEPWORKS } = await import('/src/world/keepworks.js'), { stairPlan } = await import('/src/world/cliffstair.js'), was = G.noDraw, o = {}, p = () => G.player, men = (id) => G.foes.filter((f) => f.id.startsWith(id + ':')), ai = (id) => men(id).map((f) => f.ai).join(), to = (id, n) => { G.jump(id); G.noDraw = true; G.run(n, 1 / 30); };
+    const stand = (x, z, y, n) => { let top = 0; for (let i = 0; i < n; i++) { p().hp = p().hpMax; p().pos.set(x, y, z); G.run(1, 1 / 30); top = Math.max(top, men('keepworks')[1].pos.y - keepBase()); } return top; };
+    to('keepworks-chase', 5); { const [x, z] = keepAt(-7.1, -6.6); o.top = +stand(x, z, keepBase() + KEEPWORKS.walk.l1 + 0.02, 330).toFixed(1); } o.boss = men('keepworks')[3].ai; o.south = men('keepworks').slice(0, 2).every((f) => f.pos.z > KEEPWORKS.z - 3.6);
+    const P = stairPlan(); to('cliffstair-held', 30); o.low = ai('cliffstair'); to('cliffstair-gap', 30); o.gap = ai('cliffstair'); stand(822, P.gallery.z + 0.6, P.gallery.y + 0.02, 30); o.over = ai('cliffstair');
+    o.errs = G.errs.length; G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return o;
+  });
+  t.check('the unfinished keep’s outlaws follow one up the scaffold as far as its gap, and the man at the crane does not come down; on the cliff stair each man wakes for his own stretch alone',
+    held.top > 2.5 && held.south && held.boss === 'idle' && held.low === 'fight,idle,idle,idle' && held.gap === 'idle,idle,idle,idle' && held.over === 'idle,fight,idle,idle' && !held.errs, JSON.stringify(held));
   // what has a face to it lands with its face: every blow of the axe's hand and the mace's, at the middle of its window (Session 4019; actors/facefirst.js)
   const faces = await page.evaluate(async () => {
     const { MOVES } = await import('/src/game/moves.js'), { equip, give } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, V = THREE.Vector3, out = { n: 0, worst: 0, bad: [] }; G.jump('swing-heavy'); G.noDraw = true; G.run(30, 1 / 60);

@@ -155,7 +155,7 @@ export function begin(g, zone, { id }) {
   return D;
 }
 
-/* A house from across the water (Session 4038): its triangles are put in the order of how wide they are, and what is narrower than a third of a pixel at the distance is not asked for: [metres wide, from how
+/* A house from across the water (Session 4049): its triangles are put in the order of how wide they are, and what is narrower than a third of a pixel at the distance is not asked for: [metres wide, from how
    far off]. Nothing is made anew and nothing is lost, only its order; `D.all = true` draws the whole at any distance, for a picture or a count */
 const THIN = [[0.1, 200], [0.2, 400]];
 function widest(g) {
