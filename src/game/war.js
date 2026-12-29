@@ -2,7 +2,7 @@
 // encounter ... Open to ideas on what makes sense & where"). The five pieces are core/battle-scores.js; this is the
 // rule, and it is a proposal he has not yet heard:
 //
-//   giant     the giant who holds up the mountain (Session 4050): his own, that grows by the parts of his fight (game/giantmusic.js)
+//   giant     the giant who holds up the mountain (Session 4050): his own, that grows by the parts of his fight (game/giantmusic.js, which also takes it away for the blows)
 //   dread     the boss a dungeon ends in is awake: the Warden, the Clearing Light, the fire in the lesser gate
 //   battle    a fight inside a gate (its halls), or `many` enemies or more on you at once anywhere
 //   beast     one of the great creatures is in it: the bear, the troll, the night hunter, a gargoyle, a mimic

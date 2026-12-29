@@ -1,5 +1,5 @@
 // index.html?music (Session 3450): every piece of music in the game on one plain page, to listen to without playing.
-// Michael judges sound by ear and from options (the glass's piano, 17 Dec 2026), so the six battle pieces come first,
+// Michael judges sound by ear and from options (the glass's piano, 17 Dec 2026), so the seven battle pieces come first,
 // each with its lift and its ending on a button. It is laid over the title; the world under it is not drawn while it
 // is open, which spares a phone. Nothing here is saved, and no save is touched.
 
@@ -14,12 +14,14 @@ import { GRAND } from './core/coast-grand.js';   /* the capital's and the cliff'
 import { LISTEN as COAST_AIR, SILENT as COAST_SILENT, join as joinCoast, tuneCoast } from './core/coastsounds.js';
 import { MARKS } from './core/mark-scores.js';   /* the Mark's four, and what is heard there (Session 4045) */
 import { LISTEN as MARK_AIR, SILENT as MARK_SILENT, join as joinMark, tuneMark } from './core/marksounds.js';
+import { LISTEN as MARKIN_AIR, SILENT as MARKIN_SILENT, join as joinMarkIn, tuneMarkIn } from './core/markinsounds.js';   /* and what is heard indoors there (Session 4050) */
+import { Battle } from './core/battle.js';
 import { KIT } from './core/audio.js';
 import { cry } from './actors/leviathan-sounds.js';   /* the Sky Leviathan's own, each on a button (Session 3793) */
 import { Wood } from './core/wood.js';
 const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT, ...COASTS, ...GRAND, ...MARKS };
 /* the places' sounds, and whose bed each is of */
-const LISTEN = { ...COAST_AIR, ...MARK_AIR }, bedOf = (id) => (MARK_AIR[id] ? 'mark' : 'coast');
+const LISTEN = { ...COAST_AIR, ...MARK_AIR, ...MARKIN_AIR }, bedOf = (id) => (MARK_AIR[id] ? 'mark' : MARKIN_AIR[id] ? 'markin' : 'coast');
 
 const OTHERS = [
   ['title', 'The title', 'On the title screen.'],
@@ -52,22 +54,22 @@ const CSS = `
 `;
 
 export function open() {
-  if (document.getElementById('music-page')) return; Wood.add(COASTS); Wood.add(GRAND); Wood.add(MARKS); joinCoast(KIT); joinMark(KIT);
+  if (document.getElementById('music-page')) return; Wood.add(COASTS); Wood.add(GRAND); Wood.add(MARKS); joinCoast(KIT); joinMark(KIT); joinMarkIn(KIT);
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const style = h('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = h('div'), box = h('div', 'mp-in'), now = h('div', 'mp-now', 'Nothing is playing.'); root.id = 'music-page';
-  box.append(h('h1', null, 'The music'), h('p', 'mp-what', 'Every piece in the game. The six battle pieces are new: play one, try its lift (the fight nearly won or nearly lost), then its ending (the fight is over).'), now);
+  box.append(h('h1', null, 'The music'), h('p', 'mp-what', 'Every piece in the game. The seven battle pieces come first: play one, try its lift (the fight nearly won or nearly lost), then its ending (the fight is over).'), now);
   const rows = new Map(); let playing = null, lifted = false;
   const snd = () => { const s = G.sound; if (s) { s.init(); if (G.settings) s.setVolume({ master: G.settings.master, music: Math.max(0.6, G.settings.music), sfx: G.settings.sfx, ambience: 0 }); } return s; };
   const mark = () => { for (const [id, r] of rows) { r.el.classList.toggle('is-on', id === playing); r.play.classList.toggle('is-on', id === playing); if (r.lift) { r.lift.disabled = r.end.disabled = id !== playing; r.lift.classList.toggle('is-on', id === playing && lifted); r.lift.textContent = id === playing && lifted ? 'Lift: on' : 'Lift'; } if (r.night) { r.night.classList.toggle('is-on', dark); r.night.textContent = dark ? 'By night: on' : 'By night'; } } };
   /* a place's sounds by themselves (LISTEN): its beds held up for as long as they are on, with no music, and what sounds now and then sent out to the side it is on.
      The title asks for its own air twice a second, so while this page is open it is this that answers */
   let air = null, open_ = {}, beat = null; const S0 = G.sound, asked = S0 && S0.ambience; if (S0) S0.ambience = () => asked.call(S0, air ? open_ : {});
-  const hush = () => { clearInterval(beat); beat = null; if (air) { air = null; tuneCoast(COAST_SILENT()); tuneMark(MARK_SILENT()); if (S0) { S0.ambience(); snd(); } } };
+  const hush = () => { clearInterval(beat); beat = null; if (air) { air = null; tuneCoast(COAST_SILENT()); tuneMark(MARK_SILENT()); tuneMarkIn(MARKIN_SILENT()); if (S0) { S0.ambience(); snd(); } } };
   const hear = (id) => {
     const s = snd(); if (!s) return; stop(); const [, , parts, open, ones, grow] = LISTEN[id], t0 = performance.now(), when = ones.map((o) => [o[3], 0]); air = playing = id; s.demo('none'); if (G.settings) s.setVolume({ master: G.settings.master, music: 0, sfx: G.settings.sfx, ambience: Math.max(0.6, G.settings.ambience || 0) }); s.listener(0, 0, 0, 0);
     const go = () => {
-      const t = (performance.now() - t0) / 1000, g = grow ? grow(Math.min(1, t / 12)) : null; const bed = bedOf(id); if (bed === 'mark') tuneMark({ ...MARK_SILENT(), ...parts }); else tuneCoast({ ...COAST_SILENT(), ...parts, ...(g ? g.parts : {}) }); open_ = { ...open, ...(g ? g.open : {}), [bed]: 1 }; s.ambience();
+      const t = (performance.now() - t0) / 1000, g = grow ? grow(Math.min(1, t / 12)) : null; const bed = bedOf(id); if (bed === 'mark') tuneMark({ ...MARK_SILENT(), ...parts }); else if (bed === 'markin') tuneMarkIn({ ...MARKIN_SILENT(), ...parts }); else tuneCoast({ ...COAST_SILENT(), ...parts, ...(g ? g.parts : {}) }); open_ = { ...open, ...(g ? g.open : {}), [bed]: 1 }; s.ambience();
       ones.forEach(([name, vol, x, , every, times], i) => { const w = when[i]; if (t < w[0]) return; s.play(name, { vol, pitch: name === 'iron_pawl' ? 0.85 : 1, at: { x, y: 1, z: -Math.abs(x) * 0.6 } }); w[1]++; w[0] = every === 1 && ones.length === 3 && name.startsWith('coast_bell') ? 1e9 : times && w[1] % (times * 3) === 0 ? t + 9 : t + every; });
     }; go(); beat = setInterval(go, 60); mark();
   };
@@ -89,7 +91,10 @@ export function open() {
     btns.append(bs); el.append(btns); rows.set(id, r); return el;
   };
   box.append(h('h2', null, 'New battle music'));
+  /* a piece that grows by what happens in the game: a button for each step of it (Session 4050) */
+  const grows = (id, what, names, go) => { const btns = h('div', 'mp-btns'), all = names.map((n, i) => { const b = h('button', null, n); b.addEventListener('click', () => { go(i); all.forEach((q) => q.classList.toggle('is-on', q === b)); }); return b; }); all[0].classList.add('is-on'); btns.append(h('span', 'mp-what', what + ': '), ...all); rows.get(id).el.append(btns); };
   for (const [id, P] of Object.entries(PIECES)) box.append(row(id, P.name, P.where, true));
+  grows('giant', 'The fight', ['Part one', 'Part two', 'Part three', 'His hand comes down'], (i) => { if (i < 3) return Battle.grow(i + 1, i > 0); const s = snd(); if (!s) return; s.dip(0.88, 1.3); setTimeout(() => { s.play('giant_slam', { vol: 1.2, pitch: 0.5 }); s.play('giant_fall', { vol: 0.5, pitch: 0.6 }); }, 980); });
   { /* each alone, or over the boss music if that is playing: the music steps back for it, as it does in the fight */
     const el = h('div', 'mp-row'), btns = h('div', 'mp-btns'); el.append(h('div', 'mp-name', 'Its voice, one sound at a time'), btns);
     for (const [name, label, d, then, wait] of VOICE) { const b = h('button', null, label); b.addEventListener('click', () => { const s = snd(); if (!s) return; s.listener(0, 0, 0, 0); const at = { x: 0, y: 2, z: -d }; if (name === 'lv_rumble') { const t0 = performance.now(), go = setInterval(() => { const u = (performance.now() - t0) / 6000; if (u >= 1) return clearInterval(go); s.hold('lv_rumble', 0.15 + 0.85 * Math.sin(Math.PI * Math.min(1, u * 0.6)) ** 2, Math.min(1, u * 1.2)); }, 50); return; } cry(name, at, 1, HERE); if (then) setTimeout(() => cry(then, at, 1, HERE), wait * 1000); }); btns.append(b); }
@@ -97,9 +102,10 @@ export function open() {
   }
   /* two of each to choose between, and the first ones beside them, until Michael has chosen */
   const set = (title, what, ids) => { box.append(h('h2', null, title), h('p', 'mp-what', what)); for (const [id, name, where] of ids) { const P = WALKED[id]; box.append(row(id, name || P.name, where || P.where, 'town')); } };
-  set('The Mark, the snowy island (new)', 'Four pieces on recorded instruments. All four are built from one call, the one the great horn begins. Nobody has heard them yet.', Object.keys(MARKS).map((id) => [id]));
+  set('The Mark, the snowy island (new)', 'Five pieces on recorded instruments. All are built from one call, the one the great horn begins. The last is hardly music: a hum for the hall where the giant is. Nobody has heard them yet.', Object.keys(MARKS).map((id) => [id]));
+  grows('mark-hum', 'His faces awake', ['None', 'One', 'Two', 'Three'], (i) => Wood.grow('mark-hum', i));
   box.append(h('h2', null, 'The Mark: what you hear there (new)'), h('p', 'mp-what', 'Each place by itself, with no music. Ten seconds of each is enough.'));
-  for (const [id, L] of Object.entries(MARK_AIR)) box.append(row(id, L[0], L[1], false));
+  for (const [id, L] of Object.entries({ ...MARK_AIR, ...MARKIN_AIR })) box.append(row(id, L[0], L[1], false));
   set('The Gilded Coast: the capital by day (choose one)', 'Two new ones, bigger. The game plays the first until you choose.', [['coast-day-a', '1. Brass and drums'], ['coast-day-b', '2. Strings in three'], ['coast-day', 'The one before', 'Strings and a harpsichord: the one you found too prim.']]);
   set('The Gilded Coast: the capital by night', 'The brass tune, dark, with a pulse under it.', [['coast-night-a', 'New'], ['coast-night', 'The one before']]);
   set('The Gilded Coast: where the country opens (choose one)', 'Each opens for eight seconds, plays its tune once at full size, and settles after about a minute. In the game that happens as you walk up to the cliff’s edge, once a visit.', [['coast-lip-a', '1. Brass'], ['coast-lip-b', '2. Strings and harp'], ['coast-lip', 'The one before']]);
