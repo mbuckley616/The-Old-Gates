@@ -274,7 +274,7 @@ export const Him = {
     });
   },
   /* the rock overhead goes up off him by so much (the third weight is down), or comes back */
-  lift(by) { this.up = by; if (this.rock) this.rock.position.y = by; rock.y0 = TITAN.load + by; },
+  lift(by) { this.up = by; if (this.rock) { this.rock.position.y = by; this.rock.updateMatrix(); } rock.y0 = TITAN.load + by; },
   /* a place on him: a stone by name, and a point of it as he holds the load; the floor that is there, in the hall */
   spot(name, x, y, z) { const B = this.body; _d.set(x, y, z).applyMatrix4(B.bones[this.no[name]].matrixWorld); B.gather(_d); const g = B.ground(_d.x, _d.z, _d.y + 3, -1e9); return g < -1e8 ? null : new V3(_d.x, g, _d.z); },
   put(name, at, yaw) { const q = this.spot(name, ...at), p = G.player; if (!q) return false; Grip.on = false; p.hung = null; p.mode = 'move'; p.act = null; p.pos.copy(q); p.vel.set(0, 0, 0); p.grounded = true; p.stone = this.no[name]; if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } G.cam.init = false; this.body.gather(p.pos); return true; },

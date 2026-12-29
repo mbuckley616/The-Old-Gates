@@ -72,9 +72,10 @@ export function guess(text, tell) {
 }
 export function lineMood(id, nid, text, tell) { const T = LINE_MOOD[id], m = T && (T[nid] || T['*']); return MOODS[m] ? m : guess(text, tell); }
 
+/* the word may go round (a table's talk has another speaker each line): the one who has it now wears the line, and the one before lets it go (Session 4054) */
 let TALK = null, last = null;
 G.on('talkOpen', (t) => { TALK = t; last = t && t.npc; if (last) { if (!last.bearing) feel(last, 'pleased', 1.1); if (t.view) last.mood = lineMood(t.id, t.nid, t.view.text, t.view.tell); } });
-G.on('talk', (v) => { const n = TALK && TALK.npc; if (n && v) n.mood = lineMood(TALK.id, TALK.nid, v.text, v.tell); });
+G.on('talk', (v) => { const n = TALK && TALK.npc; if (last && n !== last && TALK.id) { last.mood = null; last = n; } if (n && v) n.mood = lineMood(TALK.id, TALK.nid, v.text, v.tell); });
 G.on('talkClose', () => { if (last) { last.mood = null; if (!last.bearing && !(G.player && G.player.armed)) feel(last, 'pleased', 1.6); } last = null; });
 G.on('hit', (att, tgt) => { if (tgt && !tgt.dead) feel(tgt, 'pain', 0.55); });
 G.on('parry', (tgt, att) => { if (att && !att.dead) feel(att, 'afraid', 0.7); });
