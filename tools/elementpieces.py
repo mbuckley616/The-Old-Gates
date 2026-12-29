@@ -215,7 +215,7 @@ def light(T):
     for k, m, w, v in ((6.5, 57, 'mmmm', .85), (4.6, 69, 'wwwww', .9), (3.2, 45, 'mmmm', .8), (2, 76 if T.full else 69, 'www', .5), (1.2, 81, 'www', .5)): V.add(choir([(0, m)] + ([(H - .12, 81 if m == 76 else m)] if m == 76 else []), T.N, list(w), rng('cl', m, k), wd, lv(min(k, H / .5 - .5), v), vib=.8, late=.1), 0, .8, 0, .7)
     return E, I, V
 
-# fire is written in tools/elementfire.py, two ways, until he has chosen; FIRE is the one the game plays, and the first on the page
+# fire is written in tools/elementfire.py; FIRE is the way the game plays: his pick, 28 Dec 2026 (#3564)
 FIRE = 'furnace'
 WRITE = dict(wind=wind, water=water, stone=stone, fire=lambda T: elementfire.fire(T, FIRE), shadow=shadow, light=light, **{'fire-' + w: (lambda T, w=w: elementfire.fire(T, w)) for w in elementfire.WAYS})
 # ------------------------------------------------------------------ the mix: how loud each layer is by itself (LUFS, its loudest 0.4 s), and what is taken out of it to leave room for the next

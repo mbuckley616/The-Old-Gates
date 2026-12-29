@@ -70,7 +70,7 @@ export const Quay = Object.assign(Object.create(Raid), {
   boat() { if (!B.b) { const b = B.b = berth('raider', 'mark', 9); b.deck.zone = 'coast'; b.root.name = 'quay:raider'; b.root.visible = false; b.trim(1.35, 0, 0.4); b.show(0); } return B.b; },
 
   /* whether tonight is the night, and you near enough to be there for it */
-  due() { const s = G.sail, p = G.player; return owed() && !!flag('crew:warned') && night() && G.zone === 'coast' && !!s && s.on && tiedAt() === PORT && !p.dead && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < COMES.near && !Talk.id && !G.talking && !(G.crewAshore && (G.crewAshore.watching() || G.crewAshore.busy())); },
+  due() { const s = G.sail, p = G.player; return owed() && !(G.hull && G.hull.sink.down) /* (nobody steals a wreck) */ && !!flag('crew:warned') && night() && G.zone === 'coast' && !!s && s.on && tiedAt() === PORT && !p.dead && Math.hypot(p.pos.x - s.x, p.pos.z - s.z) < COMES.near && !Talk.id && !G.talking && !(G.crewAshore && (G.crewAshore.watching() || G.crewAshore.busy())); },
   /* `skip`: she is alongside already (a link) */
   begin(skip = false) {
     this.end(); const s = G.sail, b = this.boat(), D = s.ship.deck, plank = Gangway.place && (Gangway.place.rail || (Gangway.place.p && Gangway.place.p.rail)); if (!this.root) this.make(); /* the side of her that is off the stone */ const r = plank ? Math.sign(plank[0]) : -1;
