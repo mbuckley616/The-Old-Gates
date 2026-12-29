@@ -18,9 +18,9 @@ export const CAPTAINS = [
   { id: 'inga', name: 'Inga', title: 'Captain of the Ring', he: 'she', c: 0x3f5d3a, q: 0xd2c6a8, sign: 'peak', arms: 'a mace and a tall shield', built: true, tip: 'She doesn’t step back for anybody. Don’t stand in front of that shield. Get round behind it.' },
   { id: 'hakon', name: 'Hakon', title: 'Captain of the Ring', he: 'he', c: 0xb27c2a, q: 0x26282d, sign: 'ring', arms: 'a spear', built: true, tip: 'He’s twice as long as you are, with the spear. Get in close to him, and he hasn’t a notion what to do.' },
   { id: 'gunnar', name: 'Gunnar', title: 'Captain of the Ring', he: 'he', c: 0x8f2a1f, q: 0xd2c6a8, sign: 'bars', arms: 'a great axe', built: true, tip: 'He starts with a small axe and ends with a big one. When the big one sticks in the ice, that’s when you hit him.' },
-  { id: 'ketil', name: 'Ketil', title: 'Captain of the Ring', he: 'he', c: 0xc4b795, q: 0x7e2a20, sign: 'bars', arms: 'two throwing axes', tip: 'He throws them. Then he has to go and pick them up.' },
-  { id: 'svala', name: 'Svala', title: 'Captain of the Ring', he: 'she', c: 0x5a2638, q: 0xc08a35, sign: 'star', arms: 'two knives', tip: 'You’ll lose sight of her. When you do, turn round.' },
-  { id: 'eirik', name: 'Eirik', title: 'Captain of the Ring', he: 'he', c: 0x2a2d34, q: 0xc08a35, sign: 'peak', arms: 'a greatsword', tip: 'He waits for you to swing first. So don’t.' },
+  { id: 'ketil', name: 'Ketil', title: 'Captain of the Ring', he: 'he', c: 0xc4b795, q: 0x7e2a20, sign: 'bars', arms: 'two throwing axes', built: true, tip: 'He throws them. Then he has to go and pick them up.' },
+  { id: 'svala', name: 'Svala', title: 'Captain of the Ring', he: 'she', c: 0x5a2638, q: 0xc08a35, sign: 'star', arms: 'two knives', built: true, tip: 'You’ll lose sight of her. When you do, turn round.' },
+  { id: 'eirik', name: 'Eirik', title: 'Captain of the Ring', he: 'he', c: 0x2a2d34, q: 0xc08a35, sign: 'peak', arms: 'a greatsword', built: true, tip: 'He waits for you to swing first. So don’t.' },
 ];
 const BY = Object.fromEntries(CAPTAINS.map((c) => [c.id, c])), TOKEN = (id) => 'token_' + id, NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven'];
 export const captain = (id) => BY[id];

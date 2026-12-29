@@ -19,6 +19,7 @@ import { afar, trod, blowing } from './mark-wild-hunt.js';
 import { troll, lump } from './mark-wild-troll.js';
 import { captainRow, makeRing, ring, RING, talkSpot } from './mark-wild-ring.js';
 import './mark-ring-men.js';   /* how the others of the seven fight (Session 4103) */
+import './mark-ring-three.js';
 import { captain as ofTheSeven, onlyLeft } from './mark-captains.js';
 import { makeTracks, walker, fill, print } from './mark-wild-tracks.js';
 import './mark-wild-sounds.js';
@@ -95,7 +96,7 @@ export const WILD = {
       'mark-wild-bears': { ...row('The Mark: something is following you', 'One white bear, and great tracks across the snow before you that are not yours. It is behind you, a long way off, and it is coming', FOLLOWED.at, 'Those are not your tracks. There is a fire ahead.'), open() { followed(); } },
       'mark-wild-bear-near': { ...row('The Mark: the white bear, the fight', 'The white bear alone, thirty metres off and already looking at you', NEAR.at, 'Keep it in front of you.'), open() { const f = whiteBear(); if (f) { f.pos.set(NEAR.bear[0], Land.heightAt(...NEAR.bear), NEAR.bear[1]); f.yaw = f.yawTo(G.player); Object.assign(f.hunt, { stage: 'come', t: 0 }); } } },
       'mark-wild-troll': row('The Mark: the drifts', 'A field of boulders with snow on them. One of them is not a boulder', [269, -452, -0.95], 'One of these is breathing.'),
-      ...Object.fromEntries([['osk', 'the youngest of the seven captains, with a sword and a shield'], ['inga', 'a captain with a mace and a shield as tall as you are'], ['hakon', 'a captain with a spear, and the longest arms on the island']].map(([id, who]) => ['mark-ring-' + id, (() => { const r = row('The Mark: ' + ofTheSeven(id).name + ', in the ring of shields', `Nine with shields stand in a ring, and in the middle ${who}. Walk in, and it shuts. Win, and you have a token for one piece of adamant; lose, and it costs you the day`, [729.5, -300.5, -0.62], 'Walk in at the gap.'), set = r.setup; r.setup = () => { set(); onlyLeft(id); }; return r; })()])),
+      ...Object.fromEntries([['osk', 'the youngest of the seven captains, with a sword and a shield'], ['inga', 'a captain with a mace and a shield as tall as you are'], ['hakon', 'a captain with a spear, and the longest arms on the island'], ['ketil', 'a captain as broad as a door, with an axe to throw in each hand'], ['svala', 'the smallest of the captains, with two knives'], ['eirik', 'the oldest of the captains, with a greatsword, waiting']].map(([id, who]) => ['mark-ring-' + id, (() => { const r = row('The Mark: ' + ofTheSeven(id).name + ', in the ring of shields', `Nine with shields stand in a ring, and in the middle ${who}. Walk in, and it shuts. Win, and you have a token for one piece of adamant; lose, and it costs you the day`, [729.5, -300.5, -0.62], 'Walk in at the gap.'), set = r.setup; r.setup = () => { set(); onlyLeft(id); }; return r; })()])),
       'mark-wild-ring': row('The Mark: the ring of shields', 'Nine with shields stand in a ring, and a captain waits in the middle. Walk in, and it shuts', [729.5, -300.5, -0.62], 'Walk in at the gap, or walk away.', 10.5, () => onlyLeft('gunnar')),
     };
   },

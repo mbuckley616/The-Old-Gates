@@ -7,6 +7,7 @@
             her back is yours until she has swung about; or beat the shield down with heavy blows. Stand before it too long and it is put in your face, and you are on yours
      HAKON  a spear, and he is a head and a half over you. All of his blows are at the length of it: a long thrust, two short ones, the shaft round at your shins. Inside it he can do nothing at all but
             back away, until the ring stops him, and at last put the shaft across your chest and heave
+   KETIL, SVALA and EIRIK are mark-ring-three.js.
    A man is a row `M` handed to `man()`: `runs` picks what he does next, `acting` sees to a blow that is not tried by its blade, `goes` how he carries himself between blows. What the ring asks of him is `f.cp`
    (the head of mark-wild-ring.js), and `fit` gives him its terms. First guesses, every number */
 import { G, say } from '../game/ctx.js';
@@ -21,13 +22,13 @@ import { FIGHTS, LIKE, RING, eased, fit, furMat, pickOf, ring, roundShield, slow
 import { edged } from './mark-wild-axe.js';
 import { angDelta, clamp, damp, dampAngle, rng } from '../core/util.js';
 
-const V3 = THREE.Vector3, _v = new V3(), NEVER = [99, 99];
+const V3 = THREE.Vector3, _v = new V3();
 const K = { chop: MOVES.chop.keys, hack: MOVES.hack.keys, fell: MOVES.fell.keys, thrust: MOVES.thrust.keys };
 const base = { sfx: 'swing_light', stop: 0.06, range: 2.5 };
-const GUARD = [0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], end = (t) => [t, ...GUARD];
+export const GUARD = [0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], NEVER = [99, 99], end = (t) => [t, ...GUARD];
 
 /* ---------------- the mind they share ---------------- */
-function man(M) {
+export function man(M) {
   const KIND = { walk: 1.5, leash: 60, sight: 30, gap: [1, 1], gold: [0, 0], loot: [], idle: 'stand', poise: 1, armor: 0.15, ...M.kind, moves: M.moves, think, attach };
   function think(f, dt, tg, d) {
     if (eased(f, dt)) return true; const m = f.cp, g = ring(); f.cool = 9; if (f.dead) return false;
@@ -56,14 +57,14 @@ function man(M) {
   }
   return KIND;
 }
-const before = (f, o, d) => { const x = o.pos.x - f.pos.x, z = o.pos.z - f.pos.z, al = x * f.fx + z * f.fz, ac = Math.abs(z * f.fx - x * f.fz); return !o.dead && o.zone === f.zone && al > (d.near || 0) && al < d.r + o.radius && ac < d.wide + o.radius && Math.abs(o.pos.y - f.pos.y) < 1.8; };
+export const before = (f, o, d) => { const x = o.pos.x - f.pos.x, z = o.pos.z - f.pos.z, al = x * f.fx + z * f.fz, ac = Math.abs(z * f.fx - x * f.fz); return !o.dead && o.zone === f.zone && al > (d.near || 0) && al < d.r + o.radius && ac < d.wide + o.radius && Math.abs(o.pos.y - f.pos.y) < 1.8; };
 /* a blow tried by where it goes and not by its blade: between `near` and `r` before him, `wide` to each side; `low`, one that a jump clears */
-function reaches(f, a, d) {
+export function reaches(f, a, d) {
   a.hold = null; if (a.t < d.hit[0] || a.t > d.hit[1]) return;
   for (const o of targets(f)) { if (a.hit.has(o) || !before(f, o, d)) continue; if (d.low && o.pos.y - f.pos.y > d.low) { a.hit.add(o); G.emit('dodged', o, f, d); continue; } if (strike(f, o, d, a, _v.set(o.pos.x, f.pos.y + (d.low ? 0.5 : 1.25), o.pos.z).clone()) !== 'dodge') { a.hit.add(o); f.cp.fed = true; } }
 }
 /* a shield, or a shaft, put into whoever stands before him */
-function heaves(f, a, d, T) { a.hold = null; if (a.did || a.t < d.hit[0] || a.t > d.hit[1]) return; if (clearBlow(f, a, f.pos.x + f.fx * d.out, f.pos.z + f.fz * d.out, d.r, d, T, f.pos.x - f.fx * 2, f.pos.z - f.fz * 2)) { a.did = true; f.cp.fed = true; say('mw_wall', f.pos, 1); } }
+export function heaves(f, a, d, T) { a.hold = null; if (a.did || a.t < d.hit[0] || a.t > d.hit[1]) return; if (clearBlow(f, a, f.pos.x + f.fx * d.out, f.pos.z + f.fz * d.out, d.r, d, T, f.pos.x - f.fx * 2, f.pos.z - f.fz * 2)) { a.did = true; f.cp.fed = true; say('mw_wall', f.pos, 1); } }
 
 /* ---------------- shapes: boxes and drums in one mesh, coloured ---------------- */
 const _c = new THREE.Color();
