@@ -158,7 +158,7 @@ uniform sampler2D noiseTex; uniform float uK; uniform vec3 uCol; uniform float u
 ${SIGNS}
 float cut(vec2 g, float e, float lane, float seed){ vec2 c = floor(g), f = (fract(g) - vec2(0.12, 0.09)) / vec2(0.76, 0.82); return strokes(f, floor(hashS(c + lane * 3.7 + seed) * 24.0), e) * step(0.0, f.x) * step(f.x, 1.0) * step(0.0, f.y) * step(f.y, 1.0); }
 void main(){
-  float lane = vQ.y, a = 0.0, k = 0.0, lip = 0.0, sweep = 0.0;
+  float lane = floor(vQ.y + 0.5) /* (a hair off it in the middle of a face, and one sign was drawn as many) */, a = 0.0, k = 0.0, lip = 0.0, sweep = 0.0;
   if (vQ.x > 0.0) {
     /* rows of signs, each a little narrower than it is high; a run of them is a word, and there are gaps */
     float rows = max(1.0, floor(vR.z * 2.0 / vQ.x + 0.5)), high = vR.z * 2.0 / rows; vec2 g = vQ.z > 0.5 ? vec2(-vR.x / (high * 0.72), (vR.y / (vR.z * 2.0) + 0.5) * rows) : vec2((0.5 - vR.y / (vR.z * 2.0)) * max(1.0, floor(vR.z * 2.0 / (high * 0.72) + 0.5)), vR.x / high);

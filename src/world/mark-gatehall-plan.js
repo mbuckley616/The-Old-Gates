@@ -18,7 +18,8 @@ export const WALKS = [
   { id: 'bridge', x0: -80, x1: 80, z0: 94, z1: 101, y: MID, edge: 'ns', gaps: {} },
   { id: 'west-mid', x0: -96, x1: -80, z0: 44, z1: 106, y: MID, edge: 'ens', gaps: { e: [[63.4, 72.6], [93.5, 101.5]] }, broken: 'n' },
   { id: 'landing', x0: -96, x1: -80, z0: 46, z1: 76, y: LOW, edge: 'ens', gaps: { e: [[63.4, 72.6]], s: [[-90.4, -84.2]] } },
-  { id: 'north', x0: 30, x1: 86, z0: -100, z1: -84.64, y: NORTH, edge: 'ews', gaps: { s: [[55.4, 64.6]], w: [[-100, -94]] } },
+  /* (its floor goes back into the arches behind it: until Session 4091 it stopped at the wall's face, and whoever stepped into one fell the height of it) */
+  { id: 'north', x0: 30, x1: 86, z0: -105.8, z1: -84.64, y: NORTH, edge: 'ews', gaps: { s: [[55.4, 64.6]], w: [[-106, -94]] } },
   { id: 'foot', x0: 56, x1: 66, z0: -89.7, z1: -84.64, y: LOW, edge: 'en', gaps: {} },
 ];
 /* the stair in the east wall, from the middle walk to the upper: shut at both ends until the first weight has gone down, which hauls its bars up */

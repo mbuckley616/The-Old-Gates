@@ -46,7 +46,7 @@ export class Second {
   heft(p) { const on = p && !p.dead && p.grounded && p.deck === this.weight.deck; return -EVEN.heavy * -EVEN.stone[1] + this.blocks.reduce((a, b) => a + b.s * EVEN.block, 0) + (on ? EVEN.you * clamp(p.pos.z - ROW.z, -9, 9) : 0); }
   put(y, jump) { this.weight.tip[1] = -this.tilt; this.weight.to(y, jump); for (const b of this.blocks) this.set(b, jump); }
   set(b, jump) { b.k = (b.s - EVEN.low) / (EVEN.most - EVEN.low); const [x, z] = own(b.e, b.s), q = this.weight.deck.world(x, 0, z, _v), r = this.weight.tip; b.x = q.x; b.y = q.y; b.z = q.z; b.d.set(q.x, q.y, q.z, ROW.yaw, r[0], r[1], jump); b.group.position.copy(q); b.group.rotation.set(r[0], ROW.yaw, r[1], 'YXZ'); }
-  reset() { const done = !!flag(FLAG2); this.stage = done ? 3 : 0; this.t = this.still = this.v = this.sag = 0; this.tally.set(done ? 2 : 0, true); this.blocks.forEach((b) => { b.v = 0; b.s = done ? EVEN.most : EVEN.low; Light.reset(b, done); }); this.tilt = done ? 0 : this.heft() * EVEN.lean; this.bars.open(done, true); this.put(ROW.top[+done], true); }
+  reset() { const done = !!flag(FLAG2); this.stage = done ? 3 : 0; this.t = this.still = this.v = this.sag = 0; this.tally.set(done ? 2 : 0, true); this.blocks.forEach((b) => { b.v = 0; b.s = done ? EVEN.most : EVEN.low; Light.reset(b, done); }); this.tilt = done ? 0 : this.heft() * EVEN.lean; this.bars.open(done, true); this.weight.open(); this.put(ROW.top[+done], true); }
   step(dt, p) {
     const W = this.weight, aboard = p.grounded && !p.dead && (p.deck === W.deck || this.blocks.some((b) => b.d === p.deck)) && p.pos.y > W.y - 2;
     for (const b of this.blocks) {
@@ -66,7 +66,7 @@ export class Second {
       if (this.t >= EVEN.secs) { this.stage = 2; this.tilt = 0; this.put(ROW.top[1]); heard('giant_slam', { x: ROW.x, y: LOW, z: ROW.z }, 1.8, 0.5); G.cam.shake(1); this.dust(60); if (!flag(FLAG2)) setFlag(FLAG2, true); this.bars.open(true); W.shut(false); this.load.done(); }
     } else { if (this.stage === 2) this.stage = 3; this.put(ROW.top[1]); }
     this.tally.step(dt);
-    for (const b of this.blocks) b.d.step(dt); W.deck.step(dt); W.lip(dt); if (this.stage && aboard && p.deck === W.deck && Math.abs(p.pos.y - W.y) < 0.2) p.pos.y = W.y;
+    for (const b of this.blocks) b.d.step(dt); W.deck.step(dt); W.lip(dt, p); if (this.stage && aboard && p.deck === W.deck && Math.abs(p.pos.y - W.y) < 0.2) p.pos.y = W.y;
   }
   dust(n) { if (!G.fx || G.noDraw) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 9 + Math.random(); G.fx.soft.emit(ROW.x + Math.cos(a) * r, this.weight.y - Math.random() * 3, ROW.z + Math.sin(a) * r, Math.cos(a) * 1.4, -1.5, Math.sin(a) * 1.4, 2.5, 0.9, 0.3, 0.3, 0.32, 0.16, 0.4, 1.2, 1); } }
 }

@@ -96,7 +96,7 @@ const W_ = (p, k) => Math.max(Math.abs(p.x - ROW.x), Math.abs(p.z - ROW.z)) < 9.
 
 
 /* the same thing small: a pin in its stone by the wall, a chain up over a bracket, and a stone as big as a person can put their arms round hung from it over the edge of the way. It comes down with a crack, and lies there */
-const TOY = { x: 36.4, z: -97.2, hx: 40.6, hz: -98.5, up: 3.1, arm: 6.2, side: 0.5 };
+const TOY = { x: 44.2, z: -97.4, hx: 48.6, hz: -98.6, up: 3.1, arm: 6.2, side: 0.5 };
 class Toy {
   constructor(g, zone) {
     const C = this.C = cleat(4350), s = TOY.side; C.group.position.set(TOY.x, NORTH, TOY.z); C.group.rotation.y = Math.PI; g.add(C.group); zone.box(TOY.x, TOY.z, 0.6, 0.6, 0, NORTH - 0.1, NORTH + 1.45); this.q = { pin: C.pin, hits: 0 };
@@ -106,11 +106,12 @@ class Toy {
     _a.set(TOY.hx - TOY.x, TOY.arm - 1.18, TOY.hz - TOY.z); this.len = _a.length(); this.ra.position.set(TOY.x, NORTH + 1.18, TOY.z); this.ra.quaternion.setFromUnitVectors(UPW, _a.normalize()); this.a.show(this.len / 0.18); this.reset(false);
   }
   reset(done) { this.q.hits = done ? PIN.blows : 0; this.y = done ? 0 : TOY.up; this.v = 0; this.k = 0; this.put(); }
-  put() { const loose = this.q.hits >= PIN.blows, h = NORTH + this.y; this.q.pin.visible = !loose; this.q.pin.position.x = this.q.hits * 0.28; this.stone.position.set(TOY.hx, h, TOY.hz); this.box.y0 = h; this.box.y1 = h + TOY.side * 2; this.ra.visible = !loose; this.rb.position.set(TOY.hx, h + 1, TOY.hz); this.b.show((TOY.arm - this.y - 1) / 0.18); this.rb.visible = !loose; }
+  put() { const loose = this.q.hits >= PIN.blows, h = NORTH + this.y; this.q.pin.visible = !loose; this.q.pin.position.x = this.q.hits * 0.28; this.stone.position.set(TOY.hx, h, TOY.hz); this.box.y0 = h; this.box.y1 = h + TOY.side * 2; this.box.dead = this.y > 0; this.ra.visible = !loose; this.rb.position.set(TOY.hx, h + 1, TOY.hz); this.b.show((TOY.arm - this.y - 1) / 0.18); this.rb.visible = !loose; }
   step(dt, p) {
     const q = this.q; _c.set(TOY.x, NORTH + 1.18, TOY.z); const on = q.hits < PIN.blows, m = on ? minded(TOY.x, NORTH, TOY.z) : 0; this.C.L.uK.value += ((on ? 0.8 + 1.2 * m : 0.06) - this.C.L.uK.value) * Math.min(1, dt * 5);
+    if (this.box.dead && !this.y && Math.max(Math.abs(p.pos.x - TOY.hx), Math.abs(p.pos.z - TOY.hz)) > TOY.side + p.radius) this.box.dead = false; /* (solid as it lies, once nobody is under it) */
     if (on && (pull(q, p, _c, dt) || this.struck(p))) { q.hits++; heard(q.hits < PIN.blows ? 'gate_clank' : 'giant_slam', { x: TOY.x, y: NORTH + 1, z: TOY.z }, 0.6, 1.7); if (G.fx) G.fx.burst(_c, [1.0, 0.72, 0.36], 12, 2.6, 0.03); this.put(); }
-    if (q.hits >= PIN.blows && this.y > 0) { this.v += 14 * dt; this.y = Math.max(0, this.y - this.v * dt); if (!this.y) { heard('giant_slam', { x: TOY.hx, y: NORTH, z: TOY.hz }, 0.9, 1.2); G.cam.shake(0.3); if (G.fx && !G.noDraw) for (let i = 0; i < 12; i++) G.fx.dust({ x: TOY.hx + Math.cos(i) * 0.8, y: NORTH + 0.05, z: TOY.hz + Math.sin(i) * 0.8 }, 1); } this.put(); }
+    if (q.hits >= PIN.blows && this.y > 0) { this.v += 14 * dt; this.y = Math.max(0, this.y - this.v * dt); if (!this.y) { heard('giant_slam', { x: TOY.hx, y: NORTH, z: TOY.hz }, 0.9, 1.2); G.cam.shake(0.3); if (G.fx && !G.noDraw) for (let i = 0; i < 12; i++) G.fx.dust({ x: TOY.hx + Math.cos(i) * 0.8, y: NORTH + 0.05, z: TOY.hz + Math.sin(i) * 0.8 }, 1); } this.put(); this.box.dead = true; }
   }
   struck(p) { const a = p.act; if (!a || a === this.last || !p.hitting || !p.hitting()) return false; const dx = TOY.x - p.pos.x, dz = TOY.z - p.pos.z, d = Math.hypot(dx, dz); if (d > PIN.reach || Math.abs(NORTH - p.pos.y) > 1.6 || (-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / (d || 1) < 0.35) return false; this.last = a; return true; }
 }

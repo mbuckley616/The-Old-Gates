@@ -15,7 +15,7 @@ import { Lean } from './mark-gatehall-push.js';
 
 /* a block: half its side and its height (low enough to see over); how much further out it is solid at the faces one goes at, so that there is room for two arms; its pace; its hand-holds: how far out from the middle, half as wide, from and
    to, how deep */
-export const PUSH = { half: 1.15, high: 1.55, off: 0.16, pace: 1.5, hold: 0.36, wide: 0.17, y0: 0.98, y1: 1.33, deep: 0.13, least: 0.55 /* one press of the key is a shove of so many seconds */ };
+export const PUSH = { half: 1.15, high: 1.55, off: 0.16, pace: 1.5, hold: 0.31, wide: 0.17, y0: 0.98, y1: 1.33, deep: 0.13, least: 0.55 /* one press of the key is a shove of so many seconds */ };
 export const PALE = 0xe2d8c0, WORN = 0xb4ab98;
 const mv = [0, 0], clamp = (v, a, b) => Math.min(b, Math.max(a, v)), sat = (v) => clamp(v, 0, 1);
 
@@ -47,7 +47,7 @@ export function stone(seed) {
     /* the lip under each, gone smooth where hands have been */
     S.ink(0xf6eedb, KINDS.door); for (const q of [-1, 1]) B(...X(h - 0.02, h + 0.018), y0 - 0.05, y0 + 0.012, q * hold - wide - 0.05, q * hold + wide + 0.05, 0.015);
   } g.add(S.mesh('mark:gatehall:block', hewn(true)));
-  const R = new Runes(), m = 0.63, d = h + 0.012; for (const f of [(u, w) => [d, m + w * 0.19, -u], (u, w) => [-d, m + w * 0.19, u], (u, w) => [u, m + w * 0.19, d - 0.04], (u, w) => [-u, m + w * 0.19, -d + 0.04]]) R.strip(f, -h + 0.14, h - 0.14, 0.19, 0.38, 1, { level: true });
+  const R = new Runes(), m = 0.63, d = h + 0.012; for (const f of [(u, w) => [d, m + w * 0.19, -u], (u, w) => [-d, m + w * 0.19, u], (u, w) => [u, m + w * 0.19, d - 0.025], (u, w) => [-u, m + w * 0.19, -d + 0.025]]) R.strip(f, -h + 0.14, h - 0.14, 0.19, 0.38, 1, { level: true });
   /* and a line round each hold, and round its top: what is seen of it from over the hall */
   for (const e of [-1, 1]) for (const q of [-1, 1]) { const a = q * hold - wide - 0.035, b = q * hold + wide + 0.035, x = e * (h + 0.014), y2 = y1 + 0.035; R.strip((u, w) => [x, y2 + w * 0.014, u], a, b, 0.014, 0, 1, { level: true }); for (const s of [a, b]) R.strip((u, w) => [x, u, s + w * 0.014], y0, y2, 0.014, 0, 1, { level: true }); }
   square(R, 0, t + 0.012, 0, h - 0.3, 0.035); g.add(R.mesh('mark:gatehall:lit', L.light)); L.group = g; return L;

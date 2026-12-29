@@ -63,7 +63,13 @@ export class Weight {
   }
   /* and while it goes down that is closed too: four stones stand up out of its rim, and go back as it comes to rest (Session 4091: whoever walked off it on its way was between it and the walk, and fell) */
   shut(on) { this.closed = on; }
-  lip(dt) { const q = this.gate; if (!q) return; const to = this.closed ? 1 : 0; if (q.k === to) return; q.k = Math.max(0, Math.min(1, q.k + (to ? dt * 2.2 : -dt * 1.4))); q.g.visible = q.k > 0; q.g.position.y = q.k - 1; q.it.y1 = q.k > 0.05 ? q.k * 1.02 - 0.02 : -9; }
+  lip(dt, p) {
+    const q = this.gate; if (!q) return; const to = this.closed ? 1 : 0; if (q.k !== to) { q.k = Math.max(0, Math.min(1, q.k + (to ? dt * 2.2 : -dt * 1.4))); q.g.visible = q.k > 0; q.g.position.y = q.k - 1; q.it.y1 = q.k; }
+    /* (whoever is just stepping over it as it comes up is brought in, not put out) */
+    if (to && p && p.deck === this.deck && Math.abs(p.pos.y - this.y) < 1.5) { const l = this.deck.local(p.pos, _o), w = (this.blind ? l.z : l.x) - SIDE * 0.925 + 0.55; if (w > 0) { l[this.blind ? 'z' : 'x'] -= Math.min(w, dt * 10); this.deck.world(l.x, l.y, l.z, _o); p.pos.x = _o.x; p.pos.z = _o.z; } }
+    q.it.dead = q.k < 0.4;
+  }
+  open() { this.closed = false; if (this.gate) { this.gate.k = 0; this.gate.g.visible = false; this.gate.it.dead = true; } }
   /* the parapet goes round but where one comes on to it */
   kerbed(a) { const [x, z] = this.rim(a), k = this.blind; return !((k ? z : x) > SIDE * 0.8 && Math.abs(k ? x : z) < this.row.gap); }
   /* and what is drawn of it: one mass, hewn and worn, and not laid of stones */
@@ -92,7 +98,7 @@ export class Weight {
       S.in((a, b, c) => [e * (foot - b * lean) + a, b + 0.2, q * (foot - b * lean) + c]); S.block(-0.24, 0.24, 0, 10.4, -0.24, 0.24, 0.08); S.in(AT); S.block(e * foot - 0.55, e * foot + 0.55, -0.05, 0.5, q * foot - 0.55, q * foot + 0.55, 0.12); seg(R45 * 0.8, -0.05, R45 + 0.12, -0.05, 0, 1); seg(R45 - 0.02, 0.12, R45 - 0.02, BAND[0] + 0.3, 1, 0); seg(R45 - 0.02, BAND[0] + 0.3, R45 - 0.02, BAND[1] - 0.3, 1, 0); seg(R45 - 0.02, BAND[1] - 0.3, R45 - 0.02, this.row.body[0][0], 1, 0); }
     this.group.add(S.mesh('mark:gatehall:weight', hewn(true))); yield;
     { const Q = S0(90 + this.row.n), w = this.row.gap, k = this.blind, a = SIDE * 0.925, b = SIDE * 0.99, g = new THREE.Group(); Q.ink(INK.band, KINDS.cut); for (let i = 0; i < 4; i++) { const u0 = -w + i * w / 2 + 0.03, u1 = u0 + w / 2 - 0.06; if (k) Q.block(u0, u1, 0, 1, a, b, 0.05); else Q.block(a, b, 0, 1, u0, u1, 0.05); } g.add(Q.mesh('mark:gatehall:lip', hewn(true))); g.visible = false; this.group.add(g);
-      const m = (a + b) / 2, h = (b - a) / 2 + 0.1; this.gate = { k: 0, g, it: this.deck.body.box(k ? 0 : m, k ? m : 0, k ? w : h, k ? h : w, 0, -0.5, -9) }; }
+      const m = (a + b) / 2, h = (b - a) / 2 + 0.1; this.gate = { k: 0, g, it: this.deck.body.box(k ? 0 : m, k ? m : 0, k ? w : h, k ? h : w, 0, -0.5, 1) }; this.open(); }
     { const g = new THREE.BoxGeometry(2.6, 2.4, 2.6), m = new THREE.Mesh(g, LAMP || (LAMP = lambert({ color: 0x000000, emissive: new THREE.Color(3.0, 1.45, 0.42) }, { key: 'gatehall-lamp' }))); m.position.y = -5.6; m.name = 'mark:gatehall:lamp'; m.castShadow = false; this.group.add(m); }
     /* its writing, cut deep round the middle of it: one band, all the way round, but where the iron goes over it */
     const T = [0]; for (let i = 1; i <= 360; i++) { const p = this.rim((i - 1) / 360 * TAU, 0.958), q = this.rim(i / 360 * TAU, 0.958); T.push(T[i - 1] + Math.hypot(q[0] - p[0], q[1] - p[1])); } const L = T[360], ang = (u) => { let i = 1; while (i < 360 && T[i] < u) i++; return (i - 1 + (u - T[i - 1]) / (T[i] - T[i - 1])) / 360 * TAU; }, mid = (BAND[0] + BAND[1]) / 2, R = new Runes();
