@@ -143,9 +143,8 @@ function caught(p) {
   run.back = 1; run.caught++; run.on = false; G.control = false; p.hp = Math.max(1, p.hp - p.hpMax * ROOF.hurt * theirs()); G.emit('playerHurt'); say('hurt', p.pos); G.cam?.shake(0.7);
   fadeTo(1, 0.18, () => { run.back = 0; p.pos.set(-30.6, Y + 0.02, TUN.z); p.vel.set(0, 0, 0); p.yaw = Math.PI / 2; G.cam.snap(p); shut(false); stand(falls[0], false); G.control = true; dust(TUN.falls[1] + 3, 20, 3); G.emit('note', 'The roof came down on you. Do not stop.'); fadeTo(0, 0.7); });
 }
-/* the door on the hill, once the way to it is open */
+/* the door on the hill, once the way to it is open: a way out and never in, for rock comes down in it behind whoever goes. Adamant is guarded (his note, 29 Dec 2026), and this must not be the way past the guard */
 export const doors = (out, name) => [
-  { id: ID + ':dug-out', zone: ID, x: SHUT.x0 + 1.2, z: TUN.z, y: Y, r: 1.8, label: 'Break through to the hillside', door: true, when: isOpen, act: (q, play) => out(play, { x: DOOR.x, z: DOOR.z + 2, y: DOOR.y, yaw: DOOR.yaw }, 'The Mark') },
-  { id: ID + ':dug-in', zone: 'mark', x: DOOR.x, z: DOOR.z + 0.7, y: DOOR.y, r: 1.8, label: 'Go in: the first miners’ tunnel', door: true, when: isOpen, act: (q, play) => play.enterZone(ID, { x: SHUT.x0 + 1.7, z: TUN.z, yaw: -Math.PI / 2, y: Y + 0.02, name }) },
+  { id: ID + ':dug-out', zone: ID, x: SHUT.x0 + 1.2, z: TUN.z, y: Y, r: 1.8, label: 'Dig out to the hillside: it will fall in behind you', door: true, when: isOpen, act: (q, play) => out(play, { x: DOOR.x, z: DOOR.z + 4.6, y: DOOR.y - 0.9, yaw: DOOR.yaw }, 'The Mark') },
 ];
 void smooth; void clamp; void GREEN;
