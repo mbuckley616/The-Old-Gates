@@ -1,6 +1,7 @@
 /* global THREE */
 // What stands in the vale: Ashenmoor's lime-and-thatch houses, the forge, the oratory and its round tower, field walls,
 // the bridge over An Dearg, the crypt on the hill, the ruined watchtower, the Crown's camp and the North Door itself.
+import { topSteps } from './tops.js';
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
@@ -2064,6 +2065,7 @@ function pass(g) {
 }
 /* All of it, a step at a time, for a game begun in another region (main.js, `raiseVale`; Session 3886): one who is walking to the vale has it made
    on the way. A place whose making is under ten milliseconds is one step; the longer ones are cut in their own modules (`<name>Steps`) */
+const TOPS = { not: /^(valefour|rockfall)$/ };
 export function* valeSteps(scene, unseen) {
   const g = new THREE.Group(); g.name = 'vale-built';
   yield* villageSteps(g); yield; { const a = mark(); oratory(g); out.parts.oratory = [a, mark()]; } yield; farm(g); yield; bridge(g); yield; crypt(g); yield; ruin(g); yield; camp(g); yield; gate(g); yield; yield* denSteps(g); yield; yield* buildHollowSteps(g, out); yield; falls(g); yield; rockfall(g); yield; for (const t of TORS) { tor(g, t); yield; } buildAqueduct(g, out); yield; pass(g); yield; yield; yield* tallSteps(g); yield; out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ yield; buildWreck(g, out); yield; out.boats = buildHamlet(g, house); yield; out.chests.push(...buildHarbour(g)); yield; buildFarmstead(g, out); yield;   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
@@ -2112,5 +2114,6 @@ export function* valeSteps(scene, unseen) {
   yield; out.cliffstair = buildCliffStair(g); out.chests.push(out.cliffstair.chest);   /* the cliff stair in the north-east wood (world/cliffstair.js; Session 3883): its chest in the watchers' hut on the ledge, after the tiltyard's, for the same reason */
   yield; dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   yield; out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
+  yield; yield* topSteps(g, Z, TOPS);   /* and whatever of it is drawn and held nobody holds (world/tops.js; Session 4085): last of all */
   return out;
 }

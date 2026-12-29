@@ -10,6 +10,7 @@
 import { G } from '../game/ctx.js';
 import * as Land from './land.js';
 import { Zones, landZone } from './collide.js';
+import { topSteps } from './tops.js';
 import { landTextures } from '../render/shared.js';
 import { DEEPWOOD } from './deepwood.js';
 import { IRONHAVEN, PLAN } from './ironhaven.js';   /* the third region, as land (Session 3530) */
@@ -129,8 +130,9 @@ export function farHeight(x, z) {
    called once, the first time the region is loaded, with the region's land under it; after that it is kept, and
    hidden while you are anywhere else (`showZone`). The vale's is `valeSteps` (world/build.js), made at the start or ahead (main.js).
    A definition's `foes` are its enemies' rows, as the vale's table has them (actors/foes.js, `table`) */
-/* what is built there, a step at a time: `steps`, or a `build` that is itself in steps (Session 3880), or one that is all one step */
-function* made(def, g, zone) { const r = (def.steps || def.build)(g, zone); return r && r.next ? yield* r : r; }
+/* what is built there, a step at a time: `steps`, or a `build` that is itself in steps (Session 3880), or one that is all one step.
+   And when all of it stands, whatever is drawn there and holds nobody is made to hold (world/tops.js; Session 4085): a definition's `tops` is what it leaves out */
+function* made(def, g, zone) { const r = (def.steps || def.build)(g, zone), out = r && r.next ? yield* r : r; yield; yield* topSteps(g, zone, def.tops); return out; }
 export function raise(id) {
   if (RAISING[id]) { for (const _ of RAISING[id]); if (id !== 'vale') return; }   /* begun ahead, and finished here */
   if (id === 'vale' && G.raiseVale) { G.raiseVale(); return; }   /* the vale, after a start that was made elsewhere (main.js; Session 3669) */
