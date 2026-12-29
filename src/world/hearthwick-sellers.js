@@ -2,8 +2,12 @@
    crates and a bolt of cloth on it. `talked`: his shop is asked for in his talk. The horses are sold by their own notice (game/horses.js) */
 import { G } from '../game/ctx.js';
 import { addSellers } from '../game/sellers.js';
-import { breadAt } from '../game/wick.js';
+import { breadAt, town } from '../game/wick.js';
+import { across } from '../game/sellers.js';
 
 addSellers('hearthwick', [
   { id: 'wick-trader', name: 'Godric', title: 'Trader', talked: true, sells: ['arrows', 'torch', 'rope', 'lamp_oil', 'lockpick', 'cloth', 'check_cloak', 'bread', 'apple'], asks: breadAt },   /* takes anything; and what bread costs is by the mill's wheel (game/wick.js; Session 3901) */
-], (add) => { const f = G.godric && G.godric.atCounter(); if (f) add('wick-trader', f.pos, 2.9); });
+  /* the stall by the market cross (Session 3980; world/wickstreet.js): roots and apples, and Godric's coats with them once the horses are sold */
+  { id: 'wick-stall', name: 'Roots and Apples', title: 'At the Market Cross', look: 'roots and apples', sells: ['apple', 'turnips', 'onions'], buys: ['food', 'herb'] },
+  { id: 'wick-stall-coats', name: 'Roots, Apples and Coats', title: 'At the Market Cross', look: 'roots, apples and coats', sells: ['apple', 'turnips', 'onions', 'striped_cloak', 'check_cloak'], buys: ['food', 'herb', 'cloak'] },
+], (add) => { const f = G.godric && G.godric.atCounter(); if (f) add('wick-trader', f.pos, 2.9); const S = G.wickstreet && G.wickstreet.crowd, c = S && S.on && G.zone === 'deepwood' ? S.seller : null; if (c && c.there && !c.hide && !(c.scared > 0)) add(town() === 'sell' ? 'wick-stall-coats' : 'wick-stall', across(c), 2.6); });

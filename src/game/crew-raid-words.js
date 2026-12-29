@@ -104,6 +104,8 @@ export const HAILS = [
   ['Mildred! You owe me a boat!', 'Come and get it, then! Captain, get your sword!'],
   ['Morning, Mildred! Nothing personal!', 'It never is! Captain, get ready!'],
 ];
+/* Wilf, when it is Mildred who is coming */
+export const HIDES = 'That’s Mildred. If she asks, I’m not here.';
 /* a trader who has come aboard for Wilf's supper, with news of one place at sea that is not on your chart. `name` is what your journal says */
 export const NEWS = {
   light: ['the dark lighthouse', 'There’s a lighthouse out in the middle of the sea with no light in it. Everybody I know would pay to see it lit.'],
