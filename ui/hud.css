@@ -64,6 +64,8 @@
 .track{position:absolute;right:26px;top:210px;width:250px;text-align:right}
 .tq{margin-bottom:9px}.tq b{display:block;font:400 17px var(--display);letter-spacing:.05em;color:#f0d890}.tq span{font:15px/1.25 var(--body);color:#eadfc6}
 
+.shout{position:absolute;left:50%;top:17%;transform:translate(-50%,-8px);max-width:720px;padding:9px 46px 11px;text-align:center;color:#f6edd4;background:radial-gradient(closest-side,rgba(10,8,5,.78),rgba(10,8,5,.6) 60%,rgba(10,8,5,0));opacity:0;transition:opacity .25s,transform .25s;zoom:var(--z);pointer-events:none}
+.shout.on{opacity:1;transform:translate(-50%,0)}.shout b{display:block;font:15px var(--fell);letter-spacing:.06em;color:#e2b765}.shout p{margin:2px 0 0;font:25px/1.22 var(--fell);text-shadow:0 1px 3px #000}   /* what is called out to somebody (ui/shout.js; Session 4068) */
 .notes{position:absolute;left:28px;bottom:120px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .note{padding:2px 14px 2px 10px;font:16px var(--fell);color:#f0e6cc;background:linear-gradient(90deg,rgba(12,9,6,.72),rgba(12,9,6,0));border-left:2px solid var(--bronze);animation:notein .3s;transition:opacity 1s,transform 1s}
 .note.gain{border-color:#d8b46a}.note.skill{border-color:#6aac48;color:#dcefc8}.note.quest{border-color:#f0c040;color:#f6e6a8}

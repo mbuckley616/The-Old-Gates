@@ -95,8 +95,10 @@ try {
   const placed = await page.evaluate(async () => {
     const M = G.crewmates, { strayed } = await import('/src/actors/shipmate.js'), k3 = ['gervase', 'sera', 'idir'], F = k3.map((k) => M.F[k]), bad = [], hour = G.sky.hour, at = [G.raid.on, G.raid.phase]; let walked = 0;
     const go = (hz, n) => { for (let i = 0; i < n * hz; i++) for (const f of F) { f.sits(1 / hz, 3); if (f.busy()) walked++; } }, look = (tag) => { for (const f of F) if (!f.aboard || !f.place() || strayed(f.l, f.place()) || f.astray) bad.push([tag, f.id, ...f.l.toArray().map((v) => v.toFixed(1))].join(' ')); };
-    for (const h of [8.2, 10.1, 16.4]) { G.sky.hour = h; G.raid.on = false; M.settle(); go(30, 0.2); look('set ' + h); for (const hz of [144, 30]) { G.raid.on = true; G.raid.phase = 'fight'; go(hz, 50); look('below ' + h + ' at ' + hz); G.raid.on = false; go(hz, 50); look('back ' + h + ' at ' + hz); } }
-    G.raid.on = true; go(30, 50); const f = M.F.idir; f.l.y = 2.1; f.sits(1 / 30, 3); const mended = f.place() === M.P.chair.idir && !strayed(f.l, f.place()); [G.raid.on, G.raid.phase] = at; G.sky.hour = hour; M.settle(); run(1); return [bad.length, walked > 9000, mended, ...bad.slice(0, 6)].join(',');
+    /* once to where each is in a raid now (world/crewfight.js; Session 4068), and then to the table, which is what went wrong */
+    const B = G.beside_crew, own = B.place, table = (id) => (G.raid.on && M.P.chair[id]) || undefined;
+    for (const h of [10.1, 8.2, 10.1, 16.4]) { G.sky.hour = h; G.raid.on = false; M.settle(); go(30, 0.2); look('set ' + h); for (const hz of [144, 30]) { G.raid.on = true; G.raid.phase = 'fight'; go(hz, 50); look('below ' + h + ' at ' + hz); G.raid.on = false; go(hz, 50); look('back ' + h + ' at ' + hz); } B.place = table; }
+    G.raid.on = true; go(30, 50); const f = M.F.idir; f.l.y = 2.1; f.sits(1 / 30, 3); const mended = f.place() === M.P.chair.idir && !strayed(f.l, f.place()); B.place = own; [G.raid.on, G.raid.phase] = at; G.sky.hour = hour; M.settle(); run(1); return [bad.length, walked > 9000, mended, ...bad.slice(0, 6)].join(',');
   });
   t.check('nobody is at the table, or at any place, who is not there: walked below and back at two speeds, and put right if they stray', placed === '0,true,true', placed);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));

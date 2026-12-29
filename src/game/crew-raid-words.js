@@ -98,11 +98,22 @@ export const AFTER = [
   { id: 'w-price', needs: ['idir', 'wilf'], say: [['wilf', 'What did you pay for these limes?'], ['idir', 'Four gold.'], ['wilf', 'Four! For a dozen?'], ['idir', 'For the first one. Then I felt I had to buy the rest.']], opts: [['Take Wilf with you next time.', 'wilf', 'I’d love to. I haven’t argued about fruit in weeks.'], ['They’re good limes.', 'idir', 'For four gold each, they should sing.']] },
 ];
 /* raiders at sea who see Mildred on your deck: a shout, and hers back. They attack all the same */
-export const HAILS = [
-  ['Is that Mildred? Hello, Mildred!', 'Hello, boys! Captain, they’re going to attack us!'],
-  ['Mildred! You owe me a boat!', 'Come and get it, then! Captain, get your sword!'],
-  ['Morning, Mildred! Nothing personal!', 'It never is! Captain, get ready!'],
+export const HAILS = [   /* [a raider, to her], [she, to them], [she, to you] (Session 4068) */
+  ['Is that Mildred? Hello, Mildred!', 'Hello, boys!', 'Captain, those are raiders, and they’re going to attack us. Get ready!'],
+  ['Mildred! You owe me a boat!', 'Come over here and get it, then!', 'Captain, those raiders are coming for our ship. Get your sword!'],
+  ['Sorry about this, Mildred! Nothing personal!', 'You always say that, boys!', 'Captain, those raiders will be on our deck in a minute. Get ready!'],
 ];
+/* and again as they haul themselves in: `side` is where they come over */
+export const NEAR = ['Here we come, Mildred!', 'I can see that, boys!', (side) => `Captain, the raiders will climb over on the ${side}. I’m with you!`];
+/* the one captain whose people call to nobody (world/raidcaptains.js, `quiet`) */
+export const UNHAILED = 'Captain, nobody on that black ship will say hello to me. I know their captain. She doesn’t want gold. She kills people.';
+/* the crew in a fight on your deck (world/crewfight.js): `won`, once the raiders have given up; `sore`, the same, for one who was knocked down in it */
+export const FOUGHT = {
+  sera: { won: 'The raiders have given up, Captain. The last time I had to fight for a place, we lost the village. We didn’t lose the ship.', sore: 'I’m all right, Captain. One of the raiders knocked me down. I’ll be sore tomorrow, and so will he.', quay: 'I’ll watch the others, Captain. Go and hear what their captain has to say.', down: 'I’m all right! Keep fighting!' },
+  mildred: { won: 'We won! I’ve fought beside raiders and I’ve fought against them. Against them is better. The food is better, too.', sore: 'I’m fine! I’ve been knocked down by better raiders than that one.', down: 'I’m only sitting down for a moment! Hit the raiders for me!' },
+  idir: { pot: 'Get off our ship! That was my good pot!' },
+  wilf: { hides: 'Captain, there are raiders! I’m going to hide in my bunk! I’ll come out when you’ve beaten them!' },
+};
 /* Wilf, when it is Mildred who is coming */
 export const HIDES = 'That’s Mildred. If she asks, I’m not here.';
 /* a trader who has come aboard for Wilf's supper, with news of one place at sea that is not on your chart. `name` is what your journal says */
