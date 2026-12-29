@@ -47,7 +47,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Are you leaving something? Everybody leaves something, because it’s heavy and it’s a long way, and I write a tag and tear it in half, and you have half and I have half, and then nobody can argue."
+     "text": "Are you leaving something? Everybody leaves something, because it’s heavy and it’s a long way, and I write a tag and tear it in half, and you have half and I have half, and then nobody can argue about whose it is."
     }
    ],
    "does": [],
@@ -132,7 +132,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s nine. It was on the step one morning with a coin on it. I’ve got a name for everybody else, I’ve got a hat I know the name of, and I haven’t got nine."
+     "text": "That’s number nine. It was on the step one morning, with a coin on it and no name. I know whose everything else is, I even know whose hat that is, and I don’t know who left number nine."
     }
    ],
    "does": [
@@ -183,7 +183,7 @@
    "say": [
     {
      "when": "New",
-     "text": "When are you back?"
+     "text": "When will you be back?"
     }
    ],
    "does": [],
@@ -214,7 +214,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’ll put a week. Everybody’s a week.\n\nWhat do I tie it to?"
+     "text": "I’ll put a week. Everybody says a week.\n\nWhat am I tying it to?"
     }
    ],
    "does": [
@@ -241,7 +241,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Then I’ll hang it up by itself. You’ve still got to come and get it."
+     "text": "Then I’ll hang your tag up by itself. You’ve still got to come back and get it."
     }
    ],
    "does": [],
@@ -304,7 +304,7 @@
    "say": [
     {
      "when": "New",
-     "text": "They said sell the horses. Nobody said what I do with the tags. I’ve got nine halves here that don’t go with anything."
+     "text": "They’ve sold the horses, and nobody’s told me what to do with the horses’ tags. I’ve got nine halves in here, and nothing left to tie them to."
     }
    ],
    "does": [],
@@ -343,7 +343,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I put the horses’ tags where you see them as you come in. Then whoever it is won’t have to ask."
+     "text": "I put the horses’ tags where you see them as you come in. Then if a rider comes back, he won’t even have to ask."
     }
    ],
    "does": [],
@@ -382,7 +382,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of the riders came back. He had his half. He held it out. So I got the box and found the other one, and it fitted."
+     "text": "One of the riders came back. He had his half of the tag. He held it out. So I got the box and found my half, and it fitted."
     }
    ],
    "does": [],
@@ -467,7 +467,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of the riders came back! He had his half, and it fitted! It works! Only then he put it back in his pocket, and I can’t cross him off until he gives it me."
+     "text": "One of the riders came back! He had his half of the tag, and it fitted! It works! Only then he put it back in his pocket, and I can’t cross him off my list until he gives it to me."
     }
    ],
    "does": [],
@@ -614,7 +614,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’m putting that. How do you spell it?\n\nI’ve never had to spell it."
+     "text": "I’m writing that down. How do you spell “alive”?\n\nI’ve never had to write it before."
     }
    ],
    "does": [
@@ -655,7 +655,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Oh.\n\nOh, floury."
+     "text": "Oh.\n\nOh, that’s why it’s all floury."
     }
    ],
    "does": [
@@ -682,7 +682,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I see her every morning. I buy the bread."
+     "text": "But I see her every morning, when I buy the bread."
     }
    ],
    "does": [],

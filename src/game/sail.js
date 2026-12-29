@@ -217,7 +217,7 @@ export const Sail = {
   /* at the wheel: how much sail she has, and where the wind is */
   show(on) {
     const h = G.hud && G.hud.root; if (!h) return;
-    if (!this.bar) { if (!on) return; const d = this.bar = document.createElement('div'); d.className = 'ship-sail'; d.style.cssText = 'position:absolute;left:50%;bottom:86px;transform:translateX(-50%);display:flex;gap:12px;align-items:center;padding:5px 14px;background:rgba(20,14,8,.5);border:1px solid rgba(196,170,120,.45);border-radius:4px;color:#e4d3a8;font-size:14px;letter-spacing:.04em;white-space:nowrap;opacity:0;transition:opacity .4s;pointer-events:none'; d.innerHTML = '<span></span><span style="opacity:.75"></span>'; h.appendChild(d); }
+    if (!this.bar) { if (!on) return; const d = this.bar = document.createElement('div'); d.className = 'ship-sail'; /* (its looks are ui/hud.css's, and its place ui/words.js's: Session 4096) */ d.innerHTML = '<span></span><span style="opacity:.75"></span>'; h.appendChild(d); }
     const f = this.fair(), a = ['Sails in', 'Half sail', 'Full sail'][this.set], b = f > 0.5 ? 'the wind behind you' : f < -0.5 ? 'the wind against you' : 'the wind beside you'; this.bar.style.opacity = on ? '1' : '0'; if (!on || this.said === a + b) return; this.said = a + b; this.bar.children[0].textContent = a; this.bar.children[1].textContent = b;
   },
   /* the deck's link: two enemies come up out of the bow after ten seconds */

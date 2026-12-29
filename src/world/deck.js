@@ -112,7 +112,7 @@ export class Deck {
   hold(a, dt) {
     if (a.zone !== this.zone || this.far(a.pos.x, a.pos.z)) return 0;
     if (a.mode === 'mantle') return a.boarding === this || a.deck === this ? 1 : 0;   /* climbing: up her side out of the water, or onto a yard */
-    if (a.wet > 0.05) return 0;
+    if (a.wet > 0.05 || a.awash /* (one of the fog's crews in the water at her side: she went off with him; Session 4075) */) return 0;
     if (a.mode === 'rest' && a.deck === this) return 1;   /* seated or abed aboard */
     const l = _l.copy(a.pos).applyMatrix4(this.was);   /* as it stood when the body last moved */
     if (a.grounded || a.mode === 'ride') { const y = this.body.groundAt(l.x, l.z, l.y); return l.y - y > (this.knees && this.knees.length ? -0.7 : -0.35) && l.y - y < (this.knees && this.knees.length ? 0.62 /* (raised over a bench, `soft`) */ : 0.35) ? 1 : 0; }

@@ -12,12 +12,13 @@ const ROCK = [0x3f4146, 0x4a4b51, 0x55565d, 0x38393e], RUST = [0x52443f, 0x5a484
 export const GREEN = [0x2f6650, 0x43806a, 0x1f4a3b, 0x568f78];
 export const rock = surface('markmine'); export { adamant, bedrock };
 
-/* where the lamps hang: [x, y, z, strength, reach]. Each is drawn, and lights what it can reach */
+/* where the lamps hang: [x, y, z, strength, reach]. Each is drawn, and lights what it can reach. EVERY ONE IS HELD (his note, 29 Dec 2026: "random floating lanterns"; Session 4092): by what `HELD` says, by its place in
+   this list; `node tools/hang.mjs mark-mine` counts them */
 export const LAMPS = [
   [5.2, 1.6, 18.4, 34, 26], [-10, 3.4, 12.4, 22, 22], [12.6, 3.2, 12.2, 22, 22], [-26, 3.4, 17, 24, 20], [23.6, 2.6, 12.6, 18, 20], [8.4, 3, 21.8, 10, 12],
   [27.2, -3.6, 2, 14, 18], [14.4, -9, -11.6, 26, 24], [24, -8.6, -15, 16, 18], [8, -8.6, -7.4, 24, 20], [4, -13.4, -19.6, 16, 20],
-  [-9, -17.6, -19.6, 16, 20], [-14.2, -20.8, -8, 24, 24], [-31.6, -20.6, -9.9, 18, 16], [-28, -20.8, 6.2, 16, 18], [-14, -30.4, 6.6, 20, 20],
-  [9, -30.6, 8.6, 26, 22], [17, -30.6, -4, 24, 20], [-6, -30.6, -13, 24, 20], [2.4, -31, -22.6, 16, 14], [-1.2, -32.2, -35.8, 5, 13], [-7.3, -31.4, -42, 4, 13], [-20, -23.2, -43.6, 9, 13], [-36.6, -14.6, -44.6, 9, 11],
+  [-9, -19.6, -19.6, 16, 20], [-14.2, -20.8, -8, 24, 24], [-31.6, -20.6, -9.9, 18, 16], [-28, -20.8, 6.2, 16, 18], [-14, -30.4, 6.6, 20, 20],
+  [9, -30.6, 8.6, 26, 22], [17, -30.6, -4, 24, 20], [-6, -30.6, -13, 24, 20], [2.4, -31, -22.6, 16, 14], [-2.6, -32.2, -35.5, 5, 13], [-7.3, -31.4, -42, 4, 13], [-20, -23.2, -43.6, 9, 13], [-36.6, -14.6, -44.6, 9, 11],
   [1.7, 28, 18, 6, 9], [1.7, 20.5, 18, 6, 9],
 ];
 /* a face given by its corners and the side it is seen from */
@@ -51,7 +52,11 @@ function stair(M, zone, { a, b, w }, open) {
 }
 const rail = (M, zone, a, b, y) => { const L = Math.hypot(b[0] - a[0], b[1] - a[1]), n = Math.max(1, Math.round(L / 2.2)); for (const h of [0.55, 1.05]) bar(M, [a[0], y + h, a[1]], [b[0], y + h, b[1]], 0.045, TIMBER[2]); for (let i = 0; i <= n; i++) { const k = i / n; bar(M, [lerp(a[0], b[0], k), y - 0.3, lerp(a[1], b[1], k)], [lerp(a[0], b[0], k), y + 1.1, lerp(a[1], b[1], k)], 0.055, TIMBER[0]); } zone.wall(a[0], a[1], b[0], b[1], 0.12, y - 0.5, y + 1.05); };
 export const lump = (M, x, y, z, r, s, rust = 0.2) => { const N = 6, p = (i, j) => { const a = i / N * TAU + s, e = [0, 0.75, 1, 0.6, 0][j] * r * (0.8 + 0.4 * hash(i % N, j, s)); return [x + Math.cos(a) * e, y + [-0.5, -0.3, 0.1, 0.55, 0.7][j] * r * 1.3, z + Math.sin(a) * e]; }; for (let j = 0; j < 4; j++) for (let i = 0; i < N; i++) { inkRock(M, s + i * 3 + j * 17, rust); const a = p(i, j), b = p(i + 1, j), c = p(i + 1, j + 1), d = p(i, j + 1); seen(M, a, b, c, d, [(a[0] + b[0]) / 2 - x, (a[1] + d[1]) / 2 - y, (a[2] + b[2]) / 2 - z]); } };
-const lamp = (M, x, y, z, post) => { M.ink(0xffc070, SURF.window, 0.02).box(x, y, z, 0.1, 0.14, 0.1); M.ink(IRON, SURF.plain, 0.05).box(x, y + 0.19, z, 0.15, 0.04, 0.15); M.box(x, y - 0.18, z, 0.13, 0.03, 0.13); for (const [a, b] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) M.box(x + a * 0.12, y, z + b * 0.12, 0.012, 0.17, 0.012); if (post !== undefined) bar(M, [x + 0.3, post - 0.2, z], [x + 0.3, y + 0.45, z], 0.06, TIMBER[1]), bar(M, [x + 0.36, y + 0.4, z], [x - 0.05, y + 0.4, z], 0.04, TIMBER[1]); };
+const lamp = (M, x, y, z) => { M.ink(0xffc070, SURF.window, 0.02).box(x, y, z, 0.1, 0.14, 0.1); M.ink(IRON, SURF.plain, 0.05).box(x, y + 0.19, z, 0.15, 0.04, 0.15); M.box(x, y - 0.18, z, 0.13, 0.03, 0.13); for (const [a, b] of [[-1, -1], [1, 1], [-1, 1], [1, -1]]) M.box(x + a * 0.12, y, z + b * 0.12, 0.012, 0.17, 0.012); M.box(x, y + 0.32, z, 0.014, 0.11, 0.014); };
+/* what holds it: a post with an arm, a bracket out of a wall, or a chain from over it */
+const post = (M, zone, x, y, z, foot, px = x + 0.3, pz = z) => { bar(M, [px, foot - 0.2, pz], [px, y + 0.45, pz], 0.06, TIMBER[1]); const d = Math.hypot(x - px, z - pz), u = (x - px) / d, v = (z - pz) / d; bar(M, [px - u * 0.06, y + 0.4, pz - v * 0.06], [x + u * 0.05, y + 0.4, z + v * 0.05], 0.04, TIMBER[1]); zone.box(px, pz, 0.07, 0.07, 0, foot - 0.5, y + 0.45); };
+const bracket = (M, x, y, z, wx, wz) => { bar(M, [wx, y + 0.4, wz], [x, y + 0.4, z], 0.022, IRON, SURF.plain); bar(M, [wx, y - 0.05, wz], [wx + (x - wx) * 0.6, y + 0.39, wz + (z - wz) * 0.6], 0.016, IRON, SURF.plain); };
+const chain = (M, x, y, z, top) => bar(M, [x, y + 0.4, z], [x, top, z], 0.014, IRON, SURF.plain);
 
 export function* hall(g, zone) {
   const M = new RoomMesher(4015, 0), W = new RoomMesher(4016, 2.4), A = new RoomMesher(4017, 0), out = { fires: [], glows: [], spots: [], chests: [], lamps: [] };
@@ -126,8 +131,10 @@ export function* hall(g, zone) {
   shutters(W, zone, bar, tub); old(M, zone, out);
   yield;
   /* ---------------- lamps ---------------- */
-  const POST = { 1: 0, 2: 0, 3: 0, 4: 0, 7: SHELF, 8: SHELF, 12: GALLERY, 13: GALLERY, 14: GALLERY, 15: FOOT, 16: FOOT, 17: FOOT, 18: FOOT, 19: FOOT };
-  LAMPS.forEach(([x, y, z], i) => { if (i) lamp(W, x, y, z, POST[i]); });
+  const FEET = { 1: 0, 2: 0, 3: 0, 4: 0, 5: 0, 7: SHELF, 8: SHELF, 9: SHELF, 12: GALLERY, 13: GALLERY, 14: GALLERY, 15: FOOT, 16: FOOT, 17: FOOT, 18: FOOT, 19: FOOT };
+  /* (the two stairs' stand on their outer strings; the old room's come out of its wall; the old stair's, a bracket and a chain; the two in the cage's shaft hang from its frame) */
+  const HELD = { 6: (l) => post(W, zone, ...l, -5.6, 26.75, 2), 10: (l) => post(W, zone, ...l, -16.3, 4, -19.3), 11: (l) => post(W, zone, ...l, -22.4, -9, -19.3), 20: (l) => bracket(W, ...l, -2.6, -34.95), 21: (l) => bracket(W, ...l, -8.05, -42), 22: (l) => bracket(W, ...l, -20, -43.05), 23: (l) => chain(W, ...l, -13.45), 24: (l) => chain(W, ...l, 28.5), 25: (l) => chain(W, ...l, 21.15) };
+  LAMPS.forEach(([x, y, z], i) => { if (!i) return; /* (the first is the fire's) */ lamp(W, x, y, z); if (HELD[i]) HELD[i]([x, y, z]); else post(W, zone, x, y, z, FEET[i]); });
   /* black water at the low end of the foot */
   { const w = new THREE.Mesh(new THREE.PlaneGeometry(18, 20), new THREE.MeshBasicMaterial({ color: 0x07090b, transparent: true, opacity: 0.86, side: THREE.DoubleSide })); w.rotation.x = -Math.PI / 2; w.position.set(29.5, FOOT - 0.3, 2); w.name = 'mark:mine:water'; g.add(w); }
   LAMPS.forEach(([x, y, z, p]) => out.glows.push({ x, y, z, r: 0.12, reach: 9 + p * 0.25, color: [1.15, 0.8, 0.5] }));

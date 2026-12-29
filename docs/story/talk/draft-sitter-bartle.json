@@ -43,7 +43,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Everyone’s out. Since my grandfather."
+     "text": "Everyone’s out. They’ve been out since my grandfather’s day."
     }
    ],
    "does": [],
@@ -100,7 +100,7 @@
    "say": [
     {
      "when": "New",
-     "text": "With their stones. They’ve one each, and they sit with it. They’ll want the beds aired when they come in, so I air the beds."
+     "text": "Sitting with their stones. They have one each, a long way from here. They’ll want dry beds when they come home, so I air the beds."
     }
    ],
    "does": [],
@@ -202,7 +202,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It’s what they put down, after. You can read it. You don’t write in it. I don’t write in it."
+     "text": "It’s where they write about their stones. You can read it, but you can’t write in it. Even I don’t write in it."
     }
    ],
    "does": [],
@@ -287,7 +287,7 @@
    "say": [
     {
      "when": "New",
-     "text": "We know. It was out when my grandfather had the book, and he couldn’t say who’d done it, or when. I asked him twice. The second time he gave me the stairs to scrub."
+     "text": "We know. It was already gone when my grandfather had the book, and he couldn’t say who’d torn it out, or when. I asked him twice. The second time he gave me the stairs to scrub."
     }
    ],
    "does": [],
@@ -319,7 +319,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s Orla, out at sea. I’ve had her blankets here since spring, and her oil. I can’t take them myself. If one of them came home, and the door was shut—"
+     "text": "Orla’s out at sea with her stone. I’ve had blankets and lamp oil here for her since spring. I can’t take them myself. What if one of the others came home, and the door was shut?"
     }
    ],
    "does": [],
@@ -346,7 +346,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Say her bed’s aired. Say it as if I’d only just thought of it."
+     "text": "Tell Orla her bed’s ready. Say it as if I’d only just thought of it."
     }
    ],
    "does": [
@@ -456,7 +456,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. I’ll air it again."
+     "text": "No. Well, I’ll air her bed again."
     }
    ],
    "does": [],
@@ -501,7 +501,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’d have to ask what they put down for that. There’s nobody in to ask."
+     "text": "I don’t know what you write in the book for that. And there’s nobody at home to ask."
     }
    ],
    "does": [],
@@ -526,7 +526,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Orla’s sent for more blankets. You don’t send for blankets if you’re coming in."
+     "text": "Orla’s sent for more blankets. You don’t send for blankets if you’re coming home."
     }
    ],
    "does": [],
@@ -584,7 +584,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One’s been in. She came to shout at me. But she hung her coat up first."
+     "text": "One of them’s been home! It was Orla. She only came to shout at me. But she hung her coat up first."
     }
    ],
    "does": [],
@@ -616,7 +616,7 @@
    "say": [
     {
      "when": "New",
-     "text": "At her daughter’s. She went off without the coat. So I’ve put her down as in."
+     "text": "At her daughter’s. She went off without the coat. So I’ve put her down as home."
     }
    ],
    "does": [],
@@ -634,7 +634,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Still out. Mind the floor."
+     "text": "They’re all still out. Mind the floor."
     }
    ],
    "does": [],

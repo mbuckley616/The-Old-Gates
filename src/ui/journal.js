@@ -34,6 +34,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   let ch = 'days', focus = 'list', rows = [], drawn = '', find_ = () => [], names = [], shown = null, looking = null, nav = 1, held = false;
   const sel = { days: null, quests: null, index: null, crew: null };
   let act = null;   /* what Enter does on the right page */
+  let opts = null;   /* and what the page gives to choose among, if it does (ui/crewpage.js): { step, take, show, words } */
 
   // ---- a text with its names as links; the page that is open is no link on itself
   function words(tag, text) {
@@ -159,15 +160,15 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
     if (to !== undefined) focus = to;
     tabs.forEach((b, i) => { if (CH[i][0] === 'crew') b.hidden = !crewed(); b.classList.toggle('is-on', CH[i][0] === ch); b.classList.toggle('is-lit', focus === 'strip' && CH[i][0] === ch); });
     for (const r of list.querySelectorAll('.pn-jrow')) r.classList.toggle('is-sel', r.dataset.id === sel[ch]);
-    R.classList.toggle('is-in', focus === 'page'); const b = head.querySelector('.pn-jmap'); if (b) b.classList.toggle('pn-hot', focus === 'page');
+    R.classList.toggle('is-in', focus === 'page'); const b = head.querySelector('.pn-jmap'); if (b) b.classList.toggle('pn-hot', focus === 'page'); if (ch === 'crew' && opts) opts.show(focus === 'page');
     [back, here, on].forEach((q, i) => q.classList.toggle('is-on', focus === 'list' && nav === i));
     const pad = Input.pad, ok = pad ? 'A' : 'Enter';
-    foot.textContent = focus === 'strip' ? '← → turn the chapters · ↓ to the page' : focus === 'page' ? '↑ ↓ turn the page · ← back' + (act ? ' · ' + ok + ' shows it on the map' : '') + (ch === 'quests' && sel.quests && followable(sel.quests.slice(1)) ? ' · → ' + (mine(sel.quests.slice(1)) ? 'lets it go' : 'follows it') : '')
+    foot.textContent = focus === 'strip' ? '← → turn the chapters · ↓ to the page' : focus === 'page' && ch === 'crew' && opts ? '↑ ↓ choose · ' + ok + ' ' + opts.words + ' · ← back' : focus === 'page' ? '↑ ↓ turn the page · ← back' + (act ? ' · ' + ok + ' shows it on the map' : '') + (ch === 'quests' && sel.quests && followable(sel.quests.slice(1)) ? ' · → ' + (mine(sel.quests.slice(1)) ? 'lets it go' : 'follows it') : '')
       : ch === 'calendar' ? '← → and ' + ok + ' turn the month · ↑ the chapters' : '↑ ↓ choose · ' + ok + ' to the page' + (ch === 'quests' && !pad ? ' · F follows it' : '') + (pad ? ' · up to the chapters' : ' · 1 2 3 4 ' + (crewed() ? '5 ' : '') + 'chapters · / search');
   }
   function pick(id, sound) {
     if (!rows.includes(id)) id = rows[0] || null;
-    sel[ch] = id; if (ch === 'quests') pageQuest(id); else if (ch === 'index') pageIndex(id); else if (ch === 'crew') { clear(page); act = null; G.crewpage.page(id, { h, add, page, heading, mapBtn }); }
+    sel[ch] = id; if (ch === 'quests') pageQuest(id); else if (ch === 'index') pageIndex(id); else if (ch === 'crew') { clear(page); act = null; opts = G.crewpage.page(id, { h, add, page, heading, mapBtn, again: () => { const y = page.scrollTop; draw(true); page.scrollTop = y; } }) || null; }
     if (ch === 'days') toDay(id); else page.scrollTop = 0;
     light(); const r = [...list.querySelectorAll('.pn-jrow')].find((q) => q.dataset.id === id); if (r) r.scrollIntoView({ block: 'nearest' }); if (rows[0] === id) list.scrollTop = 0;
     if (sound) say('ui_tick');
@@ -205,6 +206,7 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
       return up;
     }
     if (focus === 'page') {
+      if (ch === 'crew' && opts && (up || dn || enter)) { if (enter) opts.take(); else opts.step(dn ? 1 : -1); return true; }
       if (up || dn) { page.scrollTop += dn ? 56 : -56; return true; }
       if (lf) { say('ui_tick'); light('list'); return true; }
       if (enter) { if (act) act(); return true; }

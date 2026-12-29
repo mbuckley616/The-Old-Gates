@@ -45,10 +45,24 @@ try {
     for (let i = 0; i < 330; i++) { G.run(10, 1 / 30); if (L.line && !shown.includes(L.line)) shown.push(L.line); if (L.t > 2) { if (L.line === 'full') s.trim(2); if (L.line === 'chart') { G.Panels.open('map'); G.Panels.close(); } if (L.line === 'wheel') s.letGo(); } }
     out.push(shown.join(' '), L.line, L.at > 0);
     /* and one press ends it for good */
-    setFlag('crew:lesson', 7); L.t = 0; run(4); const was = L.line; dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab' })); G.run(2, 1 / 30); dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab' })); run(1); out.push(was, L.line, !!flag('crew:lesson'));
+    setFlag('crew:lesson', L.LINES.findIndex((q) => q.id === 'supper') + 1); L.t = 0; run(4); const was = L.line; dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab' })); G.run(2, 1 / 30); dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab' })); run(1); out.push(was, L.line, !!flag('crew:lesson'));
     return out.join();
   });
-  t.check('the first day out: it comes with the third of them, one line after another as each is done, and one press ends it', first === '-1,0,cast,full wind chart ahead wheel hull supper,,true,hull,,false', first);
+  t.check('the first day out: it comes with the third of them, one line after another as each is done, and one press ends it', first === '-1,0,cast,full wind chart wheel supper,,true,supper,,false', first);
+  /* one place for words, one at a time, by weight; and nothing at the foot of the screen lies over anything else (Session 4096) */
+  await begin('crew-lesson');
+  const words = await page.evaluate(async () => {
+    const W = G.words, H = G.hud, out = [], seen = []; G.on('words', (a, b) => seen.push(b)); G.hud.root.style.opacity = 1; const box = () => (W.el.classList.contains('on') ? W.el.children[0].textContent + ':' + W.el.children[1].textContent.slice(1, -1) : '-');
+    G.run(90, 1 / 30); const l = box(); out.push(l.split(':')[0]); W.say('Sera', 'A sail.', 'call'); W.say('Renaud', 'Come home.', 'word'); G.run(60, 1 / 30); out.push(box() === l); G.run(150, 1 / 30); G.lesson.over(); G.run(30, 1 / 30); out.push(box()); G.run(200, 1 / 30); out.push(seen.join('/'));
+    W.say('Sera', 'One.', 'call'); W.say('Sera', 'Two.', 'call'); G.run(20, 1 / 30); out.push(box()); G.emit('shout', 'Mildred', 'Sera', 'Left!', 2); G.run(5, 1 / 30); out.push(box()); G.run(240, 1 / 30); out.push(box());
+    W.teach({ who: 'Gervase', say: 'Let go of the wheel. She’ll go on as you’ve set her, and you can walk about.', key: 'E' }); for (const t of ['Saved', 'She has touched. Her sails are in.', 'The harbour master has written her name in his book of ships']) G.emit('note', t); G.run(3, 1 / 30); H.boss.classList.add('on'); H.prompt.classList.add('on');
+    const r = ['.words.on', '.boss.on', '.prompt.on', '.ship-sail', '.notes', '.track', '.vitals', '.compass'].map((q) => [q, H.root.querySelector(q).getBoundingClientRect()]).filter((q) => q[1].width), bad = []; r.forEach(([a, x], i) => r.slice(i + 1).forEach(([b, y]) => { if (x.left < y.right && y.left < x.right && x.top < y.bottom && y.top < x.bottom) bad.push(a + b); })); H.boss.classList.remove('on'); W.teach(null); return [...out, r.length, bad.join(' ')].join();
+  });
+  t.check('one place for words: the lesson over the crew, who wait and are let go when stale; a shout over both; and at the wheel nothing lies over anything', words === 'Gervase,true,Renaud:Come home.,Come home.,Sera:One.,-,-,8,', words);
+  const once = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), { startTalk } = await import('/src/game/play.js'), out = []; for (const id of ['gervase', 'sera', 'idir']) { const f = G.crewmates.F[id], l = []; for (let i = 0; i < 10 && G.crewQuiet.left(id); i++) { startTalk(f.id, f); l.push(G.hud.full); Talk.close(); G.run(5, 1 / 30); } out.push(l.length === new Set(l).size && l.length < 7 && l.length > 3, f.mute === true); } return out.join();
+  });
+  t.check('each of the crew says a thing once, and then there is nothing to press until she is somewhere else, but for the cook, who can be asked for another supper', once === 'true,true,true,true,true,false', once);
   await begin('crew-watch');
   const watch = await page.evaluate(() => {
     const M = G.crewmates, w = G.crewAshore.w, out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('Sera. You’re alive.', 'What are you guarding?', 'When did you last sleep?', 'Let me stand your watch.', 'One night. I’ll wake you at dawn.', '(You take the watch.)');
@@ -66,16 +80,25 @@ try {
 
   await begin('ship-supper');
   const sup = await page.evaluate(() => {
-    const M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = []; run(4); d.world(0.55, -0.78, -3.0, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(16, 1 / 30); p.hp = 20; const st = p.stamMax, back = p.regenK; out.push(use()); run(3); out.push(T.id); for (let i = 0; i < 9 && T.id; i++) { T.pick(0); G.run(4, 1 / 30); } run(1); M.getUp(); G.run(20, 1 / 30); out.push(p.mode, M.prompt() && M.prompt().label, St.S.w.flags['crew:suppers']); const more = () => (p.stamMax / st).toFixed(2) + ' ' + (p.regenK / back).toFixed(2); out.push(p.hp === p.hpMax, more(), document.querySelector('.fed.on') ? 'Well fed' : 'none', St.setFed(3));
+    const M = G.crewmates, d = G.sail.ship.deck, p = G.player, out = []; St.setMeal('fish'); run(4); d.world(0.55, -0.78, -3.0, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(16, 1 / 30); p.hp = 20; const st = p.stamMax, back = p.regenK; out.push(use()); run(3); out.push(T.id); for (let i = 0; i < 9 && T.id; i++) { T.pick(0); G.run(4, 1 / 30); } run(1); M.getUp(); G.run(20, 1 / 30); out.push(p.mode, M.prompt() && M.prompt().label, St.S.w.flags['crew:suppers']); const more = () => (p.stamMax / st).toFixed(2) + ' ' + (p.regenK / back).toFixed(2); out.push(p.hp === p.hpMax, more(), document.querySelector('.fed.on') ? 'Well fed' : 'none', St.setFed(3));
     St.S.w.day++; run(2); out.push(more(), !!document.querySelector('.fed.on')); return out.join(',');
   });
   t.check('supper: your chair, one talk, no second that night; it mends you, and you are well fed until the next day’s', sup === 'Sit down to supper,crew_supper,move,Sit at the table,1,true,1.16 1.16,Well fed,false,1.00 1.00,false', sup);
+  /* what is for supper (Session 4105): chosen on the page by the keys or of the cook himself, not while the table is laid; each is a bar of its own for a day; and a supper from before there were three is as it was */
+  await begin('crew-meals');
+  const meals = await page.evaluate(async () => {
+    const { startTalk } = await import('/src/game/play.js'), K = G.meals, P = G.Panels, p = G.player, out = [], key = (...l) => { for (const code of l) for (const k of ['keydown', 'keyup']) dispatchEvent(new KeyboardEvent(k, { code })); }, bars = () => [p.hpMax, p.stamMax, p.mpMax].join('/'), on = () => (document.querySelector('.pn-cmeal.is-on') || { dataset: {} }).dataset.meal || 'none';
+    G.crewpage.open('idir'); out.push(on(), !!K.next()); key('Enter', 'ArrowDown', 'ArrowDown', 'Enter'); out.push(on(), St.S.w.meal); P.close(); const f = G.crewmates.F.idir; for (let i = 0; i < 9 && G.crewQuiet.left('idir'); i++) { startTalk(f.id, f); T.close(); G.run(4, 1 / 30); }
+    startTalk(f.id, f); out.push(T.nid); T.pick(0); out.push(T.nid, K.next()); T.close(); run(4); out.push(G.sky.hour > 19, K.ask('fish'), K.next()); const was = bars(); for (const m of ['stew', 'fish', 'soup', null]) { St.S.c.fed = null; St.recalc(); St.setFed(3, m); out.push(m + ' ' + bars()); } St.S.c.fed = null; St.recalc(); out.push(bars() === was, G.crewmates.T.laid[Object.keys(G.crewmates.T.laid)[0]].visible); return out.join(',');
+  });
+  t.check('three suppers: chosen by the keys or of the cook, not once the table is laid, and each makes one bar longer for a day', /^none,true,soup,soup,menu,stew,stew,true,false,stew,stew 151\/110\/100,fish 130\/128\/100,soup 130\/110\/132,null 130\/128\/100,true,true$/.test(meals), meals);
+  await begin('ship-supper'); await page.evaluate(() => { St.setMeal('fish'); St.setFlag('crew:suppers', 1); run(2); });
   /* the word goes round (Session 4054): the pointer is let go for the answers, which a mouse can click; one speaks, with their mouth and their hand, and nobody else moves theirs; and the view is given back */
   const turnOf = await page.evaluate(() => {
     const M = G.crewmates, d = G.sail.ship.deck, p = G.player, V = THREE.Vector3, had = G.Input.release; window.freed = 0; G.Input.release = function () { window.freed++; return had.call(this); }; St.S.w.day++; G.sky.hour = 19.1; run(2); d.world(0.55, -0.78, -3.0, p.pos); p.deck = d; p.vel.set(0, 0, 0); G.run(16, 1 / 30); window.yaw0 = G.cam.yaw - d.yaw; use(); for (let i = 0; i < 90 && !T.id; i++) G.run(1, 1 / 30); G.run(8, 1 / 30);
     /* over so many frames: only the one whose line it is has a mouth and a hand at work, and the rest look at them */
     window.hands = (n) => { const F = M.F, k3 = ['gervase', 'sera', 'idir'], him = k3.find((k) => F[k] === T.npc); let ok = true; for (let i = 0; i < n; i++) { G.run(1, 1 / 30); for (const k of k3) { const c = F[k].c, me = k === him; if (c.doing !== 'supper' || F[k].rig.talking !== me || (me ? c.act < 0.5 : c.act > 0.05 || c.bite > 0 || F[k].heeds !== T.npc)) ok = false; } } return [ok, him]; };
-    T.pick(0); G.run(18, 1 / 30); return [T.id, window.freed > 0, T.view.options.length, hands(12)].join(',');
+    T.pick(0); /* (what is for supper) */ G.run(18, 1 / 30); T.pick(0); G.run(18, 1 / 30); return [T.id, window.freed > 0, T.view.options.length, hands(12)].join(',');
   });
   await page.waitForTimeout(400); { const b = await page.locator('.t-opt').first().boundingBox(); await page.mouse.click(b.x + 20, b.y + b.height / 2); }
   const back = await page.evaluate(() => { const out = [T.nid]; for (let i = 0; i < 9 && T.id; i++) { T.pick(0); G.run(40, 1 / 30); } run(6); out.push(T.id, Math.abs(G.cam.yaw - G.sail.ship.deck.yaw - window.yaw0) < 0.02, G.cam.narrow || 0, G.cam.most || 0, ['gervase', 'sera', 'idir'].every((k) => !G.crewmates.F[k].heeds && !G.crewmates.F[k].mood)); G.crewmates.getUp(); run(1); return out.join(','); });

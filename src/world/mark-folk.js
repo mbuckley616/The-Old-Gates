@@ -35,7 +35,7 @@ export const FOLK = {
     made.ready = Promise.resolve().then(() => import('./mark-folk-crowd.js')).then(async (m) => {
       /* made a few milliseconds between two frames while one is still on the way here; at once as soon as the Mark is where you are */
       const F = new m.Markfolk(G.builtOf.mark, zone, true); let t = performance.now(); for (const _ of F.making) if (G.region !== 'mark' && performance.now() - t > 3) { await new Promise((ok) => setTimeout(ok, 12)); t = performance.now(); }
-      made.crowd = G.markfolk = F; G.actors.push(F); const W = await import('./mark-folk-watch.js'); W.raiseWatch(g); await import('./mark-folk-rooms.js');
+      made.crowd = G.markfolk = F; G.actors.push(F); const W = await import('./mark-folk-watch.js'); W.raiseWatch(g); await import('./mark-folk-rooms.js'); await import('./mark-folk-bath.js');
     }).catch(oops);
     return made;
   },
