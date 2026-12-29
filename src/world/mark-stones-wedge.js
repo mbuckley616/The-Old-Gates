@@ -21,7 +21,7 @@ import { gloomVolume } from '../render/gloom.js';
 import { Mesher, SURF } from './kit.js';
 import * as Land from './land.js';
 import { S } from './mark-heights-plan.js';
-import { AWAKE } from './mark-stones-plan.js';
+import { awake } from './mark-stones-plan.js';
 
 export const DONE = 'mark:stones:wedge', GAP = { u: 135.6, v: 18, half: 1.75 };
 const ARM = { u: 147, w: 7.4, high: 3.1, thick: 0.6 }, HUT = { u: 149.6, v: 18, hu: 2.9, hv: 2.6, y: 121.6, wall: 2.35, rise: 1.9 }, SMALL = { from: 109, secs: 2.9 }, STAND = { u: 144, v: 31.5 };
@@ -49,7 +49,7 @@ export function* build(g, zone) {
     point = Q.mesh('mark:stones:point'); point.castShadow = point.receiveShadow = true; g.add(point); tips = [zone.box(x - 0.25, z, 0.6, 2.3, 0, y - 2, y + 3)]; }
   /* the slide that comes first: a few balls of snow and the smoke of them */
   { const geo = new THREE.IcosahedronGeometry(1, 1), A = geo.attributes.position; for (let i = 0; i < A.count; i++) { const k = 0.82 + 0.3 * R(); A.setXYZ(i, A.getX(i) * k, A.getY(i) * k, A.getZ(i) * k); } geo.computeVertexNormals(); balls = new THREE.InstancedMesh(geo, new THREE.MeshLambertMaterial({ color: 0xdfe8f2, side: THREE.DoubleSide }), 34); balls.name = 'mark:stones:balls'; balls.frustumCulled = false; balls.castShadow = true; balls.visible = false; g.add(balls); balls.userData.b = Array.from({ length: 34 }, () => ({ v: R.range(-1, 1) * 3.2, lag: R() * 7, k: 0.18 + 0.5 * R() ** 2, up: R() * 6 })); }
-  stone = earnStone({ id: 'mark:stones:wall', zone: 'mark', x: at(STAND.u, STAND.v)[0], z: at(STAND.u, STAND.v)[1], y: H(STAND.u, STAND.v) - 0.05, yaw: 0.62, move: 'cloch:guard', form: 'small', grown: 0.35, r: 3.2, when: () => !!flag(AWAKE), then: () => G.emit('note', 'Stand where the point of the old wedge was') });
+  stone = earnStone({ id: 'mark:stones:wall', zone: 'mark', x: at(STAND.u, STAND.v)[0], z: at(STAND.u, STAND.v)[1], y: H(STAND.u, STAND.v) - 0.05, yaw: 0.62, move: 'cloch:guard', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => G.emit('note', 'Stand where the point of the old wedge was') });
   const n = snow.land.length; snow.less = new Float32Array(n).fill(1); snow.more = new Float32Array(n); keeper = new Keeper(); G.actors.push(keeper); put(); yield; return out;
 }
 function tooth(M, x, z, h, w, lean, R) { const n = 6, ring = (k, y) => Array.from({ length: n }, (_, i) => { const a = i / n * 6.283 + 0.3, r = w * k * (0.85 + 0.3 * ((i * 7 + Math.round(h * 10)) % 5) / 5); return [x - lean * y + Math.cos(a) * r, y, z + Math.sin(a) * r * 1.15]; }), L = [ring(1.15, -1.2), ring(1, h * 0.35), ring(0.72, h * 0.75), ring(0.3, h)]; for (let j = 0; j < 3; j++) for (let i = 0; i < n; i++) { const k = (i + 1) % n; M.ink([0x7a7164, 0x716859, 0x82796c, 0x6a6257][(i + j) % 4], SURF.plaster, 0.1).quad(L[j][k], L[j][i], L[j + 1][i], L[j + 1][k]); } for (let i = 1; i + 1 < n; i++) M.tri(L[3][0], L[3][i + 1], L[3][i]); void R; }

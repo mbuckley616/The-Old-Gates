@@ -274,6 +274,8 @@ for (const [src, set, first, WHO] of [
   ['src/game/wick-folk-words.js', 'wick', 91, [['SORCHA', 'sorcha', 'Sorcha, the inn’s girl', 'The inn at Hearthwick, by the wall of tags'], ['AOIFE', 'aoife', 'Aoife, the miller', 'The mill at Hearthwick'], ['HILD', 'hild', 'Hild, mason and gravekeeper', 'The graveyard at Hearthwick'], ['GODRIC', 'godric', 'Godric, the trader', 'The counter by the road at Hearthwick'], ['NINTH', 'nine', 'The miller’s child', 'The top of the ruined tower at Greywatch, then home']]],
   ['src/game/ship-words.js', 'ship', 100, [['THURSTAN', 'thurstan', 'Thurstan, who offers you a ship', 'The Herald’s Office in Ironhaven, in the second act'], ['RENAUD', 'renaud', 'Renaud, the harbour master', 'The harbour office at Portclare'], ['GERVASE', 'gervase', 'Gervase, who was her carpenter', 'The bench outside the harbour office at Portclare'], ['THIBAULT', 'thibault', 'Thibault, the garrison', 'The top of the old fort’s tower at Portclare']]],
   ['src/game/varek-gate-words.js', 'varek', 79, [['VAREK_WIND', 'gate', 'Varek, at the Wind gate', 'As the great gate of wind gives its power, whichever way you chose']]],
+  ['src/game/varek-water-words.js', 'varek', 79.1, [['VAREK_WATER', 'gate-water', 'Varek, at water’s gate', 'As water’s great gate gives its power, whichever way you chose']]],
+  ['src/game/varek-stone-words.js', 'varek', 79.2, [['VAREK_STONE', 'gate-stone', 'Varek, at the gate of stone', 'As the gate of stone gives its power, whichever way you chose']]],
 ]) {
   const root = new URL('../../', import.meta.url), words = await import('data:text/javascript,' + encodeURIComponent(fs.readFileSync(new URL(src, root), 'utf8')));
   let at = 0;
