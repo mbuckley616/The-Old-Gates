@@ -103,3 +103,5 @@ worn('adamant', 5, 'gauntlets', 'Adamant Gauntlets', 'hands', 0.075, 1350, { ...
 worn('adamant', 5, 'greaves', 'Adamant Greaves', 'legs', 0.085, 1550, { ...leg('adamant'), greavesKnap: 0x79b896 }, 'Heather does not catch on them. Heather gives way.');
 /* what is broken off the blade under the Mark's iron mine, and what everything of adamant is made from (world/mark-mine-folk.js) */
 METAL_ITEMS.adamant_shard = { name: 'Adamant Shard', type: 'misc', rare: 3, value: 240, desc: 'Green, and much heavier than it looks. Carry it wrapped in something you do not like.' };
+/* what each of the Mark's seven captains gives whoever beats them (world/mark-captains.js; Session 4103): one is good for one piece of it */
+for (const [id, name] of [['osk', 'Osk'], ['inga', 'Inga'], ['hakon', 'Hakon'], ['gunnar', 'Gunnar'], ['ketil', 'Ketil'], ['svala', 'Svala'], ['eirik', 'Eirik']]) METAL_ITEMS['token_' + id] = { name: name + '’s Token', type: 'quest', rare: 3, value: 0, desc: `A round of whalebone on a cord, burnt with ${name}’s own sign. It is good for one shard of adamant, and one thing made of it.` };
