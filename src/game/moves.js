@@ -652,6 +652,13 @@ Object.assign(MOVES, {
   heft: { ...TWO, keys: K.heft, dur: 0.96, hit: [0.3, 0.5], chain: 0.6, stam: 22, dmg: 2.6, post: 3.0, lunge: [0.2, 0.43, 2.4], next: 'drub', stop: 0.13 },
   fell2: { ...TWO, keys: K.fell2, dur: 1.16, hit: [0.42, 0.57], chain: 0.8, stam: 0, dmg: 3.2, post: 0, lunge: [0.3, 0.48, 1.1], next: 'drub', stop: 0.22, crit: true, big: true, thump: { t: 0.555, r: 0 } },
 });
+/* a great axe in an enemy's hands: your own round blow, its fellow and the split, each held back long enough to be read (Session 4078) */
+Object.assign(MOVES, {
+  f_reave: { ...TWO, keys: slow(K.reave, 0.24, 0.36), dur: 1.6, hit: [0.71, 0.92], dmg: 1.2, post: 1.6, lunge: [0.6, 0.84, 1.6], stop: 0.08, tell: 0.68, range: 3.0, fat: 0.1, name: 'f_reave' },
+  f_sunder: { ...TWO, keys: slow(K.sunder, 0.32, 0.6), dur: 2.3, hit: [1.03, 1.18], dmg: 1.8, post: 2.6, lunge: [0.92, 1.1, 1.4], stop: 0.13, tell: 0.98, range: 3.0, big: true, heavy: true, name: 'f_sunder' },
+});
+/* and what such a one does in place of a sword's blows (`moves`, actors/foes.js) */
+export const GREATED = { f_slash: MOVES.f_reave, f_back: MOVES.f_reave, f_chop: MOVES.f_sunder, f_lunge: MOVES.f_sunder };
 airBlows('sunder', 'hale', 'gyre'); airBlows('stave', 'heft', 'quell');
 /* off a jump at a run the maul's is its held blow come down from higher: the same ring in the ground, and the same nobody left standing in it */
 MOVES.quell_leap.thump = { ...MOVES.quell.thump, t: MOVES.stave.thump.t };
@@ -670,7 +677,7 @@ export const HANDS = {
   /* the great axe and the maul (Session 4078). `through`: how much of what armour turns aside it is still turned by. Steel does not stop a maul as it stops an edge; what is all but proof
      against any blow (the giant's dark stone) is so against this one too */
   greataxe: { quick: 'reave', held: 'gyre', moving: 'hale', fall: 'sunder_fall', leap: 'gyre_leap', answer: 'lop', guard: 0.6, two: true, near: 1.3, harm: 'hew' },
-  maul: { quick: 'drub', held: 'quell', moving: 'heft', fall: 'stave_fall', leap: 'quell_leap', answer: 'fell2', guard: 0.6, two: true, near: 1.2, harm: 'weight', through: 0.5 },
+  maul: { quick: 'drub', held: 'quell', moving: 'heft', fall: 'stave_fall', leap: 'quell_leap', answer: 'fell2', guard: 0.6, two: true, near: 1.2, harm: 'weight', through: 0.2 },
   dagger: { quick: 'stab', held: 'pounce', moving: 'dash', fall: 'gut_fall', leap: 'pounce_leap', answer: 'shiv', guard: 0.5, near: 0.62, harm: 'point' },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true, harm: 'point' },
   /* `mage`: a hand that casts (MAGE, above). Its guard is a ward, which stops the whole of a blow for stamina */

@@ -31,7 +31,7 @@ import { spiderAhead } from './spider-body.js';
 import { COMING } from '../core/idle.js';
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
-import { MOVES, AXED } from '../game/moves.js';
+import { MOVES, AXED, GREATED } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
@@ -354,7 +354,7 @@ const toHit = (a, rate) => { const h = a.hold; let s = a.def.hit[0] - a.t; if (h
    and the blade along -Z (actors/rig.js, `makeHeld`); the last number is how big its motes are */
 const TELL = 0.15, GOLD = [2.6, 1.75, 0.45], RED = [2.9, 0.13, 0.06];
 const BLADE = [[0, 0.027, -0.12, 0, 0, -0.88, 0.075], [0, -0.027, -0.12, 0, 0, -0.88, 0.075]];
-const EDGES = { sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
+const EDGES = { greataxe: [[0, -0.2, -0.86, 0, -0.2, -1.12, 0.09]], sword: BLADE, rusty: BLADE, axe: [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], greatclub: [[0.1, 0.1, -0.9, 0.1, 0.1, -1.5, 0.16], [-0.1, -0.1, -0.9, -0.1, -0.1, -1.5, 0.16]] };
 /* the fights on test links alone whose files come after the start (game/late-all.js lays them here, and their rows in KINDS; Session 3800) */
 export const GUESTS = {};
 /* and whoever a late file has standing in a region: each a function of the region's name that hands back rows (world/roadside.js; Session 3870) */
@@ -470,7 +470,7 @@ export class Foe extends Actor {
     this.nose = k.nose || 0;
     this.sinks = !!o.sinks; this.row = o; this.k = k; this.type = o.kind; this.name = o.name ? o.name /* (a row may name its own: world/gate2.js; Session 3934) */ : o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = o.sight ?? k.sight; /* (a row may say how far its own sees: world/chapelkeep.js) */ this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
-    this.moves = k.moves.map((m) => (typeof m === 'string' ? (o.weapon === 'axe' && AXED[m]) || MOVES[m] : m));
+    this.moves = k.moves.map((m) => (typeof m === 'string' ? (o.weapon === 'axe' && AXED[m]) || (o.weapon === 'greataxe' && GREATED[m]) || MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);

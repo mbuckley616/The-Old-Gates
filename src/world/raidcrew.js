@@ -23,6 +23,8 @@ const LONG = 1.25;
 export const SHOT = { ...MOVES.f_shoot, name: 'raid_shot', keys: MOVES.f_shoot.keys.map((q) => [q[0] * LONG, ...q.slice(1)]), dur: 1.75 * LONG, loose: 1.05 * LONG, tell: 0.95, speed: 30, fall: 9, range: 110, minRange: 0, dmg: 0.8 };
 if (Array.isArray(MOVES.f_shoot.left) && Array.isArray(MOVES.f_shoot.left[0])) SHOT.left = MOVES.f_shoot.left.map((q) => [q[0] * LONG, ...q.slice(1)]);
 const AXE = [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]];
+/* (where the light runs on a great axe before its blow) */
+const GREAT = [[0, -0.30, -0.98, 0, -0.30, -1.22, 0.1], [0, -0.14, -0.96, 0, -0.14, -1.2, 0.08]];
 LOOKS.reavercaptain = { ...LOOKS.reaver4, tunic: 0x4a1613, bald: false, hairStyle: 'long', wear: { shawl: 0x8b8a88, sash: 0x8b8a88 }, bulk: 1.28, shoulders: 1.2 };
 
 export const HANDS = {
@@ -38,7 +40,7 @@ export const HANDS = {
 const REAVER = {
   ...KINDS.bandit, hp: 60, power: 12, posture: 45, armor: 0.08, walk: 1.6, run: 4.4, fight: 2.3, sight: 600, leash: 1e9, gap: [0.9, 1.9], gold: [6, 16], loot: [['bread', 0.3], ['draught', 0.22], ['arrow', 0.5, 4]], idle: 'stand', name: 'Raider',
   attach(f, T) {
-    /* his own weapon in his hand: a captain's is their own (world/raidcaptains.js) */ f.arm = () => { const L = f.cap; f.anim.hold(heldItem(f.bow ? 'roguebow' : L ? L.grip : 'rogueaxe'), null); f.edge = f.bow ? null : L ? L.edge : AXE; };
+    /* his own weapon in his hand: a captain's is their own (world/raidcaptains.js) */ f.arm = () => { const L = f.cap; f.anim.hold(heldItem(f.bow ? 'roguebow' : L ? L.grip : f.row.great ? 'irongreataxe' : 'rogueaxe'), null); f.edge = f.bow ? null : L ? L.edge : f.row.great ? GREAT : AXE; };
     const o = f.row; f.rig = dressed(f.id, o.look).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.bow = !!o.bow; f.job = 'post'; f.doing = null; f.farLock = 90; f.cap = o.cap ? CAPTAINS[o.cap] : null; f.arm(); if (f.cap) f.voice = f.cap.voice;
     /* what his hands are at is put in as his pose is handed over; and in a crossing the body is where the crossing has it, whatever a step would do */
     const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { s.rest = f.knee || null; if (!f.dead && !posed(f, s) && f.doing && !f.act && f.mode === 'move') { s.gesture = f.doing; s.armed = f.job === 'ring' || f.job === 'back'; } return up(dt, s); };
@@ -66,6 +68,8 @@ const REAVER = {
     still(f, dt); if (tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 5, dt); return true;
   },
 };
+/* one in the crew swings an axe in both hands: slower than the rest, wide enough for two of you, and worth a step back (Session 4078) */
+const BIG = { ...REAVER, hp: 78, power: 13, posture: 60, run: 4.0, fight: 2.0, gap: [1.2, 2.2], scale: 1.08, moves: ['f_reave', 'f_reave', 'f_sunder'], name: 'Raider with a great axe' };
 const CAPTAIN = { ...REAVER, hp: 170, power: 16, posture: 80, armor: 0.14, fight: 2.4, gap: [0.8, 1.6], scale: 1.1, gold: [60, 90], loot: [['draught', 1]], name: 'Raider Captain' };
 /* round one who is down: he goes to his place there, and stands with his axe in his hand, the one who speaks in a way of their own (world/raidcaptains.js; the mate as the first of them); or gives ground */
 const EASY = (P, t) => { P.rw = 1; P.rh.set(0.32, 0.92 + 0.01 * Math.sin(t * 1.6), -0.2); P.rd.set(-0.1, -0.35, -0.9); P.head = -0.25; }, AWAY = (P, t) => { P.rw = P.lw = 1; P.rh.set(0.3, 1.2, -0.3); P.rd.set(0, 0.9, -0.4); P.lh.set(-0.24, 1.3 + 0.02 * Math.sin(t * 9), -0.5); P.lean = -0.16; P.crouch = 0.1; };
@@ -88,14 +92,14 @@ function over(f) { f.on = f.raid.mine.deck === f.homeDeck ? f.raid.mine : f.raid
 /* `rail`: on whichever side you are, this far along her; `at`: a place of their own */
 export const CREW = [
   { look: 'reaver1', bow: true, rail: 6.3 }, { look: 'reaver2', bow: true, rail: 3.8 }, { look: 'reaver5', bow: true, rail: -3.5 }, { look: 'reaver3', bow: true, rail: -6.1 }, { look: 'reaver1', bow: true, rail: -8.8 },
-  { look: 'reaver3', at: [0.45, 1.0], hands: 'haul', face: -Math.PI / 2 }, { look: 'reaver5', rail: 1.2, iron: true, hands: 'fist' }, { look: 'reaver2', at: [-0.55, -10.2], hands: 'fist' }, { look: 'reaver4', at: [0.05, 10.95], face: 0, hands: 'oar' }, { look: 'reaver5', at: [0.6, 8.9], hands: 'fist' },
+  { look: 'reaver3', at: [0.45, 1.0], hands: 'haul', face: -Math.PI / 2 }, { look: 'reaver5', rail: 1.2, iron: true, hands: 'fist' }, { look: 'reaver2', at: [-0.55, -10.2], hands: 'fist', great: true }, { look: 'reaver4', at: [0.05, 10.95], face: 0, hands: 'oar' }, { look: 'reaver5', at: [0.6, 8.9], hands: 'fist' },
   { look: 'reavercaptain', at: [-0.7, 9.0], captain: true },
 ];
 /* one whom no blow kills: she has had enough, and is on her own planks again if she was in the sea */
 function spared(f) { const R = f.raid; f.dead = false; f.hp = 1; if (crossing(f) || f.wet > 0.6) { const D = R.hers.deck, y = D.body.groundAt(f.spot[0], f.spot[1], R.hers.floor(f.spot[1]) + 0.3); f.cross = null; f.mode = 'move'; D.world(f.spot[0], y, f.spot[1], f.pos); f.vel.set(0, 0, 0); f.wet = 0; f.deck = D; f.deckK = 1; f.on = R.hers; f.grounded = true; } if (R.phase === 'lashed') R.give(); }
 export function enlist(R, i, side) {
   const C = R.cap, q = (R.crew || CREW)[i] /* (another boat's: world/quayraid.js; Session 3999) */, o = q.captain ? { ...q, look: C.look } : q, b = R.q.b, H = b.H, e = -side, z = o.at ? o.at[1] : o.rail, x = o.at ? o.at[0] : e * (H.half(z / H.L) - 0.66), y = b.deck.body.groundAt(x, z, H.deckAt(z / H.L) + 0.3), v = b.deck.world(x, y, z, new V3());
-  const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : REAVER, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, ...(R.grade ? { grade: R.grade } : {}), zone: b.deck.zone, x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
+  const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : o.great ? BIG : REAVER, great: !!o.great, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, ...(R.grade ? { grade: R.grade } : {}), zone: b.deck.zone, x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
   Object.assign(f, { raid: R, on: R.hers, spot: [x, z], face: o.face, hands: HANDS[o.hands] || (o.captain && C.hands) || null, captain: !!o.captain, iron: !!o.iron, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'fight', woke: true, aiT: 1 }); return f;
 }
 /* the bow is dropped and an axe is in the hand */

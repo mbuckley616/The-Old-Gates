@@ -60,7 +60,7 @@ export function* folk(g) { for (const o of WHO) { crew.push(new Miner(o, g)); yi
 /* ---------------- what she makes ---------------- */
 /* a piece's price: so many shards, so much gold. The dearest things there are (his note, 29 Dec 2026: "way more expensive"; Session 4053): ten times the first draft's. A sword is a horse and a half, and a whole set
    with sword and shield 10,800. Nobody makes one to sell: what a shop gives is under it (`WORTH`, game/metals.js) */
-export const PRICE = { sword: [3, 1800], greatsword: [4, 2600], axe: [3, 1800], mace: [3, 1800], dagger: [2, 1200], bow: [2, 1800], staff: [2, 1800], wand: [2, 1200], shield: [3, 2000], plate: [4, 2800], helm: [2, 1600], gauntlets: [2, 1200], greaves: [2, 1400] };
+export const PRICE = { sword: [3, 1800], greatsword: [4, 2600], greataxe: [4, 2600], maul: [4, 2600], axe: [3, 1800], mace: [3, 1800], dagger: [2, 1200], bow: [2, 1800], staff: [2, 1800], wand: [2, 1200], shield: [3, 2000], plate: [4, 2800], helm: [2, 1600], gauntlets: [2, 1200], greaves: [2, 1400] };
 const SHARD = 'adamant_shard', word = (n) => ['no', 'one', 'two', 'three', 'four'][n];
 let last = null;
 export function make(kind) { const [n, gold] = PRICE[kind]; if (S.c.level < LEVEL || count(SHARD) < n || S.c.gold < gold) return false; take(SHARD, n); pay(gold); give('adamant_' + kind); G.sound && G.sound.play('mm_flake', { at: G.player.pos }); last = kind; return true; }
@@ -75,7 +75,7 @@ TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => (S
   hub: [() => { const n = count(SHARD); return n ? `You’ve got ${n === 1 ? 'one' : n > 4 ? 'a good few' : word(n)} ${n === 1 ? 'bit' : 'bits'} on you. I can hear ${n === 1 ? 'it' : 'them'}.` : 'Mind your feet.'; }, [['Make me something.', 'choose', () => S.c.level >= LEVEL], ['Would you make something for me?', 'work', () => S.c.level < LEVEL], ['How do you break adamant?', 'how'], ['Is there another way out?', 'out'], bye]],
   choose: ['What’s it to be?', [['Something with an edge.', 'edge'], ['Something heavy.', 'heavy'], ['A bow, a staff or a wand.', 'far'], ['Something to wear.', 'wear'], bye]],
   edge: ['Long, short, or stupid?', [row('sword'), row('dagger'), row('greatsword'), back]],
-  heavy: ['That I can do with my eyes shut. I have done.', [row('axe'), row('mace'), row('shield'), back]],
+  heavy: ['That I can do with my eyes shut. I have done.', [row('axe'), row('mace'), row('greataxe'), row('maul'), row('shield'), back]],
   far: ['I only do the green bits. The rest’s pine and patience.', [row('bow'), row('staff'), row('wand'), back]],
   wear: ['Don’t scratch your nose in it.', [row('plate'), row('helm'), row('gauntlets'), row('greaves'), back]],
   few: ['You haven’t the bits for that. They’re at the bottom, where they always are.', [['Something smaller, then.', 'choose'], bye]],
