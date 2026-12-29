@@ -8,12 +8,13 @@
    What goes anywhere (a deck, a place in the sea) has it in its own numbers: `frame`, what they are in the world, and `land`, the ground there in the same.
    `not`: a pattern of names more. `skip(x, y, z, name)`: a face there is left alone (a place that is meant to be shut) */
 import * as Land from './land.js';
+import { insidePrism } from './collide.js';
 
 const OVER = 1.2, UP = 0.35, LEAST = 0.03, HELD = 0.3, LIP = 0.02, TILE = 4;
-export const NOT = /snow$|slide|cracks|water|\bsea$|sea:isle|sea:far|sea:ring|foam|smoke|glow|flame|fire|spark|lamp|dressing|trim|masts|wake|folk|oar|flag|banner|cloth|rag|sail|hull|roll|ship|boat|rope|chain|wheel|hoist|reel|lift|cage|tub|drum|crank|load|leaf|hang|balls|point|grass|flora|\btree|pine|far$|life|paving|:crowns?$|:hedges|:ivy|:vines|:cedars|:roses|:crops|:lavender|:plants|:greens?\b|:yew|:coals|:olive|:orange|:fig|:plane:|:cypress|thorn$|^nests|^lid$/i;
+export const NOT = /snow$|slide|cracks|water|\bsea$|sea:isle|sea:far|sea:ring|foam|smoke|glow|flame|fire|spark|lamp|dressing|trim|masts|wake|folk|oar|flag|banner|cloth|rag|sail|hull|roll|ship|boat|rope|chain|wheel|hoist|reel|lift|cage|tub|drum|crank|load|leaf|hang|balls|point|grass|flora|\btree|pine|far$|life|paving|:crowns?$|:hedges|:ivy|:vines|:cedars|:roses|:crops|:lavender|:plants|:greens?\b|:yew|:coals|:olive|:orange|:fig|:plane:|:cypress|thorn$|:ring$|:arm$|:raft|:barge|:hammer$|^nests|^lid$/i;
 
 export function* topSteps(g, zone, { not = null, skip = null, land = Land.heightAt, frame = null } = {}) {
-  const all = [], q = new Float64Array(9), H = land, rel = new THREE.Matrix4(); let asks = 0, todo = 0, laid = 0, area = 0; const by = {};
+  const holds = holder(zone), within = solids(zone), decks = zone.decks || [], plain = zone.rock || zone.roof ? () => false : (x, z) => { for (let i = 0; i < decks.length; i++) if (!decks[i].far(x, z)) return false; return true; } /* (no more to ask than those two know) */, all = [], q = new Float64Array(9), H = land, rel = new THREE.Matrix4(); let asks = 0, todo = 0, laid = 0, area = 0; const by = {};
   g.updateMatrixWorld(true);
   g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !NOT.test(m.name) && !(not && not.test(m.name)) && m.geometry.attributes.position?.array && !Array.isArray(m.material) && !m.material.transparent) all.push(m); });
   const T = [], clock = [performance.now()]; if (!frame) yield* capped(all, zone); clock.push(performance.now()); yield;
@@ -34,7 +35,7 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
       let o = 0, far = 0; for (let k = 0; k < 9; k += 3) { const j = (k + 3) % 9, d = Math.hypot(q[j] - q[k], q[j + 1] - q[k + 1], q[j + 2] - q[k + 2]); if (d > far) { far = d; o = k; } }
       const o1 = (o + 3) % 9, o2 = (o + 6) % 9, wide = l / far, one = far < 0.9, KU = one ? 0 : Math.min(60, Math.ceil(far / 2)), KV = one ? 0 : Math.min(60, Math.max(1, Math.ceil(wide / 2))), e0 = one ? 1 / 3 : Math.min(0.12, 0.3 / far); let bare = false;
       for (let v = 0; v <= KV && !bare; v++) { const s2 = one ? 1 / 3 : Math.min(0.12, 0.3 / wide) + v / KV * (1 - Math.min(0.12, 0.3 / wide) - 2 * e0), run = 1 - s2 - 2 * e0, n = one ? 0 : Math.max(1, Math.ceil(KU * run)); for (let u = 0; u <= n && !bare; u++) {
-        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; bare = zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0);
+        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; bare = !holds(x, z, y) && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0)));
       } }
       if (!bare || (skip && skip(mx, my, mz, m.name))) continue;
       T.push([m, Float64Array.from(q), nx / ny, nz / ny, l / 2]);
@@ -55,6 +56,27 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
     square(zone, P, own, g, ((k % 1024) - 512 + 0.5) * TILE, (Math.floor(k / 1024) - 512 + 0.5) * TILE, Int32Array.from(b)); laid++; if (++todo > 1500) { todo = 0; yield; }
   }
   clock.push(performance.now()); return (topSteps.last = { clock, laid, faces: T.length, asks, area, by });   /* for a check */
+}
+/* whether a place is inside something solid, as `blocked` (collide.js) finds it, with the squares found by a number and not by a name */
+function solids(zone) {
+  const by = new Map(); let last = -1, a = null; return (x, z, y) => {
+    const cx = Math.floor(x / 8), cz = Math.floor(z / 8), k = (cz + 512) * 1024 + cx + 512; if (k !== last) { last = k; a = by.get(k); if (a === undefined) by.set(k, a = zone.grid.get(cx + ',' + cz) || null); } if (!a) return false;
+    for (const it of a) { if (it.dead || it.soft || y < it.y0 || y > it.y1) continue; const dx = x - it.x, dz = z - it.z;
+      if (it.t === 0 ? dx * dx + dz * dz < it.r * it.r : it.t === 1 ? Math.abs(dx * it.c - dz * it.s) < it.hx && Math.abs(dx * it.s + dz * it.c) < it.hz : insidePrism(it, x, z)) return true; }
+    return false;
+  };
+}
+/* whether some floor of the zone's holds a place, by the rules of `groundAt` (collide.js), or stops a head just over it by those of `blocked`, left as soon as one does: most of what is asked is held, and `groundAt` looks through all of them for the highest. */
+function holder(zone) {
+  const by = new Map(); let last = -1, r = null; return (x, z, y) => {
+    const cx = Math.floor(x / 8), cz = Math.floor(z / 8), k = (cz + 512) * 1024 + cx + 512;
+    if (k !== last) { last = k; r = by.get(k); if (!r) { const X = (cx + 0.5) * 8, Z = (cz + 0.5) * 8; by.set(k, r = [...zone.floorsBy(x, z, 0), ...zone.floorsBy(x, z, 1)].filter((f) => { const dx = X - f.x, dz = Z - f.z; return Math.abs(dx * f.c - dz * f.s) < f.hx + 5.7 && Math.abs(dx * f.s + dz * f.c) < f.hz + 5.7; })); } }
+    for (let i = 0; i < r.length; i++) {
+      const f = r[i], fy = f.y, flat = typeof fy !== 'function'; if (flat && (fy < y - HELD || fy > y + (f.high ? 0.8 : 1.35))) continue; const dx = x - f.x, dz = z - f.z, lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
+      if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz || (f.in && !f.in(lx, lz, y + 0.05))) continue; const h = flat ? fy : f.y(lx, lz); if (h >= y - HELD && (f.high ? h <= y + 0.15 || (h > y + 0.52 && h <= y + 0.8) : h <= y + 1.35)) return true;
+    }
+    return false;
+  };
 }
 /* A solid that was given no top is a column up to the sky: one who came down on the roof of a house was put off it by nothing they could see (the vale's houses, its oratory, the den, the gate:
    121 of them, and none in another region). Each is cut off at what is drawn over it: at the lowest of five places over a wide one, so that a pitched roof is stood on from its eaves up.
@@ -82,7 +104,7 @@ function* capped(all, zone) {
 const seen = (m, g) => { for (; m && m !== g; m = m.parent) if (!m.visible) return false; return true; };
 /* one square of them */
 function square(zone, P, own, g, X, Z, L) {
-  let top = 0; const f = zone.floor(X, Z, TILE / 2, TILE / 2, 0, () => top, true);
+  let top = 0; const f = zone.floor(X, Z, TILE / 2, TILE / 2, 0, () => top, true); f.drawn = true;   /* (for a check, which may take them out) */
   f.in = (lx, lz, feet = 1e9) => {   /* the height is kept for the `y` that is asked for next. With none at the feet or under them, the lowest over them: what refuses them is known by it (collide.js) */
     const x = X + lx, z = Z + lz; let low = -1e9, high = 1e9;
     for (let i = 0; i < L.length; i++) { const o = L[i], y = P[o] * x + P[o + 1] * z + P[o + 2]; if (y <= feet + 0.1 ? y > low : y < high) if (P[o + 3] * x + P[o + 4] * z + P[o + 5] >= -LIP && P[o + 6] * x + P[o + 7] * z + P[o + 8] >= -LIP && P[o + 9] * x + P[o + 10] * z + P[o + 11] >= -LIP && seen(own[o / 12], g)) { if (y <= feet + 0.1) low = y; else high = y; } }
