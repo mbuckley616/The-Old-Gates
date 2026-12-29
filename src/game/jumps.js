@@ -1464,7 +1464,7 @@ G.on('far', (all) => {
   const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
   put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
   put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
-  if (all.markJumps) put('pass', true, all.markJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Mark's (world/mark-parts.js; Session 4008) */
+  if (all.markJumps) put('pass', true, all.markJumps({ facing, leaper, glider, runner, blooded, seasoned, cityward, findDay, S, G }));   /* the Mark's (world/mark-parts.js; Session 4008) */
   put('pass', true, all.coastJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Gilded Coast's, its pieces' own (world/coast-parts.js; Session 3697) */
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });

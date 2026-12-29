@@ -80,9 +80,9 @@ export const LIFT = {
 };
 /* The basket's rides (Session 3535; asked for at a landing, never by the hour): `haul` seconds off or onto the foot's
    stage and `rope` on the rope, 16 for the whole height where the round took 32 (28 and 4); `tie`: how long a knot
-   takes; `board`: the blink of dark over stepping in; `reach`: how far from the top anchor the line in the hand pays
+   takes; `board`: how fast one walks into it, m a second; `reach`: how far from the top anchor the line in the hand pays
    out before it is let go, m (the hamlet is 360 off) */
-export const RIDE = { haul: 2, rope: 14, tie: 2.4, board: 0.25, reach: 700 };
+export const RIDE = { haul: 2, rope: 14, tie: 2.4, board: 2.4, reach: 700 };
 /* The big boat: where it lies on the shore (its middle, its bow up the beach) and its round when it sails. `len` is the
    length the others' shape is made at, and `k` what it is scaled by */
 export const BIG = {
@@ -503,6 +503,7 @@ export function buildRedmouth(g, out) {
     return [f[0] + (t[0] - f[0]) * k, f[1] + LIFT.haul + (t[1] - f[1] - LIFT.haul) * k - 4 * LIFT.sag * k * (1 - k), f[2] + (t[2] - f[2]) * k, null, k, LIFT.sling];
   };
   let state, jb, bk = TOP(), was = null, riding = false, stepped = false;
+  let walk = null;   /* the steps into the basket: { x, z, y: its floor, to: the points still to be walked to, t, other } */
   let ride = null;   /* a ride in hand: { to, t0 } on the game's clock. The world's flag already says where it ends */
   const where = () => { if (ride) { const r = wayAt(ride.to, G.t - ride.t0); if (r[3]) ride = null; return r; } return basketEnd() === 'foot' ? FOOT() : TOP(); };
   const depart = (to, withYou) => {
@@ -516,8 +517,10 @@ export function buildRedmouth(g, out) {
     act: (s, h) => {
       if (busy || ride || !works()) return; const p = G.player, other = end === 'foot' ? 'top' : 'foot';
       if (basketEnd() !== end) { if (depart(end, false)) G.emit('note', 'The basket is coming.'); return; }
-      /* into the basket, behind a blink of dark, and away */
-      busy = true; h.fadeTo(1, RIDE.board, () => { const q = end === 'foot' ? L.footAt : L.topAt; p.pos.set(q[0], q[1], q[2]); p.vel.set(0, 0, 0); p.yaw = Math.atan2(-(L.topAt[0] - L.footAt[0]) * (end === 'foot' ? 1 : -1), -(L.topAt[2] - L.footAt[2]) * (end === 'foot' ? 1 : -1)); busy = false; depart(other, true); h.fadeTo(0, RIDE.board + 0.1); });
+      /* into the basket on their own feet, by its gap, and away (Session 4066: it was a blink of dark, over what is two or three steps) */
+      const q = end === 'foot' ? L.footAt : L.topAt, m = [q[0] + Math.cos(GAP) * (LIFT.r + 0.35), q[2] + Math.sin(GAP) * (LIFT.r + 0.35)];
+      busy = true; p.mode = 'talk'; p.act = null; p.block = false; p.target = null; p.faceTo = null; p.vel.set(0, 0, 0);
+      walk = { x: p.pos.x, z: p.pos.z, y: q[1], to: Math.hypot(p.pos.x - q[0], p.pos.z - q[2]) < LIFT.r ? [[q[0], q[2]]] : [m, [q[0], q[2]]], t: 0, other };
     } });
   station('redmouth:ride-up', 'foot', LIFT.stage.x, LIFT.stage.z, L.ys, 5.2, 'Ride the basket up');
   station('redmouth:ride-down', 'top', topMid[0], topMid[1], YT, 3.8, 'Ride the basket down');
@@ -554,10 +557,19 @@ export function buildRedmouth(g, out) {
   /* The one who rides. It is stepped before the player each frame (first among `G.actors`), so that the basket's floor
      is under their feet when their own step looks for it: the basket and its rider are then drawn in one place */
   const rider = {
-    update() {
+    update(dt) {
       stepped = true;
-      if (G.zone !== 'vale' || state === undefined) { riding = false; return; }
+      if (G.zone !== 'vale' || state === undefined) { riding = false; if (walk) { walk = null; busy = false; } return; }
       const p = G.player;
+      if (walk) {
+        const w = walk; w.t += dt;
+        if (p.dead || p.mode !== 'talk' || G.talking) { walk = null; busy = false; }   /* (struck, or called away) */
+        else {
+          const [x, z] = w.to[0], dx = x - w.x, dz = z - w.z, l = Math.hypot(dx, dz), go = Math.min(l, RIDE.board * dt); if (l > 1e-3) { w.x += dx / l * go; w.z += dz / l * go; p.vel.set(dx / l * RIDE.board, 0, dz / l * RIDE.board); p.yaw = dampAngle(p.yaw, Math.atan2(-dx, -dz), 9, dt); }
+          p.pos.x = w.x; p.pos.z = w.z; if (w.to.length === 1) p.pos.y = Math.max(p.pos.y, w.y); p.grounded = true; p.airT = 0;
+          if (l - go < 0.02) { w.to.shift(); if (!w.to.length) { walk = null; busy = false; p.mode = 'move'; p.vel.set(0, 0, 0); depart(w.other, true); } }
+        }
+      }
       bk = where();
       floor.x = bk[0]; floor.z = bk[2]; floor.y = bk[1];
       if (bk[3] !== was) {
