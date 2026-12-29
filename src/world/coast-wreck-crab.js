@@ -38,7 +38,7 @@ import { Body, shapeSteps, HULL, J, LEGS, LEG, CLAW, HIP, SHOULDER, SOFT, TAIL, 
 import { AT, Sands, soft, POOLS } from './coast-wreck-sands.js';
 import { shipLump, backLump, bowLump } from './coast-wreck-deck.js';   /* what of it is stood on, and carries (Session 3796) */
 import './coast-wreck-sounds.js';
-import { lie, lash, struck, stopLash } from './coast-wreck-soft.js';   /* the soft of it, and all that strikes while it is over (Session 4000) */
+import { lie, lash, struck, stopLash, fringe, skins } from './coast-wreck-soft.js';   /* the soft of it, and all that strikes while it is over (Session 4000) */
 import { MORE, MORE_CD, pose, acts, begins, ends, going, clear as clearGoing, wave } from './coast-wreck-acts.js';   /* the moves of Session 3965, and what they leave going */
 import { clamp, damp, dampAngle, angDelta, smooth, sat, lerp, rng, TAU } from '../core/util.js';
 
@@ -79,7 +79,7 @@ export const MOVES = {
   rake: { dur: 2.9, at: 1.2, end: 1.75 },
   buckle: { dur: 3.2 },
   stuck: { dur: 2.7 },
-  tip: { dur: 99, at: 0.95, heave: 1.9 },
+  tip: { dur: 1e9 /* it is `open` that ends it. At 99 seconds a crab with nothing left to rise on lay there with its soft body out, and no blow at it counted (Session 4067) */, at: 0.95, heave: 1.9 },
   right: { dur: 1.9, at: 0.5 },
   rend: { dur: 3.3, at: 1.35 },
   buck: { dur: 1.3, at: 0.55 },
@@ -251,7 +251,7 @@ class Stance {
     const e = this.f ? this.f.wk : null, s = e ? e.side : 1, k = smooth(0.82, 1, tip); layHatches(A, A[J.hull], s, k, this.f ? this.f.pos.y : 0);
   }
 }
-const _d2 = new V3(), _u = new V3(), _w = new V3(), _x = new V3(), _y = new V3(), _z = new V3();
+const _d2 = new V3(), _q0 = new V3(), _q1 = new V3(), _u = new V3(), _w = new V3(), _x = new V3(), _y = new V3(), _z = new V3();
 /* where a gangway starts (the hatch's lower edge) and ends, in the world, when the ship lies on side `s` */
 export function gangway(M, s, i, gy, top, end) { const h = HULL.hatch[i], z = (h.z0 + h.z1) / 2; top.set(s * h.w, deckY(z) + 0.16, z).applyMatrix4(M); _w.set(0, 1, 0).transformDirection(M); _w.y = 0; _w.normalize(); const l = h.w * 2 - 0.12, y = heightAt(top.x + _w.x * 5, top.z + _w.z * 5) - 0.05, dy = clamp(top.y - y, 0.05, l * 0.9), run = Math.sqrt(l * l - dy * dy); end.set(top.x + _w.x * run, top.y - dy, top.z + _w.z * run); return run; void gy; }
 export function layHatches(A, M, s, k, gy) {
@@ -536,11 +536,16 @@ const open = (f) => !f.dead && f.wk.tip >= 1 && !!f.wk.mv && f.wk.mv.k === 'tip'
 /* what a point touches: 'soft' (the tail, and its belly when it is over), 'leg<i>', 'claw<i>' (one that is not broken yet), 'face', 'limb', 'shell' (planks, its back, what is broken), or nothing */
 function touch(f, p, pad, blade = false) {
   const an = f.anim, e = f.wk; if (Math.hypot(p.x - f.pos.x, p.z - f.pos.z) > 30) return null; const A = an.body.at;
-  if (open(f)) for (let i = 0; i < SOFT; i++) if (p.distanceTo(an.soft[i]) < TAIL.r[i] + 0.16 + pad) return 'soft';
+  if (open(f)) { /* between its joints as well as at them: drawn out in a slap they are far apart (Session 4067) */ for (let i = 0; i < SOFT - 1; i++) { _x.subVectors(an.soft[i + 1], an.soft[i]); _y.subVectors(p, an.soft[i]); const u = clamp(_x.dot(_y) / (_x.lengthSq() || 1), 0, 1); if (_y.addScaledVector(_x, -u).length() < lerp(TAIL.r[i], TAIL.r[i + 1], u) + 0.16 + pad) return 'soft'; } if (fringe(an, p, pad * 0.7)) return 'soft'; }
   if (e.awake) {
     let limb = null; for (let i = 0; i < LEGS; i++) { const q = an.feet[i]; if (q.out < 0.5 || q.gone) continue; if (segD(p, an.knee[i], an.ankle[i]) < (blade && p.y < q.y + 4 ? 0.74 : 0.42) /* a blade is met a hand further out */ + pad) { if (!e.tip && !(e.mv && e.mv.k === 'stab' && e.mv.i === i && e.mv.t < MOVES.stab.at)) return 'leg' + i; limb = 'limb'; } else if (p.distanceTo(an.knee[i]) < 0.6 + pad) limb = 'limb'; } if (limb) return limb;
     if (p.distanceTo(an.face) < 1.3 + pad) return 'face'; for (let i = 0; i < 2; i++) if (segD(p, an.wrist[i], an.tipAt[i]) < (i ? 0.62 : 1.15) + pad) return e.torn[i] ? 'shell' : 'claw' + i; _c.set(0, 0.1, -1.5).applyMatrix4(A[J.body]); if (p.distanceTo(_c) < 2.4 + pad) return open(f) && _d2.copy(p).applyMatrix4(_m.copy(A[J.body]).invert()).y < 0.1 ? 'soft' : 'shell';
   } else for (let i = 0; i < 2; i++) if (segD(p, an.wrist[i], an.tipAt[i]) < (i ? 0.6 : 1.3) + pad) return 'shell';
+  return plank(f, p, pad);
+}
+/* its ship: a plank of her here, or nothing */
+function plank(f, p, pad) {
+  const e = f.wk, A = f.anim.body.at;
   _c.copy(p).applyMatrix4(_m.copy(A[J.hull]).invert()); const z = _c.z, z1 = e.half ? HULL.len : HULL.bow; if (z < -0.6 || z > z1 || _c.y < keel(Math.max(z, 0)) - 0.3 - pad || _c.y > deckY(z) + 0.3 + pad) return null; const w = secX(clamp(_c.y, keel(Math.max(0, z)) + 0.05, deckY(z)), z), x = Math.abs(_c.x); if (x > w + 0.12 + pad) return null;
   /* on its side one may be within: only the planks themselves then */
   if (e.tip >= 1) { if (x > w - 0.35) return 'shell'; if (Math.abs(_c.y - deckY(z)) < 0.25 && !HULL.hatch.some((h) => z > h.z0 && z < h.z1 && x < h.w)) return 'shell'; return null; } return 'shell';
@@ -555,9 +560,22 @@ function clearShot(f, tg) {
   for (let i = 0; i < L.length; i++) { const a = L[i][0], n = Math.ceil(Math.hypot(a.x - tg.pos.x, a.z - tg.pos.z) / 0.5); let ok = true; for (let q = Math.max(1, n - 34); q <= n; q++) { _d.set(tg.pos.x, tg.pos.y + 1.4, tg.pos.z).lerp(a, q / n); const k = touch(f, _d, 0.06); if (!k) continue; ok = k !== 'shell' && k !== 'limb'; break; } if (ok) { e.shotAt = i; e.shotV = (e.shotV || new V3()).copy(a); return i; } }
   return null;
 }
+/* where one with a blade in the hand is turned while it is down: the nearest of its skin to them, of the soft of it, its belly and its face, that no plank stands before;
+   and with nothing locked, of what they look toward. It was the middle of a joint of it, or from outside its belly or its face wherever one looked: a third
+   of the blows struck at the soft of it through the hatch were turned off it (Session 4067) */
+/* does its hull stand between one who strikes and what their blade has got to, on its far side of a plank? The edge of a hatch that a blade clips is not that */
+const walled = (f, att, v) => { if (!open(f)) return false; for (const h of [1.2, 1.75, 0.6]) { _q1.set(att.pos.x, att.pos.y + h, att.pos.z); let n = 0; for (let i = 1; i < 10; i++) if (plank(f, _q0.lerpVectors(_q1, v, i / 10), 0)) n++; if (n < 3) return false; } return true; };   /* (from the breast, the eyes and the belt alike: what shows over a hatch's lip can be struck over it) */
+const PICK = Array.from({ length: SOFT + 1 }, () => ({ at: new V3(), cost: 0 }));
+function skinOf(f, tg, o) {
+  const an = f.anim, c = _d.set(tg.pos.x, tg.pos.y + 1.15, tg.pos.z), look = tg === G.player && !tg.target ? G.cam.yaw : null; let n = 0;
+  const add = (q, d) => { const P = PICK[n++]; P.at.copy(q); P.cost = Math.max(0, d) + (look === null || d < 0.2 ? 0 : 2.4 * Math.max(0, Math.abs(angDelta(look, yawTo(c.x, c.z, q.x, q.z))) - 0.25)) + 0.6 * Math.max(0, Math.abs(q.y - c.y) - 0.7); };
+  skins(an, c, add); _d2.subVectors(c, an.face); { const l = _d2.length() || 1; add(_b.copy(an.face).addScaledVector(_d2, Math.min(1, 1.15 / l)), l - 1.15); } add(an.belly, an.belly.distanceTo(c) - 0.3);
+  const L = PICK.slice(0, n).sort((a, b) => a.cost - b.cost); for (const P of L) { if (P.cost > L[0].cost + 2.5) break; /* (never off to a far part of it for a plank's sake) */ let clear = true; for (let i = 1; i < 5 && clear; i++) { const k = touch(f, _q0.lerpVectors(c, P.at, i / 5), 0); if (k === 'soft' || k === 'face') break; if (k === 'shell') clear = false; } if (clear) return o.copy(P.at); } return o.copy(L[0].at);
+}
 function spot(f, tg) {
   const m = f.aimAt || (f.aimAt = new V3()), an = f.anim, e = f.wk, h = G.lock && G.lock.chosen(f, _a); if (h) { m.lerp(_a, 0.4); return; }
   if (shoots(tg) && !inside(f, tg) && Math.hypot(tg.pos.x - f.pos.x, tg.pos.z - f.pos.z) > 7) { if (clearShot(f, tg) !== null) { m.lerp(e.shotAt ? e.shotV : an.face.distanceTo(e.shotV) < 3 ? an.face : e.shotV, 0.4); return; } }
+  if (open(f) && !shoots(tg)) { skinOf(f, tg, _a); m.lerp(_a, 0.55); return; }
   if (open(f)) {
     if (inside(f, tg)) { let b = 1e9, k = 3; for (let i = 1; i < 7; i++) { const q = Math.hypot(an.soft[i].x - tg.pos.x, an.soft[i].z - tg.pos.z); if (q < b) { b = q; k = i; } } _a.copy(an.soft[k]); }
     else { /* from outside: its face, its belly, or what the great hatch shows of the soft of it, whichever is nearest */ const D = (v) => Math.hypot(v.x - tg.pos.x, v.z - tg.pos.z), t = shoots(tg) ? D(an.soft[4]) : 1e9, q = D(an.belly), w = D(an.face); if (t < q && t < w) { _a.copy(an.soft[4]); if (t > 9) _a.y += TAIL.r[4] * 0.55; } else _a.copy(w < q ? an.face : an.belly); } m.lerp(_a, 0.3); return;
@@ -588,7 +606,10 @@ export function attach(f) {
   const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy_ = p.y; e.hz = p.z; };
   f.within = (x, y, z, pad = 0) => { _d.set(x, y, z); const k = touch(f, _d, pad); if (k) felt(k, _d); return !!k; };
   const rank = (k) => (k === 'soft' ? 5 : k === 'face' ? 4 : k[0] === 'c' ? 2.5 : k === 'limb' ? 1 : k === 'shell' ? 0 : 3);
-  f.swept = (att, b0, t0, b1, t1, q) => { let best = null; const v = new V3(), w = new V3(); for (let s = 1; s <= 3; s++) for (let n = 0; n <= 7; n++) { v.lerpVectors(b0, b1, s / 3); w.lerpVectors(t0, t1, s / 3); v.lerp(w, n / 7 * 1.1); const k = touch(f, v, 0.14, true); if (k && (!best || rank(k) > rank(best))) { best = k; q.copy(v); if (rank(k) > 2) { felt(k, q); return true; } } } if (best) felt(best, q); return !!best; };
+  f.swept = (att, b0, t0, b1, t1, q) => { let best = null; const v = new V3(), w = new V3(), down = open(f); let wood = false; for (let s = 1; s <= 3; s++, wood = false) for (let n = 0; n <= 7; n++) { v.lerpVectors(b0, b1, s / 3); w.lerpVectors(t0, t1, s / 3); v.lerp(w, n / 7 * 1.1); const k = touch(f, v, 0.14, true); if (k && (!best || rank(k) > rank(best)) && !(wood && rank(k) > 2 && walled(f, att, v))) { best = k; q.copy(v); if (rank(k) > 2) { felt(k, q); return true; } } if (k === 'shell') wood = true; }
+    /* down, its planks do not use a blow up: they are knocked, once, and it goes on to what is behind them. A blow that brushed the hatch's edge was done with there (Session 4067) */
+    if (best && down) { if (e.knock !== att.act) { e.knock = att.act; say('wk_knock', q, 0.7); Sands.splinter(q, 2); } return false; } if (best) felt(best, q); return !!best; };
+  Object.defineProperty(f, 'onSkin', { get: () => open(f), configurable: true });
   f.shove = (p) => shove(f, p);
   /* each leg may be chosen while it is locked (actors/lockon.js; Session 3857): any within reach, wet or dry; with a bow or a staff, which wound only one that is sunk, those */
   const reach = (v, p) => shoots(p) || Math.hypot(v.x - p.pos.x, v.z - p.pos.z) < 9;
@@ -603,7 +624,7 @@ export function attach(f) {
   /* struck. Planks and shell give nothing: what was taken is given back. A leg in the sand gives, a little at a time */
   const hurt = f.onHurt.bind(f); let last = f.hp; f.onHurt = (from, def, kx, kz) => {
     const k = part(), vx = f.vel.x, vz = f.vel.z, lost = Math.max(0, last - f.hp); hurt(from, def, kx, kz); f.act = null; f.mode = 'move'; f.vel.x = vx; f.vel.z = vz; f.post = 0; body.u.hit.value.set(e.hx, e.hy_, e.hz); _a.set(e.hx, e.hy_, e.hz);
-    if (k === 'shell') { f.hp = Math.max(f.hp, last); f.flash = 0; say(e.awake ? 'wk_knock' : 'wk_plank', _a, 1); Sands.splinter(_a, 3); } else { last = f.hp; if (k === 'soft') { say('wk_soft', _a, 1); struck(f, _a, from, lost); } else say(k === 'limb' ? 'wk_knock' : 'wk_crack', _a, 0.8);   /* a leg on dry sand rings: only one that is in is heard to split */ if (e.mv && e.mv.k === 'mend') { e.mv.hurt += lost; e.mv.hurtN = (e.mv.hurtN || 0) + 1; } }
+    if (k === 'shell') { f.hp = Math.max(f.hp, last); f.flash = 0; say(e.awake ? 'wk_knock' : 'wk_plank', _a, 1); Sands.splinter(_a, 3); } else { last = f.hp; if (k === 'soft') { say(e.tip && !def.shot && !def.word && !def.spell ? 'wk_deep' : 'wk_soft', _a, 1); struck(f, _a, from, !!(def.big || def.heavy)); } else say(k === 'limb' ? 'wk_knock' : 'wk_crack', _a, 0.8);   /* a leg on dry sand rings: only one that is in is heard to split */ if (e.mv && e.mv.k === 'mend') { e.mv.hurt += lost; e.mv.hurtN = (e.mv.hurtN || 0) + 1; } }
     if (!e.awake) { if (!e.mv) e.lit = true; return; }
     const far = def.word || def.shot || def.spell, w = far ? CRAB.shot * (def.shot && !def.word && !def.spell ? 1 : 1.35) : def.big || def.heavy ? 1.8 : 1;
     if (/^leg/.test(k)) {
