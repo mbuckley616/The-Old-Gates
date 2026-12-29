@@ -49,7 +49,9 @@ export function bareBody(M, s, Q, K, body) {
     const l = Math.hypot(x, p[2] - z0) || 1, o = d + grow; return { p: [x * (1 + o / l), y, z0 + (p[2] - z0) * (1 + o / l)], t };
   };
   const limb = (T, x0, y, c, sn, sx, kk, grow = 0) => { const t = T(y); return [sx * (x0 + t[4] + c * (t[1] * kk + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk + grow)]; };
-  const ka = (y) => lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.1 * wo), kg = (y) => lerp(kl, 1, sm(0.3, 0.12, y)) * (1 + 0.02 * wo * sm(0.6, 0.8, y));
+  /* `brawn`: a Markman's strength goes down the arm and into the forearm (as a sleeve's does, figure-shape.js; Session 4063) */
+  const brawn = curve([[1.48, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.22], [1.155, 1.27], [1.11, 1.16], [1.05, 1.19], [0.98, 1.2], [0.93, 1.1], [0.9, 1], [0.88, 1]]), BR = s.brawn || 0;
+  const ka = (y) => lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.1 * wo) * (BR ? 1 + BR * (brawn(y)[1] - 1) : 1), kg = (y) => lerp(kl, 1, sm(0.3, 0.12, y)) * (1 + 0.02 * wo * sm(0.6, 0.8, y));
 
   /* ONE SKIN. The trunk, the neck, the arms and the legs are each a tube of its own, and where two meet a dressed body has a coat over it. Here every corner near such a
      place is laid on one surface that runs round both, faces the way that surface does, and goes with the same bones as its neighbour on the other tube: so there is no line
