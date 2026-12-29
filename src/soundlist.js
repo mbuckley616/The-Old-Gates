@@ -131,7 +131,9 @@ seal_torn Taken: the same music, gone wrong
 seal_haul Taken: the hall’s light dragged in
 seal_land Taken: the land outside goes bad
 seal_glimpse What you see as you touch it
-seal_look Somebody looks up
+seal_look He is before you again
+*varek_there Varek is seen: a low chord
+*varek_turns His face comes round: the same, lower
 seal_free Mended: the rings go free
 seal_bar A bar of dark stone falls
 seal_dead Taken: the wind dies

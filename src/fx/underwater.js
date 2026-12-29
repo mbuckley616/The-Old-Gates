@@ -10,6 +10,7 @@
 // With the eye over water none of it is asked for, and with the test off none of it exists. Every number is a first guess.
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
+import { Zones } from '../world/collide.js';
 import { AT, POCKET, HOLLOW, rockAt } from '../world/searock.js';
 import { SHIP, within } from '../world/divesite.js';
 import { sat, lerp, damp } from '../core/util.js';
@@ -109,7 +110,7 @@ export const Under = {
   },
   off() { if (!this.built) return; this.set(false); if (G.water.mesh.material === this.poolMat) G.water.mesh.material = G.water.mat; this.bs.fill(0); },
   frame(dt, D, p) {
-    const cam = G.camera, c = cam.position, sea = G.zone === 'sea', on = (G.zone === 'vale' || sea) && c.y < (sea ? D.top(c) : 0); if (!this.built) return;
+    const cam = G.camera, c = cam.position, sea = G.zone === 'sea', on = (G.zone === 'vale' || sea) && c.y < (sea ? D.top(c) : 0) && !(sea && Zones.sea && Zones.sea.dry && Zones.sea.dry(c.x, c.y, c.z)); /* (nor in a ship that lies low: her water is her own; world/sinking.js, Session 3973) */ if (!this.built) return;
     if (G.zone !== 'vale' && !sea) { this.set(false); return; }
     const L = U.uFogColor.value, lum = L.r * 0.3 + L.g * 0.55 + L.b * 0.15, day = sat(lum / 0.42), night = U.uNight.value || 0;   /* (before the haze is made the water's, below) */
     this.day.value = damp(this.day.value, (1 - night) * (1 - 0.7 * (U.uCloud.value || 0)), 6, dt || 1);

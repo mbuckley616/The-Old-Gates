@@ -55,6 +55,7 @@ export const Swell = {
     { at: THINGS.back, from: 215, to: 430, wind: 0.8, lee: 0.93 } /* the low island (Session 3854), which lets go of it as it dives */,
     { at: THINGS.fog, from: 110, to: 330, wind: 0.7, lee: 0.7 }   /* in the fog that stays it is calm all round (Session 3817) */
   ],   /* what is great enough to lie behind, one to a line: the nearest is the one that counts (Session 3819) */
+  stills: [{ x: THINGS.town.x + STILL.x, z: THINGS.town.z + STILL.z }],   /* where it lies flat and clear, the nearest at a time: over the drowned town; and over the shallows (world/shoals.js; Session 3973) */
   k: 0, blow: 0.3, force: null /* a wind of a link's own */, fresh: true,
   /* once a step, before the ship: where she is in the world, and where the loaded numbers begin */
   update(dt, x, z, o, regions) {
@@ -67,7 +68,7 @@ export const Swell = {
   ox: 0, oz: 0,
   seat(o) {
     this.ox = o[0]; this.oz = o[1];
-    const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b); { const [sx, sz] = G.crossing && G.crossing.on ? G.crossing.at() : o; let b = null, m = 1e9; for (const q of this.lees) { const d = Math.hypot(q.at.x - sx, q.at.z - sz); if (d < m) { m = d; b = q; } } lee.x = b.at.x - o[0]; lee.z = b.at.z - o[1]; lee.from = b.from; lee.to = b.to; lee.wind = b.wind ?? LEE.wind; lee.lee = b.lee ?? LEE.lee; SWELL_U.uLeeK.value.set(lee.wind, lee.lee); SWELL_U.uLee.value.set(lee.x, lee.z, b.from, b.to); } lee.sx = THINGS.town.x + STILL.x - o[0]; lee.sz = THINGS.town.z + STILL.z - o[1]; SWELL_U.uStill.value.set(lee.sx, lee.sz);
+    const b = this.blow, long = this.k * (0.55 + 0.55 * b), chop = this.k * (0.4 + 1.1 * b); SWELL_U.uSwell.value.set(this.k, b); { const [sx, sz] = G.crossing && G.crossing.on ? G.crossing.at() : o; let b = null, m = 1e9; for (const q of this.lees) { const d = Math.hypot(q.at.x - sx, q.at.z - sz); if (d < m) { m = d; b = q; } } lee.x = b.at.x - o[0]; lee.z = b.at.z - o[1]; lee.from = b.from; lee.to = b.to; lee.wind = b.wind ?? LEE.wind; lee.lee = b.lee ?? LEE.lee; SWELL_U.uLeeK.value.set(lee.wind, lee.lee); SWELL_U.uLee.value.set(lee.x, lee.z, b.from, b.to); } { const c = G.crossing && G.crossing.on ? G.crossing.at() : o, q = G.S.w.flags && G.S.w.flags.hull ? this.stills.reduce((a, b) => (Math.hypot(b.x - c[0], b.z - c[1]) < Math.hypot(a.x - c[0], a.z - c[1]) ? b : a)) : this.stills[0]; lee.sx = q.x - o[0]; lee.sz = q.z - o[1]; } SWELL_U.uStill.value.set(lee.sx, lee.sz);
     WAVES.forEach((w, i) => { w.h = w.a * (w.chop ? chop : long); let p = (w.w * G.t - w.x * o[0] - w.z * o[1]) % TAU; if (p < 0) p += TAU; w.p = p; SWELL_U.uWave.value[i].set(w.x, w.z, p, w.h); });
   },
   /* the sea's height at a place in the loaded numbers */

@@ -31,13 +31,13 @@ export const LOOKS = {
   guard: CROWN,
 };
 export const SCALE = { finn: 0.66, edna: 0.93, mira: 0.95, nessa: 0.96, bram: 1.03, captain: 1.02 };
-const ARMED = { sera: 'ironsword', captain: 'crownlong', guard: 'crownsword' };
+const ARMED = { bram: 'hammer' /* (in his fist at the anvil, and at his belt; Session 3973) */, sera: 'ironsword', captain: 'crownlong', guard: 'crownsword' };
 
 export class Folk extends Actor {
   constructor(id, f) {
     super({ id, team: 'folk', name: f.name, x: f.x, z: f.z, yaw: f.yaw, hp: 999, scale: SCALE[id] || 1 });
     const key = f.plain ? 'guard' : id;
-    this.title = f.title || ''; this.home = { x: f.x, z: f.z, yaw: f.yaw }; this.gesture = f.gesture || null; this.wander = f.wander || 0; this.talkId = key; this.plain = !!f.plain;
+    this.title = f.title || ''; this.home = { x: f.x, z: f.z, yaw: f.yaw }; this.gesture = f.gesture || null; this.mark = f.mark || null; /* (what a smith strikes: actors/hammering.js) */ this.wander = f.wander || 0; this.talkId = key; this.plain = !!f.plain;
     /* where each walks is its own stream too: a villager can stand in a fight's way */
     const T = this.turns = rng('walk:' + id);
     this.rig = person(LOOKS[key] || LOOKS.tom); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: T });
@@ -69,7 +69,7 @@ export class Folk extends Actor {
     // people are solid enough not to be walked through
     if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
     const s = this.st;
-    s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = false; s.block = false; s.action = null; s.gesture = gesture; s.look = look;
+    s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = gesture === 'hammer'; s.block = false; s.action = null; s.gesture = gesture; s.mark = this.mark; s.look = look;
     this.anim.update(dt, s);
     /* the forge at work (Session 3245): the anvil rings as the hammer lands, at STRIKE of each swing (anim.js draws the
        swing off the same clock), and is not heard while he has stopped to look at you. Through a wall, WALL of it */
@@ -192,7 +192,7 @@ export class Townsfolk extends Actor {
     if (!q.there) for (const o of G.built.doors) if (o.y == null && Math.hypot(o.x - pos.x, o.z - pos.z) < 2.4) o.pass = 0.4;
     if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
     const s = this.st;
-    s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = tool; s.block = false; s.action = null; s.gesture = gesture; s.look = look;
+    s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = tool; s.block = false; s.action = null; s.gesture = gesture; s.mark = this.mark; s.look = look;
     this.anim.update(dt, s);
   }
 }
