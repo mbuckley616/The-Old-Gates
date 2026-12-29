@@ -11,6 +11,7 @@
 import { G, say } from './ctx.js';
 import { strike, PARRY_WINDOW } from './combat.js';
 import { Zones } from '../world/collide.js';
+import { ceilAt } from '../actors/actor.js';
 import { Input } from '../core/input.js';
 import { clamp, damp, lerp, smooth } from '../core/util.js';
 import { Looks } from '../fx/schoolfx.js';
@@ -18,15 +19,17 @@ import { Looks } from '../fx/schoolfx.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 export const CLOCH = { post: 7, open: 1.3, firm: { cut: 0.42, cost: 3, fell: 12 },
   slab: { stop: 4, again: 0.7, ahead: 1.05, cost: 10, speed: 21, far: 20, wide: 1.35, dmg: 1.1, out: 11, up: 4.5 },
+  /* what comes up under your feet: `high` metres in `secs`, and stands `stays` seconds. `r`: how far from its middle one can stand (Session 4046) */
+  pillar: { high: 4.6, secs: 0.62, stays: 15, sinks: 1.4, r: 1.12, cost: 14, again: 0.5, least: 1.4 },
   ridge: { far: 9.5, side: 6.5, speed: 17, wide: 0.95, dmg: 0.5, out: 3.5, up: 7.5 },
   run: { speed: 11.5, rise: 0.8, grip: 5, start: 4, cost: 5, each: 3, dmg: 0.7, out: 9, up: 4.5, hit: 7 },
   heave: { cost: 45, r: 10, speed: 20, dmg: 0.8, out: 3, up: 9, big: 0.7, n: 3, secs: 15 },
   hurl: { speed: 27, far: 32, r: 2.1, dmg: 1.5, out: 9, up: 5 } };
 
 export const Stone = {
-  S: null, up: 0, slabT: -9, thrown: [], ridges: [], heaves: [], boulders: [], flung: [], runK: 0, hitT: 0,
+  S: null, up: 0, slabT: -9, thrown: [], ridges: [], heaves: [], boulders: [], flung: [], pillars: [], pillarT: -9, runK: 0, hitT: 0,
   init(S) { this.S = S; },
-  clear() { this.up = 0; this.thrown = []; this.ridges = []; this.heaves = []; this.boulders = []; this.flung = []; this.runK = 0; },
+  clear() { this.up = 0; this.thrown = []; this.ridges = []; this.heaves = []; this.boulders = []; this.flung = []; for (const q of [...this.pillars]) this.unpillar(q); this.runK = 0; },
   get on() { return this.S.lit === 'cloch' && !G.player.dead; },
   /* the slab alone: with stone lit, or as a move that was earned (`cloch:guard`; Session 4046) */
   get walls() { return this.on || (this.S.way('guard') === 'cloch' && !G.player.dead); },
@@ -51,6 +54,32 @@ export const Stone = {
   },
 
   /* ---- a strong blow: the ground goes up ahead of it, in a line, or in three if the blow went across */
+  /* a pillar, up under your own feet: jump, while the guard is held. It is stood on and climbed off like any stone, and it goes back down by itself. Another cannot be raised on
+     one of your own that will sink: it would go down with it. Whoever is told of it before it comes (`pillar`, one object) may move its middle, change its height, and take it
+     over once it is up (`up(q)`), as the dead beacon's stumps do (world/mark-stones-beacon.js) */
+  pillar(p, z) {
+    const C = CLOCH.pillar, I = Input; if (!(p.block || G.t - (this.blockT ?? -9) < 0.12) || !I.pressed('jump')) return false; if (!p.grounded || p.wet > 0.5) return false; I.clear('jump');
+    const under = this.pillars.find((q) => q.zone === p.zone && Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < q.r + 0.3 && Math.abs(p.pos.y - q.top) < 0.4), afloat = z.decks && z.decks.some((d) => Math.abs(d.ground(p.pos.x, p.pos.z, p.pos.y, -1e9, 0) - p.pos.y) < 0.2);
+    if (under || afloat || G.t - this.pillarT < C.again) { say('deny'); return true; }
+    const q = { x: p.pos.x, y: p.pos.y, z: p.pos.z, r: C.r, high: C.high, stays: C.stays, zone: p.zone, t: 0, top: p.pos.y, up: null }; const lid = ceilAt(z, q.x, q.z, p.pos.y + p.height, p.pos.y + p.height + C.high + 0.4); if (lid < Infinity) q.high = Math.min(q.high, lid - p.pos.y - p.height - 0.25);
+    if (q.high < C.least) { say('deny'); G.emit('note', 'There is no room over you for that'); return true; } if (!this.S.pay(C.cost)) { say('deny'); return true; }
+    this.pillarT = G.t; G.emit('pillar', q); q.f = z.floor(q.x, q.z, q.r, q.r, 0, q.top, true); const R = (q.r + 0.04) ** 2; q.f.in = (x, zz) => x * x + zz * zz < R; q.box = z.circle(q.x, q.z, q.r - 0.04, q.y - 1, q.top - 0.02); this.pillars.push(q);
+    p.block = false; p.vel.y = 0; p.armed = true; Looks.dustAt(q.x, q.y, q.z, 22, 3); Looks.stone(_a.set(q.x, q.y + 0.3, q.z), 18); G.sound?.play('rock_rise', { vol: 1.1, pitch: 0.8, at: p.pos }); G.cam?.shake(0.3); G.emit('jumped');
+    for (const f of [...G.foes]) { if (f.dead || f.gone || f.zone !== q.zone || Math.abs(f.pos.y - q.y) > 2) continue; const dx = f.pos.x - q.x, dz = f.pos.z - q.z, l = Math.hypot(dx, dz) || 1; if (l > q.r + f.radius + 0.7) continue; if (this.S.heavyKind(f)) this.S.press(f, 0.3); else this.S.fling(f, dx / l, dz / l, 3.5, 5); }
+    return true;
+  },
+  unpillar(q) { const i = this.pillars.indexOf(q); if (i < 0) return; this.pillars.splice(i, 1); const L = Zones[q.zone].floors, j = L.indexOf(q.f); if (j >= 0) L.splice(j, 1); Zones[q.zone].remove(q.box); },
+  stand(p, dt) {
+    const C = CLOCH.pillar; if (p.block) this.blockT = G.t;
+    for (const q of [...this.pillars]) {
+      const was = q.top; q.t += dt; const a = C.secs, b = a + q.stays; if (q.t >= a && q.up) { const f = q.up; q.up = null; q.top = q.y + q.high; q.f.y = q.top; this.unpillar(q); f(q); if (Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < q.r + 0.4 && Math.abs(p.pos.y - was) < 0.5) p.pos.y = q.top; continue; }
+      const k = q.t < a ? 1 - (1 - q.t / a) ** 2 : q.t < b ? 1 : 1 - clamp((q.t - b) / C.sinks, 0, 1) ** 1.6; q.top = q.y + q.high * k; if (q.t > b + C.sinks) { this.unpillar(q); Looks.dustAt(q.x, q.y, q.z, 10, 1.6); continue; }
+      const on = !p.dead && p.zone === q.zone && Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < q.r + 0.12 && p.vel.y < 1 && p.pos.y > was - 0.35 && p.pos.y < was + 0.3; q.f.y = q.top; q.box.y1 = q.top - 0.02;
+      if (on) { if (q.t < a) { const d = Math.hypot(p.pos.x - q.x, p.pos.z - q.z), m = 0.55; if (d > m) { const s = Math.min(1, dt * 9) * (1 - m / d); p.pos.x += (q.x - p.pos.x) * s; p.pos.z += (q.z - p.pos.z) * s; } } p.pos.y = q.top; p.vel.y = Math.min(p.vel.y, 0); if (q.t >= a && q.t - dt < a) { G.sound?.play('rock_hit', { vol: 0.8, pitch: 0.75, at: p.pos }); G.cam?.shake(0.18); } }
+      if (q.t < a && Math.random() < dt * 40) Looks.stone(_a.set(q.x + (Math.random() - 0.5) * 2, q.y + 0.1, q.z + (Math.random() - 0.5) * 2), 2); if (q.t > b - 1.6 && q.t < b && Math.random() < dt * 14) { Looks.stone(_a.set(q.x + (Math.random() - 0.5) * 1.6, q.top - 0.3, q.z + (Math.random() - 0.5) * 1.6), 2); if (on) G.cam?.shake(0.06); }
+    }
+  },
+  using(a) { const p = G.player; return a === 'guard' ? this.up > 0.3 && this.walls : a === 'rise' ? this.pillars.some((q) => q.t < CLOCH.pillar.secs + 0.3) : !!(this.S.sw && this.S.sw.id === 'cloch' && this.S.sw.a === p.act); },
   ridge(p, across, charge) { const C = CLOCH.ridge; for (const o of across ? [-0.52, 0, 0.52] : [0]) { const yaw = p.yaw + o; this.ridges.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, dx: -Math.sin(yaw), dz: -Math.cos(yaw), d: 1.1, n: 1.1, far: across ? C.side : C.far, charge, hit: this.shared || (this.shared = new Set()), zone: p.zone }); } this.shared = null; G.sound?.play('rock_rise', { vol: 1, at: p.pos }); G.cam?.shake(0.3); },
 
   /* ---- the charge: the sprint, with stone on you */
@@ -89,7 +118,7 @@ export const Stone = {
   tick(dt) {
     const p = G.player, S = this.S, z = Zones[p.zone]; this.shake = damp(this.shake || 0, 0, 14, dt);
     const want = this.walls && p.block && (this.on || G.t - p.parryT > PARRY_WINDOW + (p.parryBonus || 0)) /* (earned, a tap of guard is the parry and no more: the wall comes of holding; Session 4046) */ && p.grounded && p.mode === 'move' && G.t - this.slabT > CLOCH.slab.again && (S.free || p.mp >= CLOCH.slab.stop) ? 1 : 0; if (want && this.up < 0.05) { G.sound?.play('rock_rise', { vol: 0.7, pitch: 1.35, at: p.pos }); Looks.dustAt(p.pos.x + p.fx, p.pos.y, p.pos.z + p.fz, 9, 1.4); } this.up = clamp(this.up + dt / (want ? 0.16 : -0.22), 0, 1);
-    this.charge(p, dt);
+    this.charge(p, dt); if (this.pillars.length || p.block) this.stand(p, dt);
     for (let i = this.thrown.length - 1; i >= 0; i--) {
       const q = this.thrown[i], C = CLOCH.slab; q.d += C.speed * dt; q.x += q.dx * C.speed * dt; q.z += q.dz * C.speed * dt; const g = z.groundAt(q.x, q.z, q.y + 0.9), wall = z.blocked(q.x, q.y + 0.9, q.z, 0.3) || g > q.y + 0.9; q.y = damp(q.y, g, 20, dt); if (Math.random() < dt * 40) Looks.dustAt(q.x, g, q.z, 2, 1.2);
       for (const f of [...G.foes]) { if (f.dead || f.gone || f.zone !== q.zone || q.hit.has(f)) continue; const rx = f.pos.x - q.x, rz = f.pos.z - q.z; if (Math.abs(rx * q.dx + rz * q.dz) > 0.6 + f.radius || Math.abs(rx * -q.dz + rz * q.dx) > C.wide + f.radius || Math.abs(f.pos.y - q.y) > 2) continue; q.hit.add(f); if (strike(p, f, { name: 'slab', word: true, ours: true, skill: 'arcana', dmg: C.dmg, post: 3, big: true, stop: 0.06, unblockable: true }, { n: ++p.swingN, charge: 1 }, f.centre(new V3()), f.pos.x - q.dx, f.pos.z - q.dz) !== 'hit' || f.dead) continue; if (S.heavyKind(f)) { S.press(f, 0.4); q.d = 99; } else S.fling(f, q.dx, q.dz, C.out, C.up, { force: true }); }
@@ -117,6 +146,6 @@ export const Stone = {
     if (f.was && !fly && p.grounded) { const q = clamp(p.leapK, 0.1, 1); Looks.landed(g.x, g.y, g.z, 1.4 + 2 * q); G.sound?.play('rock_hit', { vol: 0.8 + 0.4 * q, pitch: 0.75, at: g }); G.cam?.shake(0.2 + 0.3 * q); }
     f.was = fly;
   },
-  draw(p, dt) { const F = Looks.stoneFx; F.wear(p, this.on || (this.up > 0.3 && this.walls), dt, (v, n) => Looks.crumbs(v, n)); const C = CLOCH.slab; F.guard(smooth(0, 1, this.up), p.pos.x + p.fx * C.ahead, Zones[p.zone].groundAt(p.pos.x + p.fx * C.ahead, p.pos.z + p.fz * C.ahead, p.pos.y + 0.6), p.pos.z + p.fz * C.ahead, p.yaw, this.shake || 0); for (let i = 0; i < 3; i++) F.fly(i, this.thrown[i]); for (let i = 0; i < 6; i++) F.boulder(i, i < 3 ? this.boulders[i] : this.flung[i - 3]); },
+  draw(p, dt) { const F = Looks.stoneFx; F.wear(p, this.on || (this.up > 0.3 && this.walls), dt, (v, n) => Looks.crumbs(v, n)); const C = CLOCH.slab; F.guard(smooth(0, 1, this.up), p.pos.x + p.fx * C.ahead, Zones[p.zone].groundAt(p.pos.x + p.fx * C.ahead, p.pos.z + p.fz * C.ahead, p.pos.y + 0.6), p.pos.z + p.fz * C.ahead, p.yaw, this.shake || 0); for (let i = 0; i < 3; i++) F.fly(i, this.thrown[i]); F.pillars(this.pillars); for (let i = 0; i < 6; i++) F.boulder(i, i < 3 ? this.boulders[i] : this.flung[i - 3]); },
 };
 

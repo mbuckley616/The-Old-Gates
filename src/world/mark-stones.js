@@ -2,7 +2,8 @@
    ground, and each has its file:
      mark-stones-tunnel.js   the charge: the first miners' tunnel, in the iron mine (built by that room: mark-mine.js), and the door it comes out by, here
      mark-stones-wedge.js    the wall: the hut under the slope that lets go
-   still to come: the pillar, the crack, the boulders. What they share is mark-stones-plan.js. Every word on the screen is a plain draft */
+     mark-stones-beacon.js   the pillar: the dead beacon under the north road
+   still to come: the crack, the boulders. What they share is mark-stones-plan.js. Every word on the screen is a plain draft */
 import { S, setFlag } from '../game/state.js';
 import { earnMove } from '../game/earned.js';
 import { rng } from '../core/util.js';
@@ -14,6 +15,7 @@ import { ID, GALLERY, TUN } from './mark-mine-plan.js';
 import { AWAKE } from './mark-stones-plan.js';
 import { DOOR, OPEN, Tunnel } from './mark-stones-tunnel.js';
 import * as Wedge from './mark-stones-wedge.js';
+import * as Beacon from './mark-stones-beacon.js';
 
 let portal = null;
 /* where the tunnel comes out, in the bank over the mine's yard: nothing to see till it has been dug through */
@@ -27,18 +29,21 @@ function door(g, zone) {
   const m = M.mesh('mark:stones:portal'); g.add(m); return { m, box: zone.box(x, z - 1.25, 2.7, 1.6, 0, y - 1, y + 3.4) };
 }
 export const STONES = {
-  id: 'stones', order: 20, replaces: [], names: [[DOOR.x, DOOR.z, 12, 'The First Miners’ Tunnel']],
-  *build(g, zone) { portal = door(g, zone); yield; return yield* Wedge.build(g, zone); },
-  tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); },
-  views: [{ jump: 'mark-stones-wall', name: 'The Mark: the hut under the slope' }],
+  id: 'stones', order: 20, replaces: [], names: [[DOOR.x, DOOR.z, 12, 'The First Miners’ Tunnel'], [Beacon.B.x, Beacon.B.z, 24, 'The Beacon']], land: [Beacon.LAND], clear: [{ x: Beacon.B.x, z: Beacon.B.z, r: 15 }],
+  *build(g, zone) { portal = door(g, zone); yield; const a = yield* Wedge.build(g, zone); yield; const b = yield* Beacon.build(g, zone); for (const k in b) a[k] = [...(a[k] || []), ...b[k]]; return a; },
+  tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); Beacon.tick(dt, p); },
+  views: [{ jump: 'mark-stones-wall', name: 'The Mark: the hut under the slope' }, { jump: 'mark-stones-pillar', name: 'The Mark: the beacon under the north road' }],
   jumps(kit) {
-    const set = () => { kit.seasoned(); kit.S.c.level = 24; stillFalls(); setFlag(AWAKE); cageFrom(false); }, W = Wedge.at;
+    const set = () => { kit.seasoned(); kit.S.c.level = 24; stillFalls(); setFlag(AWAKE); cageFrom(false); }, W = Wedge.at, Q = Beacon.B;
     return {
       'mark-stones-charge': { name: 'A stone’s gift: the charge', what: 'in the iron mine, before a tunnel that came down long ago. Green light comes through the chinks of it. The old stone on the sledge gives you a charge: touch it, then hold sprint and run at the rock. There is more behind it, and then you must not stop', hour: 10.5, zone: ID, say: 'Touch the stone. Then run at the blocked tunnel, holding sprint.', at: [-19.5, -7.2, Math.PI / 2], y: GALLERY + 0.02, pitch: 0.02, setup: set },
       'mark-stones-tunnel': { name: 'The first miners’ tunnel, open', what: 'the same tunnel after you have broken through. At its end is the room where the first miners were shut in, and a door out to the hillside', hour: 10.5, zone: ID, say: 'Walk to the end, and look round before you go out.', at: [-36.5, TUN.z, Math.PI / 2], y: GALLERY + 0.02, setup() { set(); setFlag(OPEN); earnMove('cloch:sprint', true); } },
       'mark-stones-wall': { name: 'A stone’s gift: the wall', what: 'at the foot of the slope that lets go. A chimney smokes out of the heaped snow: somebody is under it. Above it is an old stone wedge that parted the snow until its point was lost. The stone beside it gives you a wall: touch it, stand where the point was, face up the hill and hold guard', hour: 10.4, zone: 'mark', say: 'Touch the stone. Then stand in the gap above the chimney, look uphill, and hold guard.', at: kit.facing(...W(166, 43), ...W(146, 20)), setup: set },
       'mark-stones-gap': { name: 'The wall: in the gap', what: 'the wall is yours already, and you stand in the gap of the wedge, facing up the slope. Hold guard: first a little snow comes, then all of it', hour: 10.4, zone: 'mark', say: 'Face up the slope and hold guard. Do not let go.', at: kit.facing(...W(Wedge.GAP.u + 1.4, Wedge.GAP.v), ...W(60, Wedge.GAP.v)), setup() { set(); earnMove('cloch:guard', true); } },
       'mark-stones-hut': { name: 'The hut under the slope, dug out', what: 'the same place afterwards. Your wall is the point of the wedge now, the snow parts at it, and the hut stands clear, with its keeper by the fire', hour: 10.4, zone: 'mark', say: 'Go in at the open door. The slope can still be set off: the snow goes by on both sides.', at: kit.facing(...W(147, 31), ...W(148, 20)), setup() { set(); setFlag(Wedge.DONE); earnMove('cloch:guard', true); } },
+      'mark-stones-pillar': { name: 'A stone’s gift: the pillar', what: 'under the north road, at a black tooth of rock with an iron basket on its head. The stair that went up to it has fallen, all but six stumps. The old stone gives you a pillar: touch it, stand on the lowest stump, hold guard and press jump', hour: 10.2, zone: 'mark', say: 'Touch the stone. Then stand on the lowest stump, hold guard and press jump.', at: kit.facing(Q.x + 7.4, Q.z - 14.2, Q.x + 1, Q.z), setup: set },
+      'mark-stones-stumps': { name: 'The beacon, half way up', what: 'the pillar is yours and three of the six stand, with the old treads back between them. The wind comes and goes: jump when it drops. A fall ends in snow', hour: 10.2, zone: 'mark', say: 'Jump to the next stump, then hold guard and press jump. Wait for the wind to drop.', at: [...((s) => [s.x, s.z])(Beacon.stump(2)), 2.9], y: Beacon.stump(2).y + Beacon.B.lift + 0.02, setup() { set(); earnMove('cloch:rise', true); for (let i = 0; i < 3; i++) setFlag(Beacon.UPF(i)); } },
+      'mark-stones-beacon': { name: 'The beacon, burning', what: 'the same tooth of rock by night, afterwards. Your pillars carry the stair again, and the fire can be seen from the city', hour: 21.5, zone: 'mark', say: 'Walk up the stair and look at the city from the top.', at: kit.facing(Q.x - 11.5, Q.z - 9.5, Q.x, Q.z), setup() { set(); earnMove('cloch:rise', true); for (let i = 0; i < Q.n; i++) setFlag(Beacon.UPF(i)); setFlag(Beacon.LIT); } },
     };
   },
 };
