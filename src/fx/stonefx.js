@@ -20,10 +20,11 @@ function sleeve(rings, seed) { const parts = []; rings.forEach(([y, r, n, w, h],
 /* the pillar one is thrown up on (Session 4046): seven columns of the ground's own rock pressed together, broken level at the top, `deep` metres of them under it. Kept, for the ones that stand for good are the same stone */
 let PILE = null;
 export function pillarGeo(deep = 6.4) {
-  if (PILE) return PILE; const parts = [], one = (x, z, r, top, k) => { const n = 4, g = new THREE.CylinderGeometry(r, r * 1.1, deep, 6, n); g.rotateY(k * 1.3); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), j = Math.round((y / deep + 0.5) * n); if (j === n) continue; const s = 1 + 0.16 * (R(k, j) - 0.4); P.setXYZ(i, P.getX(i) * s + 0.05 * (R(k, j + 9) - 0.5), y + (j ? 0.3 * (R(k, j + 4) - 0.5) : 0), P.getZ(i) * s); } g.translate(x, top - deep / 2, z); parts.push(g.toNonIndexed()); };
+  if (PILE) return PILE; const parts = [], one = (x, z, r, top, k) => { const n = 4, d = deep + top, g = new THREE.CylinderGeometry(r, r * 1.1, d, 6, n); g.rotateY(k * 1.3); const P = g.attributes.position; for (let i = 0; i < P.count; i++) { const y = P.getY(i), j = Math.round((y / d + 0.5) * n); if (j === n) continue; const s = 1 + 0.16 * (R(k, j) - 0.4); P.setXYZ(i, P.getX(i) * s + 0.05 * (R(k, j + 9) - 0.5), y + (j ? 0.3 * (R(k, j + 4) - 0.5) : 0), P.getZ(i) * s); } g.translate(x, top - d / 2, z); parts.push(g.toNonIndexed()); };
   one(0, 0, 0.56, 0, 1); for (let i = 0; i < 6; i++) { const a = i / 6 * 6.283 + 0.2; one(Math.cos(a) * 0.72, Math.sin(a) * 0.72, 0.42 + 0.07 * R(i, 3), -0.015 - 0.05 * R(i, 5), i + 2); } for (let i = 0; i < 5; i++) { const a = i / 5 * 6.283 + 0.7; one(Math.cos(a) * 1.05, Math.sin(a) * 1.05, 0.26 + 0.08 * R(i, 13), -0.7 - 2.6 * R(i, 15), i + 9); }
   return PILE = merge(parts);
 }
+let PMAT = null; export const pillarMat = () => PMAT || (PMAT = lambert({ color: 0x5b5a5c, flatShading: true }, { key: 'sch:pillar' }));
 export const pillarTurn = (q) => q.x * 7 + q.z;
 export const StoneFx = {
   init(scene, put) {
@@ -47,7 +48,7 @@ export const StoneFx = {
   },
   shed() { this.k = 0; if (this.arms) for (const m of Object.values(this.arms)) { m.visible = false; m.parent?.remove(m); } for (const m of [this.slab, ...this.thrown, ...this.boulders]) m.visible = false; },
   /* the pillars that are up: meshes made as they are first wanted, and kept */
-  pillars(L) { const K = this.piles || (this.piles = []); if (!L.length && !K.some((m) => m.visible)) return; while (K.length < L.length) { const m = new THREE.Mesh(pillarGeo(), this.mat); m.castShadow = m.receiveShadow = true; m.name = 'sch:pillar'; this.scene.add(m); K.push(m); } K.forEach((m, i) => { const q = L[i]; m.visible = !!q; if (q) { m.position.set(q.x, q.top, q.z); m.rotation.y = pillarTurn(q); } }); },
+  pillars(L) { const K = this.piles || (this.piles = []); if (!L.length && !K.some((m) => m.visible)) return; while (K.length < L.length) { const m = new THREE.Mesh(pillarGeo(), pillarMat()); m.castShadow = m.receiveShadow = true; m.name = 'sch:pillar'; this.scene.add(m); K.push(m); } K.forEach((m, i) => { const q = L[i]; m.visible = !!q; if (q) { m.position.set(q.x, q.top, q.z); m.rotation.y = pillarTurn(q); m.scale.y = q.thin ? Math.max(0.05, (q.top - q.y + 0.25) / 6.4) : 1; /* (`thin`: nothing of it is to be seen under what it stands on) */ } }); },
   /* the slab, up out of the ground by `k` before one who faces `yaw` */
   guard(k, x, y, z, yaw, shake = 0) { const m = this.slab; m.visible = k > 0.01; if (!m.visible) return; m.position.set(x + (Math.random() - 0.5) * shake, y - 1.65 * (1 - k), z + (Math.random() - 0.5) * shake); m.rotation.set(-0.1, yaw, 0); },
   fly(i, s) { const m = this.thrown[i]; m.visible = !!s; if (!s) return; m.position.set(s.x, s.y + 0.12, s.z); m.rotation.set(-0.35 - s.d * 0.02, s.yaw, Math.sin(s.d * 0.9) * 0.06); },

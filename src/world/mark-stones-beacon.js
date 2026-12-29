@@ -11,7 +11,7 @@ import { S as Save, flag, setFlag } from '../game/state.js';
 import { earnStone } from '../game/earned.js';
 import { addSpot } from '../game/play.js';
 import { lambert } from '../render/shared.js';
-import { pillarGeo, pillarTurn } from '../fx/stonefx.js';
+import { pillarGeo, pillarMat, pillarTurn } from '../fx/stonefx.js';
 import { Looks } from '../fx/schoolfx.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 import { mapMark } from './mapmarks.js';
@@ -32,11 +32,11 @@ export const LAND = { box: [B.x - 27, B.x + 27, B.z - 27, B.z + 27], y(x, z, h) 
 /* its rock: columns of the kind that cools out of fire, six-sided and pressed together, as the pillars are that you raise: the same stone. On the stair's side the outer ones end under the stair, and
    carried it; on the other they go down in steps, and three or four stand up over the head like the edge of a broken tooth. `CORE`: how far out they go to the top */
 const HIGH = TOP - B.y, CORE = 4.7, LEAN = 215 * D, SIDE = 0.6;
-const stairAt = (a) => { let k = (a / D - (B.from - 66) + 720) % 360; return k < 66 ? lerp(-0.6, B.first + B.lift, k / 66) : k < 66 + B.turn * (B.n - 1) + 16 ? B.first + B.lift + (k - 66) / B.turn * B.rise : -1; };
+const stairAt = (a) => { let k = (a / D - (B.from - 66) + 720) % 360; return k < 66 ? lerp(-0.6, B.first + B.lift, k / 66) : k < 66 + B.turn * (B.n - 1) + 16 ? B.first + B.lift + (k - 66) / B.turn * B.rise : -9; };
 const COLUMNS = (() => {
   const R = rng('mark:stones:tooth'), L = [], w = SIDE * Math.sqrt(3) * 0.985, h = SIDE * 1.5 * 0.985; for (let j = -8; j <= 8; j++) for (let i = -8; i <= 8; i++) {
     const x = (i + (j & 1) * 0.5) * w, z = j * h, r = Math.hypot(x, z), a = Math.atan2(z, x), lee = Math.max(0, Math.cos(a - LEAN)), st = stairAt(a); let top = null;
-    if (r < CORE - 0.35) { top = HIGH; if (lee > 0.75 && r > 2.9) top += R.range(0.5, 2.2) + (r - 2.9) * 1.1; } else if (st < 0) { const k = (r - CORE + 0.35) / (0.9 + 2.6 * lee); if (k < 1) top = HIGH * (1 - 0.3 * k - 0.62 * k * k) * R.range(0.82, 1.05); } else if (r < CORE + 0.85) { top = st - R.range(0.9, 1.4) - R() * R() * st * 0.7; if (top < 0.4) top = R.range(0.4, 0.9); } else if (r < CORE + 1.9 && R() < 0.45) top = Math.min(st - 1.2, R.range(0.3, 2.4)); if (top === null || top < 0.25) continue;
+    if (r < CORE - 0.35) { top = HIGH; if (lee > 0.75 && r > 2.9) top += R.range(0.5, 2.2) + (r - 2.9) * 1.1; } else if (Math.abs(((a / D - (B.from - 78) + 540) % 360) - 180) < 17) continue; /* (the way on to the stair) */ else if (st < -8) { const k = (r - CORE + 0.35) / (0.9 + 2.6 * lee); if (k < 1) top = HIGH * (1 - 0.3 * k - 0.62 * k * k) * R.range(0.82, 1.05); } else if (r < CORE + 0.85) { top = st - R.range(0.9, 1.4) - R() * R() * st * 0.7; } else if (r < CORE + 1.9 && R() < 0.45) top = Math.min(st - 1.2, R.range(0.3, 2.4)); if (top === null || top < 0.25) continue;
     L.push({ x, z, r: SIDE * 0.99, top: Math.abs(top - HIGH) < 0.3 ? HIGH : top, hue: Math.floor(R() * 4), turn: R.range(-0.05, 0.05), cut: R.range(0, 2) });
   } return L;
 })();
@@ -51,7 +51,7 @@ export function* build(g, zone) {
   const M = new Mesher(4190), R = rng('mark:stones:beacon'), res = { fires: [], smokes: [] };
   /* the tooth, column by column; what is drawn is what is solid */
   M.at(0, 0, 0); for (const q of COLUMNS) {
-    const P = (y, k = 1) => Array.from({ length: 6 }, (_, i) => { const a = (i + 0.5) / 6 * Math.PI * 2 + q.turn; return [B.x + q.x + Math.cos(a) * q.r * k, B.y + y, B.z + q.z + Math.sin(a) * q.r * k]; }), ys = [-6]; for (let y = -0.6 + q.cut; y < q.top - 0.8; y += 1.5 + ((q.hue * 7 + ys.length * 5) % 9) * 0.22) ys.push(y); ys.push(q.top); const inner = Math.hypot(q.x, q.z) < CORE - 1.5, head = q.top === HIGH;
+    const P = (y, k = 1) => Array.from({ length: 6 }, (_, i) => { const a = (i + 0.5) / 6 * Math.PI * 2 + q.turn; return [B.x + q.x + Math.cos(a) * q.r * k, B.y + y, B.z + q.z + Math.sin(a) * q.r * k]; }), ys = [-6]; for (let y = -0.6 + q.cut; y < q.top - 0.8; y += 1.5 + ((q.hue * 7 + ys.length * 5) % 9) * 0.22) ys.push(y); ys.push(q.top); const head = q.top === HIGH, inner = head && Math.hypot(q.x, q.z) < CORE - 1.5;
     if (!inner) for (let j = 0; j + 1 < ys.length; j++) { const lo = P(ys[j], j % 2 ? 0.97 : 1), hi = P(ys[j + 1], j % 2 ? 0.97 : 1); M.ink(ROCK[(q.hue + j) % 4], SURF.plain, 0.09); for (let i = 0; i < 6; i++) { const k = (i + 1) % 6; M.tri(lo[i], hi[i], hi[k]); M.tri(lo[i], hi[k], lo[k]); } }
     const t = P(q.top, (ys.length - 2) % 2 ? 0.97 : 1), snowy = !head && q.top < HIGH * 0.97; M.ink(snowy ? SNOW : ROCK[q.hue], SURF.plain, 0.05); for (let i = 1; i < 5; i++) M.tri(t[0], t[i + 1], t[i]); const o = P(0).map((p) => [p[0], p[2]]); if (!inner || head) zone.prism(o, B.y - 6, B.y + q.top - 0.02); if (!head) zone.prism(o, 0, 0, B.y + q.top);
   }
@@ -69,8 +69,8 @@ export function* build(g, zone) {
   for (let i = 0; i < 22; i++) { const a = R.range(-20, 200) * D, r = R.range(8.6, 12.4), k = R.range(0.25, 0.7), x = B.x + Math.cos(a) * r, z = B.z + Math.sin(a) * r, y = G.Land.heightAt(x, z); M.at(x, y + k * 0.2, z, R() * 3).ink(R.pick(OLD), SURF.stone, 0.12).box(0, 0, 0, k, k * 0.5, k * 0.75, R.range(-0.3, 0.3)); if (k > 0.45) zone.box(x, z, k * 0.8, k * 0.6, 0, y - 1, y + k * 0.6); }
   basket(M, zone, R); yield; { const m = M.mesh('mark:stones:beacon'); m.castShadow = m.receiveShadow = true; g.add(m); } yield;
   /* the pillars that stand for good, and the treads */
-  const mat = lambert({ color: 0x5b5a5c, flatShading: true }, { key: 'mark:pillar' }); piles = []; for (let i = 0; i < B.n; i++) { const q = stump(i), m = new THREE.Mesh(pillarGeo(), mat), y = q.y + B.lift; m.position.set(q.x, y, q.z); m.rotation.y = pillarTurn(q); m.scale.y = 1; m.name = 'mark:stones:pillar'; m.castShadow = m.receiveShadow = true; g.add(m); const f = zone.floor(q.x, q.z, 1.2, 1.2, 0, y, true); f.in = (a, b) => isUp(i) && a * a + b * b < 1.44; const s = zone.circle(q.x, q.z, B.wide, q.y - 0.6, y - 0.02); piles.push({ m, s, y }); }
-  { const b = new Mesher(4191); b.ink(0xffffff, SURF.stone, 0.05).box(0, -0.15, 0, 1.72, 0.15, 0.5); for (let i = 0; i < 6; i++) b.box(-1.5 + i * 0.6, -0.34, 0, 0.26, 0.08, 0.3); const geo = b.mesh('t').geometry, ink = new THREE.Color(); treads = new THREE.InstancedMesh(geo, lambert({ color: 0xffffff, vertexColors: true }, { key: 'mark:tread' }), T_.length); treads.name = 'mark:stones:treads'; treads.castShadow = treads.receiveShadow = true; treads.frustumCulled = false; T_.forEach((t, i) => { treads.setColorAt(i, ink.set(OLD[(t.i * 3 + t.k) % 4])); const f = zone.floor(B.x + Math.cos(t.a) * B.r, B.z + Math.sin(t.a) * B.r, 1.7, Math.tan(t.half) * 8 + 0.12, -t.a, t.y, true); f.in = () => t.on === 1; }); g.add(treads); }
+  piles = []; for (let i = 0; i < B.n; i++) { const q = stump(i), m = new THREE.Mesh(pillarGeo(), pillarMat()), y = q.y + B.lift; m.position.set(q.x, y, q.z); m.rotation.y = pillarTurn(q); m.scale.y = (B.lift + 0.25) / 6.4; m.name = 'mark:stones:pillar'; m.castShadow = m.receiveShadow = true; g.add(m); const f = zone.floor(q.x, q.z, 1.2, 1.2, 0, y); f.in = (a, b) => isUp(i) && a * a + b * b < 1.44; const s = zone.circle(q.x, q.z, B.wide, q.y - 0.6, y - 0.32); piles.push({ m, s, y }); }
+  { const b = new Mesher(4191); b.ink(0xffffff, SURF.stone, 0.05).box(0, -0.15, 0, 1.72, 0.15, 0.5); for (let i = 0; i < 6; i++) b.box(-1.5 + i * 0.6, -0.34, 0, 0.26, 0.08, 0.3); const geo = b.mesh('t').geometry, ink = new THREE.Color(); treads = new THREE.InstancedMesh(geo, lambert({ color: 0xffffff, vertexColors: true }, { key: 'mark:tread' }), T_.length); treads.name = 'mark:stones:treads'; treads.castShadow = treads.receiveShadow = true; treads.frustumCulled = false; T_.forEach((t, i) => { treads.setColorAt(i, ink.set(OLD[(t.i * 3 + t.k) % 4])); const f = zone.floor(B.x + Math.cos(t.a) * B.r, B.z + Math.sin(t.a) * B.r, 1.7, Math.tan(t.half) * 8 + 0.12, -t.a, t.y); f.in = () => t.on === 1; }); g.add(treads); }
   yield; flame = watchFire(g, B.x, TOP + 1.9, B.z); flame.f.name = 'mark:stones:flame'; flame.o.name = 'mark:stones:glow'; flame.f.scale.setScalar(0.8);
   { const q = [B.x + 4.4, B.z - 10.6]; stone = earnStone({ id: 'mark:stones:rise', zone: 'mark', x: q[0], z: q[1], y: G.Land.heightAt(...q) - 0.05, yaw: Math.PI, move: 'cloch:rise', form: 'small', grown: 0.35, r: 3.2, when: () => !!flag(AWAKE), then: () => G.emit('note', 'Stand on the lowest stump of the old stair') }); }
   addSpot({ id: 'mark:stones:beacon', zone: 'mark', x: B.x, z: B.z, y: TOP, r: 2.7, label: 'Light the beacon', when: () => !flag(LIT), act: light }); if (!W.wired) { W.wired = true; G.on('pillar', takes); } const was = zone.air; zone.air = (p, dt) => wind(p) || (was ? was(p, dt) : null); put(); return res;
@@ -92,7 +92,7 @@ function burn(on) {
 function light() { setFlag(LIT); burn(true); G.sound?.play('torch_light', { vol: 1, at: _a.set(B.x, TOP + 2, B.z) }); say('spell_hit', _a, 0.6); G.cam?.shake(0.2); G.emit('banner', 'The Beacon Burns', 'They can see it from the city'); G.emit('save'); }
 /* a pillar is asked for: on a stump it comes up in the stump's middle, and stays */
 function takes(q) {
-  if (q.zone !== 'mark' || !piles.length) return; for (let i = 0; i < B.n; i++) { const s = stump(i); if (isUp(i) || Math.abs(q.y - s.y) > 0.4 || Math.hypot(q.x - s.x, q.z - s.z) > B.half * 1.5) continue; q.x = s.x; q.z = s.z; q.y = q.top = s.y; q.high = B.lift; q.up = () => raised(i); return; }
+  if (q.zone !== 'mark' || !piles.length) return; for (let i = 0; i < B.n; i++) { const s = stump(i); if (isUp(i) || Math.abs(q.y - s.y) > 0.4 || Math.hypot(q.x - s.x, q.z - s.z) > B.half * 1.5) continue; q.x = s.x; q.z = s.z; q.y = q.top = s.y; q.high = B.lift; q.thin = true; q.up = () => raised(i); return; }
 }
 function raised(i) {
   setFlag(UPF(i)); piles[i].m.visible = true; piles[i].s.dead = false; Looks.landed(stump(i).x, stump(i).y, stump(i).z, 1.6); let n = 0; for (const j of [i, i + 1]) if (j < B.n && whole(j)) T_.forEach((t, m) => { if (t.i === j && !t.on && !t.t) { t.t = 1e-6; t.wait = 0.45 + 0.16 * n++; W.grow.push(m); } });
