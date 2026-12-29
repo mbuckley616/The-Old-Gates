@@ -89,7 +89,7 @@ const news = () => { const g = GUESTS[visit.n], w = 'guest' + visit.n; return { 
 function told(id) { setFlag('crew:news', S.w.day); if (!chartKnows(id)) chartMark(id, 1, THINGS[id].x, THINGS[id].z); G.emit('note', TELL.note(NEWS[id][0]), 'quest'); }
 /* raiders who know Mildred shout before they are in reach of you */
 const hail = { q: null, t: 0, i: 0 };
-function hails(dt) { const R = G.raid; if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
+function hails(dt) { const R = G.raid; if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (R.cap && R.cap.silent) /* (nobody shouts on the quiet one's ship) */ || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
 
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
 /* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
