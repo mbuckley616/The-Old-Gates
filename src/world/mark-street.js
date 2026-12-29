@@ -22,13 +22,8 @@ const LEVELS = [2, 3, 4, 5, 6], wheels = [], done = (id) => PARTS.some((p) => p.
 /* the kit's own links lay the whole of each terrace's length themselves, this street's too (world/mark-kit.js, `KIT`) */
 const kitLaysIt = () => PARTS.some((p) => p.id === 'kit' && (p.replaces || []).includes('east'));
 
-/* the land's lip under each terrace's paving, let down half a metre and brought up again gently. It rose from the terrace below as a cliff right up to the feet of whoever walked on the paving, and in a band a hand
-   wide it was near enough to be the ground they stood on: they stopped dead there, as at a cliff (`steepAt`, actors/actor.js) */
-const lip = (() => { const c = [on(SPAN[0], front(2)), on(SPAN[1], front(2)), on(SPAN[0], -322), on(SPAN[1], -322)], X = c.map((p) => p[0]), Z = c.map((p) => p[1]); return { box: [Math.min(...X) - 1, Math.max(...X) + 1, Math.min(...Z) - 1, Math.max(...Z) + 1], y(x, z, h) {
-  const [s, w] = off(x, z); if (s < SPAN[0] || s > SPAN[1] || w > front(2) || w < -322) return h; const k = Math.min(6, Math.floor((-w - CITY.shore) / CITY.deep)), u = front(k) - w; return Math.min(h, level(k) - 0.6 * Math.max(0, Math.min(1, (6.4 - u) / 2))); } }; })();
-
 export const STREET = {
-  id: 'street', order: 3, replaces: ['street', 'bridges'], land: [lip],
+  id: 'street', order: 3, replaces: ['street', 'bridges'],
   *build(g, zone) {
     const D = begin(g, zone, { id: 'street' }), mine = { fires: [], smokes: [], lit: [], lamps: [] }, near = new THREE.Group(); near.name = 'mark:street:near'; g.add(near);
     if (!kitLaysIt()) for (const k of LEVELS) D.terrace({ k, s: SPAN, gaps: HOISTS.some((h) => h.k + 1 === k) ? [[CITY.street + 9.9, CITY.street + 14.7]] : [] });
@@ -53,7 +48,7 @@ export const STREET = {
     const X = CITY.street, get = () => { kit.glider(200); }, spot = (s, w, s2, w2) => { const [x, z] = on(s, w), [a, b] = on(s2, w2); return [x, z, Math.atan2(-(a - x), -(b - z))]; }, y = (k) => level(k) + 0.26;
     return {
       'mark-street': { name: 'The Mark: the great stair', what: 'at the foot of the snowy city’s one great street, on a cold morning. A stair goes straight up the cliff to the captains’ hall, with a river falling beside it and a fire under a roof on each of the five terraces', hour: 9.6, zone: 'mark', say: 'Go up. Each terrace has a fire of its own, on the right.', at: spot(X, front(2) + 6, X, front(4)), y: level(2) + 0.14, pitch: -0.16, setup: get },
-      'mark-street-hoist': { name: 'The Mark: the goods sledges', what: 'on the same street, beside the river, where a water wheel hauls two sledges up and down the cliff. One waits in front of you', hour: 10.5, zone: 'mark', say: 'Stand on a sledge. It goes by itself in a few seconds.', at: spot(X + 12.2, front(2) - 7.4, X + 12.2, front(2) - 30), y: level(2) + 0.14, pitch: -0.12, setup: get },
+      'mark-street-hoist': { name: 'The Mark: the goods sledges', what: 'on the same street, beside the river, where a water wheel hauls two sledges up and down the cliff. One waits in front of you', hour: 10.5, zone: 'mark', say: 'Stand on a sledge. It goes by itself in a few seconds.', at: spot(X + 11.0, front(2) - 5.0, X + 12.6, front(2) - 14), y: level(2) + 0.14, pitch: -0.04, setup() { get(); for (const h of HOISTS) h.t = 0; } },
       'mark-street-night': { name: 'The Mark: the ring of posts by night', what: 'four terraces up the same street after dark, at the fire with the ring of carved posts', hour: 21.4, zone: 'mark', say: 'The cold wears you down out here. A fire brings you back.', at: spot(X - FX, FZ(5) + 6.4, X - FX, FZ(5)), y: y(5), pitch: -0.02, setup: get },
       'mark-street-captains': { name: 'The Mark: the captains’ fire', what: 'on the top terrace of the same street at dusk: an open hall with three fires in it, and the last flight to the keep beyond', hour: 17.2, zone: 'mark', say: 'The last flight goes to the keep.', at: spot(X - FX, FZ(6) + 9.8, X - FX, FZ(6)), y: y(6), pitch: -0.03, setup: get },
     };

@@ -196,6 +196,14 @@ const K = {
     [0.40, 0.22, 1.20, -0.66, 0.00, -0.20, -0.98, 0.18, 0.26, 0.14],
     [0.47, 0.20, 0.74, -0.52, 0.00, -0.75, -0.66, 0.26, 0.34, 0.20],
     [0.64, 0.20, 0.78, -0.46, 0.00, -0.66, -0.70, 0.20, 0.24, 0.14], end(0.9)],
+  /* on the run, from the right shoulder down across: it was the sword's thrust, which put an axe's top to what it met (Session 4019) */
+  hew: [
+    [0.00, 0.34, 1.14, 0.10, 0.10, 0.60, 0.50, -0.30, 0.10, 0.08],
+    [0.14, 0.50, 1.56, 0.22, 0.40, 0.60, 0.69, -0.70, 0.00, 0.06],
+    [0.22, 0.50, 1.44, -0.22, 0.62, 0.46, -0.64, -0.30, 0.14, 0.08],
+    [0.29, 0.14, 1.14, -0.64, -0.10, -0.08, -0.99, 0.30, 0.30, 0.13],
+    [0.36, -0.22, 0.94, -0.42, -0.72, -0.44, -0.54, 0.62, 0.34, 0.16],
+    [0.50, -0.20, 0.94, -0.34, -0.64, -0.40, -0.52, 0.50, 0.24, 0.10], end(0.74)],
   cleave: [
     [0.00, 0.30, 1.00, -0.24, -0.18, 0.50, -0.85, 0.00, 0.00, 0.02],
     [0.30, 0.46, 1.32, 0.30, 0.55, 0.45, 0.70, -1.00, -0.04, 0.12],
@@ -395,7 +403,7 @@ export const MOVES = {
   smash: { keys: K.smash, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'clout', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
   batter: { keys: K.batter, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'swat', sfx: 'swing_heavy', stop: 0.09 },
   upend: { keys: K.upend, low: stoop(K.upend, 0.33, 0.66, 0.16, 0.16, 0.12), left: [-0.14, 1.22, -0.30], dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'clout', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
-  hew: { keys: slow(K.thrust, 0.14, 0.05), dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
+  hew: { keys: K.hew, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
   brain: { keys: K.brain, left: [-0.30, 0.84, -0.40], dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'chop', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   /* the two-hander's: the slowest blows and the longest, each of them wide. By the second it does about a fifth more
      than the sword (his B of 9 Dec, Session 3188): with the shield it gives up it buys that, reach, the breadth of the
@@ -483,6 +491,16 @@ function airBlows(third, moving, held) {
 }
 airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave'); airBlows('heave', 'batter', 'smash'); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce');
 for (const k in MOVES) MOVES[k].name = k;
+/* what an enemy with an axe does in place of a blow that is a sword's: the lunge is a chop from over the shoulder, as your axe's running blow is, in the lunge's own time, with its own reach and harm (Session 4034) */
+export const AXED = { f_lunge: { ...MOVES.f_lunge, keys: [
+  [0.00, 0.34, 1.14, 0.10, 0.10, 0.60, 0.50, -0.30, 0.10, 0.08],
+  [0.40, 0.50, 1.56, 0.22, 0.40, 0.60, 0.69, -0.70, 0.00, 0.06],
+  [0.66, 0.50, 1.58, 0.20, 0.44, 0.66, 0.60, -0.70, 0.00, 0.08],
+  [0.73, 0.42, 1.50, -0.30, 0.30, 0.50, -0.81, -0.20, 0.16, 0.12],
+  [0.80, 0.16, 1.24, -0.62, -0.06, 0.10, -0.99, 0.26, 0.28, 0.16],
+  [0.86, 0.00, 1.06, -0.60, -0.34, -0.28, -0.90, 0.46, 0.34, 0.18],
+  [0.95, -0.20, 0.94, -0.44, -0.72, -0.44, -0.54, 0.60, 0.32, 0.16],
+  [1.12, -0.20, 0.94, -0.34, -0.64, -0.40, -0.52, 0.50, 0.24, 0.10], end(1.5)] } };
 
 // What is in the hand decides what the buttons do (docs/design/three-ways-to-fight.md; Michael's A, 8 Dec 2026). A row
 // names the move each button begins: `quick` on a tap of attack, `held` on a hold of it or the heavy button, `moving`
