@@ -189,6 +189,7 @@ try {
     'crypt-niche:plain',
     'crypt:plain',
     'den:bound',
+    'dovecote:bound',
     'engine:bound',
     'falls:plain',
     'farmstead:bound',
