@@ -146,7 +146,7 @@ const night = {
     ['vc', 0.56, seq(16, N1, 32, N2, 16), { a: 0.24, r: 0.8, solo: true }],
     /* between: a horn a long way off, and the second time nobody at all */
     ['hn', 0.28, seq(80, 'e3:2 b3:3 d4:1 b3:5 -:21', 80), { on: [0], a: 0.3, r: 1.2, solo: true }],
-    ['va', 0.24, seq(112, 'e3+b3:12 -:4 -:16 e3+b3:12 -:4 -:16', 16), { a: 1.4, r: 1.8 }],
+    ['va', 0.24, seq(112, 'e3:12 -:4 -:16 e3:12 -:4 -:16', 16), { a: 1.4, r: 1.8 }],
     /* and one oar, put down */
     ['bd', 0.26, seq('e2:16 e2:64 e2:32 e2:64 e2:16')],
   ],
