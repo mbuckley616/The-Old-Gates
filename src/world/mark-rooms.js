@@ -4,6 +4,8 @@
 import { ALEHOUSE } from './mark-rooms-alehouse.js';
 import { BATHS } from './mark-rooms-baths.js';
 import { CAPTAINS } from './mark-rooms-captains.js';
+import { COUSINS } from './mark-rooms-cousins.js';
+import { BED, INN } from './mark-rooms-inn.js';
 import { KEEP_HALL } from './mark-rooms-keep.js';
 import { OVER } from './mark-rooms-over.js';
 
@@ -14,6 +16,8 @@ const IN = [
   ['mark-room-keep', KEEP_HALL, 2.6, 16, 'The Mark: the great hall of the keep', 'just inside the doors of the great hall over the city, in the afternoon. A long fire, a ship hung over it, and at the far end seven chairs in a half ring, all of one height: the Mark has seven captains and no king', 'Stand on the rings between the chairs, then climb the stair beside the door to the loft.'],
   ['mark-room-baths', BATHS, 0.9, 15.5, 'The Mark: the hot baths', 'inside the hot baths, in the afternoon. The mountain comes in at the far end, and its hot spring runs into a pool ten metres long. Nobody is in it yet', 'Walk down the steps at the near end of the pool, and wade its length. Then round the screen on the left, to the cold one.'],
   ['mark-room-over', OVER, 1.2, 14, 'The Mark: the house over the drop', 'inside a small house that stands half out over the ravine, by day. The boards at the back are laid a hand apart, with thirty metres of air under them. Nobody is in it yet; look at what is there', 'Walk out on to the open boards and look down, then up at the shelf. Then climb the stair on the right to the loft.'],
+  ['mark-room-inn', INN, 1.3, 19.5, 'The Mark: the inn', 'inside the inn on the third terrace, at nightfall. Its rooms are the cabins of ships that were taken, brought up the cliff whole. One of them has a bed you can pay for. Nobody is in it yet', 'Go up the stair at the far right, find the white cabin whose door is open, and rest in the bed.'],
+  ['mark-room-cousins', COUSINS, 1.6, 11, 'The Mark: the cousins’ hall', 'inside the great hall of the west, in the morning. It is a family’s: looms at the windows, five small beds in a row, and children’s things everywhere. Nobody is in it yet', 'Walk round the fire, past the looms and the little beds, and look for the drawings on the walls.'],
 ];
 const jumps = (kit) => Object.fromEntries(IN.map(([id, room, d, hour, name, what, say]) => { const [x, z, yaw] = room.stand; return [id, { name, what, say, hour, zone: room.id, at: [x - Math.sin(yaw) * d, z - Math.cos(yaw) * d, yaw], y: 0, setup() { kit.glider(200); } }]; }));
-export const ROOMS = { id: 'rooms', order: 16, replaces: [], rooms: IN.map((r) => r[1]), jumps };
+export const ROOMS = { id: 'rooms', order: 16, replaces: [], rooms: IN.map((r) => r[1]), beds: [BED], jumps };
