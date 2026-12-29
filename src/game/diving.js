@@ -125,7 +125,7 @@ export const Diving = {
   },
   /* fallen in from a height (actors/player.js, onLand): under by how fast you fell */
   plunge(p, sp) {
-    if (sp < DIVE.fall || !this.room(p)) return false;
+    if (sp < DIVE.fall || G.t < (p.offIce || 0) /* (the ice went from under you: you are left swimming; Session 3969) */ || !this.room(p)) return false;
     if (G.zone === 'sea' && !S.w.flags.dive && !p.breach) return false;   /* on the open sea a fall leaves you afloat, as it always did: thrown under, one who held on forward swam down and drowned. The dive key takes you under, and hands do (Session 3904) */
     const lie = p.breach ? clamp(this.look.pitch, -1.3, -0.6) : -1.25; this.enter(p, -Math.min(sp - 1.6, 22)); this.plunging = 1; this.drift = true; this.pitch = lie; say('plunge', p.pos, clamp(sp / 16, 0.45, 1)); Under.burst(p, 30 + sp * 4); return true;
   },
