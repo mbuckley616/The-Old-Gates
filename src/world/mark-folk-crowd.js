@@ -8,6 +8,7 @@ import { Patrol } from './patrol.js';
 import { Watch } from './mark-folk-watch.js';
 import { WAYS, PLACES, PEOPLE, INDOORS, ANVILS } from './mark-folk-plan.js';
 import { lookName } from './mark-folk-body.js';
+import { inks, lookOf } from './ironhaven-folk-body.js';
 import { front, level, on } from './mark-plan.js';
 
 const SEEN = 110, _d = new THREE.Vector3(), _w = {}, within = (h, a, b) => h >= a && h < b;
@@ -27,7 +28,12 @@ function doors(T, B) {
   for (const id in ANVILS) { const h = by(ANVILS[id]); if (!h) throw new Error('mark folk: no smithy ' + ANVILS[id]); let f = null, fd = 81; for (const q of F) { const d = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (d < fd && q.r === 0.5 && Math.abs(q.y - h.F) < 1.6) { fd = d; f = q; } } if (!f) throw new Error('mark folk: no forge in ' + h.id); const c = Math.cos(h.yaw), s = Math.sin(h.yaw), a = -2.19, b = 0.88 + 0.87; Object.assign(PLACES[id], { x: f.x + a * c + b * s, z: f.z - a * s + b * c, y: h.F, yaw: h.yaw, via: [[f.x + a * c + (b + 1.4) * s, f.z - a * s + (b + 1.4) * c]] }); }
   return out;
 }
-const PLAN = { aside: [1.3, -1.3, 2.6, -2.6], most: [10, 18, 32], pre: 'mark', where: 'mark', name: 'mark:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [], rounds: 'mark-', guards: false, doors };
+/* What somebody's day asks them to wear (`lookName`): the cold, but for one whose work is at a furnace or an anvil; a fur for one who keeps still at it; breeches for one who sits */
+const STILL = new Set(['warm', 'chat', 'hearth', 'ale', 'knit', 'carve', 'sell', 'bench', 'rail', 'doze', 'look', 'arms', 'supper', 'boast', 'talk', 'mend', 'soak']), HOT = (id) => /^k4:(feed|tend)/.test(id) || id in ANVILS;
+const where = (day) => { const D = day.filter((d) => PLACES[d[1]] && !PLACES[d[1]].hide); return { cold: !D.some((d) => HOT(d[1])), still: !!D.length && STILL.has(D[0][2]), sat: D.some((d) => PLACES[d[1]].seat !== undefined && !PLACES[d[1]].bath) }; };
+/* what goes with a change of clothes */
+const WARD = ['name', 'look', 'ink', 'inkNew', 'rig', 'anim', 'things', 'hands', 'props', 'box', 'cloth', 'iron', 'shade'];
+const PLAN = { aside: [1.3, -1.3, 2.6, -2.6], most: [10, 18, 32], pre: 'mark', where: 'mark', name: 'mark:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look, where(r[0])), ...r]), DECKS: [], rounds: 'mark-', guards: false, doors };
 
 /* what is held in one hand, and what lies along both (the rest is held between them: `body` there) */
 const RIGHT = new Set(['split', 'ale', 'drive']), LEFT = new Set(['supper']), ALONG = new Set(['stir', 'dig']), UP = new THREE.Vector3(0, 1, 0);
@@ -42,7 +48,7 @@ export class Markfolk extends Townsfolk {
   }
   /* every place here says its height, so who stands in something is asked of those too */
   clear() { for (const id in this.at) { const a = this.at[id]; if (a.hide || a.seat || a.kneel || a.edge !== undefined) continue; if (!a.anvil) a.y = this.zone.groundAt(a.x, a.z, a.y + 0.4); const v = this.out(a); if (v && v.d < 0.6) { a.x = v.x; a.z = v.z; } } }
-  /* (one with their feet in the baths sits on the pool's own rim, which is stone) */
+  /* (one in the baths leans on the pool's own rim, which is stone) */
   stuck() { return super.stuck().filter((q) => !/:pool/.test(q)); }
   /* nobody but those with a lantern sets out before it is light */
   times() { for (const c of this.people) { const L = c.legs; if (!L.length) continue; let was = c.o.lantern ? -9 : 5 + (c.i % 14) * 0.09; for (const g of L) { const t = this.way(c, g).total / c.pace / 100; g.at = Math.max(g.due - t, was); was = g.at + t + (c.o.dwell ?? 0.2); } c.over = was - 24 - L[0].at; } }
@@ -58,7 +64,9 @@ export class Markfolk extends Townsfolk {
   spare(c) { const q = G.quality ?? 2; return q < 2 && !c.o.lantern && !c.o.tool && ((c.i * 7) % 12) >= (q ? 9 : 6); }
   /* how much of a crowd is heard at a place, 0 to 1: two dozen people within forty metres are all of it */
   heard(x, y, z) { if (!this.on || !this.root.visible) return 0; let n = 0; for (const c of this.people) { if (c.hide || Math.abs(c.pos.y - y) > 12) continue; const d = Math.hypot(c.pos.x - x, c.pos.z - z); if (d < 40) n += 1 - d / 40; } return Math.min(1, n / 12); }
-  update(dt) { this.dt = dt; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.finery(); this.shades(); }
+  update(dt) { this.dt = dt; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; this.change(); super.update(dt); this.finery(); this.shades(); }
+  /* into their linen as they get into the water, and out of it as they leave: two bodies, each made when it is first wanted and kept */
+  change() { for (const c of this.people) { const wet = !!(c.there && !c.hide && c.spot && c.spot.bath); if (wet === !!c.wet) continue; const o = c.ward || {}; c.ward = {}; for (const k of WARD) { c.ward[k] = c[k]; c[k] = o[k]; } if (c.ward.rig) c.ward.rig.root.visible = false; c.wet = wet; if (!c.look) { c.name = lookName(/^mark:(\w+)/.exec(c.ward.name)[1], { bath: true }); c.look = lookOf(c.id, c.name); c.ink = inks(c.look); } } }
   /* a person's shadow is a second drawing of them. A dozen metres off it is a dark smear that the dark under their feet already is (render/feet.js): only those nearer throw one */
   shades() { this.turn_ = ((this.turn_ || 0) + 1) % 8; for (const c of this.people) if (c.rig && c.want && c.i % 8 === this.turn_) { const on = c.d < (c.shade ? 13 : 11.5); c.shade = on; c.rig.root.traverse((m) => { const s = on && !!m.isSkinnedMesh; if (m.isMesh && m.castShadow !== s) m.castShadow = s; }); } }
   /* the floor under one seen on their way for the first time: the nearest way of the kind they are on says about how high it runs there, and the floor is looked for from that */

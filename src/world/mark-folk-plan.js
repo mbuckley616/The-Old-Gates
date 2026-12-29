@@ -132,7 +132,7 @@ const carrier = (k, s, look, a, b, carry, o = {}) => { const day = [], n = o.tri
 /* evening: doors, baths, the inn; `in:` is a door gone in at, found when the city stands */
 export const INDOORS = { 'in:inn': [3, 226], 'in:baths': [3, 166], 'in:west': [2, 414], 'in:hall': [6, 398], 'in:dyers': [5, 188], 'in:over': [4, 431] };
 const POOL = [[152, 26.4, 2.9], [161, 28.4, 2.2], [171, 26.2, 3.3], [180.4, 28.4, 2.1]], SOAK = [];
-POOL.forEach(([s, u, R], p) => many(R > 2.5 ? 6 : 4, (i) => { const a = (i + 0.5) / (R > 2.5 ? 6 : 4) * Math.PI * 2 + p, c = Math.cos(a), n = Math.sin(a), out = R + 1.3; SOAK.push(P(`k3:pool${p}${i}`, 3, s + c * (R + 0.26), u + n * (R + 0.26), s, u, { edge: 0.62, via: [T(3, s + c * out, u + n * out), T(3, s + c * out, 20.6)] })); }));
+POOL.forEach(([s, u, R], p) => many(R > 2.5 ? 6 : 4, (i) => { const a = (i + 0.5) / (R > 2.5 ? 6 : 4) * Math.PI * 2 + p, c = Math.cos(a), n = Math.sin(a), out = R + 1.3; SOAK.push(P(`k3:pool${p}${i}`, 3, s + c * (R - 0.3), u + n * (R - 0.3), s, u, { seat: 0.1, how: 'pool', bath: true, via: [T(3, s + c * out, u + n * out), T(3, s + c * out, 20.6)] })); }));
 const BENCH3 = [[147, 32], [166, 32], [185, 32], [218, 30], [226, 30], [234, 30]].flatMap(([s, u], i) => [-0.5, 0.5].map((d) => P(`k3:bench${i}${d}`, 3, s + d, u - 0.02, s + d, u - 5, { ...SEAT })));
 const chatAt = (id, k, s, u) => [P(id + 'a', k, s, u, s + 1.1, u + 0.2), P(id + 'b', k, s + 1.1, u + 0.2, s, u)];
 const door = (k, s, u) => { const [a, b] = chatAt(`k${k}:door${s}`, k, s, u); (EVENING[k] = EVENING[k] || []).push([a, 'chat'], [b, 'chat']); };

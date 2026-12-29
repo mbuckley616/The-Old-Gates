@@ -5,7 +5,7 @@
    theirs. No one people of the real world is meant by any of it.
      Nothing here is taken from the Coast's file: a gesture it also has is named again here only where it has not been loaded (`own`) */
 import { LOOKS, MORE, WORE } from './ironhaven-folk-body.js';
-import { POSE, CARRY, BUSY, PAIRED, PROPS } from './ironhaven-folk-crowd.js';
+import { POSE, CARRY, BUSY, PAIRED, PROPS, SEATED } from './ironhaven-folk-crowd.js';
 import { G } from '../game/ctx.js';
 import { rng, smooth } from '../core/util.js';
 
@@ -67,7 +67,22 @@ const BRIGHT = new Set(['fish1', 'dye1', 'dye2', 'dye3', 'dye4', 'fine1', 'fine2
 for (const k in NEW) { const o = NEW[k], b = BRIGHT.has(k); o.tunic = worn(o.tunic, b); if (o.trim) o.trim = worn(o.trim, b); for (const w in o.wear) if (typeof o.wear[w] === 'number') o.wear[w] = FURS.has(w) ? tint(o.wear[w], 0.62) : worn(o.wear[w], b); }
 /* one with a fur has a short cape of the same colour under it, so that no shoulder comes through */
 for (const k in NEW) { const w = NEW[k].wear; if (w && w.fur && !w.shawl) w.shawl = tint(w.fur, 0.62); LOOKS['mark:' + k] = NEW[k]; }
-export const lookName = (k) => { if (!NEW[k]) throw new Error('no look ' + k); return 'mark:' + k; };
+/* What they put on over that is a matter of where they are (`where`), and no list of people. `cold`, out of doors: sleeves of wool to the wrist on everybody, a hood, a cap or a kerchief on seven in eight, and a fur over the shoulders
+   on half; `still`, one who stands or sits at what they do out there: a fur on every one of them. `sat`, one who has a seat anywhere in their day: a coat and breeches, for a gown on a lap ends in a point and shows the hip behind it.
+   `bath`: a shift of linen and nothing on the head, the men and the women alike. With none of them, indoors or at a furnace's mouth, they are as the table has them, sleeves up */
+const CLOTH = [0x2e2a26, 0x33302e, 0x3a3027, 0x2b3034, 0x35302a, 0x3b2a22, 0x2a302b], PELTS = [WOLF, OTTER, SEAL, BEAR, FOX, HARE].map((c) => tint(c, 0.62)), SHIFT = [0x9ea4a8, 0xa8aaa8, 0x949ca4];
+export const lookName = (k, { cold, still, sat, bath } = {}) => {
+  const o = NEW[k]; if (!o) throw new Error('no look ' + k); const name = 'mark:' + k + (bath ? '+bath' : (cold ? (still ? '+still' : '+cold') : '') + (sat && (o.dress || o.robe || o.wear?.bib) ? '+sat' : '')); if (LOOKS[name]) return name;
+  const R = rng('mark:wear:' + k), a = R(), b = R(), c = R(), any = (L, x) => L[Math.floor(x * L.length)], q = { ...o, wear: { ...o.wear } }, w = q.wear;
+  if (bath) { Object.assign(q, { tunic: any(SHIFT, a), wool: any(SHIFT, a), trim: tint(any(SHIFT, a), 0.8), dress: false, robe: false, skirt: 'tunic', rolled: false, bare: false, wear: {} }); LOOKS[name] = q; return name; }
+  if (sat) { q.dress = q.robe = false; q.skirt = 'tunic'; w.bib = 0; }
+  if (cold) {
+    q.rolled = q.bare = false; q.wool = c < 0.6 ? o.tunic : any(CLOTH, b); if (w.coif) { w.kerchief = w.coif; w.coif = 0; }
+    if (!w.hood && !w.cap && !w.felt && !w.kerchief && a > 0.12) { if (o.woman && a > 0.72) w.kerchief = any(CLOTH, b); else if (a > 0.45 || o.child) w.hood = any(CLOTH, b); else { w.cap = any(CLOTH, b); if (!o.child) w.rim = any(PELTS, c); } q.bald = o.bald; }
+    if (o.child) w.shawl = w.shawl || any(CLOTH, c); else if (!w.fur && (still || b < 0.5)) { w.fur = any(PELTS, c); w.shawl = tint(w.fur, 0.62); w.ruff = 0; }
+  }
+  LOOKS[name] = q; return name;
+};
 
 /* ---------------- what they hold ---------------- */
 const cod = (B, w, x, y, z, s = 1) => { B.ellipsoid([x, y, z], [0.032 * s, 0.17 * s, 0.05 * s], 0x9aa39a, w, { ws: 6, hs: 5 }); B.box([x, y - 0.19 * s, z], [0.006, 0.045 * s, 0.05 * s], 0x7f887f, w); };
@@ -91,6 +106,9 @@ MORE.mesh = (B, w, bar) => { for (let i = 0; i < 6; i++) for (let j = 0; j < 7; 
 const hold = (at, set, hand, rot) => ({ at, set, hand, rot }), shoulder = (P) => { P.rw = 1; P.rh.set(0.2, 1.4, -0.26); P.rd.set(0, 0.7, -0.7); };
 CARRY.codpole = hold([0.2, 1.5, 0], [0.55, 0.42, 0], shoulder); CARRY.logs = hold([0.21, 1.5, 0], [0.5, 0.07, 0], shoulder); CARRY.coil = hold([0.2, 1.2, 0.02], [0.5, 0.06, -0.1], (P) => { P.rw = 1; P.rh.set(0.21, 1.3, -0.2); P.rd.set(0, 0.6, -0.8); }, [0, 0, 0.18]);
 CARRY.hides = hold([0, 1.02, -0.32], [0.5, 0.03, -0.1], (P) => { P.rw = P.lw = 1; P.rh.set(0.22, 1.0, -0.34); P.lh.set(-0.22, 1.0, -0.34); P.rd.set(0, 0, -1); }); CARRY.bucket = hold([0.33, 0.78, -0.03], [0.5, 0.43, -0.12], (P) => { P.rw = 1; P.rh.set(0.33, 0.8, -0.04); P.rd.set(0, -1, -0.1); });
+
+/* on the step in a hot pool, the legs out before them under the water */
+SEATED.pool = (P, A, e, h, hy) => { A.f0.set(0.1, 0.06, -0.86); A.f1.set(-0.12, 0.05, -0.8); P.lean = -0.08 * e; P.crouch = 0; return hy + (h + 0.09 - hy) * e; };
 
 /* ---------------- what they do ---------------- as `POSE` in Ironhaven's crowd: the hands in the body's own frame, for one standing; one who sits has them lowered by the crowd */
 const once = (t, per, a, b, d, e) => { const u = (t / per) % 1; return smooth(a, b, u) * (1 - smooth(d, e, u)); }, two = (P, x, y, z) => { P.rw = P.lw = 1; P.rh.set(x, y, z); P.lh.set(-x, y, z); };
@@ -132,7 +150,8 @@ Object.assign(POSE, {
   /* a crew's own boasting, and the ones who have heard it */
   boast(P, t, c) { const on = Math.sin(G.t * 0.45 + c.pair) * c.turn > -0.1; if (!on) { POSE.ale(P, t, c); return; } const k = Math.sin(t * 1.7) * 0.5 + 0.5; P.rw = P.lw = 1; P.rh.set(0.3 + 0.14 * k, 1.2 + 0.3 * k, -0.3); P.lh.set(-0.3 - 0.14 * k, 1.2 + 0.26 * k, -0.28); P.rd.set(0, 0.7, -0.7); P.lean = -0.05 + 0.1 * k; P.twist = 0.14 * Math.sin(t * 0.9); P.head = 0.06; },
   /* feet in the hot water */
-  soak(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.26, 1.02, 0.1); P.lh.set(-0.26, 1.02, 0.1); P.rd.set(0, -1, 0.1); P.lean = -0.12; P.head = 0.08 + 0.05 * Math.sin(t * 0.3 + c.i); },
+  /* in the water to the waist: an arm along the stone behind, or both hands under */
+  soak(P, t, c) { const k = c.i % 3; P.rw = P.lw = 1; if (k) { P.rh.set(0.5, 1.33, 0.2); P.rd.set(0.6, 0, 0.6); } else { P.rh.set(0.12, 1.0, -0.3); P.rd.set(0, 0, -1); } if (k === 2) { P.lh.set(-0.5, 1.33, 0.2); P.ld && P.ld.set(-0.6, 0, 0.6); } else P.lh.set(-0.12, 1.02, -0.28); P.lean = -0.1; P.head = 0.06 + 0.05 * Math.sin(t * 0.3 + c.i); },
 });
 for (const k of ['rail', 'bench', 'doze', 'meal', 'warm', 'hearth', 'ale', 'split', 'peg', 'twist', 'haul', 'stir', 'scrape', 'drive', 'mend', 'knit', 'carve', 'dig', 'boast', 'soak', 'play']) BUSY.add(k);
 for (const k of ['sell', 'chat', 'boast']) PAIRED.add(k);

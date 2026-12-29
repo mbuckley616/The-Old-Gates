@@ -44,6 +44,7 @@ export function lookOf(id, name) {
   const o = LOOKS[name] || LOOKS.man, R = rng('iron:look:' + id), pick = (a) => a[Math.floor(R() * a.length)], w = o.wear || {};
   const skin = o.soot ? 0x7a5a46 : pick(o.skins || SKIN), hair = o.grey ? [0xb4b2ac, 0x8c8a86, 0xcac6bc][Math.floor(R() * 3)] : pick(o.hairs || (o.child ? FAIR : HAIR)), sleeve = o.bare ? skin : o.robe ? o.tunic : pick(LINEN);
   const L = { skin, hair, hairStyle: o.bald || w.coif || w.kerchief ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: o.legs ? skin : pick(o.hose || HOSE), boots: o.boots || 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
+  if (o.wool) L.sleeve = o.wool;   /* (a sleeve of its own cloth, chosen by the look: a cold country's; Session 4044) */
   if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
   if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
   if (o.woman && !o.child) L.woman = true;   /* (a girl keeps a child's build: unmarked) */
@@ -124,7 +125,7 @@ export function newLook(id, q) {
   /* Sleeves (Session 3612; the new body alone, so that nobody's old body moves): half wear sleeves of the gown's or
      the tunic's own cloth, the rest the body's short sleeve over linen (actors/figure.js draws it wherever the two
      differ), the linen one of five natural shades. A smith's bare arm and a robe are left */
-  if (!q.o.bare && !q.o.robe) also.sleeve = r1 < 0.5 ? (q.L.dress || q.L.tunic) : NATURAL[Math.floor(r2 * NATURAL.length)];
+  if (q.o.wool) also.sleeve = q.o.wool; else if (!q.o.bare && !q.o.robe) also.sleeve = r1 < 0.5 ? (q.L.dress || q.L.tunic) : NATURAL[Math.floor(r2 * NATURAL.length)];
   /* Coifs: one woman in three who has one keeps it, in white, undyed or a dyed linen, with a little hair at the
      temples; the rest tie a kerchief, put up a hood, or go in their own hair */
   if (wf.coif) {

@@ -30,7 +30,7 @@ function ironCap(B, hex, head) {
 WORE.iron = (B, hex, { head }) => ironCap(B, hex, head);
 /* a coat of rings to the hip, under the fur: a second skin of the trunk, grey, its foot in points */
 const GUARDS = [['raid2', 0x5a3e2a, 0x3f4247], ['raidw4', 0x6d665c, 0x4a4d52], ['raid1', 0x3d2a1e, 0x3f4247], ['raid5', 0x7a7266, 0x45484d], ['raidw1', 0x4a3324, 0x4a4d52], ['raid4', 0x5a5348, 0x3a3d42]];
-GUARDS.forEach(([of, fur, iron], i) => { const o = LOOKS[lookName(of)], { sash, cap, rim, ruff, scarf, hood, ...wear } = o.wear || {}; void cap; void rim; void ruff; void scarf; void hood; LOOKS['mark:guard' + i] = { ...o, bald: false, tunic: [0x2c2f30, 0x33302a, 0x2a2622, 0x26303a, 0x35291f, 0x2f332c][i], wear: { ...wear, ...(sash ? { sash } : {}), cap: 0x2a241e, iron, fur: fur, shawl: dark(fur, 0.6) } }; });
+GUARDS.forEach(([of, fur, iron], i) => { const o = LOOKS[lookName(of)], { sash, cap, rim, ruff, scarf, hood, ...wear } = o.wear || {}; void cap; void rim; void ruff; void scarf; void hood; LOOKS['mark:guard' + i] = { ...o, bald: false, bare: false, rolled: false, wool: [0x2c2f30, 0x33302a, 0x2a2622, 0x26303a, 0x35291f, 0x2f332c][i], tunic: [0x2c2f30, 0x33302a, 0x2a2622, 0x26303a, 0x35291f, 0x2f332c][i], wear: { ...wear, ...(sash ? { sash } : {}), cap: 0x2a241e, iron, fur: fur, shawl: dark(fur, 0.6) } }; });
 
 /* ---------------- what they hold ---------------- each lies along -z from the fist, as `heldItem` has it */
 let MAT = null; const GEO = {}; const mat = () => MAT || (MAT = lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'guardgear', fpars: '#define RIM_K 0.7', flight: RIM }));

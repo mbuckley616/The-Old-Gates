@@ -14,7 +14,7 @@ import { KEEP_HALL } from './mark-rooms-keep.js';
 import { lookName } from './mark-folk-body.js';
 
 /* the voices tell a woman by the first word of her look's name */
-const named = (k) => { const o = LOOKS[lookName(k)], n = (o.woman ? (o.child ? 'girl' : 'woman') : o.child ? 'boy' : 'man') + ':mark:' + k; LOOKS[n] = o; return n; };
+const named = (k, sat) => { const id = lookName(k, { sat }), o = LOOKS[id], n = (o.woman ? (o.child ? 'girl' : 'woman') : o.child ? 'boy' : 'man') + ':' + id; LOOKS[n] = o; return n; };
 const _q = { x: 0, z: 0 };
 function doorOf(id) { const [x, z, yaw, y = 0] = G.rooms[id].row.stand, Z = Zones[id], bx = Math.sin(yaw), bz = Math.cos(yaw); let d = 0; for (; d < 4; d += 0.05) { _q.x = x + bx * d; _q.z = z + bz * d; if (Z.resolve(_q, 0.15, y, 1.6)) break; } return { x: x + bx * (d + 0.12), z: z + bz * (d + 0.12), yaw, w: 1.6, h: 2.6, y }; }
 /* how high what they sit or lie on is: the floor laid on it */
@@ -23,7 +23,7 @@ const room = (row, does, people, talk) => {
   const id = row.id, by = {}; for (const q of row.keep) by[q.id] = q; for (const k in does) if (!by[k]) throw new Error(`mark rooms: ${id} has no place ${k}`); let places = null, door = null; Voices.PLACE[id] = talk;
   CAST[id] = { talk, get door() { return door || (door = doorOf(id)); },
     get places() { if (places) return places; places = {}; for (const k in does) { const q = by[k], sit = q.does === 'sit', lie = q.does === 'lie', y = lie ? Math.max(0, q.y - 0.55) : q.y; places[k] = [q.x, q.z, q.yaw, does[k], { ...(y ? { y } : {}), ...(sit ? { h: seatOf(id, q), on: 'chair' } : lie ? { h: q.y - y, on: 'lie' } : {}) }]; } return places; },
-    people: people.map(([look, day, o]) => [named(look), day, o || {}]) };
+    people: people.map(([look, day, o]) => [named(look, day.some((d) => d.slice(2).flat().some((q) => by[q] && by[q].does === 'sit'))), day, o || {}]) };
 };
 const CREW = ['raid1', 'raidw1', 'raid2', 'raid3', 'raidw4', 'raid4', 'raid5', 'raidw2', 'raid6', 'raidw3', 'fine2', 'haul1', 'fine1', 'haul3', 'rope1', 'smith4'];
 const long = (ids, a, b, n = 0) => ids.map((id, i) => [CREW[(i * 3 + n) % CREW.length], [[a + (i % 4) * 0.25, b - (i % 3) * 0.3, id]]]);
