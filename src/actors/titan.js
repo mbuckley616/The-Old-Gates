@@ -307,7 +307,10 @@ export const Him = {
       if (a === p) { const c = G.cam; if (Grip.on) Grip.carried(B.d); if (c.init) B.at3(c.piv, h.k); if (c.out) { B.at3(c.out.pos, h.k); B.at3(c.out.at, h.k); } }
       B.take(a, h.k);
     }
-    B.gather(p.pos); Grip.update(dt); if (this.mind) this.mind.after(dt); else { this.crush(p); this.tick(dt); }
+    B.gather(p.pos);
+    /* thrown off by him: he is in nobody's way until they are clear of him. (His own hand stopped them, and they landed again where they had been struck) */
+    if (p.swept) { const w = p.swept; w.t += dt; if (p.dead || w.t > 1.3 || w.t > 0.4 && !B.blocked(p.pos.x, p.pos.y + 1, p.pos.z, 0.9) && !B.engulfs(p.pos.x, p.pos.y + 0.6, p.pos.z)) p.swept = null; else { p.vel.x = w.x; p.vel.z = w.z; B.n = 0; p.stone = -1; } }
+    Grip.update(dt); if (this.mind) this.mind.after(dt); else { this.crush(p); this.tick(dt); }
   },
 };
 
