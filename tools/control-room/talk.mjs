@@ -173,7 +173,7 @@ async function read() {
       const seen = (fn) => { if (!fn) return []; did.length = 0; purse(500); fn(); const d = G.S.c.gold - 500; return [...(d ? ['gold:' + d] : []), ...did]; }, toll = {};
       for (const n in Tt.nodes) { const x = Tt.nodes[n]; toll[n] = { say: x[0], tell: x[3] || '', does: seen(x[2]), opts: x[1].map((o) => { let when = ''; if (o[2]) { purse(0); if (o[2]()) when = 'none'; else { let k = 1; for (purse(k); k < 99 && !o[2](); purse(k)) k++; when = String(k); } } return { label: o[0], to: typeof o[1] === 'function' ? o[1]() : o[1] || null, when, does: seen(o[3]) }; }) }; }
       /* the raiders who have beaten you (src/game/raid-talk.js; Session 3972): asked of a stand-in in the same way, with a price as it is on a purse of ninety */
-      const { raidTalk } = await import('./src/game/raid-talk.js'), dids = [], Rt = raidTalk({ price: () => ({ coin: 30, goods: [], words: 'A third of your coin, that is 30', label: '30 gold' }), begs: () => false, back: () => 30, act: (k) => dids.push(k) }), raid = {};
+      const { quote, raidTalk } = await import('./src/game/raid-talk.js'), dids = [], Rt = raidTalk({ price: (key) => quote(key, 90, [], () => ''), begs: () => false, back: () => 30, act: (k) => dids.push(k) }), raid = {};
       const what = (fn) => { if (!fn) return []; dids.length = 0; fn(); return [...dids]; }, said = (v) => String(typeof v === 'function' ? v() : v);
       for (const id in Rt) { raid[id] = { name: Rt[id].name, title: Rt[id].title, nodes: {} }; for (const n in Rt[id].nodes) { const x = Rt[id].nodes[n]; raid[id].nodes[n] = { say: said(x[0]), tell: x[3] || '', does: what(x[2]), opts: x[1].map((o) => ({ label: said(o[0]), to: o[1] || null, does: what(o[3]) })) }; } }
       return { talk, act, toll, raid, quests, items, opening: { says: O.SAYS, wants: O.WANTS }, build: b ? b.textContent.replace(/^build\s+/, '') : '' };
@@ -301,12 +301,12 @@ for (const [src, set, first, WHO] of [
   docs['talk/toll-count'] = { name: 'The Crown’s Counter', title: 'The toll officer again, a couple of days later, further up the Deepwood’s road. He stops you himself', kind: 'game', order: 90.5, build: K.build, at: now, src,
     starts: [{ when: 'He stops you', to: 'halt' }, { when: 'You speak to him again', to: 'again' }], nodes }; order++;
 }
-// The three who may ask you for your purse when raiders have beaten you at sea (Session 3972).
+// The six who may speak when raiders have beaten you at sea: five captains, one to a ship, and the mate (Sessions 3972 and 4001).
 {
-  const ENDS = { yield: 'You hand over what was asked, and they go home', all: 'He takes the little there is', let: 'They let you off', refuse: 'You get up and fight on, one blow from death', paid: 'He pays you, and they go home', spared: 'They go home for nothing' }; let at = 0;
-  const WHERE = { captain: 'Raiders have beaten you at sea. He asks while he lives', mate: 'The same, if the captain is dead', boy: 'The same, if the mate is dead too' };
+  const ENDS = { yield: 'You hand over what was asked, and they go home', third: 'You hand over a third, and they go home', kill: 'She kills you', all: 'He takes the little there is', let: 'They let you off', refuse: 'You get up and fight on, one blow from death', paid: 'He pays you, and they go home', spared: 'They go home for nothing' }; let at = 0;
+  const WHERE = { captain: 'Raiders have beaten you at sea. The captain who does it as a trade (13 ships in 40)', greedy: 'Raiders have beaten you at sea. The captain who wants half (9 ships in 40)', old: 'Raiders have beaten you at sea. The captain who was let go himself (6 ships in 40)', new: 'Raiders have beaten you at sea. The captain whose first time it is (7 ships in 40)', quiet: 'Raiders have beaten you at sea. The captain who kills you (5 ships in 40; half the time she says nothing first)', mate: 'Raiders have beaten you at sea, and their captain is dead' };
   for (const id in K.raid) {
-    const T = K.raid[id], who = id.split(':')[1], nodes = {}, starts = { ask: 'You are down, and he asks', poor: 'You are down, with next to nothing on you', beg: 'You said no, and won' };
+    const T = K.raid[id], who = id.split(':')[1], nodes = {}, starts = { ask: 'You are down, and he asks', poor: 'You are down, with next to nothing on you', beg: 'You said no, and won' }; for (const n in starts) if (!T.nodes[n]) delete starts[n];
     for (const n in T.nodes) { const x = T.nodes[n], end = (l) => l.map((k) => ENDS[k] || (console.error('the raiders: ' + k), k)); nodes[n] = { ...(x.tell ? { tell: [{ when: '', text: x.tell }] } : {}), say: [{ when: '', text: x.say }], does: end(x.does), opts: x.opts.map((o) => ({ label: o.label, to: o.to, when: '', does: end(o.does), act: false })) }; lines++; choices += x.opts.length; }
     docs['talk/raid-' + who] = { name: T.name, title: WHERE[who], kind: 'game', order: 105 + at++, build: K.build, at: now, src: 'src/game/raid-talk.js', starts: Object.entries(starts).map(([to, when]) => ({ when, to })), nodes }; order++;
   }

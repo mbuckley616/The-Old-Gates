@@ -180,7 +180,8 @@ export const Yield = {
   turned() { this.R = G.raid; const was = this.key; this.who = this.speaker(); if (!this.who) { this.unask(); return; } this.asked = this.asked && was === this.key ? this.asked : price(this.key); this.begs = true; this.ended = ''; this.heard = false; this.t = 0; this.who.knee = BEG; },
   /* nobody asks any more: one of them was struck with his hands up */
   unask() { if (this.who) this.who.knee = null; this.begs = false; this.heard = true; this.talks = false; },
-  back() { return Math.max(20, this.asked ? this.asked.coin : 0); },
+  /* (he who wanted half offers a third, as anybody would) */
+  back() { return Math.max(20, this.key === 'greedy' ? price('captain').coin : this.asked ? this.asked.coin : 0); },
   /* he waits where he is until he has been heard, or you have gone */
   waits(f) { return this.begs && !this.heard && f === this.who && this.t < 40; },
   hear() { if (this.heard || G.talking) return; stopFor(this.who.talkId, this.who); this.talks = true; },

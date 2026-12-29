@@ -19,11 +19,13 @@ const LEVEL = (P) => { P.rw = 1; P.rh.set(0.16, 1.2, -0.5); P.rd.set(-0.1, -0.05
 /* the blade back over his own shoulder, and the other hand out, open */
 const PALM = (P, t) => { P.rw = 1; P.rh.set(0.26, 1.36, -0.16); P.rd.set(0.1, 0.85, 0.5); P.lw = 1; P.lh.set(-0.14, 1.02 + 0.012 * Math.sin(t * 1.4), -0.5); P.lean = 0.1; P.head = -0.25; };
 /* leaning on the mace as on a stick */
-const STICK = (P, t) => { const b = 0.006 * Math.sin(t * 1.2); P.rw = P.lw = 1; P.rh.set(0.12, 0.86 + b, -0.36); P.lh.set(0.02, 0.9 + b, -0.37); P.rd.set(0, -1, -0.12); P.lean = 0.2; P.crouch = 0.03; P.head = -0.35; };
+const STICK = (P, t) => { const b = 0.006 * Math.sin(t * 1.2); P.rw = P.lw = 1; P.rh.set(0.1, 0.76 + b, -0.38); P.lh.set(0.0, 0.81 + b, -0.39); P.rd.set(0, -1, -0.12); P.lean = 0.3; P.crouch = 0.05; P.head = -0.4; };
 /* the sword up before him in both hands, and shaking */
 const SHAKE = (P, t) => { P.rw = P.lw = 1; P.rh.set(0.07, 1.06 + 0.01 * Math.sin(t * 9), -0.42); P.rd.set(0, 0.8, -0.6); P.lh.set(-0.02, 1.0 + 0.01 * Math.sin(t * 9), -0.4); P.lean = -0.04; P.head = -0.1; };
+/* an arm straight out, at the thing he wants */
+const POINT = (P) => { P.lw = 1; P.lh.set(-0.1, 1.38, -0.6); P.rw = 1; P.rh.set(0.32, 0.92, -0.2); P.rd.set(-0.1, -0.35, -0.9); P.lean = 0.12; P.head = 0.05; };
 /* nothing: the point of the blade by her foot, her head bent to look at you */
-const QUIET = (P) => { P.rw = 1; P.rh.set(0.3, 0.84, -0.06); P.rd.set(0.1, -0.75, -0.6); P.lw = 0.6; P.lh.set(-0.26, 0.84, 0.02); P.lean = 0.02; P.head = -0.4; };
+const QUIET = (P) => { P.rw = 1; P.rh.set(0.3, 0.9, -0.06); P.rd.set(0.1, -0.7, -0.68); P.lw = 0.6; P.lh.set(-0.26, 0.84, 0.02); P.lean = 0.02; P.head = -0.4; };
 /* and a finger drawn once across her throat, a little slower than one would like */
 const THROAT = (P, t, f) => { QUIET(P); const u = Math.min(1, (G.t - (f.hailT ?? G.t)) / 2.6), k = Math.max(0, Math.min(1, (u - 0.25) / 0.5)); P.lw = 1; P.lh.set(-0.1 + 0.2 * k, 1.47, -0.2); P.head = 0.12; };
 
@@ -33,18 +35,18 @@ Object.assign(LOOKS, {
   reaverold: M({ tunic: 0x4d5150, wear: { cap: 0x47505a, shawl: 0x6b5a44 }, grey: true, old: true, beard: true, full: true, bulk: 0.98 }),
   /* the last captain's furs, on somebody half the size */
   reavernew: M({ tunic: 0x6b5a44, wear: { shawl: 0x8b8a88, scarf: 0x864f33 }, bulk: 0.84, shoulders: 0.88 }),
-  reaverquiet: M({ tunic: 0x141316, trim: 0x0c0c0e, woman: true, grey: true, hairStyle: 'long', wear: { shawl: 0x0e0e10 }, bulk: 0.94, shoulders: 0.98 }),
+  reaverquiet: M({ robe: true, tunic: 0x141316, trim: 0x0c0c0e, woman: true, grey: true, hairStyle: 'long', wear: { shawl: 0x0e0e10 }, bulk: 0.94, shoulders: 0.98 }),
 });
 
 export const CAPTAINS = {
   /* he has done it for years, and thinks of it as trade */
-  trade: { key: 'captain', often: 13, name: 'Raider Captain', look: 'reavercaptain', stand: LEVEL, grip: 'rogueaxe', edge: AXE, voice: ['outlaw', 0.94], hail: 'Their captain cups his hands. “Stand still, and this goes quicker!”', fight: {} },
+  trade: { key: 'captain', often: 13, name: 'Raider Captain', look: 'reavercaptain', stand: LEVEL, grip: 'rogueaxe', edge: AXE, voice: ['outlaw', 0.94], hail: '“Stand still, and this goes quicker!” their captain calls.', fight: {} },
   /* he asks for half, and may be argued down */
-  greedy: { key: 'greedy', often: 9, name: 'The Greedy Captain', look: 'reavergreedy', stand: PALM, grip: 'roguefalchion', edge: BLADE, voice: ['outlaw2', 0.86], hail: 'A fat man in a hat is pointing at your ship. “What a lovely ship!” he shouts.', fight: { hp: 200, power: 15, posture: 95, fight: 2.0, run: 3.9, gap: [1.0, 1.9], scale: 1.12, gold: [110, 150] } },
+  greedy: { key: 'greedy', often: 9, name: 'The Greedy Captain', look: 'reavergreedy', stand: PALM, sign: POINT, grip: 'roguefalchion', edge: BLADE, voice: ['outlaw2', 0.86], hail: 'A fat man in a hat is pointing at your ship. “What a lovely ship!” he shouts.', fight: { hp: 200, power: 15, posture: 95, fight: 2.0, run: 3.9, gap: [1.0, 1.9], scale: 1.12, gold: [110, 150] } },
   /* he was let go himself, once */
-  old: { key: 'old', often: 6, name: 'The Old Captain', look: 'reaverold', stand: STICK, grip: 'mace', edge: HEAD, voice: ['outlaw', 0.88], hail: 'Their captain is an old man, sitting down. “Mind their heads!” he calls to his bowmen.', fight: { hp: 150, power: 13, posture: 70, fight: 1.9, run: 3.6, gap: [1.2, 2.2], scale: 1.0, gold: [30, 50] } },
+  old: { key: 'old', often: 6, name: 'The Old Captain', look: 'reaverold', stand: STICK, hands: STICK, grip: 'mace', edge: HEAD, voice: ['outlaw', 0.88], hail: 'Their captain is an old man, leaning on a mace. “Mind their heads!” he tells his bowmen.', fight: { hp: 150, power: 13, posture: 70, fight: 1.9, run: 3.6, gap: [1.2, 2.2], scale: 1.0, gold: [30, 50] } },
   /* captain since the last one fell in the sea */
-  new: { key: 'new', often: 7, name: 'The New Captain', look: 'reavernew', stand: SHAKE, grip: 'takensword', edge: BLADE, voice: ['outlaw2', 1.16], hail: 'Their captain is shouting something. The wind takes it. He looks relieved.', fight: { hp: 125, power: 12, posture: 55, fight: 2.4, run: 4.6, gap: [1.0, 2.2], scale: 0.99, gold: [40, 60] } },
+  new: { key: 'new', often: 7, name: 'The New Captain', look: 'reavernew', stand: SHAKE, hands: SHAKE, grip: 'takensword', edge: BLADE, voice: ['outlaw2', 1.16], hail: 'Their captain is shouting something. The wind takes it. He looks relieved.', fight: { hp: 125, power: 12, posture: 55, fight: 2.4, run: 4.6, gap: [1.0, 2.2], scale: 0.99, gold: [40, 60] } },
   /* she asks for nothing. No horn, no shouting: the only quiet ship there is */
   quiet: { key: 'quiet', often: 5, name: 'The Quiet Captain', look: 'reaverquiet', stand: QUIET, hands: QUIET, sign: THROAT, grip: 'duelblade', edge: BLADE, voice: null, silent: true, kills: true, deaf: 0.5, turned: 'A black sail has turned toward you. No horn sounds.', hail: 'Nobody on her is shouting. Their captain looks at you, and draws a finger across her throat.', fight: { hp: 190, power: 19, posture: 85, fight: 2.6, run: 4.8, gap: [0.6, 1.3], scale: 1.13, gold: [60, 90] } },
 };
