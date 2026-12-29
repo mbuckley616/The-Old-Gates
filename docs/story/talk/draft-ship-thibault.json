@@ -31,13 +31,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Halt. Sorry. I don’t get many. Did you come up the outside?"
+     "text": "Halt. Sorry. I don’t get many visitors. Did you climb up the outside?"
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "The stair’s out.",
+     "label": "The stairs are broken.",
      "to": "stair",
      "when": "",
      "does": [],
@@ -56,7 +56,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It is. I’ve written about that."
+     "text": "They are. I’ve written to the Crown about that."
     }
    ],
    "does": [],
@@ -143,7 +143,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The Patience? Out? You might tell him I kept it dry."
+     "text": "The Patience? Going out to sea? You might tell him I kept his sail dry."
     }
    ],
    "does": [

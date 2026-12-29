@@ -29,7 +29,7 @@
    "say": [
     {
      "when": "New",
-     "text": "If it’s a berth you want, take any. Take six."
+     "text": "If you want somewhere to tie up a boat, take any place you like. Take six. They’re all empty."
     }
    ],
    "does": [],
@@ -77,7 +77,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You want the tag. Nobody’s wanted the tag."
+     "text": "You want the ship. That’s her tag up there. Nobody’s ever asked me for it."
     }
    ],
    "does": [],
@@ -159,7 +159,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Out on the strand, past the south arm, propped up like somebody’s uncle. Ask Gervase. He was her carpenter. He’s on my bench. He’s been on my bench twenty-six years."
+     "text": "Out on the beach, past the south arm of the harbour, propped up like somebody’s old uncle. Ask Gervase. He was her carpenter. He’s sitting on my bench. He’s been sitting on my bench for twenty-six years."
     }
    ],
    "does": [
@@ -179,7 +179,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You’ve left me an empty board. I’ll have to look at the wall."
+     "text": "You’ve taken the only tag I had. Now I’ve got nothing to look at but the wall."
     }
    ],
    "does": [],
