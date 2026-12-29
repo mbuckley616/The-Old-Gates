@@ -38,7 +38,7 @@ export function sides({ K, b, r }, open) {
 /* a floor of its own over the front of each terrace, from the ravine's lip out to `from(k)` and `to`, and over the third terrace's back at its west end: the land under the paving lies lower
    there than the paving can be found over (`land`, world/mark-west.js, which says why) */
 export function fronts({ K }, from, to) {
-  K.at(0, 0, 0); for (let k = 0; k < CITY.n; k++) { const z = zOf(k), y = deckOf(k); K.hold(from(k) - S, -LIP, z, z + 11, y); K.hold(LIP, to - S, z, z + 11, y); if (k === 2) K.hold(515 - S, 550 - S, z + 22, z + CITY.deep, y); }
+  K.at(0, 0, 0); for (let k = 0; k < CITY.n; k++) { const z = zOf(k), y = deckOf(k); K.hold(from(k) - S, -LIP, z, z + 11, y); K.hold(LIP, to - S, z, z + 11, y); if (k === 2 || k === 5) K.hold(515 - S, to - S, z + 22, z + CITY.deep, y); }
 }
 
 /* the three bridges. One round arch from wall to wall, its springing lower the deeper the ravine is there; the highest has a second arch under it, thinner, as if the first
@@ -97,6 +97,12 @@ export function beck({ K, b, lie, r }, z0, z1) {
     two(-1, -1, -p - 0.12, -q - 0.12, 0xc3dcea); two(p + 0.12, q + 0.12, 1, 1, 0xd6e8f2); two(-p - 0.12, -q - 0.12, -p, -q, 0x9cc3d8); two(p, q, p + 0.12, q + 0.12, 0x9cc3d8); if (p + q > 0.01) two(-p, -q, p, q, 0x1d2f3a);
     if (r() < 0.6) { const e = r() < 0.5 ? -1 : 1, x = mid(a) + e * (wide(a) + lerp(0.1, 1.2, r())), R = lerp(0.35, 1.1, r() * r()), y = bed(a, x); if (Math.abs(x) > 5.4) continue; b.ink([0x4c5057, 0x5b5f67, 0x43474d][Math.floor(r() * 3)], M.rubble, 0.05).drum(x, y - 0.4, a, R * 1.05, R * 0.72, 0.4 + R * 0.7, 7, false).ink(SNOW, M.snow, 0).drum(x, y + R * 0.7, a, R * 0.8, R * 0.3, R * 0.3, 7); K.round(x, a, R * 0.9, y - 0.5, y + R * 0.95); } }
 }
+/* a tall stone at the side of a road that leaves the city, with a cairn at its foot; three rings are cut round it, one over another */
+export function stone({ K, b }, s, w) {
+  K.at(0, 0, 0); const x = s - S, z = -w, y = bed(z, x) - 0.3; b.ink(0x565a61, M.rubble, 0.04).drum(x, y, z, 0.62, 0.42, 4.0, 7).ink(SNOW, M.snow, 0).drum(x, y + 4.0, z, 0.46, 0.16, 0.24, 7); for (const h of [2.3, 2.7, 3.1]) b.ink(0x2c2f34, M.plain).drum(x, y + h, z, 0.55 - h * 0.018, 0.55 - h * 0.018 - 0.004, 0.09, 7);
+  for (let i = 0; i < 7; i++) { const a = i / 7 * Math.PI * 2, q = 0.3 + 0.07 * ((i * 3) % 4); b.ink(i & 1 ? STONE : STONE2, M.rubble, 0.05).drum(x + Math.cos(a) * 0.95, y, z + Math.sin(a) * 0.95, q * 1.2, q * 0.7, 0.35 + q, 6); } K.round(x, z, 1.1, y, y + 4);
+}
+
 /* where it comes from: a fall down the crag at the ravine's head, frozen from top to bottom */
 export function head({ K, b, r }, z0, z1) {
   K.at(0, 0, 0); const nx = 11, nz = 14, wide = (v) => 5.0 - 1.9 * v, P = [], INK = [0xc3dcea, 0xd9ecf6, 0xaed2e4, 0xd0e6f1];

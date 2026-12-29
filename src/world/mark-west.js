@@ -1,7 +1,7 @@
 /* The Mark, piece 4: the terraces past the river, with the ravine (Session 4026). What a piece is and what its row may hold: the head of world/mark-parts.js. Its ground: s 306 to 560, w -84 to -322.
    What makes this side its own is the ravine (world/mark-west-ravine.js): the houses along both its lips stand half out over it on timber, one over another up the cliff, and look across at each other;
    three bridges of stone cross it, and a path goes up under all of it beside a frozen beck, from the lowest terrace to the fall it comes from, with a stair out to the third terrace and the fifth.
-   Each terrace has its own trade. From the water up: fish; boats and iron; the inn on the ravine; the road out to the loch; timber and hides; the market end; the captains' cousins, who have halls and the view.
+   Each terrace has its own trade. From the water up: fish; boats and iron; the inn on the ravine; the road out to the loch; timber and hides; the market end; the captains' cousins, who have halls and the view, and the gate to the road north.
      The stair's ground begins at s 340 (piece 3). Until its row has replaced the grey `street`, the bare terrace from 306 to 340 is laid here, so that there is no hole */
 import { begin } from './mark-kit.js';
 import { PARTS } from './mark.js';
@@ -30,7 +30,7 @@ function sunk(x, z, h) {
   /* the ravine's banks go straight down behind its walls, not leaning out through them */
   if (e < 15.6) return Math.min(h, -6 + Math.max(0, into - 3) * 0.36);
   if (e < 22) return Math.min(h, y - 0.36);
-  if (s > 516 && s < 552 && ((k === 2 && b > 24) || (k === 3 && b < 3.6))) return Math.min(h, level(2) - 0.36);
+  for (const u of [2, 5]) if (s > 516 && ((k === u && b > 24) || (k === u + 1 && b < 3.6))) return Math.min(h, level(u) - 0.36);   /* (under the two roads' banks) */
   return b < 9 && h <= y + 0.6 ? Math.min(h, y - 0.36) : h;
 }
 
@@ -78,11 +78,18 @@ function* build(g, zone) {
   for (const [s, what] of [[352, 'hides'], [366, 'logs'], [378, 'hides'], [474, 'logs'], [516, 'hides'], [530, 'logs']]) D.thing(what, { s, w: at(4, 6.6), y: y(4) }); D.house({ kind: 'tower', id: 'tower:4', s: 548, w: at(4, 8), y: y(4), width: 9, tall: 21, face: 'cliff' });
   /* the seventh: halls, the greatest of them open */
   D.house({ kind: 'hall', id: 'cousins', s: 398, w: 'back', k: 6, front: 'side', width: 19, depth: 11, storeys: 2, crest: 1, opens: true }); for (const s of [386, 410]) D.thing('fire', { s, w: at(6, 15), y: y(6) }); for (const s of [382, 398, 414]) D.thing('banner', { s, w: at(6, 3), y: y(6), face: 'water' });
+  /* and at its west end the road north begins, over the moor to the pass (w -304, `ROADS.north`): out between two towers as the loch's does, with a fire, sledges to be loaded and a tall stone just
+     past them; the parapet turns the corner either side, so that the way out is the gap */
+  for (const [w, n] of [[-295.4, 's'], [-313.6, 'n']]) D.house({ kind: 'tower', id: 'north:' + n, s: 545, w, y: y(6), width: 7, tall: 14, face: 'out' });
+  for (const w of [-300, -308]) D.thing('banner', { s: 539.8, w, y: y(6), face: 'out' });
+  D.thing('fire', { s: 533, w: -309.6, y: y(6) }); D.thing('bench', { s: 530.4, w: -309.6, y: y(6), face: 'water' }); D.thing('sledge', { s: 528, w: -298, y: y(6) }); D.thing('sledge', { s: 523.6, w: -297.4, y: y(6) }); D.thing('sacks', { s: 531.4, w: -297.6, y: y(6) });
+  for (const [w0, w1] of [[-288.4, -292], [-317, -321.6]]) D.wall({ from: [END - 11, w0], to: [END - 11, w1], y0: level(6) - 1, y1: y(6) + 1 });
+  Ravine.stone(V, 550, -309.4);
   yield;
 
   /* ---- and the rest in rows ---- */
   const KINDS = [{ store: 4, house: 3, tall: 2 }, { house: 5, store: 2, tall: 3 }, { tall: 5, house: 4 }, { house: 5, tall: 3, hall: 2 }, { house: 4, hall: 2, store: 2, tall: 2 }, { tall: 3, house: 4, hall: 3 }, { hall: 5, house: 2 }];
-  for (let k = 0; k < CITY.n; k++) D.row({ k, s: [k > 1 ? EDGE : CITY.harbour[1] + 4, END - 1], kinds: KINDS[k], clutter: k === 6 ? 0.3 : 0.45, keep: k ? [] : [[430, 474]] });   /* (the lowest is left open at the back by the ravine: the ramps down are there) */
+  for (let k = 0; k < CITY.n; k++) D.row({ k, s: [k > 1 ? EDGE : CITY.harbour[1] + 4, k === 6 ? 520 : END - 1], kinds: KINDS[k], clutter: k === 6 ? 0.3 : 0.45, keep: k ? [] : [[430, 474]] });   /* (the lowest is left open at the back by the ravine: the ramps down are there) */
   const out = yield* D.done(); yield* Ravine.finish(V, g, zone); return out;
 }
 
