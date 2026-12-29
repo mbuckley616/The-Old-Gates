@@ -25,12 +25,15 @@ function raw(x, z) {
   return h;
 }
 /* once, when the pieces have come (mark-parts.js), before the land is baked */
-export function settle() { LAID = all('land'); WET = live('water').map((p) => p.water); MARK.holes = all('holes'); MARK.names = [...NAMES, ...all('names')]; MARK.packs = all('packs'); MARK.early = all('early'); MARK.rooms = all('rooms'); CLEAR = all('clear'); }
+export function settle() { LAID = all('land'); WET = live('water').map((p) => p.water); MARK.holes = all('holes'); MARK.names = [...NAMES, ...all('names')]; MARK.packs = all('packs'); MARK.early = all('early'); MARK.rooms = all('rooms'); CLEAR = all('clear'); nearClear(); }
 const water = (x, z, y) => { let h = -1e9; for (let i = 0; i < WET.length; i++) h = Math.max(h, WET[i](x, z, y)); return h; };
 
 /* ---------------- what grows ---------------- */
 let CLEAR = [];
-const inClear = (x, z, wide) => CLEAR.some((c) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : Math.hypot(x - c.x, z - c.z) < c.r + wide));
+/* asked of every tree there might be: only the clearings near a place are looked at, by squares of `CS` metres, each with those that come within `REACH` of it (Session 4042) */
+const CS = 64, REACH = 4, NONE = []; let NEAR = null;
+const nearClear = () => { NEAR = new Map(); for (const c of CLEAR) { const [a, b, d, e] = c.box || [c.x - c.r, c.x + c.r, c.z - c.r, c.z + c.r]; for (let j = Math.floor((d - REACH) / CS); j <= Math.floor((e + REACH) / CS); j++) for (let i = Math.floor((a - REACH) / CS); i <= Math.floor((b + REACH) / CS); i++) { const k = j * 4096 + i, l = NEAR.get(k); if (l) l.push(c); else NEAR.set(k, [c]); } } };
+const inClear = (x, z, wide) => (NEAR.get(Math.floor(z / CS) * 4096 + Math.floor(x / CS)) || NONE).some((c) => (c.box ? x > c.box[0] - wide && x < c.box[1] + wide && z > c.box[2] - wide && z < c.box[3] + wide : Math.hypot(x - c.x, z - c.z) < c.r + wide));
 const forest = (x, z) => { const f = P.forest(x, z); return f > 0 && inClear(x, z, 4) ? 0 : f; };
 /* metres to where people live */
 const townD = (x, z) => Math.min(P.cityD(x, z), Math.hypot(x - P.PORT.x, z - P.PORT.z) - 100);
