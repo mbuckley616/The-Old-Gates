@@ -28,7 +28,7 @@ function axes(P) {
 }
 /* a cloud as boxes: cut across its length for as long as it is longer than a cell */
 function boxes(P, bone, cell, out, deep = 0) {
-  if (P.length < LEAST) return; const { c, e } = axes(P), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], at = (p, i) => (p[0] - c[0]) * e[i][0] + (p[1] - c[1]) * e[i][1] + (p[2] - c[2]) * e[i][2];
+  const { c, e } = axes(P), lo = [1e9, 1e9, 1e9], hi = [-1e9, -1e9, -1e9], at = (p, i) => (p[0] - c[0]) * e[i][0] + (p[1] - c[1]) * e[i][1] + (p[2] - c[2]) * e[i][2];
   for (const p of P) for (let i = 0; i < 3; i++) { const t = at(p, i); if (t < lo[i]) lo[i] = t; if (t > hi[i]) hi[i] = t; }
   let w = 0; for (let i = 1; i < 3; i++) if (hi[i] - lo[i] > hi[w] - lo[w]) w = i;
   if (hi[w] - lo[w] > cell && deep < 6) { const m = (lo[w] + hi[w]) / 2, a = [], b = []; for (const p of P) (at(p, w) < m ? a : b).push(p); if (a.length >= LEAST && b.length >= LEAST) { boxes(a, bone, cell, out, deep + 1); boxes(b, bone, cell, out, deep + 1); return; } }
@@ -58,6 +58,7 @@ export const Skin = {
   ahead() { if (G.t < next && next - G.t < 1) return; next = G.t + 0.5; const p = G.player; if (!p) return; for (const f of G.foes) if (!f.dead && f.zone === p.zone && KINDS_DRAWN.has(f.type) && f.pos.distanceToSquared(p.pos) < 3600) { const m = meshOf(f); if (m && !MADE.has(m.geometry) && !WORK.has(m.geometry)) { const w = reading(m); WORK.set(m.geometry, w); nextInSpareTime(w); } } },
   of: (f) => KINDS_DRAWN.has(f.type) && !!meshOf(f),
   at(f, x, y, z, pad) {
+    const o = f.aimAt || f.pos; if (Math.hypot(x - o.x, z - o.z) > 25 && Math.hypot(x - f.pos.x, z - f.pos.z) > 25) return false;
     const q = posed(f); if (!q) return false; let was = -1, off = false;
     for (const b of q.of) {
       if (b.bone !== was) { was = b.bone; _v.set(x, y, z).applyMatrix4(q.inv[was]); const c = q.of.ball.get(was), l = c[3] + pad / q.scale; off = (_v.x - c[0]) ** 2 + (_v.y - c[1]) ** 2 + (_v.z - c[2]) ** 2 > l * l; } if (off) continue;
@@ -71,8 +72,9 @@ export const Skin = {
     for (const b of q.of) {
       _m.copy(S[b.bone].matrixWorld); _v.copy(from).applyMatrix4(q.inv[b.bone]); const d = [_v.x - b.m[0], _v.y - b.m[1], _v.z - b.m[2]]; _w.set(b.m[0], b.m[1], b.m[2]);
       for (let i = 0; i < 3; i++) { const e = b.e[i], t = Math.max(-b.h[i], Math.min(b.h[i], d[0] * e[0] + d[1] * e[1] + d[2] * e[2])); _w.x += e[0] * t; _w.y += e[1] * t; _w.z += e[2] * t; }
-      _w.applyMatrix4(_m); const x = _w.x - from.x, z = _w.z - from.z, l = Math.hypot(x, z), up = Math.max(0, Math.abs(_w.y - from.y) - 0.6);
-      if (l > 0.3 && (-Math.sin(yaw) * x - Math.cos(yaw) * z) / l < 0.8) continue; if (l + up * 1.5 < best) { best = l + up * 1.5; out.copy(_w); }
+      _w.applyMatrix4(_m); const x = _w.x - from.x, z = _w.z - from.z, l = Math.hypot(x, z), up = Math.max(0, Math.abs(_w.y - from.y) - 0.4);
+      const ahead = -Math.sin(yaw) * x - Math.cos(yaw) * z, aside = Math.abs(Math.cos(yaw) * x - Math.sin(yaw) * z);
+      if (l > 0.3 && (ahead <= 0 || aside > 0.45)) continue;   /* (what the blow goes along, and not a paw off to one side) */ const w = l + up * (up > 0.3 ? 6 : 1.5); if (w < best) { best = w; out.copy(_w); }
     }
     q.t = -1;   /* (asked before the bodies are posed for this frame, and the blade is asked after) */ return best < 1e9 ? Math.hypot(out.x - from.x, out.z - from.z) : null;
   },

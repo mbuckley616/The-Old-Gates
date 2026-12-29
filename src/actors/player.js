@@ -293,7 +293,7 @@ export class Player extends Actor {
   // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
   stepK(t, def) {
     /* to a great creature's skin, where it stands nearest before one, and not to a circle about its middle (actors/drawnbody.js; Session 4082) */
-    if (G.Skin && !t.onSkin && G.Skin.of(t)) { const d = G.Skin.near(t, _a.set(this.pos.x, this.pos.y + 1.15, this.pos.z), this.yawTo(t), _b); if (d !== null) return clamp((d - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
+    if (G.Skin && !t.onSkin && G.Skin.of(t)) { const d = G.Skin.near(t, _a.set(this.pos.x, this.pos.y + 1.15, this.pos.z), this.yawTo(t), _b); if (d !== null) return clamp((d + 0.2 /* (into it, not up to it) */ - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
     return clamp((this.dist(t) - girth(t) - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1);
   }
   /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
