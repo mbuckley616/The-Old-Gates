@@ -21,6 +21,7 @@
 import { G, say } from './ctx.js';
 import { S, ITEMS, give, earn, drop, lift, lessen, roomFor, refill, rarity, RARITY, wanted, shapeOf, pieceOf } from './state.js';
 import { Zones } from '../world/collide.js';
+import { mawAt } from '../world/swell.js';
 import { heldItem } from '../actors/rig.js';
 import { pieceFor as wornPiece } from '../actors/figure-piece.js';   /* (Session 3611) */
 import { thing } from '../actors/things.js';   /* (a cloak on the ground; Session 3640) */
@@ -228,7 +229,7 @@ export const Drops = {
         if (zn.blocked(tx, ty + 0.5, tz, 0.22) || Math.abs(ty - y) > 1.3) continue;
         rx = tx; rz = tz; ry = ty; break;
       }
-      if (Zones[zone].open && ry < 0 && (!G.diving || !S.w.flags.dive) /* (where one can dive it lies on the bed; Session 3614) */) ry = 0;                    // on the water, not under it
+      if (Zones[zone].open && ry < 0 && (!G.diving || !S.w.flags.dive) /* (where one can dive it lies on the bed; Session 3614) */) ry = Math.max(ry, mawAt(rx, rz)) /* (0, but in a whirl: world/swell.js; Session 4014) */;                    // on the water, not under it
       const d = { k: key + ':' + i, id, n, x: +rx.toFixed(2), y: +ry.toFixed(2), z: +rz.toFixed(2), zone, day: S.w.day };
       drop(d);
       const e = make(d, new V3(x, y + (o.up === undefined ? 0.6 : o.up), z), (o.wait || 0) + i * DROP.stagger); e.arc = R.range(DROP.arc[0], DROP.arc[1]); out.push(e);

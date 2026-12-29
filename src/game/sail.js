@@ -19,7 +19,7 @@ import { Boarding } from '../world/seaships-climb.js';   /* and up the side of a
 import { Gangway } from '../world/gangway.js';   /* where she lies at a quay (Session 3863) */
 import { buildShip, half, railY, outside, RING, SHIP, THIN } from '../world/ship.js';
 import { Wake } from '../render/wake.js';
-import { Swell } from '../world/swell.js';
+import { Swell, mawIn } from '../world/swell.js';
 import { Hull } from '../world/hull.js';   /* what she can take (Session 3973), on its links alone */
 import { Sinking } from '../world/sinking.js';
 import '../world/hullyard.js';
@@ -75,13 +75,13 @@ export const Sail = {
     this.t += dt; const t = this.t, w = G.weather && G.weather.now, rough = 1 + 1.4 * (w && w.rain || 0), k = clamp(this.v / 14, 0, 1.2), [wx, wz] = this.wind(), side = (wx * Math.cos(this.yaw) - wz * Math.sin(this.yaw)) * this.ship.sails.full;
     this.heel = damp(this.heel, clamp(-this.spin * this.v * 0.022 - side * 0.03, -0.09, 0.09), 1.1, dt);
     this.roll = this.heel + rough * (0.011 * Math.sin(t * 0.83) + 0.006 * Math.sin(t * 0.51 + 1)); this.pitch = rough * (0.006 + 0.005 * k) * Math.sin(t * 0.97 + 0.6) + 0.006 * k; this.y = rough * 0.07 * Math.sin(t * 0.71);
-    if (Swell.k > 0) this.ride(dt); Hull.lay(this);
+    if (Swell.stirs(this.x, this.z, L)) this.ride(dt); Hull.lay(this);
   },
   /* the swell under her, asked at ten places along her two sides: how high it stands, and how it slopes along her and across. `dt` nothing: she is set on it as it is */
   ride(dt) {
     const s = this.sea, c = Math.cos(this.yaw), n = Math.sin(this.yaw); let h = 0, along = 0, across = 0, z2 = 0;
     for (const a of [-0.9, -0.45, 0, 0.45, 0.9]) for (const x of [-3, 3]) { const z = a * L, q = Swell.at(this.x + x * c + z * n, this.z - x * n + z * c); h += q; along -= q * z; across += q * x; z2 += z * z; }
-    const cap = (v, m) => m * Math.tanh(v / m), to = [h / 10, cap(along / z2, RIDE.nod[2]), cap(RIDE.side * across / 90, RIDE.lean[2])];
+    const cap = (v, m) => m * Math.tanh(v / m), t = mawIn(this.x, this.z), to = [h / 10, cap(along / z2, lerp(RIDE.nod[2], 0.35, Math.min(1, t * 2.5))), cap(RIDE.side * across / 90, lerp(RIDE.lean[2], 0.3, Math.min(1, t * 2.5)))];   /* (on the side of a whirl she leans as it does) */
     if (!(G.t - s.at < 0.5)) { s.y = to[0]; s.p = to[1]; s.r = to[2]; s.v = s.pv = s.rv = 0; } s.at = G.t;
     for (let left = dt; left > 1e-6; left -= 1 / 60) { const d = Math.min(left, 1 / 60), go = (x, v, t, [w, z]) => v + (w * w * (t - x) - 2 * z * w * v) * d; s.v = go(s.y, s.v, to[0], RIDE.rise); s.y += s.v * d; s.pv = go(s.p, s.pv, to[1], RIDE.nod); s.p += s.pv * d; s.rv = go(s.r, s.rv, to[2], RIDE.lean); s.r += s.rv * d; }
     this.y += s.y; this.pitch += s.p; this.roll += s.r;
@@ -112,9 +112,10 @@ export const Sail = {
   },
   /* on she goes, or is turned back */
   go(dt) {
-    const x = this.x + this.fx * this.v * dt, z = this.z + this.fz * this.v * dt, yaw = this.yaw + this.spin * dt; this.off = Math.max(0, this.off - dt);
-    const px = this.off > 0 ? this.nx * 1.5 * dt : 0, pz = this.off > 0 ? this.nz * 1.5 * dt : 0;
-    if (Math.abs(this.v) < 0.01 && !px && !pz && Math.abs(this.spin) < 1e-4) return;
+    const x = this.x + this.fx * this.v * dt, z = this.z + this.fz * this.v * dt; this.off = Math.max(0, this.off - dt);
+    const S = this.stream ? this.stream(dt) : null;   /* water that goes somewhere, with her on it: { x, z, spin } a second (world/mark-shore-whirl.js; Session 4014) */
+    const px = (this.off > 0 ? this.nx * 1.5 * dt : 0) + (S ? S.x * dt : 0), pz = (this.off > 0 ? this.nz * 1.5 * dt : 0) + (S ? S.z * dt : 0);
+    const yaw = this.yaw + (this.spin + (S ? S.spin : 0)) * dt; if (Math.abs(this.v) < 0.01 && !px && !pz && Math.abs(this.spin) < 1e-4) return;
     const h = this.touch(x + px, z + pz, yaw); if (!h) { this.x = x + px; this.z = z + pz; this.yaw = yaw; return; }
     const fast = this.v; this.nx = h.x; this.nz = h.z; this.off = 1.6;
     if (G.t - this.hitAt > 2.5 && fast > 0.8) {
