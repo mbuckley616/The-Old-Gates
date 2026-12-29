@@ -1,6 +1,6 @@
 /* global THREE */
-/* Who works in the iron mine (Session 4015): two at the iron face, one who pushes the tub between the face and the cage, and the woman at the bench, who breaks adamant into what one asks
-   for. She alone is spoken to. Her lines are drafts. Nothing of them is saved; they are at it whatever the hour, because it is always night down here */
+/* Who works in the iron mine (Session 4015): two at the iron face, one who pushes the tub between the face and the cage, the woman at the bench, who breaks adamant into what one asks
+   for, and the captains' man at the winch, who lets no stranger at the weight (`leave`, mark-mine-works.js; Session 4053). Those two are spoken to. Their lines are drafts. Nothing of them is saved; they are at it whatever the hour, because it is always night down here */
 import { G } from '../game/ctx.js';
 import { Actor } from '../actors/actor.js';
 import { heldItem } from '../actors/rig.js';
@@ -16,6 +16,7 @@ import { Mesher } from './kit.js';
 import { dampAngle, rng } from '../core/util.js';
 import * as P from './mark-mine-plan.js';
 import { tub } from './mark-mine-hall.js';
+import { leave } from './mark-mine-works.js';
 import './mark-mine-sounds.js';
 
 const _a = new THREE.Vector3(), LEVEL = STEPS.find((s) => s.id === 'adamant').level;
@@ -25,25 +26,27 @@ const WHO = [
   { id: 'hew1', x: -28.2, z: 19.2, yaw: Math.PI / 2 - 0.2, tool: 'hammer', look: { ...HIDE, tunic: 0x5a4434, skin: 0xc9966f, hair: 0x8a5a2a, hairStyle: 'tail', bulk: 1, woman: true, faceSeed: 12 } },
   { id: 'tub', x: -20, z: P.RAIL, walks: [-26.5, -5], look: { ...HIDE, tunic: 0x3e4a4e, skin: 0xd0a482, hair: 0x2a1c14, hairStyle: 'short', bulk: 0.96, faceSeed: 13 } },
   { id: 'breaker', x: P.BENCH.x - 0.3, z: P.BENCH.z + 0.95, yaw: 0, tool: 'hammer', bench: true, name: 'The breaker', title: 'At the bench', look: { ...HIDE, tunic: 0x2c4a40, apron: 0x33271c, sleeve: 0x7a6a52, skin: 0xc09070, hair: 0xb8b4aa, hairStyle: 'bun', woman: true, bulk: 1.06, shoulders: 1.08, faceSeed: 14 } },
+  { id: 'guard', ...P.GUARD, y: P.SHELF + 0.06, tool: 'ironaxe', off: 'shield', post: true, name: 'The captains’ man', title: 'At the winch', look: { ...HIDE, tunic: 0x26303a, sleeve: 0x2c2f30, armour: 0x43464b, mantle: 0x4a3324, helm: 'nasal', helmC: 0x6a6e72, helmTrim: 0x35383d, skin: 0xb98a68, hair: 0x3c2a1e, beard: 0x3c2a1e, beardFull: true, hairStyle: 'short', bulk: 1.18, shoulders: 1.12, faceSeed: 15 } },
 ];
 const MARK = [0.16, 1.04, -0.87];
 class Miner extends Actor {
   constructor(o, g) {
     super({ id: 'mark:mine:' + o.id, team: 'folk', name: o.name || '', zone: P.ID, x: o.x, z: o.z, hp: 999, scale: 0.97 + rng('mark:mine:' + o.id)() * 0.06 });
-    this.o = o; this.title = o.title || ''; this.turns = rng('walk:mine:' + o.id); this.yaw = o.yaw || 0; this.rig = person(o.look, { id: 'mark-mine-' + o.id }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns }); if (o.tool) this.anim.hold(heldItem(o.tool), null);
+    this.o = o; this.title = o.title || ''; this.turns = rng('walk:mine:' + o.id); this.yaw = o.yaw || 0; this.rig = person(o.look, { id: 'mark-mine-' + o.id }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns }); if (o.tool) this.anim.hold(heldItem(o.tool), o.off ? heldItem(o.off) : null);
     G.scene.add(this.rig.root); this.k = 0; this.way = 1; this.rest = 0; this.beat = 0;
     if (o.walks) { const M = new Mesher(4040); tub(M, null, 0, 0, 0, 0, true); this.tub = M.mesh('mark:mine:tub'); this.tub.matrixAutoUpdate = true; g.add(this.tub); this.stop = Zones[P.ID].circle(o.x, o.z, 0.72, -1, 0.95); }
   }
   update(dt) {
     if (G.zone !== P.ID) { this.rig.root.visible = false; return; } this.rig.root.visible = true;
-    const p = G.player, pos = this.pos, o = this.o, d = this.dist(p), s = this.st; let vx = 0, gesture = o.tool ? 'hammer' : null, look = null;
+    const p = G.player, pos = this.pos, o = this.o, d = this.dist(p), s = this.st; let vx = 0, gesture = o.post ? null : o.tool ? 'hammer' : null, look = null;
     if (o.walks) {
       const ahead = pos.x + this.way * 1.25, close = !p.dead && Math.abs(p.pos.z - pos.z) < 1.3 && (p.pos.x - pos.x) * this.way > 0 && Math.abs(p.pos.x - ahead) < 1.9 && p.pos.y < 2;
       if (this.rest > 0) { this.rest -= dt; } else if (!close) { vx = this.way * 0.95; pos.x += vx * dt; if ((pos.x - o.walks[this.way > 0 ? 1 : 0]) * this.way > 0) { this.way *= -1; this.rest = 5; } }
       this.yaw = dampAngle(this.yaw, this.way > 0 ? -Math.PI / 2 : Math.PI / 2, 4, dt); const tx = pos.x + (this.rest > 0 ? -this.way : this.way) * 1.25; if (Math.abs(this.tub.position.x - tx) > 1.4 && this.rest <= 0) this.tx = tx; this.tub.position.set(this.tx = this.rest > 0 ? (this.tx ?? tx) : this.slide(tx, dt), 0, P.RAIL); this.stop.x = this.tub.position.x; if (vx) gesture = push;
+    } else if (o.post) { const by = !p.dead && d < 6.5 && Math.abs(p.pos.y - o.y) < 2; if (by) look = p.headPos(_a); this.yaw = dampAngle(this.yaw, by && d < 4.5 ? Math.atan2(-(p.pos.x - pos.x), -(p.pos.z - pos.z)) : o.yaw, 3, dt);
     } else if (d < 3.4 && !p.dead) { look = p.headPos(_a); if (o.bench) { gesture = null; } }
-    pos.y = 0; if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
-    s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = !!o.tool && !!gesture; s.block = false; s.action = null; s.gesture = gesture === 'hammer' && this.anim.draw < 1 ? null : gesture; s.look = look; s.mark = gesture === 'hammer' ? MARK : null;
+    pos.y = o.y || 0; if (d < 0.8 && !p.dead && Math.abs(p.pos.y - pos.y) < 2) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
+    s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = !!o.post || (!!o.tool && !!gesture); s.block = false; s.action = null; s.gesture = gesture === 'hammer' && this.anim.draw < 1 ? null : gesture; s.look = look; s.mark = gesture === 'hammer' ? MARK : null;
     this.anim.update(dt, s);
     if (s.gesture === 'hammer') { const k = (this.anim.t * 0.9) % 1; if (this.beat < LANDS && k >= LANDS && G.sound && d < 30) G.sound.play(o.bench ? 'mm_flake' : 'mm_pick', { x: pos.x, y: 1, z: pos.z }, o.bench ? 0.5 : 0.8); this.beat = k; }
   }
@@ -55,19 +58,20 @@ export const crew = [];
 export function* folk(g) { for (const o of WHO) { crew.push(new Miner(o, g)); yield; } G.actors.push(...crew); }
 
 /* ---------------- what she makes ---------------- */
-/* a piece's price: so many shards, so much gold */
-export const PRICE = { sword: [3, 180], greatsword: [4, 260], axe: [3, 180], mace: [3, 180], dagger: [2, 120], bow: [2, 180], staff: [2, 180], wand: [2, 120], shield: [3, 200], plate: [4, 280], helm: [2, 160], gauntlets: [2, 120], greaves: [2, 140] };
+/* a piece's price: so many shards, so much gold. The dearest things there are (his note, 29 Dec 2026: "way more expensive"; Session 4053): ten times the first draft's. A sword is a horse and a half, and a whole set
+   with sword and shield 10,800. Nobody makes one to sell: what a shop gives is under it (`WORTH`, game/metals.js) */
+export const PRICE = { sword: [3, 1800], greatsword: [4, 2600], axe: [3, 1800], mace: [3, 1800], dagger: [2, 1200], bow: [2, 1800], staff: [2, 1800], wand: [2, 1200], shield: [3, 2000], plate: [4, 2800], helm: [2, 1600], gauntlets: [2, 1200], greaves: [2, 1400] };
 const SHARD = 'adamant_shard', word = (n) => ['no', 'one', 'two', 'three', 'four'][n];
 let last = null;
 export function make(kind) { const [n, gold] = PRICE[kind]; if (S.c.level < LEVEL || count(SHARD) < n || S.c.gold < gold) return false; take(SHARD, n); pay(gold); give('adamant_' + kind); G.sound && G.sound.play('mm_flake', G.player.pos); last = kind; return true; }
-const row = (kind) => [ITEMS['adamant_' + kind].name.replace('Adamant ', '') + `: ${word(PRICE[kind][0])} shards, ${PRICE[kind][1]} gold.`, () => { if (count(SHARD) < PRICE[kind][0]) return 'few'; if (S.c.gold < PRICE[kind][1]) return 'poor'; make(kind); return 'made'; }];
+const row = (kind) => [ITEMS['adamant_' + kind].name.replace('Adamant ', '') + `: ${word(PRICE[kind][0])} shards, ${PRICE[kind][1].toLocaleString('en-GB')} gold.`, () => { if (count(SHARD) < PRICE[kind][0]) return 'few'; if (S.c.gold < PRICE[kind][1]) return 'poor'; make(kind); return 'made'; }];
 const back = ['Something else.', 'choose'], bye = ['That’s all.', null];
 TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => (S.c.met.mark_breaker ? 'hub' : 'first'), nodes: {
   first: ['Mind your feet. Green ones cut through a boot.\n\nYou’re not from the mine, so I’ll say it once. When it knocks three times, move. Whoever’s knocking, they mean it kindly.', [['What is that out there?', 'blade'], ['What do you make here?', 'work'], ['I’ll mind my feet.', null]]],
   blade: ['Adamant. Nobody’s found the end of it. We dug down round it for iron, my grandmother’s lot did, and it just kept going.\n\nFire does nothing to it. So you don’t forge it, you break it, and you try to be standing well back.', [['How do you break it?', 'how'], ['What do you make here?', 'work'], bye]],
-  how: ['There’s a weight hung over it on the second ledge. Wind it up, let it go. Three bits come off, on a good day, and they go all the way to the bottom.\n\nThen the whole roof starts knocking. That’s the part people don’t like. It’ll do it once a day. After that it only rings.', [['What do you make with them?', 'work'], bye]],
+  how: ['There’s a weight hung over it on the second ledge. Wind it up, let it go. Three bits come off, on a good day, and they go all the way to the bottom. The captains count them. They’ve a man at the winch who does nothing else.\n\nThen the whole roof starts knocking. That’s the part people don’t like. It’ll do it once a day. After that it only rings.', [['What do you make with them?', 'work'], bye]],
   work: [() => (S.c.level >= LEVEL ? 'Whatever you like, if you bring the bits up. Blade, bow, a hat. I knock off what isn’t it.' : `Not for you yet. It cuts whoever’s holding it, if they’re not used to holding things. Come back at level ${LEVEL} and we’ll see.`), [['Make me something.', 'choose', () => S.c.level >= LEVEL], ['How do you break it?', 'how'], ['Is there another way out?', 'out'], bye]],
-  out: ['Back up in the cage, same as you came. Or there’s the hole at the very bottom. They broke through into a room down there, all square stone. None of us cut it. There’s a stair in it that goes up to the hillside.\n\nWe don’t use it. There’s somebody in there.', [['Make me something.', 'choose', () => S.c.level >= LEVEL], bye]],
+  out: ['Back up in the cage, same as you came. Or there’s the hole at the very bottom. They broke through into a room down there, all square stone. None of us cut it. There’s a stair in it that goes up to the hillside.\n\nWe don’t use it. There was somebody in there. It took us one night to shut it, and nobody’s asked to go back and make it neater.', [['Make me something.', 'choose', () => S.c.level >= LEVEL], bye]],
   hub: [() => { const n = count(SHARD); return n ? `You’ve got ${n === 1 ? 'one' : n > 4 ? 'a good few' : word(n)} on you. I can hear ${n === 1 ? 'it' : 'them'}.` : 'Mind your feet.'; }, [['Make me something.', 'choose', () => S.c.level >= LEVEL], ['When would you make something for me?', 'work', () => S.c.level < LEVEL], ['How do you break it again?', 'how'], ['Is there another way out?', 'out'], bye]],
   choose: ['What’s it to be?', [['Something with an edge.', 'edge'], ['Something heavy.', 'heavy'], ['A bow, a staff or a wand.', 'far'], ['Something to wear.', 'wear'], bye]],
   edge: ['Long, short, or stupid?', [row('sword'), row('dagger'), row('greatsword'), back]],
@@ -79,3 +83,11 @@ TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => (S
   made: [() => `There. One ${last ? ITEMS['adamant_' + last].name.replace('Adamant ', '').toLowerCase() : 'piece'}. Don’t test it on your thumb. Everybody tests it on their thumb.`, [['Make me another.', 'choose'], ['Thank you.', null]]],
 } };
 export const askSpot = () => ({ id: 'mark:mine:breaker', x: P.BENCH.x - 0.3, z: P.BENCH.z - 1.2, y: 0, r: 1.8, label: 'Talk to the breaker', act: () => { const b = crew.find((c) => c.o.bench); if (b) startTalk('mark_breaker', b); } });
+
+/* the captains' man (Session 4053). One line, a draft; and another for one who has their leave */
+TALK.mark_winch = { name: 'The captains’ man', title: 'At the winch', root: () => (leave() ? 'may' : 'no'), nodes: {
+  no: ['No. That’s the captains’, the weight and the stone and whatever comes off it. I don’t know you, and nor do they.', [['All right.', null]]],
+  may: ['They say you may. Stand clear of the rope.', [['I will.', null]]],
+} };
+export const stopped = () => { const b = crew.find((c) => c.o.post); if (b) startTalk('mark_winch', b); };
+export const guardSpot = () => ({ id: 'mark:mine:guard', x: P.GUARD.x + 0.5, z: P.GUARD.z - 0.8, y: P.SHELF, r: 1.5, label: 'Talk to the captains’ man', act: stopped });
