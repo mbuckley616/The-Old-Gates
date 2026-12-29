@@ -65,6 +65,7 @@ import { wireVarek } from '../actors/varek.js';   /* Varek, where a flag stands 
 import { COLOSSUS, attachColossus, colossusRow } from '../actors/colossus.js';   /* the stone giant (Session 3593) */
 import { FAOLCHU, TORN, attachFaolchu, attachTorn, faolchuRow } from '../actors/faolchu.js';   /* the Faolchú (Session 3681) */
 import { ICEBOUND, attachIcebound, iceboundRow } from '../actors/icebound.js';   /* the thing in the ice (Session 3840) */
+import { TITAN_KIND, attachTitan, titanRow } from '../actors/titan-fight.js';   /* and his fight (Session 4036) */
 import { Him as Titan } from '../actors/titan.js';   /* the giant of 130 metres, on his links alone (Session 3981) */
 import { giantAhead } from '../actors/colossus-body.js'; import { iceAhead } from '../actors/ice-body.js';   /* and what either is cut to, in steps (Session 3886) */
 import { ICE, attachIce, iceRow } from '../actors/ice.js';   /* the creature of ice (Session 3592) */
@@ -101,6 +102,7 @@ Object.assign(GUESTS, {
   'faolchu-torn': { k: TORN, attach: attachTorn },
   icebound: { k: ICEBOUND, attach: attachIcebound },
   ice: { k: ICE, attach: attachIce, ahead: iceAhead, flag: 'ice', row: iceRow },
+  titan: { k: TITAN_KIND, attach: attachTitan, flag: 'titan', row: titanRow },
 });
 BODIES.warden = { build: buildWarden, ahead: wardenAhead, attach: (f) => { wardenPose(f); wardenWind(f); comesApart(f, { school: 'coal', along: [0, 1, 0], wait: 4.4, secs: 3, size: 0.8, roots: [f.rig.root, f.rig.maul] }); /* his armour falls as it did, lies there, and goes, the helm last (fx/unmake.js; Session 3968) */ } };
 for (const k in GUESTS) KINDS[k] = GUESTS[k].k;
