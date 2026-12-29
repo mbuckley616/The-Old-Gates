@@ -15,6 +15,7 @@ import { Zones } from './collide.js';
 import { Mesher } from './kit.js';
 import { dampAngle, rng } from '../core/util.js';
 import * as P from './mark-mine-plan.js';
+import { bred } from './markmen.js';
 import { tub } from './mark-mine-hall.js';
 import * as C from './mark-captains.js';
 import { begin, Anvil } from './mark-anvil.js';
@@ -33,8 +34,9 @@ const WHO = [
 const MARK = [0.16, 1.04, -0.87];
 class Miner extends Actor {
   constructor(o, g) {
-    super({ id: 'mark:mine:' + o.id, team: 'folk', name: o.name || '', zone: P.ID, x: o.x, z: o.z, hp: 999, scale: 0.97 + rng('mark:mine:' + o.id)() * 0.06 });
-    this.o = o; this.title = o.title || ''; this.turns = rng('walk:mine:' + o.id); this.yaw = o.yaw || 0; this.rig = person(o.look, { id: 'mark-mine-' + o.id }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns }); if (o.tool) this.anim.hold(heldItem(o.tool), o.off ? heldItem(o.off) : null);
+    const own = bred('mine:' + o.id, o.look, o.id === 'breaker' ? { grey: true } : {});   /* (their height, build and colouring are a Markman's; Session 4063) */
+    super({ id: 'mark:mine:' + o.id, team: 'folk', name: o.name || '', zone: P.ID, x: o.x, z: o.z, hp: 999, scale: own.scale });
+    this.o = o; this.title = o.title || ''; this.turns = rng('walk:mine:' + o.id); this.yaw = o.yaw || 0; this.rig = person(own.look, { id: 'mark-mine-' + o.id, ...own.o }); this.anim = new HumanAnim(this.rig, { scale: this.scale, r: this.turns }); if (o.tool) this.anim.hold(heldItem(o.tool), o.off ? heldItem(o.off) : null);
     G.scene.add(this.rig.root); this.k = 0; this.way = 1; this.rest = 0; this.beat = 0;
     if (o.walks) { const M = new Mesher(4040); tub(M, null, 0, 0, 0, 0, true); this.tub = M.mesh('mark:mine:tub'); this.tub.matrixAutoUpdate = true; g.add(this.tub); this.stop = Zones[P.ID].circle(o.x, o.z, 0.72, -1, 0.95); }
   }
