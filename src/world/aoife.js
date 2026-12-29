@@ -22,6 +22,7 @@ export const Aoife = sitter('aoife', { words: AOIFE, when: {
   'You told Wat to keep them': () => town() === 'keep',
   'You told her about the tower, the wheel is mended, and you come back: from then on': () => whereabouts() === 'mill',
   'You told her about the tower, the wheel is not mended, and you come back: from then on': () => whereabouts() === 'gone',
+  'Wat has told you what the money would do': () => !!sat('wat:ifsell'), 'they asked you not to': () => !!sat('ninth:tag'),
   'you have met the miller’s child, and have not told her': () => !!sat('ninth:met') && sat('aoife:told') === undefined,
 }, does: { first: met, mended: met, stopped: met, going: () => { met(); toldAoife(); }, home: () => { met(); saw(); }, gone: () => { met(); saw(); } } });
 

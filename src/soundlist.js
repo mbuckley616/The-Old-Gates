@@ -648,7 +648,12 @@ mm_strike The weight lands, and the green stone rings
 mm_flake@0.5 A flake struck off
 *mm_pick@0.8 A miner’s hammer
 mm_cage The cage going down
-*mm_cage_down The cage lands`],
+*mm_cage_down The cage lands
+mm_bar@0.8 The bar lifted off the hole they shut
+mm_bar_down The bar falls into its hook
+mm_leaf@0.9 The leaf of planks swings
+mm_push@0.9 Something leans on it from behind
+mm_nails@0.8 A hand drawn down the planks`],
 ['Doors, chests and machines', 0, 'The ice cave in the cliff', `
 ice_breath@0.95 A cold breath
 ice_scrape@0.9 Sliding

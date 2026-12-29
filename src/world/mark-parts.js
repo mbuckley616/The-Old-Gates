@@ -35,6 +35,7 @@
      16 rooms     none: a zone each
      17 folk      none: they move over all
      18 lamps     none: last, and alone
+     15 stones    none: mark-stones.js, five places that stand on others' ground (Session 4046)
      19 landing   s 100 to 560, w 78 to 200
    The numbers are those of docs/regions/the-mark.md, section 8: its 2 and 10 are the giant (Session 3981’s), and its 15 is stone’s places, which stand on others’ ground.
    The roads of `ROADS` belong to whoever's ground they cross and are kept clear by all; `STAIRS`, `BRIDGES` and `QUAY` (mark-plan.js) say where each must meet the next. */
@@ -68,14 +69,16 @@ import { LOCH } from './mark-loch.js';
 import { HEIGHTS } from './mark-heights.js';
 import { SHORE } from './mark-shore.js';
 import { MINE } from './mark-mine.js';
+import { STONES } from './mark-stones.js';
 import { WILD } from './mark-wild.js';
 import { GATEHALL } from './mark-gatehall.js';
 import { ROOMS } from './mark-rooms.js';
 import { FOLK } from './mark-folk.js';
 import { LAMPS } from './mark-lamps.js';
+import { GOING } from './mark-ships.js';   /* the ships that go about, of piece 17 too (Session 4049) */
 import { SOUNDS } from './mark-sounds.js';   /* the sounds and the music, piece 17's second half (Session 4045) */
 
-export const MARK_PARTS = [KIT, STREET, EAST, WEST, KEEP, HARBOUR, PORT, LOCH, GATEHALL, HEIGHTS, SHORE, MINE, WILD, ROOMS, FOLK, LAMPS, LANDING, SOUNDS];
+export const MARK_PARTS = [KIT, STREET, EAST, WEST, KEEP, HARBOUR, PORT, LOCH, GATEHALL, HEIGHTS, SHORE, MINE, STONES, WILD, ROOMS, FOLK, LAMPS, LANDING, SOUNDS, GOING];
 MARK_PARTS.forEach(part);
 const all = (k) => MARK_PARTS.flatMap((p) => p[k] || []), have = (k) => MARK_PARTS.filter((p) => p[k]);
 
