@@ -11,6 +11,7 @@ import { Zones } from './collide.js';
 import { Grip, hangs, openAt, rails } from './foggrab.js';
 import { wayOf } from '../actors/climb.js';
 import { crawls, told } from './fogcrawl.js';
+import { PAW, pawing, paws, slips } from './fogcast.js';   /* her side, with way on her (Session 4075) */
 import { clamp, damp, dampAngle, lerp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -30,12 +31,13 @@ export const CLIMB = { state(s, f) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.g
 export const OVER = { state(s, f) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.climb = hang(f); s.gesture = 'mantle'; s.u = Math.min(1, f.ov); s.reach = f.way.y + 0.86 - f.top; s.climbOn = false; } };
 
 /* is his body in this one's hands and not in the ordinary way of a body on its feet */
-export const afloat = (f) => f.hands === 'crawl' || f.hands === 'stare' || f.hands === 'swim' || f.hands === 'grope' || f.hands === 'climb' || f.hands === 'over' || f.hands === 'drop' || f.hands === 'sink' || (f.hands === 'hold');
+export const afloat = (f) => f.hands === 'crawl' || f.hands === 'stare' || f.hands === 'swim' || f.hands === 'grope' || f.hands === 'climb' || f.hands === 'over' || f.hands === 'drop' || f.hands === 'sink' || f.hands === 'paw' || f.hands === 'fall' || (f.hands === 'hold');
 /* what the animator is told of him, over what an enemy tells it */
 export function tell(f, s) {
   s.climb = null; if (f.hands === 'crawl') told(f, s); else if (f.hands === 'stare') { if (f.cling) { s.mode = 'air'; s.vx = s.vz = s.vy = 0; s.gesture = null; s.climb = f.cling.way; } } else if (f.hands === 'climb') CLIMB.state(s, f); else if (f.hands === 'over') OVER.state(s, f);
   else if (f.hands === 'hold') { if (Grip.at !== 'deck') { s.mode = 'air'; s.vy = 1.5 * Math.sin(G.t * 5 + f.slot); s.vx = s.vz = 0; } }
-  else if (f.hands === 'drop') { s.mode = 'air'; s.vy = f.vel.y; }
+  else if (f.hands === 'drop' || f.hands === 'fall') { s.mode = 'air'; s.vy = f.vel.y; }
+  else if (f.hands === 'paw') { s.mode = 'air'; s.vx = s.vz = 0; s.vy = Math.sin(G.t * 5) * 1.5; s.gesture = PAW(f); }
   else if (f.hands === 'swim' || f.hands === 'grope' || f.hands === 'sink') {
     const L = f.look || (f.look = { ph: 0, k: 0, up: 0, spear: 0, pitch: 0, hang: 1, fast: 0, arch: 0 }), v = Math.hypot(f.vel.x, f.vel.y, f.vel.z), top = waterAt(f.pos.x, f.pos.z, 0); if (f.pos.y > top - 0.2) { s.mode = 'air'; s.vy = f.vel.y; return; }
     if (f.hands === 'grope') { s.mode = 'air'; s.vx = s.vz = 0; s.vy = Math.sin(G.t * 4) * 2; return; } s.mode = 'under'; s.gesture = null; s.under = L; void v;
@@ -77,6 +79,9 @@ export function water(f, dt, p, men, P, R) {
     }
     case 'sink': f.vel.x = damp(f.vel.x, 0, 1, dt); f.vel.z = damp(f.vel.z, 0, 1, dt); f.vel.y = f.pos.y > top - 0.3 ? f.vel.y - 12 * dt : damp(f.vel.y, -1.7, 1.5, dt); f.pos.addScaledVector(f.vel, dt); f.lost = (f.lost || 0) + dt; return;
     case 'drop': f.vel.y -= 13 * dt; f.pos.addScaledVector(f.vel, dt); f.doing = null; if (f.pos.y < top - 0.8) { splash(f); say('fog_sigh', f.pos, 0.7); f.vel.y = -3; f.hands = 'sink'; } return;
+    /* over your rail, and he swims; and his hands on her side, and she goes from under them (world/fogcast.js; Session 4075) */
+    case 'fall': f.vel.y -= 13 * dt; f.pos.addScaledVector(f.vel, dt); if (f.pos.y < top - 0.8) { splash(f); f.vel.multiplyScalar(0.3); f.vel.y = -2.5; f.hands = 'swim'; f.way = null; f.wayT = 0; f.stun = 1.6; } return;
+    case 'paw': if (!pawing(f, dt)) { f.hands = 'swim'; f.stun = 0.9; f.way = null; f.wayT = 1.5; f.pawed = (f.pawed || 0) + 1; f.vel.set(0, -0.6, 0); say('fog_lap', f.pos, 1); say('fog_sigh', f.pos, 0.6); } return;
     case 'swim': case 'grope': {
       f.stun = Math.max(0, (f.stun || 0) - dt); if (f.pos.y > top - 0.9) { f.vel.y -= 13 * dt; f.pos.addScaledVector(f.vel, dt); if (f.pos.y <= top - 0.9) { splash(f); f.vel.multiplyScalar(0.4); } return; }
       if ((f.off3 || 0) >= SEA.tries) { f.hands = 'sink'; return; }
@@ -99,10 +104,11 @@ export function water(f, dt, p, men, P, R) {
       /* you are out of it: to the side of whatever you stand on, and up */
       if (!f.way || f.wayP !== P) { f.wayT = (f.wayT || 0) - dt; if (f.wayT <= 0 && P) { f.wayT = 1.2; f.way = side(P, p.pos, men, R); f.wayP = P; } if (!f.way) { go(f, f.pos.x + Math.sin(G.t * 0.3 + (f.slotN || 0)) * 2, -2.6, f.pos.z + Math.cos(G.t * 0.3) * 2, 0.6, dt); swam(f, dt); return; } }
       const w = f.way, o = 0.5 + SEA.out, fx = w.x + w.dx * o, fz = w.z + w.dz * o, h = Math.hypot(fx - f.pos.x, fz - f.pos.z); go(f, fx, h > 2.5 ? -2.4 : -1.35, fz, SEA.home, dt); swam(f, dt);
+      if (h < 1.7 && f.pos.y > -2.6 && slips(f)) { paws(f); splash(f, 0.6); return; }
       if (h < 0.35 && f.pos.y > -1.9) { f.hands = 'climb'; f.off = undefined; f.on = P; f.homeDeck = null; f.up = 0; f.y0 = f.pos.y; f.top = w.y + 0.86 - 1.34; f.hhp = f.hp; f.dripT = SEA.wet; splash(f, 0.8); say('fog_rise', f.pos, 1); } return;
     }
     case 'climb': case 'over': {
-      const w = f.way; if (f.hp < f.hhp - 0.01 || !w) { f.hands = 'drop'; f.vel.set(w ? w.dx * 1.8 : 0, 1.5, w ? w.dz * 1.8 : 0); f.mode = 'move'; f.act = null; say('fog_sigh', f.pos, 1); return; } drips(f, dt); f.yaw = dampAngle(f.yaw, Math.atan2(w.dx, w.dz), 9, dt); f.vel.set(0, 0, 0); const o = f.off = damp(f.off ?? 0.86, off(f, w), 9, dt);
+      const w = f.way; if (f.hp < f.hhp - 0.01 || !w) { f.hands = 'drop'; f.vel.set(w ? w.dx * 1.8 : 0, 1.5, w ? w.dz * 1.8 : 0); f.mode = 'move'; f.act = null; say('fog_sigh', f.pos, 1); return; } if (f.hands === 'climb' && slips(f) && (f.pos.y - f.y0) / (f.top - f.y0) < 0.6) { paws(f); return; } drips(f, dt); f.yaw = dampAngle(f.yaw, Math.atan2(w.dx, w.dz), 9, dt); f.vel.set(0, 0, 0); const o = f.off = damp(f.off ?? 0.86, off(f, w), 9, dt);
       if (f.hands === 'climb') { f.up += SEA.rate * dt * (0.7 + 0.6 * Math.abs(Math.cos(f.up * 4.6))); f.pos.set(damp(f.pos.x, w.x + w.dx * o, 8, dt), Math.min(f.top, f.y0 + f.up), damp(f.pos.z, w.z + w.dz * o, 8, dt)); if ((f.knockT = (f.knockT || 0) - dt) <= 0) { f.knockT = 0.7; say('fog_hand', f.pos, 0.8); } if (f.pos.y >= f.top - 1e-3) { f.hands = 'over'; f.ov = 0; f.land = lands0(f, w); say('fog_heave', f.pos, 0.6); } return; }
       f.ov += dt / SEA.over; const u = Math.min(1, f.ov), a = smooth(0.25, 0.85, u), ys = lerp(f.top, w.y + 0.95, smooth(0, 0.5, u)); f.pos.set(lerp(w.x + w.dx * o, w.x - w.dx * f.land[0], a), u < 0.6 ? ys : lerp(w.y + 0.95, w.y + f.land[1], smooth(0.6, 1, u)), lerp(w.z + w.dz * o, w.z - w.dz * f.land[0], a));
       if (u >= 1) { f.hands = ''; f.way = null; f.grounded = true; f.airT = 0; f.homeDeck = f.deck = f.on.deck; f.deckK = 1; f.cool = 0.5; f.home.x = f.pos.x; f.home.z = f.pos.z; f.homeY = f.pos.y; say('step_wood', f.pos, 0.9); } return;

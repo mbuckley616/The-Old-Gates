@@ -8,6 +8,7 @@ import { G } from '../game/ctx.js';
 import { KINDS } from '../actors/foes.js';
 import { HumanAnim } from '../actors/anim.js';
 import { hands, hangs } from './foggrab.js'; import { afloat, drips, tell, water } from './fogclimb.js'; import { crawl, hop, indoors, trail, turned } from './fogcrawl.js'; import { stares, unseen } from './fogstare.js';
+import { beside, tossed } from './fogcast.js';
 import { FarFolk, LOOKS, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
 import { SHIP, half, wide } from './ship.js';
 import { Zones } from './collide.js';
@@ -57,6 +58,8 @@ export const SLEEPER = {
     }
     /* you hang on a net or a ladder within their reach: to the rail over you, and down with both hands (Session 3991) */
     if (up) { const q = S.rail(p.pos, f, _a), dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz); if (l > 0.55) { const a = D.local(q, _b), w = D.way.work() && D.way.to(f, a.x, a.y, a.z, _c); f.steer(w ? w.x : q.x, w ? w.z : q.z, l > 2 ? f.k.run : f.k.fight, dt); } if (l < 1.1) hands(f, dt, p, true); return true; }
+    /* your ship is loose, and you are on her (world/fogcast.js; Session 4075) */
+    if (f.loosed() && beside(f, dt, p, S)) return true;
     /* you are off them. Those who are nearest you come after you, over the rail and down her side, on to the next planks or into the water; the others go to the rail, and look */
     if (f.after3(p)) { if (G.t > (f.crT || 0)) { f.crT = G.t + 1 + (f.stareN % 7) * 0.1; f.slide = false; /* a leap, if there is one to be made: before any way round is thought of (Session 3991) */ const j = hop(f.pos, p.pos); if (j) { crawl(f, j, D); return true; } const q = S.rail(p.pos, f, _c), dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz); let w = trail(f.pos, _c.set(p.pos.x, p.pos.y, p.pos.z), Math.hypot(p.pos.x - f.pos.x, p.pos.z - f.pos.z) > 6 ? 0 : -1); if (!w && l > 0.5) w = trail(f.pos, q, 1.6); if (w && w.length > 1) { crawl(f, w, D); return true; } } }
     const q = S.rail(p.pos, f, _a), dx = q.x - f.pos.x, dz = q.z - f.pos.z, l = Math.hypot(dx, dz);
@@ -81,14 +84,14 @@ export const mist = (x, y, z, n, r = 0.5, h = 1.8) => { if (G.noDraw || !G.fx) r
 /* one of them stepped out of the fog. `P`: the deck; (x, z) there, in the ship's own space */
 export function rouse(id, crew, P, x, z, y, face, work, o = null) {
   const v = P.deck.world(x, y, z, new V3()), [f] = G.muster([{ id, kind: 'bandit', own: SLEEPER, crew, zone: 'sea', x: v.x, y: v.y, z: v.z, yaw: P.yaw + face, asleep: !!(o && o.asleep) }]); if (!f) return null;
-  f.on = P; f.crewmen = () => [f]; f.where = () => f.on; f.dice = rng('fog:water:' + id); f.after3 = () => false; f.face = face; f.work = work || null; f.homeDeck = f.deck = P.deck; f.deckK = 1; if (!(o && o.quiet)) mist(v.x, v.y, v.z, 26); return f;
+  f.on = P; f.crewmen = () => [f]; f.where = () => f.on; f.dice = rng('fog:water:' + id); f.after3 = () => false; f.loosed = () => false; f.face = face; f.work = work || null; f.homeDeck = f.deck = P.deck; f.deckK = 1; if (!(o && o.quiet)) mist(v.x, v.y, v.z, 26); return f;
 }
 /* what is seen to of each, after it has moved. Answers false once there is nothing of it left */
 export function mind(f) {
   if (f.gone || !G.foes.includes(f)) return false;
   if (f.dead) { if (!f.burst) { f.burst = true; mist(f.pos.x, f.pos.y, f.pos.z, 46, 0.8); } if (f.deadT > 0.5) { mist(f.pos.x, f.pos.y, f.pos.z, 26, 1.2, 0.9); vanish(f); return false; } return true; }
   /* on his feet and in the sea, however he came there: he swims */ if (!f.hands && !f.grounded && f.pos.y < -0.9 && !Zones.sea.dry(f.pos.x, f.pos.y, f.pos.z)) { f.hands = 'swim'; f.way = null; f.wayT = 0; f.homeDeck = f.deck = null; f.mode = 'move'; f.act = null; }
-  if (f.hp < f.hpMax) f.hurtBy = true; if ((!f.hands || f.hands === 'reach') && !f.slide) f.on.keep(f); if (f.hands === 'sink' && (f.lost || 0) > 6) { vanish(f); return false; } return true;
+  if (f.hp < f.hpMax) f.hurtBy = true; if (tossed(f)) return true; if ((!f.hands || f.hands === 'reach') && !f.slide) f.on.keep(f); if (f.hands === 'sink' && (f.lost || 0) > 6) { vanish(f); return false; } return true;
 }
 export function vanish(f) { f.gone = true; if (f.release) f.release(); G.foes = G.foes.filter((q) => q !== f); G.actors = G.actors.filter((q) => q !== f); if (G.player.target === f) G.player.target = null; f.dispose(); }
 
@@ -107,13 +110,13 @@ export class Watch {
     this.far = new FarFolk(this.men.length); this.far.mesh.name = 'sea:fog:folk'; root.add(this.far.mesh);
   }
   /* `how`: 0 nobody; 'work', about their ship; 'sleep', all of them still; 'see', at the rail, their faces to you */
-  update(dt, how, since, quiet = false) {
+  update(dt, how, since, quiet = false, close = false) {
     this.far.begin(); const p = G.player;
     if (how) for (const m of this.men) {
       if (since < 2.4 + (m.i * 0.37) % 3) { m.up = 0; continue; } let x = m.x0, z = m.z0, go = 0; const D = m.s.d;
       if (how === 'work' && m.walk) { const c = Math.sin(G.t * 0.55 / m.walk + m.i), v = Math.cos(G.t * 0.55 / m.walk + m.i); z += c * m.walk; go = Math.abs(v) > 0.25 ? 1 : 0; m.want = v > 0 ? Math.PI : 0; if (Math.abs(D.body.groundAt(x, z, m.y + 0.3) - m.y) > 0.2 || D.body.blocked(x, m.y + 0.3, z, 0.25)) { z = m.z; go = 0; } } else if (how === 'work') m.want = m.e > 0 ? -Math.PI / 2 : Math.PI / 2;
       m.x = x; m.z = z; const w = D.world(x, m.y, z, _a), d = Math.hypot(w.x - p.pos.x, w.z - p.pos.z); if (how === 'see') m.want = Math.atan2(w.x - p.pos.x, w.z - p.pos.z) - D.yaw;
-      m.yaw = dampAngle(m.yaw, m.want || 0, 3, dt); m.stride = damp(m.stride, go, 6, dt); m.phase = (m.phase + go * dt * TAU * 0.6) % TAU; const near = m.up ? 8.5 : 11; if (d < near) { if (m.up) mist(w.x, w.y, w.z, 22); m.up = 0; continue; } if (!m.up && quiet && !unseen(w.x, w.y, w.z)) continue; /* (nobody is seen to come while they stare; Session 3952) */ if (!m.up) { m.up = 1; if (!quiet) if (d < 30) mist(w.x, w.y, w.z, 8); }
+      m.yaw = dampAngle(m.yaw, m.want || 0, 3, dt); m.stride = damp(m.stride, go, 6, dt); m.phase = (m.phase + go * dt * TAU * 0.6) % TAU; const near = close ? 0 : m.up ? 8.5 : 11; if (d < near) { if (m.up) mist(w.x, w.y, w.z, 22); m.up = 0; continue; } if (!m.up && quiet && !unseen(w.x, w.y, w.z)) continue; /* (nobody is seen to come while they stare; Session 3952) */ if (!m.up) { m.up = 1; if (!quiet) if (d < 30) mist(w.x, w.y, w.z, 8); }
       this.far.put(w.x, w.y, w.z, m.yaw + D.yaw, m.phase, m.stride, m.ink, false);
     }
     this.far.end();

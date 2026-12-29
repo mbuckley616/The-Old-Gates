@@ -21,7 +21,8 @@ import { Mesher, SURF } from './kit.js';
 import { half, railY } from './ship.js';
 import { NEW, beam, spar } from './fogship-kit.js';
 import { HANDS, Watch, mind, mine, mist, planks, rouse, vanish } from './fogcrew.js'; import { Grip, openAt } from './foggrab.js'; import { afloat, side } from './fogclimb.js'; import { Few, Gaze, STARE, unseen } from './fogstare.js'; import { wayOf } from '../actors/climb.js';
-import { clamp, lerp, rng, smooth } from '../core/util.js';
+import { CAST, away, water } from './fogcast.js';   /* she is loose, and they are still after you (Session 4075) */
+import { clamp, damp, lerp, rng, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _c = new V3(), L = 14, COUNT = 8, K = 12, SIDES = 5;
 /* First guesses. `first`: seconds from the lid to the first line; `every`: and from one to the next, with all three of them at it; `rest`: how long one who is struck down is
@@ -44,7 +45,7 @@ const UP = { e: 1, z: -7.7 };
 
 export class Tie {
   constructor(fog, root) {
-    this.fog = fog; this.phase = ''; this.t = 0; this.men = []; this.wait = 0; this.root = new THREE.Group(); this.root.name = 'sea:fog:tie'; root.add(this.root); this.watch = new Watch(this.root, fog.ships); this.gaze = new Gaze(this); this.crowd = new Few(this.root); this.told = 0; this.seen = null; this.cutting = null; this.said = -99;
+    this.fog = fog; this.phase = ''; this.t = 0; this.men = []; this.wait = 0; this.root = new THREE.Group(); this.root.name = 'sea:fog:tie'; root.add(this.root); this.watch = new Watch(this.root, fog.ships); this.gaze = new Gaze(this); this.crowd = new Few(this.root); this.told = 0; this.seen = null; this.cutting = null; this.said = -99; this.off = false; this.lead = null; this.hush = 0; this.wonT = 0; this.count2 = { over: 0 };
     this.lines = LINES.map(([id, x, y, z, to], i) => ({ i, a: fog.end([id, x, y, z]), to: new V3(-half(to / L) + 0.02, railY(to / L) + 0.04, to), st: '', u: 0, k: 0, tip: new V3() })); this.lights = this.lines.map(() => ({ x: 0, y: 0, z: 0, k: 0 }));
     this.draw(); this.extra();
   }
@@ -75,7 +76,7 @@ export class Tie {
 
   /* ---- begun, and ended */
   begin(tied = 0) {
-    const s = G.sail; this.clear(); this.w = S.w; this.dead = 0; this.gap = null; this.phase = 'on'; this.t = 0; this.called = new Set(); this.wait = TIE.first; this.next = 0; this.shorts = 0; this.fresh = !tied; if (tied) this.t = 5; this.ways(); this.moor();
+    const s = G.sail; this.clear(); this.w = S.w; this.dead = 0; this.gap = null; this.phase = 'on'; this.t = 0; this.off = false; this.wonT = 0; this.hush = 0; this.lead = null; setFlag('fog:off', undefined); this.called = new Set(); this.wait = TIE.first; this.next = 0; this.shorts = 0; this.fresh = !tied; if (tied) this.t = 5; this.ways(); this.moor();
     for (const l of this.lines) if (l.i < tied) { l.st = 'on'; l.k = 1; } this.next = tied; if (tied) { this.wait = 12; if (this.boards.b) this.board(true); }
     this.told++; if (tied) this.bell(1); else this.gaze.begin([S.w.seed || 0, S.w.day || 0, this.told].join(':')); void s;
   }
@@ -89,26 +90,50 @@ export class Tie {
   /* they have started: from here on it is counted */
   starts() { this.t = 0; this.riseT = RISE.first; this.bell(1); say('fog_call', G.player.pos, 0.9); }
   alive() { let n = 0; for (const f of this.men) if (!f.dead && !f.gone) n++; return n; }
-  clear() { Grip.drop(); this.gaze.end(); this.riseT = undefined; for (const f of this.men) if (!f.gone && G.foes.includes(f)) vanish(f); this.men = []; for (const l of this.lines) { l.st = ''; l.k = 0; l.u = 0; } if (this.cutting) this.drop(); this.board(false); this.thrower = null; G.fogHeld = false; }
+  clear() { Grip.drop(); this.gaze.end(); this.riseT = undefined; for (const f of this.men) if (!f.gone && G.foes.includes(f)) vanish(f); this.men = []; for (const l of this.lines) { l.st = ''; l.k = 0; l.u = 0; } if (this.cutting) this.drop(); this.board(false); this.thrower = null; this.off = false; G.fogHeld = false; }
   /* nothing of it is going on: you are dead, or gone, and it is not over */
-  reset() { this.clear(); this.phase = ''; this.free(); this.ways(); }
+  reset() { this.clear(); this.phase = ''; this.lead = null; this.hush = this.wonT = 0; setFlag('fog:off', undefined); this.free(); this.ways(); }
   free() { const p = G.player; if (this.pose && p.pose === this.pose) p.pose = null; if (this.pose) p.rapt = false; this.pose = null; }
-  won() { this.clear(); this.phase = ''; setFlag('fog:away'); this.ways(); this.bell(0.7, 40); for (const l of this.lines) l.st = 'end'; G.emit('save'); }
+  /* over. Whoever is left of them is not put away: they stand where they are, and look, until you do not see them go (`linger`) */
+  won() {
+    const men = this.men; this.men = []; this.clear(); this.men = men.filter((f) => !f.gone); this.phase = ''; setFlag('fog:off', undefined); setFlag('fog:away'); this.ways(); this.bell(1, 40); for (const l of this.lines) l.st = 'end'; this.wonT = 1e-3; this.hush = 1; for (const f of this.men) f.loosed = f.after3 = () => false; G.emit('save');
+  }
+  /* she is loose: no more of them are called. Who is left goes on */
+  loose() { if (this.off) return; this.off = true; this.offT = 0; this.tollT = 2.2; if (this.phase === 'on') setFlag('fog:off'); }
+  /* those of them who are aboard her, or have a hand on her rail, or are in the air to her */
+  boarders() { const D = G.sail && G.sail.ship.deck; return D ? this.men.filter((f) => !f.dead && !f.gone && f.hands !== 'sink' && f.hands !== 'fall' && f.hands !== 'drop' && f.hands !== 'paw' && (f.hands === 'hold' || (f.hands === 'climb' || f.hands === 'over') && f.way && f.way.D === D || f.hands === 'crawl' && f.to && f.to.P.deck === D || f.hands !== 'swim' && f.hands !== 'grope' && f.on.deck === D)) : []; }
+  loosened(dt) {
+    const s = G.sail, p = G.player; if (!s || !s.on) return; this.offT += dt; const on = this.boarders(), mine = p.deck === s.ship.deck && p.wet < 0.6 && p.mode !== 'dive';
+    /* the haul is let go of, once she is off or there is nothing left to throw */
+    if (s.v > 0.9 || this.shorts > 1) for (const f of this.men) if (f.work) { f.work = null; f.after = null; }
+    /* the fog goes with her, and the great bell with it, for as long as one of them is aboard */
+    const d = Math.hypot(s.x, s.z), k = Math.max(0, d - 70) / (d || 1); this.lead = [s.x * k, s.z * k]; if ((this.tollT -= dt) <= 0) { this.tollT = CAST.bell; if (on.length) this.bell(0.5); }
+    /* left astern, one in the water gives it up; and whoever is out of sight and a long way behind is the fog's again */
+    for (const f of this.men) { const q = Math.hypot(f.pos.x - s.x, f.pos.z - s.z); if (q > CAST.far && (f.hands === 'swim' || f.hands === 'paw') && !(p.wet > 0.6 || p.mode === 'dive')) { f.hands = 'sink'; f.way = null; } if (q > 45 && f.hands !== 'hold' && away(f)) vanish(f); }
+    if (!mine || on.length || Grip.on) { this.freeT = 0; return; } if ((this.gapT = (this.gapT || 0) - dt) <= 0) { this.gapT = 0.25; this.gapW = water(this.fog); } if (this.gapW < CAST.gap) { this.freeT = 0; return; } if ((this.freeT = (this.freeT || 0) + dt) > 1) this.won();
+  }
+  linger(dt) {
+    if (this.wonT) { this.wonT += dt; this.hush = 1 - smooth(6, 20, this.wonT); const q = this.lead; if (q) { const e = Math.exp(-0.25 * dt); q[0] *= e; q[1] *= e; if (Math.hypot(q[0], q[1]) < 1) this.lead = null; } } if (!this.men.length) return;
+    this.men = this.men.filter((f) => { if (f.work && f.on.id !== 'mine') f.work = null; if (f.hands === 'swim' || f.hands === 'grope' || f.hands === 'paw' || f.hands === 'climb' || f.hands === 'over') { f.hands = f.hands === 'climb' || f.hands === 'over' ? 'drop' : 'sink'; f.way = null; f.vel.set(0, -1, 0); }
+      else if (!f.hands && f.grounded && !f.work && !f.dead) { const l = f.on.deck.local(f.pos, _a); f.spot = [l.x, l.y, l.z]; f.hands = 'stare'; f.act = null; f.mode = 'move'; if (f.release) f.release(); } if (!f.dead && away(f)) { vanish(f); return false; } return mind(f); });
+  }
 
   /* ---- each step, while the raft is near */
   update(dt) {
     const F = this.fog, p = G.player, s = G.sail, open = !!S.w.taken['chest:' + CHEST];
-    if (!F.pinned) { if (this.phase) this.reset(); this.seen = null; this.has = false; F.want = undefined; this.rope.visible = false; this.crowd.update(dt, this.men); for (const h of this.hooks) h.visible = false; return; }
+    if (!F.pinned) { if (this.off && this.phase === 'on' && !this.count() && s && p.deck === s.ship.deck) { this.won(); } if (this.phase || this.men.length) this.reset(); this.seen = null; this.has = false; F.want = undefined; this.rope.visible = false; this.crowd.update(dt, this.men); for (const h of this.hooks) h.visible = false; return; }
     /* a save taken up, or a new game: whatever was going on was another telling's */
-    if (this.w !== S.w) { if (this.phase) this.reset(); this.w = S.w; this.seen = null; this.has = false; for (const l of this.lines) l.st = ''; this.ways(); }
+    if (this.w !== S.w) { if (this.phase || this.men.length) this.reset(); this.lead = null; this.hush = this.wonT = 0; this.late0 = flag('fog:off') && !this.done; this.w = S.w; this.seen = null; this.has = false; for (const l of this.lines) l.st = ''; this.ways(); }
     if (this.seen === null) { this.seen = open; this.load = 1.5; } this.load = Math.max(0, this.load - dt);
+    /* (a save made after you had cast off, with some of them aboard: they are gone, and it is over) */
+    if (this.late0 && open && !this.done && !this.phase && G.started && s && s.on) { if (p.deck === s.ship.deck && water(F) > CAST.gap) this.won(); if (this.load <= 0.01) this.late0 = false; }
     if (open && !this.done && !this.phase && !p.dead && G.started) {
       if (!this.seen) this.begin(); else { const at = F.on(p.pos); if (at && p.grounded) this.begin(); else if (this.load > 0 && s && s.on && Math.abs(s.v) < 0.3 && p.deck === s.ship.deck && Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) < 8) this.begin(3); else if (this.load > 0 && Math.hypot(p.pos.x, p.pos.z) < 42 && !(s && s.helm)) this.begin(); /* (a save made between two decks, on a way that is there only now) */ }
     }
     this.seen = open; if (this.done && !this.phase) for (const l of this.lines) l.st = 'end';
-    if (open && !this.has) this.keep(dt); if (this.phase) { this.t += dt; if (this.phase === 'on') this.run(dt); else if (this.phase === 'late') this.late(dt); if (this.phase) this.wheel(); /* she is clear */ if (this.on && s && !p.dead && !this.count() && p.deck === s.ship.deck && Math.hypot(s.x, s.z) > TIE.clear + 34) this.won(); if (p.dead) this.dead = (this.dead || 0) + dt; else if (this.dead) { this.dead = 0; this.reset(); } }
-    F.want = this.phase === 'late' ? this.white : this.phase === 'on' ? TIE.close : undefined;
-    this.watch.update(dt, this.done && !this.phase || this.gaze.on ? 'see' : this.phase === 'on' ? 'work' : this.phase ? 'sleep' : 0, 9, this.gaze.on);
+    if (open && !this.has) this.keep(dt); if (this.phase) { this.t += dt; if (this.phase === 'on') this.run(dt); else if (this.phase === 'late') this.late(dt); if (this.phase) this.wheel(); /* she is clear */ if (this.on && this.phase !== 'on' && s && !p.dead && !this.count() && p.deck === s.ship.deck && Math.hypot(s.x, s.z) > TIE.clear + 34) this.won(); if (p.dead) this.dead = (this.dead || 0) + dt; else if (this.dead) { this.dead = 0; this.reset(); } }
+    F.want = this.phase === 'late' ? this.white : this.phase === 'on' ? TIE.close : this.wonT && this.wonT < CAST.open[1] ? CAST.open[0] : undefined; if (!this.phase) this.linger(dt);
+    if (this.phase !== 'on') { if (!this.phase && !this.wonT) this.hush = 0; } this.watch.update(dt, this.done && !this.phase || this.gaze.on || this.off ? 'see' : this.phase === 'on' ? 'work' : this.phase ? 'sleep' : 0, 9, this.gaze.on || this.off || this.wonT > 0, this.off || this.wonT > 0);
     if (this.boards.d.on) { F.lay(this.boards); } if (this.slung.d.on) F.lay(this.slung); this.strike(dt); this.ropes(dt); this.crowd.update(dt, this.men);
   }
   /* the axe is never lost: it is on you, or it lies there */
@@ -119,17 +144,17 @@ export class Tie {
     if (this.gaze.on) { this.gather(dt); this.gaze.update(dt); this.men = this.men.filter((f) => mind(f)); Grip.update(); if (!p.dead && this.phase) this.rising(dt, 0); return; }
     /* who steps out, and when: those of the ship you stand on give you a breath; the last of them have the furthest to come */
     if (this.fresh) for (const b of [2.4, 4.8]) if (was < b && t >= b) this.bell(0.9);
-    MEN.forEach(([id, x, z], i) => { const at = this.fresh ? 3.2 + i * 0.45 : 0; if (t >= at && !this.called.has(i)) { this.called.add(i); this.stand('fog:man:' + i, id, x, z); } }); HAUL.forEach((q, i) => { if (t >= 5 && !this.called.has('h' + i)) { this.called.add('h' + i); this.hand(i); } });
-    this.men = this.men.filter((f) => mind(f)); Grip.update(); if (p.dead) return; this.rising(dt, t);
+    if (!this.off) MEN.forEach(([id, x, z], i) => { const at = this.fresh ? 3.2 + i * 0.45 : 0; if (t >= at && !this.called.has(i)) { this.called.add(i); this.stand('fog:man:' + i, id, x, z); } }); if (!this.off) HAUL.forEach((q, i) => { if (t >= 5 && !this.called.has('h' + i)) { this.called.add('h' + i); this.hand(i); } });
+    this.men = this.men.filter((f) => mind(f)); Grip.update(); if (p.dead) return; if (this.off) { this.loosened(dt); if (!this.phase) return; } else this.rising(dt, t);
     /* they are at the lines: as many as there are, so fast it goes */
-    const h = this.men.filter((f) => f.work && !f.dead && !f.hurtBy); this.gap = this.gap || [0, 0, 0]; for (let i = 0; i < 3; i++) if (t > 6 && !this.men.some((f) => f.id === 'fog:haul:' + i || f.was === i)) { this.gap[i] += dt; if (this.gap[i] > TIE.rest) { this.gap[i] = 0; this.hand(i); } } else this.gap[i] = 0;
+    const h = this.men.filter((f) => f.work && !f.dead && !f.hurtBy); this.gap = this.gap || [0, 0, 0]; for (let i = 0; i < 3; i++) if (t > 6 && !this.men.some((f) => f.id === 'fog:haul:' + i || f.was === i)) { this.gap[i] += dt; if (this.gap[i] > TIE.rest && !this.off) { this.gap[i] = 0; this.hand(i); } } else this.gap[i] = 0;
     const n = this.count(), off = s ? Math.hypot(s.x - BERTH[0], s.z - BERTH[1]) : 99, gone = !this.berthed || off > 24, moves = s && (s.v > 0.9 || off > 3);   /* (thrown after her as she goes, they fall short) */
     const fly = this.lines.find((l) => l.st === 'fly');
     if (h.length && !gone && !fly) { this.wait -= dt * [0, 0.42, 0.72, 1][h.length]; if (this.wait <= 0) this.cast(h, moves); }
     if (this.thrower) { this.thrower.u += dt / 1.5; const f = this.thrower.f, l = this.thrower.l; if (f.dead || f.hurtBy || f.gone) { if (l && l.st === 'due') l.st = ''; this.thrower = null; this.wait = Math.max(this.wait, 4); } else { if (this.thrower.u > 0.5 && l.st === 'due') { l.st = 'fly'; l.u = 0; l.short = this.thrower.short; say('fog_throw', f.pos, 1); } if (this.thrower.u >= 1) { f.work = HANDS.haul; this.thrower = null; } } }
     for (const l of this.lines) if (l.st === 'fly') { l.u += dt / 1.15; if (l.u >= 1) this.lands(l); }
     if (n === COUNT) { this.full = (this.full || 0) + dt; if (this.full > TIE.late) { this.full = 0; this.phase = 'late'; this.t = 0; this.white = TIE.close; this.bell(1); } } else this.full = 0;
-    if (s && !n && off > 7.5 && this.berthed) for (const f of this.men) if (f.on.id === 'mine') vanish(f);
+    if (s && !n && !this.off && s.v > 0.9 && p.deck === s.ship.deck) this.loose(); /* (she was never tied, or not to them: under way with you aboard is cast off too) */
   }
   /* who is nearest you: they are the ones who come after you, and take their turn */
   order(dt) { if ((this.ordT = (this.ordT || 0) - dt) > 0) return; this.ordT = 0.4; const p = G.player.pos; this.men.map((f) => [Math.hypot(f.pos.x - p.x, f.pos.z - p.z) + Math.abs(f.pos.y - p.y) * 0.6, f]).sort((a, b) => a[0] - b[0]).forEach(([, f], i) => { f.rank = i; }); }
@@ -153,12 +178,12 @@ export class Tie {
   }
   lands(l) {
     const d = G.sail.ship.deck; if (l.short) { l.st = 'cut'; l.u = 0; _a.copy(l.tip); _a.y = 0.1; say('fog_lap', _a, 1); if (this.shorts++ > 1) this.wait = 1e9; return; }
-    l.st = 'on'; l.k = 0; d.world(l.to.x, l.to.y, l.to.z, _a); say('fog_tied', _a, 1); this.bell(0.55 + 0.06 * this.count()); const n = this.count(); if (n >= 2) this.board(true); if ((n === 2 || n === 5) && G.sail.ship.deck) this.aboard(n);
+    this.off = false; this.lead = null; setFlag('fog:off', undefined); l.st = 'on'; l.k = 0; d.world(l.to.x, l.to.y, l.to.z, _a); say('fog_tied', _a, 1); this.bell(0.55 + 0.06 * this.count()); const n = this.count(); if (n >= 2) this.board(true); if ((n === 2 || n === 5) && G.sail.ship.deck) this.aboard(n);
   }
   /* and with the second line on her, and the fifth, one of them comes over to yours */
   aboard(n) { const s = G.sail, id = 'fog:mine:' + n; if (this.men.some((f) => f.id === id && !f.dead)) return; const P = this.P || (this.P = mine(s.ship)); P.deck = s.ship.deck; const z = n === 2 ? -1 : 6.4, a = s.ship.deck.world(0, 2, z, _a).clone(); if (this.rise(P, a, id)) return; this.join(rouse(id, 'tub', P, n === 2 ? 0.6 : -0.6, z, s.ship.deck.body.groundAt(0.6, z, 6), Math.PI / 2)); }
   /* one more of them, who is told who else there is and what you stand on */
-  join(f) { if (!f) return null; f.crewmen = () => this.men; f.where = () => this.under(); f.planksAt = (q) => this.at(q, 0.6); f.after3 = (p) => f.rank < AFTER && !p.dead; this.men.push(f); return f; }
+  join(f) { if (!f) return null; f.crewmen = () => this.men; f.where = () => this.under(); f.planksAt = (q) => this.at(q, 0.6); f.after3 = (p) => f.rank < AFTER && !p.dead; f.loosed = () => this.off; this.men.push(f); return f; }
   /* the deck you are on, as they know it; between two, the last you were on */
   under() { const P = this.at(G.player.pos); if (P) this.last = P; return this.last || null; }
   /* and any place. `feet`: only if it is planks he stands on, to so many metres */
@@ -202,8 +227,8 @@ export class Tie {
   }
   cut(l) {
     l.st = 'cut'; l.u = 0; const w = G.sail.ship.deck.world(l.to.x, l.to.y, l.to.z, _b); say('fog_loosed', w, 1); if (G.fx && !G.noDraw) G.fx.burst(w, [1.1, 0.85, 0.5], 10, 1.6, 0.04); if (this.phase === 'on') this.wait = Math.max(this.wait, 9); if (this.count()) return;
-    /* the last of them: the boards go, and whoever came over to you */
-    this.board(false); for (const f of this.men) if (f.on.id === 'mine' && !f.dead && !f.gone) { mist(f.pos.x, f.pos.y, f.pos.z, 40, 0.8); say('fog_gone', f.pos, 1); vanish(f); } this.men = this.men.filter((f) => !f.gone); if (this.phase === 'on') this.wait = Math.max(this.wait, 13);
+    /* the last of them: the boards go, and nobody else is called. Whoever came over to you is still aboard, and whoever is beside you still comes (world/fogcast.js; Session 4075: they were all gone in a breath) */
+    this.board(false); this.loose(); if (this.phase === 'on') this.wait = Math.max(this.wait, 13);
   }
 
   /* ---- too late */
@@ -224,7 +249,7 @@ export class Tie {
 
   /* ---- the ropes as they are: thrown, tight, cut, and what hangs there for good */
   ropes(dt) {
-    const P = this.rope.geometry.attributes.position, W = this.rope.geometry.attributes.normal, d = G.sail && G.sail.on ? G.sail.ship.deck : null; this.rope.visible = this.phase !== '' || this.done; let o = 0; if (this.phase === 'bound') this.men = this.men.filter((f) => mind(f));
+    const P = this.rope.geometry.attributes.position, W = this.rope.geometry.attributes.normal, d = G.sail && G.sail.on ? G.sail.ship.deck : null; this.rope.visible = this.phase !== '' || this.done; let o = 0; if (this.phase === 'bound') this.men = this.men.filter((f) => (this.off && away(f) ? (vanish(f), false) : mind(f))); /* (the sleepers about you go when you do not look; Session 4075) */
     for (const l of this.lines) {
       const lit = this.lights[l.i], hook = this.hooks[l.i]; hook.visible = l.st === 'on'; lit.k = 0; l.a.s.d.world(l.a.v.x, l.a.v.y, l.a.v.z, _a); const low = Math.min(2.4, _a.y - 0.2); let sag = 0; if (d) d.world(l.to.x, l.to.y, l.to.z, _b); else _b.copy(_a);
       if (l.st === 'fly') { const u = l.u, e = l.short ? 0.75 : 1; l.tip.set(lerp(_a.x, _b.x, u * e), lerp(_a.y, l.short ? 0 : _b.y, u) + (2.2 + 0.12 * _a.distanceTo(_b)) * 4 * u * (1 - u) * 0.6, lerp(_a.z, _b.z, u * e)); sag = 0.4; }

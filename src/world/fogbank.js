@@ -124,11 +124,13 @@ export const Fog = {
     }
   },
   lay(l) { l.a.s.d.world(l.a.v.x, l.a.v.y, l.a.v.z, _a); l.b.s.d.world(l.b.v.x, l.b.v.y, l.b.v.z, _b); const dx = _b.x - _a.x, dz = _b.z - _a.z, yaw = Math.atan2(-dx, -dz), p = Math.atan2(_b.y - _a.y, Math.hypot(dx, dz)); l.d.set((_a.x + _b.x) / 2, (_a.y + _b.y) / 2, (_a.z + _b.z) / 2, yaw, p, 0, true); l.g.position.copy(l.d.pos); l.g.rotation.set(p, yaw, 0, 'YXZ'); },
+  /* the middle of the bank. It is the raft's; but it goes with your ship while one of theirs is aboard her (world/fogcast.js; Session 4075) */
+  mid() { const [X, Z] = this.o, q = this.tie && this.tie.lead; return q ? [X + q[0], Z + q[1]] : [X, Z]; },
   settle() { if (!this.made) return; this.place(0, true); this.tie.ways(); for (const l of this.links) this.lay(l); this.slack(); this.drift(); },
-  drift() { const [X, Z] = this.o, on = G.zone === 'sea'; U.uMurk.value.set(X, Z, BANK.r, on ? this.thick : 0); U.uMurkB.value.set(BANK.h, G.t * 0.004, G.t * 0.0026); },
+  drift() { const [X, Z] = this.mid(), on = G.zone === 'sea'; U.uMurk.value.set(X, Z, BANK.r, on ? this.thick : 0); U.uMurkB.value.set(BANK.h, G.t * 0.004, G.t * 0.0026); },
   update(dt) {
     if (!this.made) return; this.thick = this.want > 0.2 ? this.want : damp(this.thick, this.want ?? BANK.thick, 0.7, dt || 0); this.drift(); if (G.zone !== 'sea') { this.root.visible = false; if (this.k) this.k = G.fogK = 0; this.quiet(false); if (this.pinned) this.pin(false); this.tie.update(dt); return; }
-    const [X, Z] = this.o, e = G.camera.position, p = G.player, dx = e.x - X, dz = e.z - Z, far = Math.hypot(dx, dz), q = Math.hypot(far / BANK.r, e.y / BANK.h); this.k = G.fogK = smooth(1.02, 0.72, q); this.root.visible = far < 1000; this.quiet(this.k > (this.hushed ? 0.3 : 0.5)); if (this.chest) this.chest.group.visible = this.pinned; if (!this.root.visible) return;
+    const [X, Z] = this.mid(), e = G.camera.position, p = G.player, dx = e.x - X, dz = e.z - Z, far = Math.hypot(dx, dz), q = Math.hypot(far / BANK.r, e.y / BANK.h); this.k = G.fogK = smooth(1.02, 0.72, q); this.root.visible = far < 1000; this.quiet(this.k > (this.hushed ? 0.3 : 0.5)); if (this.chest) this.chest.group.visible = this.pinned; if (!this.root.visible) return;
     this.place(dt, false); for (const l of this.links) this.lay(l); this.slack(); this.goes(dt); this.glows(dt);
     this.tie.update(dt); if (!this.pinned) return; Finds.update();
     if (this.chest) { const c = SHIPS[N - 1].chest, s = this.ships[N - 1], w = s.d.world(c[0], 2.6, c[1], _c), g = this.chest.group; g.position.copy(w); g.rotation.set(s.p, s.row.yaw, s.r, 'YXZ'); this.chest.def.x = w.x; this.chest.def.y = w.y; this.chest.def.z = w.z; }
@@ -178,7 +180,7 @@ export const Fog = {
   /* ---------------- what is heard ----------------
      sound goes first in it (`G.fogK`, game/play.js, takes the wind and the birds away); what is left is near: timbers, rope, water between the hulls, and your own bell */
   sounds(dt, p) {
-    const any = () => { let b = null, bd = 1e9; for (let i = 0; i < 3; i++) { const s = this.ships[Math.floor(Math.random() * N)], d = Math.hypot(s.d.pos.x - p.pos.x, s.d.pos.z - p.pos.z); if (d < bd) { bd = d; b = s; } } return b; }, still = 1 - this.tie.gaze.hush /* (it all goes quiet while they stare: world/fogstare.js; Session 3952) */, v = (0.4 + 0.6 * this.k) * still;
+    const any = () => { let b = null, bd = 1e9; for (let i = 0; i < 3; i++) { const s = this.ships[Math.floor(Math.random() * N)], d = Math.hypot(s.d.pos.x - p.pos.x, s.d.pos.z - p.pos.z); if (d < bd) { bd = d; b = s; } } return b; }, still = 1 - Math.max(this.tie.gaze.hush, this.tie.hush) /* (it all goes quiet while they stare: world/fogstare.js; Session 3952) */, v = (0.4 + 0.6 * this.k) * still;
     if ((this.creak -= dt) <= 0) { this.creak = 1.6 + Math.random() * 3.6; const s = any(), l = [].concat(s.row.s)[0].L; s.d.world(0, 1, (Math.random() - 0.5) * l * 0.8, _c); say('ship_creak', _c, (0.35 + Math.random() * 0.4) * v); }
     if ((this.lap -= dt) <= 0) { this.lap = 0.9 + Math.random() * 1.8; const s = any(), h = s.row.hull, e = Math.random() < 0.5 ? -1 : 1, t = Math.random() * 1.4 - 0.7; s.d.world(e * h.half(t), 0, t * h.L, _c); say('fog_lap', _c, (0.35 + Math.random() * 0.45) * v); }
     if ((this.knock -= dt) <= 0) { this.knock = 5 + Math.random() * 8; const s = any(); s.d.world(0, 2, 0, _c); say(Math.random() < 0.5 ? 'fog_rope' : 'fog_knock', _c, (0.4 + Math.random() * 0.3) * v); }
