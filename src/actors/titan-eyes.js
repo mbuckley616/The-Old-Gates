@@ -55,7 +55,7 @@ export function eyes(K) {
     },
     /* what he does next, if it is one of these */
     choose(f, e, P, n) {
-      const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { this.sinceT = 0; return e.slapped ? next(e, 'shrug', { face: i }) : this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
+      const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { if (n !== 'head') return false; /* (one who hangs on an arm of his up here is shaken or slapped there, as anywhere on him) */ this.sinceT = 0; return e.slapped ? next(e, 'shrug', { face: i }) : this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
       if (this.lifts && this.since < TE.scoop.every || l > most || l < (W.on ? 24 : 38) || W.two && this.since < 2) { this.since++; return false; } if (W.on && Math.abs(angDelta(W.dir, Math.atan2(P.x - W.x, P.z - W.z))) > 1.1) return false;
       this.since = 0; const S = pair(i).sort((p, q) => HANDS[p].now.P.distanceToSquared(P) - HANDS[q].now.P.distanceToSquared(P)); return next(e, 'scoop', { k: S[0], face: i, first: !this.lifts });
     },
@@ -130,7 +130,7 @@ export function eyes(K) {
   // ---- what is seen and heard of it, once a step
   let beat = 0;
   E.tick = (dt, f, e, P) => {
-    void f; if (e.awake && !e.over && !(e.act && /^(dark|rise|sink)/.test(e.act.name))) E.sinceT += on(G.player) === 'head' ? dt : -Math.min(E.sinceT, dt * 2); for (let i = 0; i < 3; i++) if (e.act && e.act.name !== 'caught' && !E.UPS.has(e.act.name) && E.stung[i] >= TE.stung[i] && !/^(down|dark|rise|sink|last|mends|fell|taken)/.test(e.act.name) && e.act.t < 0.05) E.smack(e, i, -1);
+    void f; if (e.awake && !e.over && !(e.act && /^(dark|rise|sink)/.test(e.act.name))) E.sinceT += on(G.player) === 'head' || Grip.on && place(G.player, _q).y > 60 ? dt : -Math.min(E.sinceT, dt * 2); for (let i = 0; i < 3; i++) if (e.act && e.act.name !== 'caught' && !E.UPS.has(e.act.name) && E.stung[i] >= TE.stung[i] && !/^(down|dark|rise|sink|last|mends|fell|taken)/.test(e.act.name) && e.act.t < 0.05) E.smack(e, i, -1);
     /* one who has got up on to a hand of his that is down is lifted by it */
     { const n = on(G.player), k = n.startsWith('ha') || n.startsWith('fi') ? ARMS.findIndex((A) => n.endsWith(A.n)) : -1; if (k >= 0 && !HANDS[k].dead && HANDS[k].weight && !e.over && !(e.act && /^(caught|smack|hang|scoop|down|dark|rise|sink)/.test(e.act.name)) && pair(e.face).includes(k)) { if ((E.hold += dt) > 0.8) { E.hold = 0; for (const h of HANDS) { h.lit = 0; h.weight = false; } e.listens = false; next(e, 'caught', { k, face: e.face, up: -1 }); } } else E.hold = 0; }
     if (!e.act && !e.over && E.stung[e.face] >= TE.stung[e.face]) E.smack(e, e.face, -1);
