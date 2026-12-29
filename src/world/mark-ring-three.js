@@ -121,7 +121,7 @@ const drift = (p, n, up = 1) => { const F = G.fx; if (!F || !F.soft) return; for
 /* which way you are looking: the eye, when it is you */
 const faces = (o, f) => Math.abs(angDelta(o === G.player && G.cam ? G.cam.yaw : o.yaw, Math.atan2(-(f.pos.x - o.pos.x), -(f.pos.z - o.pos.z)))) < GONE.sees;
 const svala = man({
-  kind: { hp: 410, power: 31, posture: 95, scale: 0.98, height: 1.72, radius: 0.38, mass: 0.95, run: 6.4, fight: 4, hurry: 6.4, turn: 9, keep: 1.6, staggerDur: 2.2, name: 'Svala, Captain of the Ring' },
+  kind: { hp: 440, power: 35, posture: 95, scale: 0.98, height: 1.72, radius: 0.38, mass: 0.95, run: 6.4, fight: 4, hurry: 6.4, turn: 9, keep: 1.6, staggerDur: 2.2, name: 'Svala, Captain of the Ring' },
   moves: [N1, N3], wait: [0.5, 1.0], parked: { within: 2, swung: 1.6, secs: 2.4, cools: 1, again: 3 },
   wears(f, T) {
     f.rig = person({ ...LIKE, woman: true, skin: 0xd6ab8c, hair: 0xa8482a, hairStyle: 'tail', beard: undefined, beardFull: false, tunic: 0x5a2638, sleeve: 0x3c2c30, armour: 0x4a3626, bulk: 0.9, shoulders: 0.94, limb: 0.94, brawn: 0.2, mass: 0.92, neck: 0.98, headScale: 1.02, eyes: 0x5d7a62 }, { who: f }); wear(f.rig, 3, false);
