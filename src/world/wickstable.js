@@ -12,6 +12,9 @@ import { after, town } from '../game/wick.js';
 import { G, say } from '../game/ctx.js';
 import { S, ownHorse } from '../game/state.js';
 import { HORSES, PRICE, SALE, YARD } from '../game/horses.js';
+import { Talk } from '../game/quests.js';
+import { trades } from '../game/trade.js';
+import { fadeTo, after as later } from '../game/play.js';
 
 /* The three for sale (Session 3578; Michael, 25 Dec 2026, "Buy one at the forest town's stable"): the bay, the grey and
    the black, `SALE`'s stalls. At each stall's door its horse's name and price are the prompt, and the page is
@@ -28,8 +31,11 @@ function buy(key, h) {
 }
 function sale(out) {
   for (const key of FOR) { const s = STALLS[SALE[key]]; if (!s) continue;
-    (out.spots ||= []).push({ id: 'wick:sale:' + key, x: s.door[0], z: s.door[1], y: s.y, r: 2.1, label: 'Look at the ' + HORSES[key].name + ', ' + PRICE + ' gold', when: () => !S.c.horse, act: (q, h) => G.Panels.open('horse', { key, buy: (k) => buy(k, h) }) }); }
+    (out.spots ||= []).push({ id: 'wick:sale:' + key, x: s.door[0], z: s.door[1], y: s.y, r: 2.1, label: 'Trade: the ' + HORSES[key].name + ', ' + PRICE + ' gold', trade: { only: true }, when: () => !S.c.horse, act: (q, h) => G.Panels.open('horse', { key, buy: (k) => buy(k, h) }) }); }
 }
+
+/* and by the man himself, whose they are to sell (Session 4090): the same page, the first of the three marked */
+trades('wat', { word: 'Trade', why: () => (S.c.horse ? 'you have a horse already' : ''), open: () => G.Panels.open('horse', { key: FOR[0], buy: (k) => { Talk.close(); buy(k, { fadeTo, after: later }); } }) });
 
 /* stall (0 at the south end), coat, and for a horse somebody has left what is on its tag. All nine are full (Session 3901; docs/story/the-deepwood-lines.md):
    the three that are Wat's to sell, and six whose riders went north and said when they would be back. One of the six is as it was left, saddled */

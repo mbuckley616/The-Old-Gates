@@ -499,7 +499,7 @@ export class Player extends Actor {
         }
         /* no stamina for a dart, and the button still down: the held cast asks none, and begins (Session 3927) */
         else if (this.winded && this.grounded && this.atkHeld > 0.15 && this.canBegin(MOVES[h.held])) { this.winded = false; this.attack(h.held, wantYaw, has); }
-        else if (I.pressed('flask') && this.grounded) this.drink();
+        else if (I.pressed('flask') && this.grounded && !(I.pad && G.prompt && G.prompt.trade) /* (before one who trades a pad's Y is that: game/trade.js) */) this.drink();
         else if (I.pressed('spell') && this.grounded) this.cast();
       }
     } else if (this.mode === 'attack') {

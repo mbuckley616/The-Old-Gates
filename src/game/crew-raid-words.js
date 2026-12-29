@@ -71,9 +71,8 @@ export const WILF = {
     cart: { say: [['', 'I miss the bell on it. You could hear me coming from two streets away. People used to come out.']], opts: [BYE] },
     quay: { say: [['', 'I’ll wait here, if you don’t mind. I owe two people money in this town, and I’d like to pay them before they see me.']], opts: [BYE] },
     table: { say: [['', 'I’ve saved you the end with the good bread.']], opts: [BYE] },
-    stall: { say: [['', 'Good morning, Captain. Candles, pots and cloth. What can I get you?'], ['The second time', 'Good morning, Captain. Mildred sends me a song now and then. I haven’t written back.'], ['After that', 'Good morning, Captain. The same as last time?']], opts: [['Show me what you have.', 'shop'], ['I’m sorry about the bunk.', 'bunk'], BYE] },
-    shop: { say: [['', 'Of course. Take all the time you like.']], opts: [['(You look over the stall.)', null]] },
-    bunk: { say: [['', 'Please don’t be. You had one bunk and there were two of us. It was a lovely supper.']], opts: [['Show me what you have.', 'shop'], BYE] },
+    stall: { say: [['', 'Good morning, Captain. Candles, pots and cloth. What can I get you?'], ['The second time', 'Good morning, Captain. Mildred sends me a song now and then. I haven’t written back.'], ['After that', 'Good morning, Captain. The same as last time?']], opts: [['I’m sorry about the bunk.', 'bunk'], BYE] },
+    bunk: { say: [['', 'Please don’t be. You had one bunk and there were two of us. It was a lovely supper.']], opts: [BYE] },
   },
 };
 

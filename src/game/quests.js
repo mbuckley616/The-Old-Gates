@@ -90,7 +90,6 @@ export function chooseSigil(how) {
 // ---- talk. A node is [text, options, onEnter]; an option is [label, next, condition, effect]. Text and next may be functions.
 const q = stage;
 const bye = ['Farewell.', null];
-const shop = (id, label = 'Show me what you have.') => [label, null, () => !G.selling || G.selling(id) /* at their own counter, and not of an evening at the inn (actors/folk-day.js; Session 3588) */, () => G.emit('shop', id)];
 const healed = () => { const p = G.player; p.hp = p.hpMax; G.fx?.heal(p); say('heal'); };
 const T = {};
 T.bram = { root: () => (!S.c.met.bram ? 'first' : q('first_blood') === 0 ? 'offer' : q('first_blood') === 10 ? 'wait' : q('first_blood') === 20 ? 'done' : 'after'), nodes: {
@@ -100,9 +99,9 @@ T.bram = { root: () => (!S.c.met.bram ? 'first' : q('first_blood') === 0 ? 'offe
   offer: ['The door in the north wall. The Crown calls it the Dungeon of Shadows and keeps a camp at its foot, and things walk out of it by night all the same. The uncleared, we call them. I’ve asked the council thirty years to take that door seriously.\n\nSo. Go in. Put five of them down. Come back, and I’ll know what I’m talking to.', [['Five. Done.', 'go', null, () => { setStage('first_blood', 10); give('smith_hammer'); }], ['Not yet.', null]]],
   /* the hammer is in your pack as he says it, whatever you carry (his "as picked" on who and on the line, 10 Dec) */
   go: ['Not with that, you won’t. Here. It’s a forge hammer and it’s never been anything else. But those things are old mail with nothing left inside to bleed, and an edge only skates on them. Break them.\n\nNorth over the bridge, then under the cliff. You can’t miss it. Nobody ever has.', [bye]],
-  wait: [() => `Five. I’ll know if it’s four. ${S.c.quests.first_blood.n ? 'You’re at ' + S.c.quests.first_blood.n + ', by the look of your sleeves.' : ''}`, [shop('bram', 'I need better steel.'), bye]],
+  wait: [() => `Five. I’ll know if it’s four. ${S.c.quests.first_blood.n ? 'You’re at ' + S.c.quests.first_blood.n + ', by the look of your sleeves.' : ''}`, [bye]],
   done: ['Five. Hm. You don’t look it.\n\nHere. That’s my work, not my charity — it was owed the moment you walked back out. Now go and see Edna. She has waited thirty years to tell somebody something, and I think it’s you.', [['I’ll go to her.', null]], () => { give('iron_sword'); earn(50); setStage('first_blood', 100); setStage('strange_markings', 5); }],
-  after: [() => (flag('torn') ? 'The sky’s gone the colour of old iron since you came out of that door. I’m not a clever man. I can count to one.' : flag('sealed') ? 'Wheat’s standing straighter this morning. Don’t let it go to your head.' : 'Forge is hot. Say what you need.'), [shop('bram', 'I need better steel.'), ['There’s a name people don’t say here.', 'name', () => q('strange_markings') >= 10], ['What is An Bealach Mór?', 'road'], bye]],
+  after: [() => (flag('torn') ? 'The sky’s gone the colour of old iron since you came out of that door. I’m not a clever man. I can count to one.' : flag('sealed') ? 'Wheat’s standing straighter this morning. Don’t let it go to your head.' : 'Forge is hot. Say what you need.'), [['There’s a name people don’t say here.', 'name', () => q('strange_markings') >= 10], ['What is An Bealach Mór?', 'road'], bye]],
   name: ['There is. My father said it over this anvil, and his father. It isn’t mine to hand on to a stranger off the hill. Ask Corwin. He’s the kind who collects names.', [['Fair enough.', 'after']]],
   road: ['The great road. North through the pass to Ironhaven. The Crown’s clerks write it “the Ballagh,” because they can’t be bothered with the rest. I can be bothered.', [['Thank you.', 'after']]],
 } };
@@ -123,7 +122,7 @@ T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
     ['I’ve something from Edna.', 'account', () => q('merchant_knows') === 10 && count('edna_account')],
     ['Have you any work for me?', 'box', () => q('strongbox') === 0],
     ['About your strongbox.', 'boxBack', () => q('strongbox') === 20 && count('strongbox')],
-    shop('corwin'), bye]],
+    bye]],
   box: ['A strongbox of mine went astray off the east road, along with the lads carrying it. There’s an old watchtower out that way, and men in it who have mistaken themselves for a toll.\n\nBring the box back unopened and I’ll be generous. I am rarely generous. Ask anyone.', [['I’ll find it.', null, null, () => setStage('strongbox', 10)], ['Not my trouble.', null]]],
   boxBack: ['You have it. Do go on.', [['Here. Unopened.', 'boxGive'], ['What’s in it?', 'boxWhat'], ['[Lie] I couldn’t find it.', 'boxLie']]],
   boxWhat: ['Papers. The dull kind that get people killed. Which is why I’d rather have them than not.', [['Here. Unopened.', 'boxGive'], ['[Lie] On second thought — I never found it.', 'boxLie']]],
@@ -135,13 +134,13 @@ T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
 } };
 T.mira = { root: () => 'hub', nodes: {
   hub: [() => (!S.c.met.mira ? 'You’re the one from the hill. You’re favouring the left knee and you’ve not slept properly — no, don’t answer, it wasn’t a question.\n\nMira. Herbs, draughts, and what they’re for.' : 'What do you need?'), [
-    ['Can you teach me anything?', 'ask', () => q('moonwort') === 0], ['I have your moonwort.', 'give', () => q('moonwort') > 0 && q('moonwort') < 100 && count('moonwort') >= 6], shop('mira'),
+    ['Can you teach me anything?', 'ask', () => q('moonwort') === 0], ['I have your moonwort.', 'give', () => q('moonwort') > 0 && q('moonwort') < 100 && count('moonwort') >= 6], 
     ['What happened to the light?', 'light', () => flag('torn')], bye]],
   ask: ['Bring me six moonwort. It grows where the grass is long and the ground stays wet — the river meadows, mostly. Pale, low, a leaf like a half moon. Then I’ll show you what it’s for.', [['I’ll look for it.', null, null, () => setStage('moonwort', count('moonwort') >= 6 ? 20 : 10)]]],
   give: ['Six. And you pulled them with the root, which most don’t.\n\nWatch. Spirits, not water. Steep, don’t boil. There — and give me that flask; it’s cut mean. I’ll make it hold a fourth.', [['Thank you.', null]], () => { take('moonwort', 6); give('yarrow', 2); give('bluecap', 2); setFlag('flask4'); recalc(); G.player.flasks = G.player.flaskMax; setStage('moonwort', 100); }],
   light: ['You tell me. I’m an apothecary; I notice things. The moonwort by the north pasture came up grey this morning, and you came out of the north door yesterday. I notice things.', [bye]],
 } };
-T.barnaby = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Trade’s trade. Whatever else has changed, that hasn’t.' : 'Goods and sundries. If you can carry it and pay for it, it’s yours.'), [shop('barnaby'), ['Any news?', 'news'], bye]], news: ['News costs. But this is free: the Crown’s doubled the watch at the north door and halved what they pay for bread. Make of that what you like.', [bye]] } };
+T.barnaby = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Trade’s trade. Whatever else has changed, that hasn’t.' : 'Goods and sundries. If you can carry it and pay for it, it’s yours.'), [['Any news?', 'news'], bye]], news: ['News costs. But this is free: the Crown’s doubled the watch at the north door and halved what they pay for bread. Make of that what you like.', [bye]] } };
 T.oswin = { root: () => 'hub', nodes: {
   hub: [() => (flag('torn') ? 'I heard it. I was at the altar and I heard it, like a page being torn out of a bound book.\n\nI am not angry with you. I am writing it down.' : flag('sealed') ? 'The marks are at peace this morning; I felt it before I was told. I have written your name in the day-book, if you will forgive the liberty.' : 'Peace on you, traveller. The oratory is open to any who come down off that hill. Few do.'), [
     ['Do you watch the north door, Brother?', 'record'], ['A blessing, Brother.', 'bless'], bye]],
@@ -237,6 +236,8 @@ export const Talk = {
     const nx = typeof o[1] === 'function' ? o[1]() : o[1];
     if (nx) this.go(nx); else this.close();
   },
+  /* the same words again, and what may be answered now: a shop was opened over it, and is shut (game/trade.js). Nothing the node does is done twice */
+  again() { const n = this.id && this.t.nodes[this.nid]; if (!n || this.auto) return; this.opts = (n[1] || []).filter((o) => !o[2] || o[2]()); if (!this.opts.length) this.opts = [bye]; this.view.options = this.opts.map((o) => o[0]); },
   close() { if (!this.id) return; this.id = null; this.view = null; G.emit('talkClose'); },
 };
 

@@ -49,6 +49,8 @@ function* inkMap(n = 512) {
   return c;
 }
 
+/* the one line there is for trading, wherever it is shown */
+const tradeLine = (t) => `<b>${G.Input.pad ? 'Y' : 'G'}</b>${t.word}${t.why ? ` <i>${t.why}</i>` : ''}`;
 export const HUD = {
   init(root) {
     const h = this.root = el('div', 'hud', root); h.style.opacity = '0';
@@ -86,7 +88,7 @@ export const HUD = {
       + '<g class="e2"><path d="M2 10 Q17 -2.5 32 10 Q17 22.5 2 10 Z"/><circle cx="17" cy="10" r="4.2"/></g></svg>');
     this.hint = el('div', 'hint', h, '<b>W A S D</b> move · <b>Shift</b> run · <b>Space</b> jump · <b>Q</b> roll<br><b>Left mouse</b> strike — hold for a heavy blow · <b>Right mouse</b> guard — tap as a blow lands to turn it<br><b>Tab</b> lock on, flick to change · <b>R</b> flask · <b>F</b> your spell · <b>E</b> use · <b>I J M K</b> the book · <b>H</b> these lines');
     // talk
-    const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t);
+    const t = this.talk = el('div', 'talk', root); const th = el('div', 't-head', t); this.tName = el('div', 't-name', th); this.tTitle = el('div', 't-title', th); this.tTell = el('div', 't-tell', t); this.tText = el('div', 't-text', t); this.tOpts = el('div', 't-opts', t); this.tTrade = el('button', 't-trade', t); this.tTrade.onclick = () => G.trade && G.trade.inTalk();
     this.intro = el('div', 'intro', root);
     /* nothing is written over the fall itself: the one death screen is the panel that follows it (ui/panels.js, 'death').
        "You have fallen" stood here until Session 3204, and faded out under that panel as it came in (his verdict of 10 Dec) */
@@ -106,6 +108,7 @@ export const HUD = {
     G.on('nostam', () => { const b = this.bars.st.b; b.classList.remove('shake'); void b.offsetWidth; b.classList.add('shake'); say('deny'); });
     G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
+      if (Talk.id && this.talk.classList.contains('on') && e.code === 'KeyG') { if (!e.repeat && !(Talk.view.until > G.t) && G.trade) G.trade.inTalk(); return; }
       if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0, up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown', side = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
         /* the arrows move the light over the answers and Enter takes the lit one, as the pad's cross and A do (Session 3779). A key held down is one press: the one that began the talk, took an answer or ended the writing-out never also takes what it brought */
         if (e.repeat && !up && !dn) { if (n) e.preventDefault(); return; }
@@ -121,6 +124,9 @@ export const HUD = {
     const e = el('div', 'note ' + (kind || ''), this.notes, text); while (this.notes.children.length > 6) this.notes.firstChild.remove();
     setTimeout(() => e.classList.add('out'), 4200); setTimeout(() => e.remove(), 5200);
   },
+  hideTalk() { this.talk.classList.remove('on'); },
+  /* what is always at the foot of a talk with one who trades, apart from the answers (game/trade.js; Session 4090) */
+  footTrade() { const t = G.trade && G.trade.here(), k = t ? (G.Input.pad ? 'Y' : 'G') + '|' + t.word + '|' + t.why : ''; if (this._ft === k) return; this._ft = k; this.talk.classList.toggle('trades', !!t); this.tTrade.classList.toggle('is-off', !!(t && t.why)); this.tTrade.innerHTML = t ? tradeLine(t) : ''; },
   showTalk(view) {
     txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text || ''; this.typed = 0; this.tText.textContent = ''; this.tText.dataset.rest = this.full; this.tText.scrollTop = 0;
     /* what is told, in italics over what is said (Talk.go); a node that only tells has no room kept for words */
@@ -174,6 +180,7 @@ export const HUD = {
     if (!Talk.id || !this.talk.classList.contains('on')) { this.navWas = d; return; }
     if (d !== this.navWas) { this.navWas = d; if (d) this.moveLight(d); }
     if (I.navX !== this.navXWas) { this.navXWas = I.navX; if (I.navX) this.crossLight(I.navX); }
+    if (I.pad && I.pressed('trade') && G.frame !== this.shownAt && !(Talk.view.until > G.t) && G.trade && G.trade.here()) { I.eatPad(); G.trade.inTalk(); return; }
     if (!took) return;
     I.eatPad();
     if (n === 1) { this.pickAt = performance.now(); Talk.pick(0); }
@@ -240,8 +247,9 @@ export const HUD = {
     else this.bt -= dt;
     // ---- prompt
     const hd = G.held && G.t - G.held.t < 0.12 && !G.paused ? G.held : null; /* a key being held to something: its prompt stays, and fills (world/embers-push.js; Session 3659) */ this.prompt.classList.toggle('held', !!hd); if (hd) this.prompt.style.setProperty('--held', (100 * hd.k).toFixed(1) + '%');
-    const use = G.Input.pad ? 'X' : 'E', pr = hd ? hd.label : G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; if (this._pr !== use + pr) { this._pr = use + pr; this.prompt.innerHTML = pr ? '<b>' + use + '</b>' + pr : ''; this.prompt.classList.toggle('on', !!pr); }
+    const use = G.Input.pad ? 'X' : 'E', pr = hd ? hd.label : G.prompt && !Talk.id && !G.paused ? G.prompt.label : ''; const tr = !hd && pr && G.prompt.trade, key = use + pr + (tr ? '|' + tr.word + '|' + tr.why : ''); if (this._pr !== key) { this._pr = key; this.prompt.innerHTML = !pr ? '' : (tr && tr.only ? '' : '<b>' + use + '</b>' + pr) + (tr ? `<span class="pr-trade${tr.why ? ' is-off' : ''}">${tradeLine(tr)}</span>` : ''); this.prompt.classList.toggle('on', !!pr); }
     // ---- talk: the words arrive as speech does
+    if (Talk.id) this.footTrade();
     /* (while something told is being shown in the world, the words and the answers wait for it: Talk.view.until) */
     const held = Talk.id && Talk.view && Talk.view.until > G.t; if (Talk.id) { this.talk.classList.toggle('held', !!held); if (!held && Talk.view && Talk.view.name !== this.tName.textContent) { txt(this.tName, Talk.view.name); txt(this.tTitle, Talk.view.title || ''); } }
     if (Talk.id && !held && this.typed < this.full.length) { this.typed = Math.min(this.full.length, this.typed + dt * 90); this.tText.textContent = this.full.slice(0, Math.floor(this.typed)); this.tText.dataset.rest = this.full.slice(Math.floor(this.typed)); if (this.typed >= this.full.length) this.tOpts.classList.add('show'); }

@@ -188,6 +188,6 @@ export const Market = {
     });
   },
   /* what one can do at the stalls: handed to play.js with the vale's other spots */
-  spots: PITCHES.map((p, i) => ({ id: 'market:' + i, zone: 'vale', ...at(p, 0, -1.7), r: 1.9, label: 'Look over the stall: ' + p.name.toLowerCase(), when: () => isOpenNow() && up(i) >= 1, act: () => open(i) })),
+  spots: PITCHES.map((p, i) => ({ id: 'market:' + i, zone: 'vale', ...at(p, 0, -1.7), r: 1.9, label: 'Trade: ' + p.name.toLowerCase(), trade: { only: true }, when: () => isOpenNow() && up(i) >= 1, act: () => open(i) })),
 };
 const trader = (i) => G.town.find((t) => t.o.pitch === i);

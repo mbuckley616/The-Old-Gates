@@ -156,15 +156,12 @@ TALK.way = { name: 'A guard', title: 'On watch', root: () => 'hub', nodes: {
 // ---- the inns
 const inn = () => { const t = townHere(); return saw && t ? { ...saw, t } : null; };
 const night = () => { const i = inn(), q = i && i.bed && POINTS[i.bed]; return q && !(i.let && paid(i.let)) ? q.cost : 0; };
-const week = () => { const i = inn(); return i && i.let && LET[i.let]; };
 /* the answers about the rooms: only what the inn already sells, at its own price */
 const rooms = () => {
-  const c = night(), L = week(), o = [];
+  const c = night(), o = [];   /* (the room by the week is had by the key for trade: game/trade.js; Session 4090) */
   let sold = false; if (c) o.push([`A bed for the night. (${c} gold)`, () => (sold ? null : 'poor'), null, () => { sold = S.c.gold >= c && pay(c) !== false; if (sold) G.emit('rest', inn().bed); }]);
-  if (L) o.push([paid(inn().let) ? `My room. (${daysLine(inn().let)})` : `A room by the week. (${L.week} gold)`, null, null, () => rentPage(inn().let)]);
   return o;
 };
-const rentPage = (id) => Promise.resolve().then(() => { Talk.close(); if (G.Panels) G.Panels.open('rent', { id }); });   /* as a shop's page is opened (game/play.js): once the talk has closed */
 TALK.innkeeper = { name: 'The innkeeper', title: 'At the desk', root: () => 'hub', nodes: {
   get hub() { return [() => (w.voice === 1 ? 'Evening or morning, there’s a bed here. What do you need?' : w.voice === 2 ? 'Welcome. What can I do for you?' : 'Come in out of the road. What do you need?'), [...rooms(), [LOOKING, 'list'], ['Nothing.', null]]]; },
   poor: [() => `It’s ${night()} gold for the night. Come back when you have it.`, [[LOOKING, 'list'], ['Nothing.', null]]],
@@ -178,7 +175,7 @@ function lend(id, hub, more = []) {
   Object.defineProperties(T.nodes, Object.getOwnPropertyDescriptors(ways('list', ['Something else.', hub])));
 }
 lend('sera', 'hub');
-lend('nessa', 'hub', [[`A room by the week. (${LET['vale-room'].week} gold)`, null, () => !paid('vale-room'), () => rentPage('vale-room')]]);
+lend('nessa', 'hub');
 
 // ---- the mark: one at a time, the character's
 export function askFor(town, place) { S.c.asked = town && placeIn(town, place) ? { town, place } : null; G.emit('asked', S.c.asked); return S.c.asked; }
@@ -264,4 +261,6 @@ function tick() {
 }
 /* one among `G.actors`, as the rooms' people are: nothing to fight, to lock on to or to draw */
 G.actors.push({ id: 'askway', team: 'folk', act: null, dead: true, zone: 'none', pos: new THREE.Vector3(0, -999, 0), hitting: () => false, update: tick });
-G.askway = { talkers, talkOf, asked, askedHere, askFor, wayTo, sentence, standing, townHere, placesFrom, doorOf, TOWNS, ASK };
+/* the inn of one who keeps its desk (game/trade.js) */
+const innOf = (npc) => { const t = townHere(); return (t && t.inns.find((i) => keeper(i) === npc)) || null; };
+G.askway = { talkers, talkOf, innOf, asked, askedHere, askFor, wayTo, sentence, standing, townHere, placesFrom, doorOf, TOWNS, ASK };

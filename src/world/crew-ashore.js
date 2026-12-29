@@ -16,7 +16,7 @@ import { FLOATS, POTS, afloat, begin, burned, cameHome, float, hers, moveOn, onD
 import { SAID } from '../game/crew-words.js';
 import { sat } from '../game/sitters.js';
 import { Mesher, SURF } from './kit.js';
-import { smooth } from '../core/util.js'; import { addSellers } from '../game/sellers.js';
+import { smooth } from '../core/util.js'; import { addSellers } from '../game/sellers.js'; import { MORNING, ROWS, shopRow, trades } from '../game/trade.js';
 
 const V3 = THREE.Vector3, E = -Math.PI / 2, W = Math.PI / 2;
 export const ROUND = [[668, 692], [762, 690], [792, 798], [704, 832]], REACH = 26;
@@ -90,8 +90,9 @@ function make() {
 }
 const lit = (f, on) => { const i = G.fx.fires.indexOf(f); if (on && i < 0) G.fx.fires.push(f); else if (!on && i >= 0) G.fx.fires.splice(i, 1); };
 /* Wilf, if Mildred has the bunk: from the next morning, where Idir's pots stood */
-export const trades = () => afloat() && hers('mildred') && S.w.day > (Number(flag('crew:refused')) || 0) && hour() > 7 && hour() < 19;
-addSellers('crew-quay', [{ id: 'wilf-stall', name: 'Wilf', title: 'Candles, pots and cloth', sells: ['candles', 'clay_pot', 'cloth', 'basket', 'rope'], talked: true }], (add) => { const f = G.crewmates && G.crewmates.F.wilf; if (trades() && f && f.zone === Z) add('wilf-stall', f.pos, 2.6); });
+export const selling = () => afloat() && hers('mildred') && S.w.day > (Number(flag('crew:refused')) || 0) && hour() > 7 && hour() < 19;
+addSellers('crew-quay', [{ id: 'wilf-stall', name: 'Wilf', title: 'Candles, pots and cloth', sells: ['candles', 'clay_pot', 'cloth', 'basket', 'rope'], talked: true }], (add) => { const f = G.crewmates && G.crewmates.F.wilf; if (selling() && f && f.zone === Z) add('wilf-stall', f.pos, 2.6); });
+trades('wilf_crew', shopRow('wilf-stall', () => (selling() ? '' : MORNING))); ROWS.wilf_crew.when = () => afloat() && hers('mildred');
 const stall = () => afloat() && !hers('idir'), mayTaste = () => stall() && !!sat('idir:asked') && !flag('crew:soup');
 let here = false;
 function spots(y) {
@@ -115,7 +116,7 @@ function finn(dt) {
 export const ashore = {
   sera: () => (!afloat() || !burned() ? null : w.step ? at.bed : flag('crew:watch') && !sat('sera:dawn') ? (Talk.id === 'sera_crew' ? at.sat : at.bed) : at.post),
   idir: () => (!afloat() ? null : day() ? at.cook : at.cookNight),
-  wilf: () => (trades() ? at.wilf : null),
+  wilf: () => (selling() ? at.wilf : null),
   finn: () => (w.step === 'finn' ? (w.busy ? at.finnFrom : at.finnCome) : w.step === 'gone' ? at.finnGo : F.on ? (F.shout && F.t > 6 ? at.finnNear : at.finnDay) : null),
   renaud: () => (w.step === 'renaud' && !w.busy ? (w.turned ? at.renHome : w.t < 0.3 ? at.renFrom : at.renEdge) : null),
 };
@@ -127,7 +128,7 @@ function tick(dt) {
   if (!G.started || !S.w) return; if (doing) doing.tick(dt); if (!afloat() || G.region !== 'coast' || !G.builtOf || !G.builtOf.coast) { if (w.step) stop(); return; }
   if (!A.made) make(); if (onDeck() && !G.player.dead) begin();
   const p = G.player.pos, t = G.t, sera = burned() && !hers('sera'); A.floats.forEach((q, i) => { q.position.y = 0.05 + 0.09 * Math.sin(t * 1.1 + i * 2); q.rotation.set(0.07 * Math.sin(t * 0.8 + i), 0.3 * i + 0.1 * Math.sin(t * 0.3 + i), 0.08 * Math.sin(t * 0.95 + i * 1.7)); q.visible = Math.hypot(p.x - q.position.x, p.z - q.position.z) < 700; });
-  A.bed.visible = sera; A.bedAt.dead = !sera; A.stall.visible = stall(); A.trestle.visible = trades(); A.stallAt.dead = !stall() && !trades(); for (const f of A.fires) lit(f, stall());
+  A.bed.visible = sera; A.bedAt.dead = !sera; A.stall.visible = stall(); A.trestle.visible = selling(); A.stallAt.dead = !stall() && !trades(); for (const f of A.fires) lit(f, stall());
   const h = hour(); lit(A.lampFire, w.step ? w.lit : h > 19 || h < 6); watch(dt); sailing(); finn(dt);
 }
 G.actors.push({ id: 'crew:ashore', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });

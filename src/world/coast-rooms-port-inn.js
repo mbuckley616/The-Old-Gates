@@ -28,7 +28,7 @@ function build(K) {
   /* tables */
   K.on(-1.5, 0, 2.9).table(0, 0, 0.7, 0.4, 0.76); K.stool(-0.45, -0.7, 0.45); K.stool(0.4, 0.68, 0.45); K.candle(0.1, 0.76, 0, 0.1); K.mug(-0.3, 0.76, -0.1); K.plate(0.35, 0.76, 0.12, 1); K.on(0.55, 0, 0.6, 0.2).table(0, 0, 0.6, 0.38, 0.76); K.stool(0, 0.7, 0.45); K.on(0, 0, 0).net([-2.85, 2.3, 1.6], [-2.85, 2.3, 3.8], 0.5); K.on(1.2, 0, 3.6).barrel(1.3, 0.1, 0.3, 0.85); K.on(0, 0, 0);
   K.lamp(-0.3, 2.15, 1.7, 0.25, 7); K.lamp(-0.5, 2.15, -1.6, 0.25, 7); K.lamp(2.35, H + 1.9, -2.2, 0.2, 6);
-  return { spots: [K.spot('room-board', 1.4, -3.35, 0, { r: 1.2, label: '', when() { this.label = paid(LID) ? 'Your room upstairs: ' + daysLine(LID) : lapsed(LID) ? 'Your room upstairs: the rent has run out' : 'Rent a room'; return true; }, act: () => G.Panels.open('rent', { id: LID }) })] };
+  return { spots: [K.spot('room-board', 1.4, -3.35, 0, { r: 1.2, trade: { only: true }, label: '', when() { this.label = paid(LID) ? 'Your room upstairs: ' + daysLine(LID) : lapsed(LID) ? 'Your room upstairs: the rent has run out' : 'Rent a room'; return true; }, act: () => G.Panels.open('rent', { id: LID }) })] };
 }
 export const INN = room(-Math.PI / 2, {
   id: ID, name: 'The Inn at Portclare', within: 'Within the inn at Portclare', seed: 37306, door: { x: 418.7, z: 680.6, y: 2.67, yaw: -0.8 + Math.PI }, stand: [1.1, 3.5, 0, 0], leave: { x: 1.1, z: 3.6, r: 1.3 }, sun: true, air: 0.5, step: 'step_wood', plan: [[-X, -Z, X, Z]], build,
@@ -48,7 +48,7 @@ function buildRoom(K, g, zone) {
   const rent = () => G.Panels.open('rent', { id: LID });
   return { spots: [
     K.spot('room-chest', CH[0], CH[1] + 0.85, 0, { r: 1.25, label: 'Open your chest', act: (q, play) => { if (st.asked) return; st.asked = true; st.want = 1; say('chest', G.player.pos); play.after(0.45, () => { st.asked = false; if (G.zone === RID && !G.player.dead) G.Panels.open('store', { id: LID }); else st.want = 0; }); } }),
-    K.spot('room-bill', -1.4, 2.2, 0, { r: 1.1, label: 'The rent', when() { this.label = 'The rent: ' + (paid(LID) ? daysLine(LID) : 'it has run out'); return true; }, act: rent }),
+    K.spot('room-bill', -1.4, 2.2, 0, { r: 1.1, trade: { only: true }, label: 'The rent', when() { this.label = 'The rent: ' + (paid(LID) ? daysLine(LID) : 'it has run out'); return true; }, act: rent }),
     K.spot('room-unpaid', BED.x + 1.05, BED.z + 0.2, 0, { r: 1.3, when: () => !paid(LID), label: 'Pay the rent to sleep here', act: rent }),
   ] };
 }

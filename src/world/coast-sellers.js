@@ -2,7 +2,7 @@
    says `sells` (coast-folk-plan.js; `'raft'` is whatever their raft carries): move the row and the shop goes with it. The floating market's rafts each sell what is drawn on them
    (`raftKind`, coast-river-market.js). In the rooms, whoever keeps the counter. The inns' keepers let beds and rooms, and are not shops */
 import { G } from '../game/ctx.js';
-import { across, addSellers, atCounter, TAKES } from '../game/sellers.js';
+import { across, addSellers, atCounter, noKeeper, NOBODY, SCARED, TAKES } from '../game/sellers.js';
 import { raftKind } from './coast-river-market.js';
 import { LINES } from '../game/metals.js';
 
@@ -50,6 +50,6 @@ let stands = null, of = null;
 addSellers('coast', [...STALLS, ...ROOMS], (add) => {
   if (G.zone === 'coast') {
     const F = G.coastfolk; if (!F || !F.on) return; if (of !== F) { of = F; stands = F.people.filter((c) => c.o.sells); }
-    for (const c of stands) if (!c.hide && (c.stay || c.there) && !(c.scared > 0)) add(c.o.sells === 'raft' ? 'raft-' + raftKind(+c.stay.raft.slice(5)) : c.o.sells, across(c), 2.9);
-  } else for (const r of ROOMS) { const s = atCounter(r); if (s) add(r.id, s, 3.3); }
+    for (const c of stands) if (!c.hide && (c.stay || c.there)) add(c.o.sells === 'raft' ? 'raft-' + raftKind(+c.stay.raft.slice(5)) : c.o.sells, across(c), 2.9, c.scared > 0 ? SCARED : '');
+  } else for (const r of ROOMS) { const s = atCounter(r); if (s) add(r.id, s, 3.3); else { const e = noKeeper(r); if (e) add(r.id, e, 2.4, NOBODY); } }
 });

@@ -25,7 +25,7 @@ const leaf = (text, on) => [text, [bye], on], back = (text, opts) => [text, opts
 
 
 // ---------------------------------------------------------------- steps 1 to 4, in the village
-const shop = (id, label) => [label, null, () => !G.selling || G.selling(id), () => G.emit('shop', id)], healed = () => { const p = G.player; p.hp = p.hpMax; if (G.fx) G.fx.heal(p); say('heal'); };
+const healed = () => { const p = G.player; p.hp = p.hpMax; if (G.fx) G.fx.heal(p); say('heal'); };
 const inHand = () => { const it = ITEMS[S.c.equip.weapon], h = it && it.hand; return h === 'bow' || h === 'staff' || h === 'wand' ? h : 'sword'; }, WORDS = ['none', 'one', 'two', 'three', 'four'], heard = (k) => { S.c.met[k] = true; };
 const BRAM = {
   first: ['You came down off the crypt hill. Nobody comes down off the crypt hill. They get carried up it. I’ve had the feet end of—\n\nAre you cold?', [['No.', 'hand'], ['I woke up there. I don’t know how I came to it.', 'woke'], ['Where is this?', 'where']], null, 'The hammer stops in the air. He sets it down on the anvil without a sound.'],
@@ -37,7 +37,7 @@ const BRAM = {
   crown: ['There’s Sera, and there’s one of her. And there’s the Crown’s man up at the north door, with all his spears, minding a wall. I walked up and told him. He wrote it down.', [['I’ll see to them.', 'go', null, Steps.farmGiven], ['Not yet.', null]]],
   go: ['One of them has a bow.\n\nAnd come back on your own feet. I’m tired of that hill.', [bye]],
   offer: ['They’re still at the burnt farm. So are the tongs.', [['I’ll see to them.', 'go', null, Steps.farmGiven], ['Isn’t there a guard for that?', 'crown'], ['Not yet.', null]]],
-  wait: [() => `Four. I’ll know if it’s three. You’re at ${WORDS[S.c.quests.first_blood.n]}, by the look of your sleeves.`, [shop('bram', 'I need better steel.'), bye]],
+  wait: [() => `Four. I’ll know if it’s three. You’re at ${WORDS[S.c.quests.first_blood.n]}, by the look of your sleeves.`, [bye]],
   tools: ['You didn’t see a pair of tongs.', [['I’ll go back for them.', null], ['They’re only tongs.', 'only']], null, 'He looks at your hands first.'],
   only: ['They are.', [['I’ll go back for them.', null]]],
   done: [() => ({ sword: 'Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity — it was owed the moment you walked back.', bow: 'Four. Hm. You don’t look it.\n\nHere. I don’t make bows. This was my father’s, for deer. The heads on the arrows are mine, and it was owed the moment you walked back.', staff: 'Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. I don’t understand a staff, so I did the parts I do: a foot on it, and four bars round the head. The marks I left alone. I didn’t like to touch them.', wand: 'Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. There’s iron on both ends of it now. What the middle does is between you and the middle.' })[inHand()], [['I’m obliged.', 'hammer'], ['You said you weren’t asking.', 'hammer']], Steps.bramPaid, 'He takes the tongs and hangs them on the wall, and stands with his back to you until they stop swinging.'],
@@ -45,7 +45,7 @@ const BRAM = {
   street: ['I’ve asked the council thirty years to take that door seriously.\n\nI’ve left the fire in. I never leave the fire in.', [['What do I do?', 'edna'], ['I’ll leave you to it.', null]], () => heard('bram_street')],
   edna: ['Go and see Edna. She has waited thirty years to tell somebody something, and I think it’s you.', [['I’ll go to her.', null]]],
   parting: ['Ironhaven. That’s a long road.\n\nOn your own feet, mind.', [['On my own feet.', 'after'], ['Who was Aldred?', 'aldred']], () => { heard('bram_parting'); give('bread'); }, 'This time he gives you the bread.'],
-  after: ['Forge is hot. Say what you need.', [shop('bram', 'I need better steel.'), ['Who was Aldred?', 'aldred', () => at('merchant') >= 20], ['What is An Bealach Mór?', 'road'], bye]],
+  after: ['Forge is hot. Say what you need.', [['Who was Aldred?', 'aldred', () => at('merchant') >= 20], ['What is An Bealach Mór?', 'road'], bye]],
   aldred: ['My father spoke of Aldred. Said he healed three children in this village without asking a coin. Said he had a way of looking at things like he could see through them. I used to think that was just an old man’s exaggeration.', [['And now?', 'now'], ['Thank you.', 'after']]],
   now: ['Now you’ve walked in here.', [['I’ll get on.', 'after']]],
   road: ['The great road. West through the wood, and north to Ironhaven. The Crown’s clerks write it “the Ballagh,” because they can’t be bothered with the rest. I can be bothered.', [['Thank you.', 'after']]],
@@ -77,13 +77,13 @@ const EDNA = {
   parting: ['Tomorrow, I said. Look at the window. Now at me.\n\nStill alive. Go on, then.', [['I’m hurt. Can you help?', 'heal'], bye]],
 };
 const CORWIN = {
-  first: ['A customer who walks out of a crypt. I do get the interesting ones.\n\nCorwin. I buy, I sell, I mind my own business and a little of everyone else’s.', [['I’ve something from Edna.', 'account', () => at('merchant') === 10 && count('edna_account')], shop('corwin', 'What do you sell?'), bye]],
+  first: ['A customer who walks out of a crypt. I do get the interesting ones.\n\nCorwin. I buy, I sell, I mind my own business and a little of everyone else’s.', [['I’ve something from Edna.', 'account', () => at('merchant') === 10 && count('edna_account')], bye]],
   account: ['Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\nThey want the Crown sent for, up the street. The Crown won’t read four pages. There is a man in Ironhaven named Thurstan who will. He keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred'], ['You’re not coming?', 'staying']]],
   staying: ['The wagon’s packed, if that’s what you’re looking at. The wagon is always packed.\n\nNo. I’ll stay a while.', [['What am I walking into?', 'aldred']]],
   aldred: ['You’ll pass a man in marble, in the King’s Square. You must be the one soul in this country who needs telling, so: Aldred. He healed the sick and wouldn’t take their money, and half the boys in Ironhaven are named for him.\n\nAsk Thurstan where he went after. Don’t say it loudly. And don’t say it in the square.', [['After what?', 'who'], ['I’ll go.', 'go']]],
   who: ['After the part they carved. He went through a door two hundred and fifty years ago, and by every account I trust, has not finished coming back. Ask Thurstan. He’ll tell you the rest more carefully than I would.', [['I’ll go.', 'go']]],
   go: ['West first, through the Deepwood, and north after. Everyone sets off north. Everyone comes back and asks me.', [bye], Steps.roadGiven],
-  later: ['Still here? Thurstan’s an old man. I shouldn’t leave him long.', [['Tell me again.', 'aldred'], shop('corwin', 'What do you sell?'), bye]],
+  later: ['Still here? Thurstan’s an old man. I shouldn’t leave him long.', [['Tell me again.', 'aldred'], bye]],
 };
 export const STREET = {
   mira: ['There hasn’t been a bird since it started. Listen.', [bye]],

@@ -10,6 +10,7 @@ import { TALK } from './quests.js';
 import { SELLERS } from './sellers.js';
 import { SCARCE, TO, Trader } from './seatrader.js';
 import { startTalk } from './play.js';
+import { trades } from './trade.js';
 import { rng } from '../core/util.js';
 import { SEA } from '../world/sea.js';
 import { THINGS } from '../world/seachart.js';
@@ -43,12 +44,12 @@ function sight() {
   const id = run(); if (talking.told.has(id)) return talking.told.get(id); const O = SEA.origin, C = S.w.chart || {}, p = G.player.pos;
   const k = Object.keys(SIGHTS).filter((q) => !C[q]).map((q) => [Math.hypot(THINGS[q].x - O[0] - p.x, THINGS[q].z - O[1] - p.z), q]).sort((a, b) => a[0] - b[0])[0]; const got = k ? k[1] : null; talking.told.set(id, got); return got;
 }
-const ask = [['Barter.', null, null, () => G.emit('shop', talking.npc.shop)], ['Where have you come from, and where are you bound?', 'way'], ['Is there anything out here worth seeing?', 'sight']], leave = ['Farewell.', 'bye'];
+const ask = [['Where have you come from, and where are you bound?', 'way'], ['Is there anything out here worth seeing?', 'sight']], leave = ['Farewell.', 'bye'];
 const list = () => [...ask, ...ERRANDS, leave];
 TALK.seamaster = { name: 'The Master', title: '', root: () => 'hub', nodes: {
   get hub() { return [() => me().hello, list()]; },
   get more() { return [() => me().again, list()]; },
-  way: [() => { const m = me(), h = Trader.hold; return `${m.from} ${FROM[talking.npc.way] || 'the Coast'}, ${m.bound} ${TO[h.to]}. ${m.want} ${SCARCE[h.to].says}.\n\n${m.pay}`; }, [['Let me see what you have.', null, null, () => G.emit('shop', talking.npc.shop)], ['Something else.', 'more']]],
+  way: [() => { const m = me(), h = Trader.hold; return `${m.from} ${FROM[talking.npc.way] || 'the Coast'}, ${m.bound} ${TO[h.to]}. ${m.want} ${SCARCE[h.to].says}.\n\n${m.pay}`; }, [['Something else.', 'more']]],
   sight: [() => { const k = sight(); return k ? SIGHTS[k] : me().none; }, [['Would you mark it on my chart?', 'mark', () => { const k = sight(); return !!k && !(S.w.chart || {})[k]; }], ['Something else.', 'more']]],
   mark: [() => me().mark, [['Thank you.', 'more']], () => { const k = sight(); if (k && !(S.w.chart || {})[k]) { chartMark(k, 1, THINGS[k].x, THINGS[k].z); G.emit('note', 'Drawn on your chart.'); } }],
   bye: [() => me().bye, null],
@@ -56,6 +57,9 @@ TALK.seamaster = { name: 'The Master', title: '', root: () => 'hub', nodes: {
 /* the one at the hatch, as the talk and its view ask of one who is spoken to; where they stand goes with the ship under them */
 function dress(b) { const m = b.master; if (!m.pos) { m.pos = b.deck.pos.clone(); m.scale = m.scale || 1; } m.pos.set(m.wx, m.wy, m.wz); m.people = b.people; m.way = b.q.way; m.shop = 'sea-' + b.people; m.name = 'The Master'; m.title = b.people === 'aurenne' ? 'Of a Compact trader' : 'Of a Gatelands trader'; return m; }
 for (const id of ['sea-aurenne', 'sea-gate']) { const s = SELLERS[id].spot; s.label = 'Talk to the master'; s.act = () => { const b = Trader.at; if (!b || !b.master) return; Trader.stock(b.q); talking.npc = dress(b); startTalk('seamaster', talking.npc); }; }
+/* and sells and buys by the key for it, before them or as they talk (Session 4090) */
+trades('seamaster', { word: 'Trade', why: () => '', when: () => !!(Trader.at && Trader.at.master), open: () => { const b = Trader.at; Trader.stock(b.q); G.Panels.open('shop', 'sea-' + b.people); } });
+for (const id of ['sea-aurenne', 'sea-gate']) SELLERS[id].spot.trade = () => G.trade.of('seamaster');
 /* spoken to, they rise and fall with their deck; called away (a raid, a blow, your own sail), the talk is over */
 export function follow() { const n = talking.npc; if (!n) return; if (!G.talking) { talking.npc = null; return; } const b = Trader.at; if (b && b.master === n) n.pos.set(n.wx, n.wy, n.wz); }
 G.seamasters = { follow, talking, WHO, SIGHTS, ERRANDS };

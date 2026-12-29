@@ -7,8 +7,9 @@ import { heldItem } from '../actors/rig.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
 import { LANDS } from '../actors/hammering.js';
-import { TALK } from '../game/quests.js';
+import { TALK, Talk } from '../game/quests.js';
 import { startTalk } from '../game/play.js';
+import { trades } from '../game/trade.js';
 import { S, ITEMS, count, take, give, pay } from '../game/state.js';
 import { STEPS } from '../game/metals.js';
 import { Zones } from './collide.js';
@@ -82,7 +83,9 @@ TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => (S
   poor: ['Bits, yes. Money, no.', [['Something cheaper, then.', 'choose'], bye]],
   made: [() => `There. One ${last ? ITEMS['adamant_' + last].name.replace('Adamant ', '').toLowerCase() : 'piece'}. Don’t test it on your thumb. Everybody tests it on their thumb.`, [['Make me another.', 'choose'], ['Thank you.', null]]],
 } };
-export const askSpot = () => ({ id: 'mark:mine:breaker', x: P.BENCH.x - 0.3, z: P.BENCH.z - 1.2, y: 0, r: 1.8, label: 'Talk to the breaker', act: () => { const b = crew.find((c) => c.o.bench); if (b) startTalk('mark_breaker', b); } });
+/* what she makes is told by her, not on a page: the key goes to her list (Session 4090) */
+trades('mark_breaker', { word: 'Trade', node: 'choose', why: () => (S.c.level >= LEVEL ? '' : `at level ${LEVEL}`), open: () => { const b = crew.find((c) => c.o.bench); if (b) { startTalk('mark_breaker', b); Talk.go('choose'); } } });
+export const askSpot = () => ({ id: 'mark:mine:breaker', trade: () => G.trade.of('mark_breaker'), x: P.BENCH.x - 0.3, z: P.BENCH.z - 1.2, y: 0, r: 1.8, label: 'Talk to the breaker', act: () => { const b = crew.find((c) => c.o.bench); if (b) startTalk('mark_breaker', b); } });
 
 /* the captains' man (Session 4053). One line, a draft; and another for one who has their leave */
 TALK.mark_winch = { name: 'The captains’ man', title: 'At the winch', root: () => (leave() ? 'may' : 'no'), nodes: {

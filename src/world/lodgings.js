@@ -49,7 +49,7 @@ export function lodge(g, zone, row) {
       if (!mine()) { say('deny'); rent(); return; } if (L.asked) return; L.asked = true; L.want = 1; say('chest', G.player.pos);
       play.after(0.45, () => { L.asked = false; if (G.zone === L.zone && !G.player.dead && Math.hypot(G.player.pos.x - L.x, G.player.pos.z - L.z) < 3) G.Panels.open('store', { id }); else L.want = 0; });
     } });
-  { const [px, , pzz, t] = row.paper; spot('board', px - Math.sin(t) * 0.7, pzz - Math.cos(t) * 0.7, { r: 1.15, label: '', when() { this.label = paid(id) ? 'Your room: ' + daysLine(id) : lapsed(id) ? 'Your room: the rent has run out' : 'Rent this room by the week'; return true; }, act: rent }); }
+  { const [px, , pzz, t] = row.paper; spot('board', px - Math.sin(t) * 0.7, pzz - Math.cos(t) * 0.7, { r: 1.15, trade: { only: true }, label: '', when() { this.label = paid(id) ? 'Your room: ' + daysLine(id) : lapsed(id) ? 'Your room: the rent has run out' : 'Rent this room by the week'; return true; }, act: rent }); }
   if (row.door) {
     const D = row.door, mid = (D.z0 + D.z1) / 2, at = W(D.x, mid), solid = zone.box(at[0], at[1], 0.07, (D.z1 - D.z0) / 2, yaw, hy + y - 0.5, hy + y + D.h);
     const local = (p) => { const dx = p.pos.x - hx, dz = p.pos.z - hz; return [dx * c - dz * s, dx * s + dz * c]; };

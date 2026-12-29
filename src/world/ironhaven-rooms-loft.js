@@ -46,7 +46,7 @@ function* build(g, zone) {
   const rent = () => G.Panels.open('rent', { id: ID });
   out.spots = [
     { id: 'iron-room:chest', x: CHEST[0], z: CHEST[2] + 0.85, y: F, r: 1.35, label: 'Open your chest', act: (q, play) => { if (asked) return; asked = true; want = 1; say('chest', G.player.pos); play.after(0.45, () => { asked = false; if (G.zone === ID && !G.player.dead) G.Panels.open('store', { id: ID }); else want = 0; }); } },
-    { id: 'iron-room:bill', x: -7.7, z: 3.55, y: F, r: 1.3, when() { this.label = 'The rent: ' + (paid(ID) ? daysLine(ID) : 'it has run out'); return true; }, label: 'The rent', act: rent },
+    { id: 'iron-room:bill', x: -7.7, z: 3.55, y: F, r: 1.3, trade: { only: true }, when() { this.label = 'The rent: ' + (paid(ID) ? daysLine(ID) : 'it has run out'); return true; }, label: 'The rent', act: rent },
     { id: 'iron-room:unpaid', x: BED.x + 1.35, z: BED.z + 0.3, y: F, r: 1.5, when: () => !paid(ID), label: 'Pay the rent to sleep here', act: rent },
   ];
   return out;
@@ -197,7 +197,7 @@ export const LOFT = {
   doors: () => [
     { id: ID + ':in', zone: 'iron-inn', ...DOOR_IN, r: 1.45, door: true, label: '', when() { this.label = paid(ID) ? 'Go up to your room (' + daysLine(ID) + ')' : lapsed(ID) ? 'Locked. The rent has run out' : 'Locked. This room is to rent'; return true; },
       act: (q, play) => { if (paid(ID)) { fresh = true; play.enterZone(ID, { ...inIt }); } else { say('deny'); G.Panels.open('rent', { id: ID }); } } },
-    { id: ID + ':board', zone: 'iron-inn', x: -3.55, z: -4.85, y: 0, r: 1.5, label: '', when() { this.label = paid(ID) ? 'Your room upstairs: ' + daysLine(ID) : lapsed(ID) ? 'Your room upstairs: the rent has run out' : 'Rent a room'; return true; }, act: () => G.Panels.open('rent', { id: ID }) },
+    { id: ID + ':board', zone: 'iron-inn', x: -3.55, z: -4.85, y: 0, r: 1.5, trade: { only: true }, label: '', when() { this.label = paid(ID) ? 'Your room upstairs: ' + daysLine(ID) : lapsed(ID) ? 'Your room upstairs: the rent has run out' : 'Rent a room'; return true; }, act: () => G.Panels.open('rent', { id: ID }) },
     { id: ID + ':out', zone: ID, x: inIt.x, z: inIt.z, y: R.low, r: 1.4, label: 'Go out to the gallery', door: true, act: (q, play) => play.enterZone('iron-inn', { x: DOOR_IN.x + 0.35, z: DOOR_IN.z, yaw: -Math.PI / 2, y: DOOR_IN.y, name: 'The Inn in Low Town' }) },
   ],
   tick(p, dt) {
