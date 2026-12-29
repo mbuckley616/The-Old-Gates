@@ -51,7 +51,9 @@ export function giveBeds() {
   BEDS.forEach(giveBed);
 }
 /* one bed made a rest point: a place whose files come later gives its own as they do (world/coast-parts.js, `beds`) */
+export const ZONE_OF = {};   /* the room each stands in, by its id (ui/townmap.js; Session 3975) */
 export function giveBed(b) {
+    ZONE_OF[b.id] = b.zone || b.region;
     const c = b.room(), s = c.side;
     addPoint(b.id, { region: b.region, zone: b.zone || b.region, kind: 'bed', name: b.name, travel: true, cost: b.cost || 0, rested: b.rested, lapsed: b.lapsed, at: () => (b.door ? G.rooms[b.zone].at : b.room().bed) /* a bed in a room behind a door is where that door is */, bed: () => b.room(), wake: [s.x, s.z, Math.atan2(-(c.bed.x - s.x), -(c.bed.z - s.z))] });
 }

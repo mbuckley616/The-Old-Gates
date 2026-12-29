@@ -62,8 +62,8 @@ const next = () => { const n = round(); return n ? (flag('crew:home') ? 'home' :
 const OBJ = { ship: 'Go aboard, and take the wheel', home: 'Talk to Gervase', berth: 'Bring her home, and tie her up', float: () => 'Steer round the ' + ['first', 'second', 'third', 'last'][round() - 1] + ' float, and touch nothing', watch: 'Stand Sera’s watch until dawn', soup: 'Taste Idir’s three soups, and tell him which is bad', gervase: 'Ask Gervase to sail with you', sera: 'Ask Sera to sail with you', idir: 'Ask the cook on the harbour arm to sail with you', none: null };
 const WHERE = { ship: 'ship', home: 'ship', berth: 'berth', float: 'float', watch: 'sera', soup: 'idir', gervase: 'gervase', sera: 'sera', idir: 'idir', none: 'berth' };
 sitterQuest(Q, { name: 'Four Bunks', story: false, stages: {
-  10: { get obj() { const o = OBJ[next()]; return typeof o === 'function' ? o() : o; }, get mark() { return M[WHERE[next()]]; }, log: 'She has four bunks and nobody in them. Portclare is full of people who are not going anywhere.' },
-  100: { log: 'A carpenter, a lookout and a cook. One bunk is still made up, and nobody’s.' } } });
+  10: { get obj() { const o = OBJ[next()]; return typeof o === 'function' ? o() : o; }, get mark() { return M[WHERE[next()]]; }, log: 'She has four bunks and nobody in them. Somebody in Portclare might want one.' },
+  100: { log: 'A carpenter, a lookout and a cook. One bunk is still empty.' } } });
 export function moveOn() { if (G.hud) G.hud.trackDirty = true; }
 /* it begins the first time you stand on her once she floats, or speak of it to any of the three */
 export const begin = () => { if (afloat() && !stage(Q)) setStage(Q, 10); };
@@ -104,7 +104,7 @@ sitter('finn_quay', { words: FINN, when: { 'You have docked': () => true, 'Not f
 
 LINE_MOOD.gervase_crew = { '*': 'dour', home: 'sad', worth: 'wry', bunk: 'pleased', yours: 'amused', day: 'noticing', hear: 'wary', nail: 'noticing', glad: 'pleased', table: 'pleased' };
 LINE_MOOD.sera_crew = { '*': 'dour', first: 'wary', alive: 'sad', wagon: 'calm', kids: 'wry', guard: 'wary', sleep: 'tired', go: 'tired', dawn: 'noticing', all: 'wary', oar: 'amused', nothing: 'calm', ask: 'calm', window: 'amused', you: 'pleased', sorry: 'wry', six: 'pleased', under: 'wry', table: 'calm' };
-LINE_MOOD.idir_crew = { '*': 'calm', first: 'dour', what: 'tired', hers: 'pleased', one: 'noticing', two: 'wary', which: 'wary', no1: 'sad', no3: 'amused', yes: 'noticing', measured: 'pleased', smoke: 'wry', yours: 'pleased', supper: 'pleased', forget: 'amused', table: 'pleased' };
+LINE_MOOD.idir_crew = { '*': 'calm', first: 'dour', what: 'tired', hers: 'pleased', one: 'noticing', two: 'wary', which: 'wary', no1: 'sad', no3: 'amused', yes: 'pleased', why: 'wry', after: 'pleased', smoke: 'wry', yours: 'pleased', supper: 'pleased', forget: 'amused', table: 'pleased' };
 LINE_MOOD.finn_quay = { '*': 'pleased', night: 'noticing', look: 'noticing', cross: 'calm', bed: 'calm' };
 
 G.crew = { CREW, FLOATS, SUPPER, RIDERS, POTS, afloat, whole, hers, hands, round, burned, signOn, rider, riding, takeAboard, setDown, aboard, allyWaits, goRound, float, scraped, cameHome, begin, tasted, tiedAt, onDeck, atSupper, next, Q, wire: wireGervase };
