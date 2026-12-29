@@ -136,7 +136,7 @@ export class Actor {
        y 0, or a river's or a pool's that lies at a height (`waterAt`, world/land.js; Session 3355: his note of 21 Dec
        on the pool under the scarp falls, "should be able to swim in the pool"); `waterY` is that level where the body is */
     let w = z.open ? waterAt(p.x, p.z, p.y) : z.water ? z.water(p.x, p.z, this, dt) : 0; if (z.decks && z.dry(p.x, p.y, p.z)) w = Math.min(w, p.y - 3); /* below in a ship (Session 3861) */ this.waterY = w;   /* a room with water of its own says where its top is (`water`; the lesser gate's quench, Session 3444) */
-    let g = z.groundAt(p.x, p.z, p.y, this.grounded ? 0 : Math.max(0, (24 * dt - this.vel.y) * dt)); if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
+    let g = this.grounded ? z.walkAt(ox, oz, p.x, p.z, p.y) : z.walkAt(ox, oz, p.x, p.z, p.y, Math.max(0, (24 * dt - this.vel.y) * dt), (this.vel.y - 24 * dt) * dt, true); const held = z.held; if ((z.open || z.water) && g < w - 1.25) g = w - 1.25;
     if (this.grounded && this.deck && this.deckK === 1 && !this.glue && this.deck.soft) { g = this.deck.soft(this, g); if (g > p.y - 0.6) g = clamp(g, p.y - STAIRS * dt, p.y + STAIRS * dt); }   /* over a bench, not up against it (world/deck.js; Session 3938) */
     if (this.grounded) {
       if (g < p.y - 0.6) { this.grounded = false; this.airT = 0; } else { p.y = this.glue ? g : damp(p.y, g, 40, dt);   /* `glue`: on the open sea's ice, exactly at the water's top (game/schools.js; Session 3825) */
@@ -151,7 +151,7 @@ export class Actor {
       /* going up, a body is stopped under what is solid over its head, and falls from there (`ceilAt`). What its head
          is already in or over is not asked: it is risen through as it always was */
       if (this.vel.y > 0) { const top = p.y + this.height, c = ceilAt(z, p.x, p.z, top - 0.05, top + this.vel.y * dt); if (c < Infinity) { const sp = this.vel.y; p.y = Math.max(p.y, c - this.height); this.vel.y = 0; this.onBump(sp); } }
-      p.y += this.vel.y * dt;
+      p.y += this.vel.y * dt; if (held && p.y < g && this.vel.y > 0) p.y = g;   /* going up slower than the stair under it: borne up by it, not left inside it (Session 4060) */
       if (p.y <= g && this.vel.y <= 0) { const sp = -this.vel.y; p.y = g; this.grounded = true; this.vel.y = 0; this.onLand(sp); }
     }
     this.wet = (z.open || z.water) && p.y < w ? w - p.y : 0;
