@@ -30,8 +30,8 @@ function leapt(Z, x, z, y, ux, uz) {
   /* nothing to leap where the planks go on (and that is most places, and cheap to know) */ { let edge = false; for (const s of [0.55, 0.95, 1.4, 1.9]) if (Z.groundAt(x + ux * s, z + uz * s, y) < y - HOP.deep) { edge = true; break; } if (!edge) return null; }
   for (let l = HOP.near; l <= HOP.far; l += 0.2) {
     const X = x + ux * l, W = z + uz * l, h = Z.groundAt(X, W, y + HOP.up - 0.65); if (h < waterAt(X, W, 0) + 0.15 || h - y > HOP.up || y - h > HOP.down) continue;
-    /* planks enough to come down on, and room to stand on them */
-    if ([[0.4, 0], [0, 0.28], [0, -0.28]].some(([a, b]) => Math.abs(Z.groundAt(X + ux * a - uz * b, W + uz * a + ux * b, h + 0.1) - h) > 0.35) || Z.blocked(X, h + 0.75, W, 0.3) || Z.blocked(X, h + 1.4, W, 0.3)) continue;
+    /* planks enough to come down on, before the feet and behind them (on the lip of a beam the swell had it gone from under him as he landed, and he stood on the air; Session 4035), and room to stand on them */
+    if ([[0.4, 0], [-0.16, 0], [0, 0.28], [0, -0.28]].some(([a, b]) => Math.abs(Z.groundAt(X + ux * a - uz * b, W + uz * a + ux * b, h + 0.1) - h) > 0.35) || Z.blocked(X, h + 0.75, W, 0.3) || Z.blocked(X, h + 1.4, W, 0.3)) continue;
     let gap = 0, n = Math.ceil(l / 0.12); for (let i = 1; i < n; i++) { const u = i / n; if (Z.groundAt(x + ux * l * u, z + uz * l * u, Math.min(y, h) + 0.2) < Math.min(y, h) - HOP.deep) gap++; } if (gap * l / n < 0.25) return null; /* (there are planks all the way) */
     for (const o of HOP.over) { const a = Math.max(y, h) + o - (y + h) / 2; let ok = true; for (let i = 1; i < n && ok; i++) { const u = i / n, q = y + (h - y) * u + 4 * a * u * (1 - u); if (u * l > 0.3 && (1 - u) * l > 0.3 && Z.blocked(x + ux * l * u, q + 0.12, z + uz * l * u, 0.14) || Z.blocked(x + ux * l * u, q + 1.2, z + uz * l * u, 0.2) || Z.groundAt(x + ux * (l * u - 0.15), z + uz * (l * u - 0.15), q + 0.3) > q + 0.1) ok = false; } /* (nor through the lip of what he leaves) */ if (ok) return { l, h, a }; }
   }
