@@ -172,7 +172,11 @@ mw_heave It gets up
 mw_burst It breaks through the snow
 mw_dig It comes under the snow
 mw_beat@0.9 Shields beaten
-mw_wall Thrown on the shields`],
+mw_wall Thrown on the shields
+mw_stick A great axe sticks in the ice
+mw_tug He pulls at it
+mw_wrench It comes out of the ice
+mw_catch An axe hooks a shield`],
 ['Enemies', 3921, 'The Warden (the dungeon boss): his wind', `
 ww_draw@0.9 He draws the wind in
 ww_slip He slips away from in front of you
@@ -730,6 +734,7 @@ crowd:whisper Whispering
 crowd:prayer Praying
 crowd:shout Men shouting over hammers
 *crowd:hum Somebody humming
+*crowd:dirge Somebody humming on the Mark, low
 *crowd:snore Somebody asleep`],
 ['Towns', 0, 'Coeur de Vie', `
 *coast_bell The great church’s bell
