@@ -18,6 +18,9 @@ export const HOUSES = {
   physic: { x: 260.575, z: -429, yaw: 0, F: 36.16, w: 10.85, d: 11, A: 2.7, sy: [0, 4.45, 8.388, 11.676], E: 14.126, n: 4, di: 0, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, shop: [-2.663, 5.075], bal: [[2, 2.61]], hut: { x: -4.075, z: -4.1, hx: 0.95, hz: 1.15, tall: 2.25 }, at: [256.5, -424.7], sign: 'physic' },
   baker:  { x: 291.425, z: -389.7, yaw: Math.PI, F: 36.16, w: 11.35, d: 13.6, A: 2.7, sy: [0, 4.45, 8.494, 11.888], E: 14.338, top: 17.296, n: 4, di: 2, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, bal: [[1, 5.225]], arch0: true, at: [290.0, -395.3], sign: 'baker' },
   herald: { x: 375.575, z: -429.15, yaw: 0, F: 36.16, w: 8.75, d: 11.3, A: 2.7, sy: [0, 4.45, 8.565, 12.031], E: 14.481, top: 17.364, n: 3, di: 0, dw: 1.7, dh: 3, B: 102532, L: 0, R: 507375, shop: [-1.408, 4.025], bal: [[1, 3.925], [2, 1.358]], alt: { x: 2.625, z: 3.85, hw: 1.45, y: 15.581 }, at: [372.65, -424.8], sign: 'herald' },
+  /* two that stand side by side near the Court (Session 4057): the armourer's shop, and through its wall the forge */
+  arms:   { x: 343.75, z: -390.6, yaw: Math.PI, F: 36.16, w: 11.9, d: 11.8, A: 2.7, sy: [0, 4.45, 8.539, 11.979], E: 14.429, top: 15.429, n: 4, di: 0, dw: 1.7, dh: 3, B: 507375, L: 0, R: 0, shop: [-2.925, 5.6], bal: [[1, 5.5]], at: [348.1, -395.3], sign: 'arms' },
+  forge:  { x: 354.475, z: -390.8, yaw: Math.PI, F: 36.16, w: 9.55, d: 11.4, A: 2.7, sy: [0, 4.45, 8.324, 11.547, 14.771], E: 17.221, top: 18.221, n: 4, di: 2, dw: 1.688, dh: 3, B: 507050, L: 0, R: 0, arch0: true, at: [353.3, -395.3], sign: 'forge', stack: [4.225, -5, 19.3] },
   /* the old town's (coast-oldtown.js), which stand at every angle: `turn` is how the house stands in the street and `yaw` the
      nearest square to it, which its room is laid out by, so that the sun and the walls keep to the axes in there; nobody can
      tell the one from the other from inside. `shop` as above; `ridge` which way its roof runs, `mid` how high it is over its middle */
@@ -66,6 +69,8 @@ export function checkAvenue(doors, wrong) { for (const d of doors) { const h = O
 /* the old town's four, by the height of the roof over each one's middle: that piece hands out no houses */
 export function checkOldtown(zone, wrong) { for (const id of ['shells', 'birds', 'clocks', 'poor']) { const h = HOUSES[id], y = zone.groundAt(h.x, h.z, 1e9) - h.F; if (Math.abs(y - h.mid) > 0.6) wrong(`rooms-city: the ${id} house of the old town is not where its room was measured (its roof ${h.mid} up is ${y.toFixed(2)}): src/world/coast-rooms-houses.js`); } }
 /* what the street has, against what is written above */
+/* and the armourer's two, which have no door in the Avenue's own list: by the height of what stands over the middle of each */
+export function checkArms(zone, wrong) { for (const id of ['arms', 'forge']) { const h = HOUSES[id], y = zone.groundAt(h.x, h.z, 1e9) - h.F; if (Math.abs(y - h.E) > 0.6) wrong(`rooms-city: the ${id} house of the Avenue is not where its room was measured (its roof ${h.E} up is ${y.toFixed(2)}): src/world/coast-rooms-houses.js`); } }
 export function check(doors, wrong) {
   for (const d of doors) {
     const h = HOUSES[d.art], q = d.h; if (!h) continue; const off = [['x', h.x, q.x], ['z', h.z, q.z], ['F', h.F, q.F], ['w', h.w, q.w], ['d', h.d, q.d]].filter(([, a, b]) => Math.abs(a - b) > 0.03);

@@ -461,6 +461,7 @@ export class HumanAnim {
     if (s.action) {
       const A = s.action;
       sampleMove(A.keys, A.t, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;
+      if (A.low) { const k = A.low * smooth(0.02, 0.14, A.t); P.rh.y -= 0.34 * k; P.rh.z -= 0.05 * k; P.rd.y -= 0.42 * k; P.lean += 0.3 * k; P.crouch += 0.14 * k; }   /* bent down to what lies low before it (`lowAt`, actors/player.js; Session 4067) */
       if (A.two && A.def && A.def.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, A.def.grip / P.rd.length()); }
       else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
       else {

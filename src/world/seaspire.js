@@ -19,7 +19,7 @@ export const W = (u, v, w) => { const a = u * CL + v * SL, y = v * CL - u * SL; 
 const BRIDGE = { u0: 5.2, u1: 30, v0: TOP, v1: 13.6, w: 1.5, half: 1.75 };
 /* the level round at the top: its middle, its height, how far across it goes, and the step up to it */
 const [RX, , RZ] = W(2.3, TOP, -1.2); export const STONE = { x: RX, z: RZ, y: 25.93, r: 2.5, step: 3.05 };
-export const SPIRE = { r: 9, yaw: YAW, top: W(0, TOP, 0), end: W(BRIDGE.u1, BRIDGE.v1, BRIDGE.w), rope: W(3.6, 13, 3.4), first: 3.4, bell: W(-1.5, 30.3, -1.4), ringers: W(0.1, 13, 3.6), out: [C, -D] /* the way the bridge points, and the way home */ };
+export const SPIRE = { r: 9, yaw: YAW, top: W(0, TOP, 0), end: W(BRIDGE.u1, BRIDGE.v1, BRIDGE.w), first: 3.4, bell: W(-1.5, 30.3, -1.4), ringers: W(0.1, 13, 3.6), out: [C, -D] /* the way the bridge points, and the way home */ };
 const INK = { dry: 0x9a917f, dry2: 0x867e70, pale: 0xb0a693, wet: 0x56584f, weed: 0x36402b, deep: 0x4d5448, wood: 0x5a4833, iron: 0x2c2b2a, inside: 0x7a7466 };
 /* two meshers as one: what lies in the water, or stands in it, is the other's */
 const two = (up, low) => ({ k: null, ink(...a) { this.k = a; return this; }, at(y) { const m = y < 0.3 ? low : up; m.ink(...this.k); return m; } });
@@ -196,7 +196,7 @@ function bridge(M, zone, R, fine) {
     for (const [w0, w1, k] of fine ? [[a, B.w - 0.55, 0], [B.w - 0.55, B.w + 0.55, 1], [B.w + 0.55, b, 2]] : [[a, b, 1]]) { const cut = last ? [0.35, 0.95, 0.6][k] : 1, p = W; M.ink(k === 1 ? INK.pale : INK.dry, SURF.block, 0.12);
       const e = u + du * cut, ve = v0 + (v1 - v0) * cut, d = fine ? R.range(0, 0.03) : 0; hex(M, [p(u, v0 - 0.75, w0), p(e, ve - 0.75, w0), p(e, ve - d, w0), p(u, v0 - d, w0), p(u, v0 - 0.75, w1), p(e, ve - 0.75, w1), p(e, ve - d, w1), p(u, v0 - d, w1)], 0.8); }
     /* parapets, a stretch gone here and there */
-    for (const sd of [-1, 1]) { if ((fine && (i > n - 5 || R() < 0.16)) || (!fine && i > n - 2)) continue; const w0 = sd < 0 ? a : b - 0.35, w1 = w0 + 0.35, h = i > n - 8 ? 0.5 + R() * 0.35 : 0.95; M.ink(R() < 0.3 ? INK.dry2 : INK.dry, SURF.block, 0.1); hex(M, [W(u, v0 - 0.05, w0), W(u + du, v1 - 0.05, w0), W(u + du, v1 + h, w0), W(u, v0 + h, w0), W(u, v0 - 0.05, w1), W(u + du, v1 - 0.05, w1), W(u + du, v1 + h, w1), W(u, v0 + h, w1)], 0.85); if (zone) mass(zone, u, u + du, Math.min(v0, v1), Math.min(v0, v1) + h, w0, w1); }
+    for (const sd of [-1, 1]) { if ((fine && (i > n - 5 || R() < 0.16)) || (!fine && i > n - 2)) continue; const open = sd > 0 && u < HOIST.u1 - 0.9; /* the way on to the hoist's stage (Session 4066): its rolls are taken all the same, so that nothing drawn after it changes */ const w0 = sd < 0 ? a : b - 0.35, w1 = w0 + 0.35, h = i > n - 8 ? 0.5 + R() * 0.35 : 0.95; const tone = R() < 0.3 ? INK.dry2 : INK.dry; if (open) continue; M.ink(tone, SURF.block, 0.1); hex(M, [W(u, v0 - 0.05, w0), W(u + du, v1 - 0.05, w0), W(u + du, v1 + h, w0), W(u, v0 + h, w0), W(u, v0 - 0.05, w1), W(u + du, v1 - 0.05, w1), W(u + du, v1 + h, w1), W(u, v0 + h, w1)], 0.85); if (zone) mass(zone, u, u + du, Math.min(v0, v1), Math.min(v0, v1) + h, w0, w1); }
   }
   /* two arches' ribs under it: from the tower to the pier, and the beginning of the next, broken off */
   const U0 = 5.5, U1 = 24; for (const [w0, w1] of [[a + 0.1, a + 0.8], [b - 0.8, b - 0.1]]) { const m = fine ? 14 : 6; for (let i = 0; i < m; i++) { const f = (t) => { const u = U0 + (U1 - U0) * t, d = at(u) - 0.7, low = 7.5 * Math.pow(Math.abs(t * 2 - 1), 2.2); return [u, d, d - 0.5 - low]; }, p = f(i / m), q = f((i + 1) / m); M.ink(INK.dry2, SURF.ruin, 0.08); hex(M, [W(p[0], p[2], w0), W(q[0], q[2], w0), W(q[0], q[1], w0), W(p[0], p[1], w0), W(p[0], p[2], w1), W(q[0], q[2], w1), W(q[0], q[1], w1), W(p[0], p[1], w1)], 0.75); } }
@@ -212,9 +212,36 @@ function round(M, zone) {
 /* what the bell hangs by, and its rope's end */
 function hanger(M) { const b = SPIRE.bell, e = W(-2.15, 26, -1.9); M.ink(INK.iron, SURF.plain).at(9).box(b[0], b[1] + 0.8, b[2], 0.05, 0.85, 0.05, YAW); M.ink(0xb39f74, SURF.cloth, 0.05).at(9).drum(e[0], b[1] - 3, e[2], 0.025, 0.025, 4.3, 5); M.ink(0x8d3b2c, SURF.cloth).at(9).drum(e[0], b[1] - 3.1, e[2], 0.06, 0.06, 0.6, 6); }
 
+/* ---- the hoist (Session 4066): a stage of boards out from the corner of the belfry's floor beside the bridge, level, and a gallows over its outer edge with a jib and a block. A rope from it falls
+   plumb past nothing at all: the tower leans the other way from it, so that the stones are further from it with every metre down, and it ends in nine metres of water.
+   `ROPES`: each rope's top and foot, the way it is climbed from, and the floor at its top. The other hangs inside from a beam across the walls over the ringers' floor, down the open middle of the tower */
+export const HOIST = { u0: 5.52, u1: 7.95, w0: 3.27, w1: 4.95, y: W(OUT, TOP, 3.6)[1] - 0.02, over: 2.75, jib: 0.54 };
+export const ROPES = (() => {
+  const H = HOIST, m = (H.u0 + H.u1) / 2, e = W(m, TOP, H.w1), t = W(m, TOP, H.w1 + H.jib), i = W(1.43, 16.05, 0.08), f = W(1.75, 13, 0.6);
+  return { long: { top: [t[0], H.y + H.over - 0.32, t[2]], foot: [t[0], -1.7, t[2]], out: [D, C], over: { y: H.y, into: [-D, -C], at: [e[0], e[2]] } },
+    half: { top: [i[0], i[1], i[2]], foot: [i[0], W(3, 1.8, 0)[1] + 0.12, i[2]], out: [-D, -C], over: { y: f[1], into: [D, C], at: [i[0] + D * 0.52, i[2] + C * 0.52] } } };
+})();
+function hoist(M, zone) {
+  const H = HOIST, a = Math.cos(YAW), rail = H.y + 0.95, P = (u, y, w) => { const p = W(u, TOP, w); return [p[0], y, p[2]]; }, q = M.at(9);
+  const bar = (u, y, w, hu, hy, hw, ink = INK.wood) => { const p = P(u, y, w); q.ink(ink, SURF.wood, 0.12).box(p[0], p[1], p[2], hu, hy, hw, YAW, 0.85); };
+  const spar = (p, r, b) => { const d = [0, 1, 2].map((i) => r[i] - p[i]), l = Math.hypot(...d), n = Math.hypot(d[0], d[2]) || 1, s = [-d[2] / n * b, 0, d[0] / n * b], k = [s[2] * d[1] / l, (s[0] * d[2] - s[2] * d[0]) / l, -s[0] * d[1] / l], c = (o, e, f) => [0, 1, 2].map((i) => o[i] + s[i] * e + k[i] * f), A = [c(p, -1, -1), c(p, 1, -1), c(p, 1, 1), c(p, -1, 1)], B = [c(r, -1, -1), c(r, 1, -1), c(r, 1, 1), c(r, -1, 1)]; q.ink(INK.wood, SURF.wood, 0.12); for (let i = 0; i < 4; i++) { const j = (i + 1) % 4; q.quad(A[i], A[j], B[j], B[i], 0.8, 0.8, 1, 1); } };
+  const uc = (H.u0 + H.u1) / 2, wc = (H.w0 + H.w1) / 2, hu = (H.u1 - H.u0) / 2, hw = (H.w1 - H.w0) / 2, n = 9;
+  for (let i = 0; i < n; i++) bar(H.u0 + (i + 0.5) * hu * 2 / n, H.y - 0.035 - (i % 3) * 0.006, wc + ((i * 5) % 3 - 1) * 0.02, hu / n - 0.012, 0.035, hw, [0x6d573c, 0x5f4b34, 0x776146][(i * 2) % 3]);
+  for (const w of [H.w0 + 0.12, H.w1 - 0.14]) bar(uc - 0.1, H.y - 0.16, w, hu + 0.1, 0.09, 0.08);
+  for (const w of [H.w0 + 0.12, H.w1 - 0.14]) spar(P(H.u1 - 0.35, H.y - 0.24, w), W(OUT - 0.1, 23.2, w), 0.07);   /* two struts, down to the wall */
+  { const p = P(uc, 0, wc); zone.floor(p[0], p[2], hu, hw, YAW, H.y); zone.box(p[0], p[2], hu, hw, YAW, H.y - 0.25, H.y - 0.05); }
+  /* its outer end has a rail; the edge the rope hangs at has none */
+  bar(H.u1 - 0.05, rail, wc, 0.04, 0.045, hw); bar(H.u1 - 0.05, H.y + 0.5, wc, 0.03, 0.035, hw); for (const w of [H.w0 + 0.05]) bar(H.u1 - 0.05, H.y + 0.46, w, 0.045, 0.5, 0.045); { const p = P(H.u1 - 0.05, 0, wc); zone.box(p[0], p[2], 0.06, hw, YAW, H.y, H.y + 1); }
+  for (const u of [H.u0 + 0.06, H.u1 - 0.06]) { bar(u, H.y + H.over / 2 - 0.1, H.w1 - 0.08, 0.07, H.over / 2 + 0.1, 0.07); const p = P(u, 0, H.w1 - 0.08); zone.box(p[0], p[2], 0.08, 0.08, YAW, H.y - 0.3, H.y + H.over); spar(P(u, H.y + 1.95, H.w1 - 0.08), P(u + (u < uc ? 0.5 : -0.5), H.y + H.over - 0.02, H.w1 - 0.08), 0.04); }
+  bar(uc, H.y + H.over + 0.07, H.w1 - 0.08, hu + 0.12, 0.09, 0.09); bar(uc, H.y + H.over + 0.22, H.w1 + 0.06, 0.08, 0.07, H.jib + 0.32);
+  { const t = ROPES.long.top; q.ink(INK.iron, SURF.plain).box(t[0], t[1] + 0.27, t[2], 0.02, 0.13, 0.02, YAW); q.ink(INK.wood, SURF.wood).box(t[0], t[1] + 0.08, t[2], 0.09, 0.13, 0.05, YAW); }
+  /* the beam within, let in to the walls either side; the rope is made fast round it */
+  { const w = 0.08; q.ink(INK.wood, SURF.wood, 0.1); blk(M, -IN - 0.1, IN + 0.1, 16.05, 16.35, w - 0.13, w + 0.13); solid(zone, -IN, IN, 16.05, 16.35, w - 0.13, w + 0.13); q.ink(0x9c8558, SURF.cloth, 0.12); for (let i = 0; i < 4; i++) blk(M, 1.32 + i * 0.055, 1.37 + i * 0.055, 16.02, 16.38, w - 0.16, w + 0.16); }
+}
+
 export function buildSpire(up, low, zone) {
   const M = two(up, low), R = rng('sea:spire'), was = [up.surfAt, low.surfAt]; up.surfAt = low.surfAt = (p, s) => (s === SURF.ruin || s === SURF.block ? s + 0.45 * smooth(6, 0.5, p.y) : s);
-  walls(M, zone, R, true); dress(M, zone, R, true); climb(M, zone, R); belfry(M, zone, R, true); bridge(M, zone, R, true); round(M, zone); hanger(M); [up.surfAt, low.surfAt] = was;
+  walls(M, zone, R, true); dress(M, zone, R, true); climb(M, zone, R); belfry(M, zone, R, true); bridge(M, zone, R, true); round(M, zone); hanger(M); hoist(M, zone); [up.surfAt, low.surfAt] = was;
 }
 /* the way up, for a check: down the town's slide, across it, how high, and whether by a jump */
 export const WAY = [[2.95, 1.8, 4.9], [3.4, 1.8, 3.5], [2.4, 2, 3.45], [-0.5, 3.8, 3.45], [-3.3, 4.4, 3.2, 1], [-4.9, 4.9, 2.75], [-6.1, 4.9, 2.6], [-6.1, 4.9, 1.8], [-6.1, 6.6, -0.6, 1], [-6.1, 8.35, -2.4, 1], [-6.1, 8.35, -2.75], [-4.9, 8.6, -2.75], [-3.4, 8.5, -2.75], [-3.3, 8.5, -3.45], [0.4, 10.5, -3.45], [3.4, 11, -3.4, 1], [3.4, 11, 0], [3.3, 13, 1.4, 1],

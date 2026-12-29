@@ -59,7 +59,7 @@ function ring() {
 function lay(L) {
   const s = L.pool, u = pool.material.uniforms; u.uC.value.set(s.x, s.z); u.uR.value = L.r; u.uIce.value = L.solid ? 1 : 0;
   if (s.turn !== turn) { turn = s.turn; const A = pool.geometry.attributes.position, P = A.array; for (let i = 0; i < SIDE * SIDE; i++) { P[i * 3] = (i % SIDE + 0.5) * CELL; P[i * 3 + 1] = s.h[i] + 0.07; P[i * 3 + 2] = (((i / SIDE) | 0) + 0.5) * CELL; } A.needsUpdate = true; mask.image.data.set(s.mask); mask.needsUpdate = true; u.uO.value.set(s.ox, s.oz); pool.position.set(s.ox, 0, s.oz); }
-  if (!L.stand) return; const A = rim.geometry.attributes, P = A.position.array, Q = A.aQ.array;
+  if (!L.stand || L.wall > 1) return; const A = rim.geometry.attributes, P = A.position.array, Q = A.aQ.array;
   for (let i = 0; i <= RIM; i++) { const a = i / RIM * TAU, c = Math.cos(a), n = Math.sin(a), y = s.at(s.x + c * (L.r - 0.3), s.z + n * (L.r - 0.3)); for (let k = 0; k < 2; k++) { const o = (i * 2 + k) * 3; P[o] = c * L.r; P[o + 1] = (y === null ? 0 : y - L.y) + k * 2.3; P[o + 2] = n * L.r; Q[o] = Math.round(TAU * L.r) * i / RIM; Q[o + 1] = k; Q[o + 2] = y === null ? 0 : 1; } }
   A.position.needsUpdate = A.aQ.needsUpdate = true; rim.position.set(s.x, L.y, s.z);
 }
@@ -88,7 +88,7 @@ export const Looks = {
     const here = G.zone === s.zone; skin.visible = here && s.id === 'still'; pool.visible = here && s.id === 'spring';
     if (skin.visible) { if (s.follow) skin.position.set(s.x, s.y + 0.9, s.z); const u = skin.material.uniforms, left = L ? s.secs - s.t : 0; u.uA.value = this.k * (L && left < 1.2 ? 0.6 + 0.4 * Math.sin(left * 16) : 1); u.uK.value = L ? 1 - smooth(0, 0.5, s.t) : 0; skin.scale.setScalar(s.r * (L ? 0.15 + 0.85 * this.k : 1 + 0.12 * (1 - this.k))); }
     ring();
-    rim.visible = pool.visible && !!s.stand;
+    rim.visible = pool.visible && !!s.stand && !(s.wall > 1);
     if (pool.visible) {
       const u = pool.material.uniforms; open = L ? Math.min(1, this.k * 1.04) : open; u.uK.value = L ? open : open * Math.max(this.k, 0.02); u.uOut.value = L ? 1 : smooth(0, 0.3, this.k); rim.material.uniforms.uA.value = L ? smooth(0.85, 1, open) : this.k * 0.6; if (!L) return; lay(L);
       drops += dt * clamp(14 * (L.r / 3.4) ** 2, 14, 80); while (drops > 1) { drops--; const a = Math.random() * TAU, d = L.r * open * Math.sqrt(Math.random()), x = L.x + Math.cos(a) * d, z = L.z + Math.sin(a) * d, y = L.pool.at(x, z); if (y !== null) G.fx.glow.emit(x, y + 0.1, z, 0, 0.5 + Math.random() * 0.7, 0, 0.9 + Math.random() * 0.6, 0.04, 0.3, 1.2, 1.15, 0.7, 0, 0.3); }
