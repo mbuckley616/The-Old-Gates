@@ -6,6 +6,7 @@
      Nothing here is taken from the Coast's file: a gesture it also has is named again here only where it has not been loaded (`own`) */
 import { LOOKS, MORE, WORE } from './ironhaven-folk-body.js';
 import { POSE, CARRY, BUSY, PAIRED, PROPS, SEATED } from './ironhaven-folk-crowd.js';
+import { markman } from './markmen.js';
 import { G } from '../game/ctx.js';
 import { rng, smooth } from '../core/util.js';
 
@@ -31,7 +32,7 @@ WORE.shift = (B, hex, { L }) => { const k = L.bulk, H = ['chest', 1], e = 0xb3aa
 /* ---------------- what they wear ---------------- */
 const SKINS = [0xd3a583, 0xc9966f, 0xdab091, 0xb88660, 0xcf9c78, 0x8a5d3c, 0xc49470, 0x6e4830, 0xd8a98a], HAIRS = [0x1c130e, 0x34231a, 0x4a2416, 0x6e5230, 0x15100d, 0x46301e, 0x7a5e38, 0x3e1f14], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x4a4238], BOOT = 0x2c2019;
 const SEAL = 0x4a4540, WOLF = 0x7d766c, BEAR = 0x4a3222, FOX = 0x9a5228, HARE = 0xcfc8ba, OTTER = 0x5a3e2a;
-const base = { skins: SKINS, hairs: HAIRS, hose: HOSE, boots: BOOT };
+const base = { skins: SKINS, hairs: HAIRS, hose: HOSE, boots: BOOT, born: markman };   /* (`skins` and `hairs` are the few incomers'; everybody else's are a Markman's: markmen.js) */
 const W = (o) => ({ woman: true, dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.96, shoulders: 0.92, h: 0.965, ...base, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', bulk: 1.05, ...base, ...o });
 /* a woman of the ships, in a tunic and breeches like the rest of the crew */
 const S = (o) => ({ woman: true, skirt: 'tunic', hairStyle: 'tail', bulk: 0.98, shoulders: 0.95, h: 0.985, ...base, ...o });

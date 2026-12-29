@@ -50,7 +50,7 @@ export function lookOf(id, name) {
   if (o.woman && !o.child) L.woman = true;   /* (a girl keeps a child's build: unmarked) */
   if (o.child) { L.headScale = 1.3; L.bulk = 0.88; L.shoulders = 0.84; L.child = o.child; L.kid = o.kid; }
   const h = o.child ? kidTall(o.child) * (0.98 + R() * 0.04) : (o.h || 1) * (o.old ? 0.95 : 0.97 + R() * 0.07);
-  return { L, w, h, o };
+  return o.born ? o.born(id, { L, w, h, o }) : { L, w, h, o };   /* (`born`: another people's build and colouring, laid over the row's; world/markmen.js, Session 4063) */
 }
 
 /* the hollow of a hat, for the hair under it (actors/figure-shape.js, `tuck`): its middle at the brim, in the hat's own numbers */
@@ -68,7 +68,7 @@ function crown(w, big = 1, kid = null) {
    Laid on the figure's own bones, in the numbers of `humanShape` (actors/rig.js): the head is drawn `headScale` times its size about the neck */
 /* another region's own clothes, drawn after these: { key of `wear`: (B, its value, { L, HS, fig, head: onto the head's own size }) => draws it } (Session 4044) */
 export const WORE = {};
-function worn(L, w, HS, fig) {
+export function worn(L, w, HS, fig) {
   const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   const brow = fig ? 1.768 : 1.748, face = (x, y, z) => !(z < -0.03 && y < brow - Math.abs(x) * 0.12);   /* (on the new body it sits back from the brow, and the hairline shows) */
   const kid = fig && L.child ? kidOf(L) : null;
