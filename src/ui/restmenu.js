@@ -72,7 +72,7 @@ export const RestMenu = {
   /* and what a supper aboard leaves: a bowl, and the words, under it */
   fed(on) {
     if (!bowl) { const v = on && G.hud && G.hud.root && G.hud.root.querySelector('.vitals'); if (!v) return; bowl = el('div', 'rested fed', v); bowl.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 7.5h13a6.5 5.6 0 0 1-4 5.2V14h-5v-1.3a6.5 5.6 0 0 1-4-5.2zM5.2 6c-1-1.2.8-1.9 0-3.4M8.3 6c-1-1.2.8-1.9 0-3.4M11.4 6c-1-1.2.8-1.9 0-3.4" stroke="#f0dfa0" stroke-width=".9"/></svg><span>Well fed</span>'; }
-    if (bowl._on !== on) { bowl._on = on; bowl.classList.toggle('on', on); }
+    if (bowl._on !== on) { bowl._on = on; bowl.classList.toggle('on', !!on); if (on) bowl.lastChild.textContent = on; }
   },
   /* and a hot bath (Session 4089): a tub with its steam, and the hours of it that are left */
   warmed(h) {

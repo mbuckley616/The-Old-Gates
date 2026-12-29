@@ -11,6 +11,6 @@ export const Shouts = {
   tick(dt) {
     if (left > 0) { left -= dt; if (left > 0) return; e.classList.remove('on'); gap = 0.35; } if ((gap -= dt) > 0 || !Q.length || G.talking) return; const root = document.querySelector('.hud') || document.body;
     if (!e) { e = document.createElement('div'); e.className = 'shout'; by = e.appendChild(document.createElement('b')); says = e.appendChild(document.createElement('p')); } if (e.parentNode !== root) root.appendChild(e);
-    const [from, to, words, secs] = Q.shift(); by.textContent = to ? `${from}, to ${to}` : from; says.textContent = `“${words}”`; left = secs; e.classList.add('on'); G.emit('shout', from, to || '', words);
+    const [from, to, words, secs] = Q.shift(); by.textContent = to ? `${from}, to ${to}` : from; says.textContent = `“${words}”`; left = secs; e.classList.add('on'); G.emit('shout', from, to || '', words, secs);
   },
 };

@@ -11,7 +11,7 @@
    A fall is a mesh and a box, broken by a body that is charging (`runK`, game/stoneway.js) and by nothing else. Nothing is saved but the end of it */
 import { G, say } from '../game/ctx.js';
 import { S, flag, setFlag } from '../game/state.js';
-import { earnStone } from '../game/earned.js';
+import { earnStone, hasMove } from '../game/earned.js';
 import { theirs } from '../game/challenge.js';
 import { fadeTo } from '../game/play.js';
 import { CLOCH, Stone } from '../game/stoneway.js';
@@ -22,6 +22,7 @@ import { adamant, bedrock, crystal, deeprock, swell, worn } from './mark-mine-cr
 import { GREEN, bar, crag, lump, rock, seen } from './mark-mine-hall.js';
 import * as P from './mark-mine-plan.js';
 import { awake } from './mark-stones-plan.js';
+import { Hint } from './mark-stones-hint.js';
 
 const { ID, GALLERY: Y, TUN, SHUT } = P, V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(), _e = new THREE.Euler();
 export const OPEN = 'mark:stones:tunnel', ROOF = { pace: 12, lead: 8, slow: 4, gathers: 1.6 /* seconds from the one pace to the other: room to start at the noise of it once */, hurt: 0.15 };
@@ -76,7 +77,7 @@ export function* build(g, zone, out) {
   { const S0 = new RoomMesher(4160, 2), c = Math.cos(RAM.yaw), s = Math.sin(RAM.yaw), at = (u, h, v) => [RAM.x + u * c + v * s, Y + h, RAM.z - u * s + v * c]; for (const v of [-0.62, 0.62]) { bar(S0, at(-2.5, 0.16, v), at(2.3, 0.16, v), 0.13, WOOD[2]); bar(S0, at(2.3, 0.16, v), at(3.0, 0.62, v), 0.11, WOOD[2]); } for (const u of [-2.1, -1.1, 0, 1.1, 2]) bar(S0, at(u, 0.34, -0.85), at(u, 0.34, 0.85), 0.09, WOOD[0]);
     for (const v of [-0.6, 0.6]) { let p = at(3.0, 0.5, v); for (let i = 1; i < 9; i++) { const q = at(3 + i * 0.42, 0.05, v * (1 + 0.35 * Math.sin(i * 1.4 + v)) + 0.25 * Math.sin(i * 0.9)); bar(S0, p, q, 0.035, 0x8a7a5e, SURF.plain); p = q; } }
     const m = finish(S0, 'mark:stones:sledge', { lamps: HALL, panes: [], occ: [], base: [0.1, 0] }, rock); g.add(m); zone.box(RAM.x, RAM.z, 2.6, 0.8, RAM.yaw, Y - 1, Y + 0.42); }
-  stone = earnStone({ id: 'mark:stones:charge', zone: ID, x: RAM.x, z: RAM.z, y: Y + 0.36, yaw: RAM.yaw, move: 'cloch:sprint', form: 'small', grown: 0.25, r: 3.1, when: awake, then: () => G.emit('note', 'Run at the fall, from a way off') });
+  stone = earnStone({ id: 'mark:stones:charge', zone: ID, x: RAM.x, z: RAM.z, y: Y + 0.36, yaw: RAM.yaw, move: 'cloch:sprint', form: 'small', grown: 0.25, r: 3.1, when: awake, then: () => {} });
   put();
 }
 /* where they were shut in: a hole they went on making. Three graves of stones with a pick at the head of each; a coat on the fourth pick, which stands in the rock by the door */
@@ -129,8 +130,10 @@ export function tick(p, dt) {
   const C = G.schools, sp = Math.hypot(p.vel.x, p.vel.z); if (C && C.charges && !p.dead && Stone.runK > 0.25 && sp > CLOCH.run.hit && Math.abs(p.pos.y - Y) < 1.5 && Math.abs(p.pos.z - TUN.z) < 2.4) falls.forEach((f, i) => { const d = f.x - p.pos.x; if (!f.down && d * p.vel.x > 0 && Math.abs(d) < 2.5) smash(i, p); });
   for (const q of flying) if (q.on) { q.v.y -= 20 * dt; q.p.addScaledVector(q.v, dt); q.a += dt * 7; if (q.p.y < Y + q.k * 0.4) { q.p.y = Y + q.k * 0.4; q.v.y *= -0.25; q.v.x *= 0.5; q.v.z *= 0.5; if (Math.abs(q.v.x) < 0.6) q.on = null; } if (Math.abs(q.p.z - TUN.z) > 1.8) { q.p.z = TUN.z + Math.sign(q.p.z - TUN.z) * 1.8; q.v.z *= -0.3; } } else if (q.on === null && (q.k -= dt * 0.25) <= 0.01) q.on = false;
   flying.forEach((q, i) => { const s = q.on === false ? 0.0001 : q.k; _m.compose(q.p, _q.setFromEuler(_e.set(q.a, q.a * 0.7, 0)), _s.set(s, s, s)); thrown.setMatrixAt(i, _m); }); thrown.instanceMatrix.needsUpdate = true;
+  if (hasMove('cloch', 'sprint') && !isOpen() && p.pos.x < -14 && p.pos.x > TUN.x1 && Math.abs(p.pos.z - TUN.z) < 7 && Math.abs(p.pos.y - Y) < 2 && Stone.runK < 0.9) { if (run.on) Hint.ask('Hold Shift', 'L3', 'Do not stop'); else if (!falls[0].down || run.caught) Hint.ask('Hold Shift', 'L3', 'Run at the fallen rock'); }
   if (run.on) roof(p, dt);
   if (run.on || strewn.some((q) => q.state === 1)) { for (const q of strewn) { if (q.state === 0 && run.on && q.x > run.x) q.state = 1; if (q.state === 1) { q.v += 24 * dt; q.y -= q.v * dt; if (q.y <= 0) { q.y = 0; q.state = 2; } } } lay(); }
+  Hint.end();
 }
 /* the roof, coming down after you */
 function roof(p, dt) {

@@ -8,9 +8,9 @@
    THE RING does not hurt. Whoever is driven on to it is shoved off again, into the middle, a step off their balance; so ground is what is fought for.
    THE CAPTAIN. A cut and a cut back; a chop that comes down once and heavily, that no parry turns; a run with the shield from across the ring, which throws you on to the
    shields, which throw you back; and a guard: behind it for a moment, and whoever strikes the shield is answered at once, so wait, or break it with a
-   heavy blow. With a third of him gone the shield is flung away and one of the ring throws him his great axe, over their heads; from there the fight is mark-wild-axe.js (Session 4081).
+   heavy blow. With a third of him gone the shield is flung away and one of the ring throws him his great axe, over their heads; from there the fight is mark-wild-axe.js (Session 4081), and his mind mark-wild-fury.js: he hunts, in chains of three to five (Session 4107).
    And the ring is in it: it steps back to give the axe room and in again after, beats quicker while he is at you and not at all while the axe hangs over his head, and one of them
-   goes down on a knee for him to leap from. When it is over the beating stops, the shields are grounded, and the ring opens.
+   goes down on a knee for him to leap from. Under a third of his health they roar him on without leaving off. When it is over the beating stops, the shields are grounded, and the ring opens.
    Lose, or go over their heads, and they stand as they stood. First guesses, every number */
 import { G, say } from '../game/ctx.js';
 import { MOVES } from '../game/moves.js';
@@ -20,11 +20,12 @@ import { heldItem } from '../actors/rig.js';
 import { Builder, tuft, lay, shade, mix, norm, keptShape } from '../actors/builder.js';
 import { lambert } from '../render/shared.js';
 import { clearBlow, parking, pressed, answered, clearingDue, cleared } from '../actors/clearing.js';
-import { AXE, RUNS as GREAT, acting, turned, edged } from './mark-wild-axe.js';
+import { AXE, acting, turned, edged } from './mark-wild-axe.js';
+import { FURY, SPENT, costs, hunting, swinging, wield } from './mark-wild-fury.js';   /* his mind with the great axe (Session 4107) */
 import * as Land from './land.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, TAU } from '../core/util.js';
 
-export const RING = { r: 8.6, close: 7.1, men: 9, gap: 1.0, leave: 3.2, hear: 60, shove: 7.5, half: 0.66, room: 0.8, quick: 0.46, out: 4.5, beat: [2.6, 0.95, 1.5] };
+export const RING = { r: 8.6, close: 7.1, men: 9, gap: 1.0, leave: 3.2, hear: 60, shove: 7.5, half: 0.66, room: 0.8, quick: 0.46, roar: 0.33, out: 4.5, beat: [2.6, 0.95, 1.5] };
 const slow = (keys, wind, extra) => keys.map((q) => { const c = q.slice(); c[0] = q[0] <= wind ? q[0] * (wind + extra) / wind : q[0] + extra; return c; });
 const K = { chop: MOVES.chop.keys, hack: MOVES.hack.keys, fell: MOVES.fell.keys, thrust: MOVES.thrust.keys };
 const base = { sfx: 'swing_light', stop: 0.06, range: 2.5 };
@@ -35,14 +36,14 @@ const DROP = { ...base, name: 'cp_drop', keys: slow(K.fell, 0.36, 0.56), dur: 2.
 const RUSH_HIT = { name: 'cp_rush', dmg: 0.75, post: 1.5, big: true, unblockable: true, parry: false, stop: 0.1 };
 const RUSH = { ...base, name: 'cp_rush', keys: slow(K.thrust, 0.18, 0.6), dur: 1.9, noHit: true, hit: [0.8, 1.12], left: [0.02, 1.3, -0.5], dmg: 0.75, post: 1.5, lunge: [0.78, 1.12, 6.4], tell: 0.8, range: 9, minRange: 3.6, big: true, unblockable: true, parry: false, voice: 0.7 };
 const ANSWER = { ...CUT, name: 'cp_answer', keys: slow(K.hack, 0.27, 0.1), hit: [0.37, 0.52], dur: 1.05, link: undefined, lunge: [0.26, 0.46, 1.7], tell: 0.37, dmg: 1.1 };
-const { REAP, CARRY, HOOK, FALL, WRENCH, VAULT, WHIRL, TAKES } = AXE;
+const { WRENCH, VAULT, WHIRL, TAKES } = AXE;
 export const CUTS = { CUT, BACK, DROP, RUSH, ANSWER, ...AXE };
 const PARKED = { within: 2.4, swung: 1.6, secs: 6, cools: 1, again: 6 }, THROWN = { fling: 9, up: 3.6, lie: 0.35, rise: 1 };
-/* `wait`: seconds between runs of blows, with the shield and without; `guard`: how long behind it, and how often; `chance` of answering a flask */
-export const CAP = { wait: [[0.5, 1.1], [0.4, 0.9]], guard: [1.2, 1.9], often: 0.34, rate: 1.05, sees: 0.12 };
+/* `wait`: seconds between runs of blows, with the shield (with the axe: FURY, mark-wild-fury.js); `guard`: how long behind it, and how often; `chance` of answering a flask */
+export const CAP = { wait: [0.5, 1.1], guard: [1.2, 1.9], often: 0.34, rate: 1.05, sees: 0.12 };
 const RUNS = [[[CUT], 1], [[CUT, BACK], 3], [[DROP], 1.6]];
-/* how long he runs for a shield before he thinks better of it, how near it he leaps from, and how long between one time and the next */
-const SPRING = { secs: 2.4, near: 0.75, again: 11, first: 3, far: 8.5 };
+/* how long he runs for a shield before he thinks better of it, and how near it he leaps from */
+const SPRING = { secs: 1.6, near: 0.9, far: 8.5 };
 const pickOf = (r, L) => { let t = 0; for (const [, w] of L) t += w; let q = r() * t; for (const [v, w] of L) if ((q -= w) <= 0) return v; return L[0][0]; };
 
 /* ---------------- how they look ---------------- */
@@ -54,7 +55,7 @@ export const LOOKS = [
   { ...LOOK, skin: 0xdab094, hair: 0xb3a386, hairStyle: 'bun', tunic: 0x3f4f4a, sleeve: 0x36443f, bulk: 1.04, shoulders: 1.06 },
   { ...LOOK, skin: 0xd4a688, hair: 0xb98a50, hairStyle: 'long', beard: 0xb98a50, beardFull: true, tunic: 0x71603f, sleeve: 0x625336, bulk: 1.14, shoulders: 1.1 },
 ];
-const CAPTAIN = { ...LOOK, eyes: 0x7f93a3, skin: 0xcda084, hair: 0x5a2f1c, hairStyle: 'tail', beard: 0x6a3a22, beardFull: true, tunic: 0x7a2c22, sleeve: 0x4a2a22, armour: 0x4b3a2b, bracer: 0x3a2c20, gauntlet: 0x3a2c20, trousers: 0x2e2a26, bulk: 1.34, shoulders: 1.3, limb: 1.16, brawn: 1, mass: 1.1, neck: 1.28, headScale: 1.24 };
+const CAPTAIN = { ...LOOK, eyes: 0x7f93a3, skin: 0xcda084, hair: 0x5a2f1c, hairStyle: 'tail', beard: 0x6a3a22, beardFull: true, tunic: 0x7a2c22, sleeve: 0x4a2a22, armour: 0x4b3a2b, bracer: 0x3a2c20, gauntlet: 0x3a2c20, trousers: 0x2e2a26, bulk: 1.16, shoulders: 1.36, limb: 1.16, brawn: 1, mass: 0.8, neck: 1.28, headScale: 1.24 };
 /* a hide worn over the shoulders, hair out: for each a colour of its own. One made shape a colour, hung on the chest */
 const HIDES = [[0x6b5a48, 0x3c3128], [0x8b8478, 0x4e4a45], [0x4a3a2c, 0x2a211a], [0x9a958a, 0x3a3633]];
 function* hide([fur, dark], big) {
@@ -124,10 +125,10 @@ export class Ring {
     }
     this.hold(p, dt, on); if (f && !f.dead && f.ai !== 'return') this.keep(f, this.r - 1.6);
     /* the beating: slow, quicker while you may still go, and with the fight */
-    const hush = at && at.hush, run = at && !hush && !at.stuck;
+    const hush = at && at.hush, run = at && !hush && !at.stuck, roar = half && !f.dead && f.hp < f.hpMax * FURY.third; if (roar && !this.roar) { say('mw_wall', f.pos, 1); say('bellow', f.pos, 0.9); G.cam?.shake(0.15); } this.roar = roar;   /* under a third of him they roar him on, and do not leave off */
     if (hush) { this.quiet = true; this.beatT = 0.5; } else if (this.quiet) { this.quiet = false; this.beatT = 0; }   /* they hold their breath while it hangs there; and it comes down, and all of them at once */
-    if (run) this.beatT = Math.min(this.beatT, RING.quick);
-    this.beatT -= dt; if (this.st !== 'done' && this.beatT <= 0 && d < RING.hear) { this.beatT = RING.beat[this.st === 'wait' ? 0 : this.st === 'in' ? 1 : 2] * (half ? run ? RING.quick / RING.beat[2] : 0.7 : 1); this.hitT = G.t; say('mw_beat', _p.set(this.x, this.y + 1.2, this.z), this.st === 'wait' ? 0.75 : 0.9); }
+    if (run || roar) this.beatT = Math.min(this.beatT, roar ? RING.roar : RING.quick);
+    this.beatT -= dt; if (this.st !== 'done' && this.beatT <= 0 && d < RING.hear) { this.beatT = RING.beat[this.st === 'wait' ? 0 : this.st === 'in' ? 1 : 2] * (half ? roar ? RING.roar / RING.beat[2] : run ? RING.quick / RING.beat[2] : 0.7 : 1); this.hitT = G.t; say('mw_beat', _p.set(this.x, this.y + 1.2, this.z), this.st === 'wait' ? 0.75 : 0.9); }
     if (d < 75) this.draw(dt, p, f, on); else this.hide();
   }
   begin(f) { if (this.st === 'shut') return; this.to('shut'); this.lost = 0; this.beatT = 0; f.aggro(true); say('bellow', f.pos, 1); say('mw_wall', f.pos, 0.7); }
@@ -181,39 +182,34 @@ function think(f, dt, tg, d) {
   const m = f.cp, g = ring(); f.cool = 9; if (f.dead) return false;
   if (f.ai !== 'fight' || !tg) { m.seq.length = 0; m.busy = false; m.man = m.next = null; if (f.ai === 'return') return false; f.vel.x = damp(f.vel.x, 0, 7, dt); f.vel.z = damp(f.vel.z, 0, 7, dt); const p = G.player; if (p && f.dist(p) < 40) f.yaw = dampAngle(f.yaw, f.yawTo(p), 3, dt); return true; }
   if (g && g.id === f.id && g.st !== 'shut') g.begin(f);
-  f.hpShown = -99; if (!G.boss) G.boss = f; parking(f, tg, d, dt, PARKED); m.wait -= dt; m.guard -= dt; m.spring -= dt;
+  f.hpShown = -99; if (!G.boss) G.boss = f; parking(f, tg, d, dt, PARKED); m.wait -= dt; m.guard -= dt;
   const R = (w) => rng('cap:' + f.id + ':' + w + ':' + (m.n++)), start = (mv) => { if (!f.token()) return false; f.begin(mv, tg, d); if (mv.voice) say('bellow', f.pos, mv.voice); return true; }, a = f.act;
   if (a) {
-    m.guard = 0; f.turn = KIND.turn; if (a.def === RUSH) bash(f, a); else if (a.def === TAKES) takes(f, a); else acting(f, a, dt, tg, m);
+    m.guard = 0; f.turn = KIND.turn; if (a.def === RUSH) bash(f, a); else if (a.def === TAKES) takes(f, a); else { acting(f, a, dt, tg, m); swinging(f, a, dt, tg, m, () => g && springer(f, g, tg), g); if (f.act !== a) return false; }
     if (m.man && a.def === VAULT && a.t > VAULT.up + 0.15) m.man = null;
     if (m.seq.length && a.def.link && a.t >= a.def.link) { const mv = m.seq.shift(); f.release(); if (!start(mv)) m.seq.length = 0; }
     return false;
   }
   f.turn = KIND.turn; f.aloft = 0; if (m.two && f.anim.item !== f.great) arm(f, true);
-  if (f.mode !== 'move') { m.man = m.next = null; m.seq.length = 0; m.busy = false; m.guard = 0; m.hit = false; return false; }
-  if (m.next) { const mv = m.next; m.next = null; m.busy = true; if (f.token()) f.begin(mv, tg, d); return false; }   /* the axe is in the ice, or you are on the end of it */
+  if (f.mode !== 'move') { m.man = m.next = m.chain = null; m.seq.length = 0; m.busy = false; m.guard = 0; m.hit = false; return false; }
+  if (m.next) { const mv = m.next; m.next = null; m.busy = true; if (f.token()) costs(f, f.begin(mv, tg, d), m); return false; }   /* the axe is in the ice, or you are on the end of it */
   if (m.man) {
     /* at the shields, with his back to you: this is as long a warning as he gives */
     m.runs += dt; const o = m.man, l = Math.hypot(g.x - o.x, g.z - o.z) || 1, x = o.x + (g.x - o.x) / l * 1.75, z = o.z + (g.z - o.z) / l * 1.75; f.gaze = null;
     if (m.runs > SPRING.secs || !g) { m.man = null; return false; }
-    if (Math.hypot(x - f.pos.x, z - f.pos.z) > SPRING.near) { f.steer(x, z, f.k.run * 1.15, dt); return true; } m.busy = true; if (!start(VAULT)) m.man = null; return false;
+    if (Math.hypot(x - f.pos.x, z - f.pos.z) > SPRING.near) { f.steer(x, z, FURY.run, dt); return true; } m.busy = true; if (!start(VAULT)) m.man = null; return false;
   }
   if (m.seq.length) { const mv = m.seq.shift(); if (!start(mv)) m.seq.length = 0; else m.busy = true; return false; }
-  const ph = m.two ? 1 : 0, reach = d - tg.radius;
-  if (m.busy) { m.busy = false; const w = CAP.wait[ph]; m.wait = R('wait').range(w[0], w[1]); if (!ph && R('guard')() < CAP.often) { m.guard = R('long').range(...CAP.guard); m.hit = false; } }
-  if (!m.two && f.hp < f.hpMax * RING.half) { m.two = true; f.rate = CAP.rate; m.seq = [TAKES]; m.spring = SPRING.first; return false; }
+  const reach = d - tg.radius; if (m.two && f.anim.item === f.great) { const pa = tg.act, drinks = !!(pa && pa.def === MOVES.drink && pa.n !== m.drank && pa.t >= CAP.sees); if (drinks) m.drank = pa.n; return hunting(f, m, dt, tg, d, { drinks, hurried: pressed(f, PARKED), whirl: () => { if (reach > WHIRL.range || f.last === WHIRL || !clearingDue(f, PARKED)) return false; cleared(f); m.seq = [WHIRL]; return true; } }); }
+  if (m.busy) { m.busy = false; m.wait = R('wait').range(...CAP.wait); if (R('guard')() < CAP.often) { m.guard = R('long').range(...CAP.guard); m.hit = false; } }
+  if (!m.two && f.hp < f.hpMax * RING.half) { m.two = true; f.rate = CAP.rate; m.seq = [TAKES]; return false; }
   if (Math.abs(angDelta(f.yaw, f.yawTo(tg))) > 0.6 || tg.down) return false;
   /* behind the shield: struck there, the answer comes at once */
   if (m.guard > 0) { f.block = true; if (m.hit) { m.hit = false; m.guard = 0; m.seq = [ANSWER]; return false; } if (d < 4) { f.vel.x = damp(f.vel.x, f.fx * 0.9 * (reach > 1.3 ? 1 : 0), 6, dt); f.vel.z = damp(f.vel.z, f.fz * 0.9 * (reach > 1.3 ? 1 : 0), 6, dt); f.yaw = dampAngle(f.yaw, f.yawTo(tg), 7, dt); return true; } return false; }
-  if (ph && reach <= WHIRL.range && f.last !== WHIRL && clearingDue(f, PARKED)) { cleared(f); m.seq = [WHIRL]; return false; }
-  if (!ph && reach <= 2.4 && f.last !== RUSH && clearingDue(f, PARKED)) { cleared(f); m.seq = [RUSH]; return false; }
-  const pa = tg.act; if (pa && pa.def === MOVES.drink && pa.n !== m.drank && pa.t >= CAP.sees && d < 8 && d > 3) { m.drank = pa.n; m.seq = [ph ? FALL : RUSH]; return false; }
+  if (reach <= 2.4 && f.last !== RUSH && clearingDue(f, PARKED)) { cleared(f); m.seq = [RUSH]; return false; }
+  const pa = tg.act; if (pa && pa.def === MOVES.drink && pa.n !== m.drank && pa.t >= CAP.sees && d < 8 && d > 3) { m.drank = pa.n; m.seq = [RUSH]; return false; }
   if (m.wait > 0 && !pressed(f, PARKED)) return false; answered(f);
-  if (ph) {
-    const hurt = f.last === WRENCH, o = m.spring <= 0 && g && !hurt ? springer(f, g, tg) : null; if (o && R('spring')() < 0.6) { m.man = o; m.runs = 0; m.spring = SPRING.again; return false; } if (m.spring <= 0) m.spring = 2.5;
-    if (reach <= HOOK.range && reach >= HOOK.minRange && tg.block && f.last !== HOOK && R('hook')() < 0.7) { m.seq = [HOOK]; return false; }
-    if (reach <= REAP.range) { let q = pickOf(R('run'), GREAT); if (q[0] === f.last && q.length === 1) q = [REAP, CARRY]; m.seq = q.slice(); } else if (reach <= FALL.range) m.seq = [R('far')() < 0.5 ? FALL : CARRY];
-  } else if (reach <= CUT.range) m.seq = pickOf(R('run'), RUNS).slice(); else if (d >= RUSH.minRange && reach <= RUSH.range) m.seq = [R('far')() < 0.62 ? RUSH : reach <= DROP.range ? DROP : RUSH];
+  if (reach <= CUT.range) m.seq = pickOf(R('run'), RUNS).slice(); else if (d >= RUSH.minRange && reach <= RUSH.range) m.seq = [R('far')() < 0.62 ? RUSH : reach <= DROP.range ? DROP : RUSH];
   return false;
 }
 G.on('blocked', (tgt) => { if (tgt && tgt.cp) tgt.cp.hit = true; });
@@ -221,11 +217,11 @@ function attach(f, T) {
   f.rig = person(CAPTAIN, { who: f }); wear(f.rig, 3, true); f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.shieldM = roundShield(0, true); f.hand = heldItem('axe'); f.great = heldItem('greataxe'); f.anim.hold(f.hand, f.shieldM); f.edge = null; f.shielded = true; f.heavies = false; f.through = 0.6; f.aloft = 0;
   /* a blow in which he goes round is drawn round, feet and all, and one in which he leaves the ground is drawn off it: where he stands and faces, for everybody else, does not change */
   const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { const w = f.cp ? turned(f, dt) : 0, h = f.aloft || 0; s.yaw += w; s.y += h; const A = s.action; s.action = edged(A); up(dt, s); s.action = A; s.yaw -= w; s.y -= h; };
-  f.cp = { seq: [], wait: 1.2, guard: 0, n: 0, two: false, busy: false, hit: false, drank: -1, spring: 0, runs: 0, man: null, next: null, about: 0 };
+  f.cp = { seq: [], wait: 1.2, guard: 0, n: 0, two: false, busy: false, hit: false, drank: -1, runs: 0, man: null, next: null, about: 0, chain: null }; wield(f);
   /* until it has begun, nothing reaches them: a shaft from outside is taken on the shield */
   f.meets = () => { const g = ring(); return !!g && g.id === f.id && g.st !== 'shut'; };
-  const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false, spring: 0, man: null, next: null, about: 0 }); f.cp.seq.length = 0; f.rate = 1; f.aloft = 0; f.turn = KIND.turn; arm(f, false); };
-  f.soft = () => (f.act && f.act.def === WRENCH && f.act.t < WRENCH.free ? 1.3 : 1);   /* his back is bent over it and both his hands are on it */
+  const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false, man: null, next: null, about: 0, chain: null, cutT: undefined, rest: undefined, warned: undefined, first: null }); f.cp.seq.length = 0; f.rate = 1; f.aloft = 0; f.turn = KIND.turn; arm(f, false); };
+  f.soft = () => (f.act && (f.act.def === WRENCH || f.act.def === SPENT) && f.act.t < f.act.def.free ? FURY.soft : 1);   /* his back is bent over it and both his hands are on it */
 }
 const KIND = { hp: 660, power: 26, posture: 170, armor: 0.2, poise: 1, scale: 1.22, height: 2.2, radius: 0.5, mass: 1.9, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
 export const captain = (id, [x, z], yaw) => ({ kind: 'markcaptain', id, x, z, yaw, zone: 'mark', own: KIND, alone: true, unique: true, grade: 4, asIs: true });

@@ -4,7 +4,8 @@
 //   while the raider comes on   Mildred stands at the rail on her side and Sera is in the bow. Once there are arrows in the air they are down behind the wood, and nothing is aimed at them
 //   when they come aboard       each who fights is a fighting body, stood in the place of the one you talk to (`Hand`: actors/ally.js's, as the Crown's soldiers are): Sera with the sword she
 //                               had at Ashenmoor, Mildred with her axe. They go first for a raider who is not on you. A raider goes for whoever is nearest or hurt him last (`crownMark`,
-//                               actors/crown.js), and the two who may strike at once are counted for each mark, so what comes at them does not come at you
+//                               actors/crown.js), and the two who may strike at once are counted for each mark, so what comes at them does not come at you.
+//                               A raider at sea carries two more men for each of them, or it is no fight (`MORE`, world/raidcrew.js)
 //   help, and not a victory     their blows are light. Their captain is yours: they leave him for last, and leave him alone once he is near his end
 //   knocked down                they sit, and nobody touches them. They get up when it is over. Nobody of the crew dies
 //   the others                  Gervase is at his work below, and heard. Idir comes to the cabin's door once and throws a pot. Wilf is in his bunk, and says so
@@ -15,7 +16,7 @@ import { G, say } from '../game/ctx.js';
 import { feel } from '../actors/mood.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { Ally } from '../actors/ally.js';
-import { BACK, CHOP, CUT } from '../actors/mildred.js'; import { wear } from '../actors/mildred-wear.js';
+import { ANSWER, BACK, CHOP, CUT } from '../actors/mildred.js'; import { wear } from '../actors/mildred-wear.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
@@ -27,17 +28,17 @@ import { hers } from '../game/crew.js';
 import { S } from '../game/state.js';
 import { SHIP } from './ship.js';
 import { Mesher, SURF } from './kit.js';
-import { damp, dampAngle, lerp, smooth } from '../core/util.js';
+import { damp, dampAngle, lerp, rng, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), D = SHIP.waist, FO = SHIP.fore;
 /* metres, seconds and shares; first guesses, measured (docs/devlog/4068.md). `yours`: how much further off a raider counts who is on you already; `shared`: the same of one the other has;
    `captain`: of theirs; `lead`: how much further off you may be than one of them and still be whom a raider goes for; `grudge`: how long he goes for whoever struck him last;
    `spare`: under this much of his health he is left to you */
-export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.5, lead: 5, grudge: 1.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
+export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.5, lead: 12, grudge: 0.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
 /* `post`: where each waits between two waves, [toward the raider's side, along her] */
 export const WHO = {
   sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 10, voice: ['woman', 1.06], post: [1.75, -5.0] },
-  mildred: { get k() { return { moves: [CUT, BACK] }; }, look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 12, voice: ['woman', 0.95], dress: wear, runs: [[CUT, BACK, CHOP], [BACK, CHOP]] /* (her own blows, as she had them against you: actors/mildred.js; the first of a run is what she begins, and the rest follow it) */, post: [1.75, 2.9] },
+  mildred: { get k() { return { moves: [CUT, BACK] }; }, look: 'mildred_crew', grip: 'rogueaxe', hp: 110, power: 12, voice: ['woman', 0.95], dress: wear, guard: 0.3 /* how many of the blows her guard meets she turns */, runs: [[CUT, BACK, CHOP], [BACK, CHOP]] /* (her own blows, as she had them against you: actors/mildred.js; the first of a run is what she begins, and the rest follow it) */, post: [1.75, 2.9] },
 };
 /* sat on the planks, a hand behind and one to the ribs */
 const DOWN = { kind: 'sit', k: 0, h: 0.02, feet: 0, pose(P, an, e, h, hy) { const b = Math.sin(an.t * 2.6) * 0.012; an.f0.set(0.16, 0.07, -0.7); an.f1.set(-0.12, 0.07, -0.5); P.lw = P.rw = 1; P.lh.set(-0.36, 0.1, 0.3); P.rh.set(0.12, 0.42 + b, -0.16); P.rd.set(-0.9, 0.1, -0.4); P.lean = 0.1 + b; P.twist = 0.1; P.head = 0.1; return lerp(hy, 0.1, e); } };
@@ -50,7 +51,7 @@ const ROW = { ...KINDS.soldier, shield: false, posture: 90, armor: 0.12, fight: 
 class Hand extends Ally {
   constructor(id, R, w, yaw, scale) {
     const o = WHO[id], k = o.k ? { ...ROW, ...o.k } : ROW; super({ id: `crew:${id}:fight`, who: 'crown', kind: 'soldier', own: k, hand: o, look: LOOKS[o.look], zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale, hp: o.hp, power: o.power });
-    Object.assign(this, { who1: id, raid: R, downK: 0, sat: false, hurtOnce: false, fresh: false, leash: 1e9, sight: 40, afield: true, woke: true, name: '' }); this.deck = this.homeDeck = G.sail.ship.deck; this.deckK = 1;
+    Object.assign(this, { who1: id, raid: R, downK: 0, sat: false, hurtOnce: false, fresh: false, leash: 1e9, sight: 40, afield: true, woke: true, name: '', lowT: 0, owe: 0 }); this.deck = this.homeDeck = G.sail.ship.deck; this.deckK = 1;
   }
   /* one who is aboard your ship, on his feet and still in it; the nearest, by a measure in which one who is on you, or whom the other of them has, is further off */
   markOf() {
@@ -74,6 +75,13 @@ class Hand extends Ally {
     if (!stood && (this.raid.phase === 'lashed' || (this.raid.phase === 'yield' && this.raid === G.quayraid && !G.talking))) { const v = dk.way.to(this, x, D, z, _b); if (v) { this.steer(v.x, v.z, 2.4, dt); return; } }
     this.vel.x = damp(this.vel.x, 0, 8, dt); this.vel.z = damp(this.vel.z, 0, 8, dt); this.yaw = dampAngle(this.yaw, this.raid.phase === 'lashed' ? dk.yaw - this.raid.side * Math.PI / 2 : this.yawTo(G.player), 4, dt);
   }
+  /* Mildred's guard (actors/mildred.js has all of it): the haft held across between her own blows, and now and then a raider's axe knocked off its line, and answered */
+  pose(dt, tg) {
+    const o = WHO[this.who1]; if (o.guard) {
+      const c = tg && tg.act, up = this.block = !!tg && !this.sat && !this.act && this.mode === 'move' && !this.dead && G.t > this.lowT && this.dist(tg) < 4; if (up && c && c.def.hit && !c.def.noHit && c !== this.met && c.def.hit[0] / (c.rate || 1) - c.t < 0.13) { this.met = c; if (rng('turn:' + this.id + ':' + (this.turnN = (this.turnN || 0) + 1)).chance(o.guard)) this.parryT = G.t; }
+    } super.pose(dt, tg);
+  }
+  parried() { if (this.sat || this.mode !== 'move') return; this.owe = G.t + 0.08; feel(this, 'amused', 1.5); }
   update(dt) {
     if (this.zone !== G.zone) { this.rig.root.visible = false; return; } this.rig.root.visible = true; const dk = G.sail && G.sail.ship.deck;
     /* over the side: she is up her own ship's side again before anybody has missed her */
@@ -83,7 +91,8 @@ class Hand extends Ally {
     /* a run: the next of it begins where the one before lets it, for as long as he is in reach */
     const o = WHO[this.who1], c = this.act; if (o.runs && c && c !== this.ran) { if (!this.rest || c.def !== this.rest.on) { const r = o.runs.find((q) => q[0] === c.def); this.rest = r ? { on: c.def, left: r.slice(1) } : null; } this.ran = c; }
     if (this.rest && c && this.rest.left.length && c.def.link && c.t >= c.def.link && tg && this.mode === 'move' && this.dist(tg) - tg.radius < 2.4) { const mv = this.rest.left.shift(); this.rest.on = mv; this.act = null; this.begin(mv, tg, this.dist(tg)); }
-    const a = this.act; if (a && tg && a.def.lunge && !a.def.past && a.t < a.def.lunge[0]) this.reachFor(a, tg); Foe.prototype.update.call(this, dt);
+    if (this.owe && G.t > this.owe) { this.owe = 0; if (tg && !this.act && this.mode === 'move' && this.dist(tg) < ANSWER.range + 0.6) { this.block = false; this.begin(ANSWER, tg, this.dist(tg)); } }
+    const a = this.act; if (a) this.lowT = G.t + 0.35; if (a && tg && a.def.lunge && !a.def.past && a.t < a.def.lunge[0]) this.reachFor(a, tg); Foe.prototype.update.call(this, dt);
   }
 }
 const NAME = { sera: 'Sera', mildred: 'Mildred', idir: 'Idir', wilf: 'Wilf' };
@@ -157,6 +166,7 @@ function ask() { if (G.crownMark && G.crownMark !== asked) { const was = G.crown
 /* ---- the whole of it, each frame */
 export const Beside = {
   hands: [], raid: null, t: 0, won: false, w: null, WHO, BESIDE, Pot, Hail, FIGHTS: ['sera', 'mildred'],
+  fighters() { return this.FIGHTS.filter(hers).length; },
   has(id) { return this.hands.some((h) => h.who1 === id); },
   get at() { const Q = G.quayraid, R = G.raid; return Q && Q.on ? Q : R && R.on ? R : null; },
   /* where one of them is while raiders are about: null, nowhere (she is a fighting body); undefined, wherever they would be */
@@ -190,4 +200,4 @@ export const Beside = {
     else if (this.won) { /* one with his hands up was struck, and it is on again */ this.won = false; this.owed = []; for (const h of this.hands) h.back(); }
   },
 };
-G.beside_crew = Beside;
+G.beside_crew = Beside; G.on('parry', (a) => { if (a.parried) a.parried(); });

@@ -511,10 +511,12 @@ try {
     };
     out.fall = go('bridge', false, 1.9); out.leap = go('bridge', true, 14); out.bow = go('archer', false, 6).split(' ')[0];
     G.jump('bridge'); G.run(20, dt); G.tap('attack'); out.ground = G.player.act && G.player.act.def.name; G.run(60, dt);
+    /* what has its weight at the end of a haft comes down from over the head too (his note, 29 Dec 2026, of the hammer's; Session 4077): how high its head is as it is held, over the feet, and as it ends */
+    { G.jump('swing-heavy'); G.run(60, dt); const p = G.player, a = new p.pos.constructor(), b = a.clone(); for (const o of G.foes) o.pos.x += 60; G.tap('jump'); G.run(9, dt); G.tap('attack'); const A = () => p.act; let hi = 0, lo = 9; for (let i = 0; i < 90; i++) { G.run(1, dt); if (!A() || !p.anim.blade(a, b)) break; const h = b.y - p.pos.y; if (A().t < A().def.fall + 0.01) hi = h; else if (p.grounded) lo = Math.min(lo, h); } out.hammer = [hi > 1.9, lo < 0.35]; out.hammerAt = [+hi.toFixed(2), +lo.toFixed(2)]; }
     on = false; G.noDraw = was; out.errs = G.errs.length; return out;
   });
   t.check('a blow made off a jump is held up and comes down as the feet land; so is one made off a sprinting jump, the held blow carried onto its mark (Session 3373); a second press in the air is not a second blow; a bow in the air and a sword on the ground do what they did',
-    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'heavy_leap heavy_leap same landing' && air.bow === 'snap' && air.ground === 'light1' && air.errs === 0, JSON.stringify(air));
+    air.fall === 'light3_fall light3_fall same landing' && air.leap === 'heavy_leap heavy_leap same landing' && air.bow === 'snap' && air.ground === 'light1' && air.hammer.join() === 'true,true' && air.errs === 0, JSON.stringify(air));
 
   const rows = await page.evaluate(() => { const wrote = G.Save.write(); return { wrote, mine: [localStorage.getItem('og2.save.c'), localStorage.getItem('og2.save.w')], jump: !!localStorage.getItem('og2.jump.c') && !!localStorage.getItem('og2.jump.w') }; });
   t.check('a jump saves to rows of its own and the player’s save is untouched', rows.wrote && rows.jump && rows.mine[0] === MINE[0] && rows.mine[1] === MINE[1], JSON.stringify(rows));
