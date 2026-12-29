@@ -36,6 +36,19 @@ try {
   });
   t.check('the list by the bunks opens the book at the crew, a name to a bunk; and Gervase shuts every hole in her by himself', pageSeen === 'Read the crew list,journal,crew,0,true,Gervase,An empty bunk,Idir,The last bunk', pageSeen);
 
+  await begin('crew-lesson');
+  const first = await page.evaluate(async () => {
+    const { Gangway } = await import('/src/world/gangway.js'), { setFlag, flag } = await import('/src/game/state.js'), { signOn } = await import('/src/game/crew.js'), s = G.sail, L = G.lesson, run = (n) => { for (let i = 0; i < n * 3; i++) G.run(10, 1 / 30); }, out = [], shown = [];
+    /* the third to say yes brings it on, and a crew made whole before this was written is not taught */
+    setFlag('crew:lesson', false); run(1); out.push(L.at); setFlag('crew:idir', false); signOn('idir'); out.push(L.at); run(3); out.push(L.line);
+    s.trim(1); run(3); s.x = 800; s.z = 652; s.yaw = -1.08; s.v = 8;
+    for (let i = 0; i < 330; i++) { G.run(10, 1 / 30); if (L.line && !shown.includes(L.line)) shown.push(L.line); if (L.t > 2) { if (L.line === 'full') s.trim(2); if (L.line === 'chart') { G.Panels.open('map'); G.Panels.close(); } if (L.line === 'wheel') s.letGo(); } }
+    out.push(shown.join(' '), L.line, L.at > 0);
+    /* and one press ends it for good */
+    setFlag('crew:lesson', 7); L.t = 0; run(4); const was = L.line; dispatchEvent(new KeyboardEvent('keydown', { code: 'Tab' })); G.run(2, 1 / 30); dispatchEvent(new KeyboardEvent('keyup', { code: 'Tab' })); run(1); out.push(was, L.line, !!flag('crew:lesson'));
+    return out.join();
+  });
+  t.check('the first day out: it comes with the third of them, one line after another as each is done, and one press ends it', first === '-1,0,cast,full wind chart ahead wheel supper,,true,hull,,false' || first === '-1,0,cast,cast full wind chart ahead wheel supper,,true,supper,,false', first);
   await begin('crew-watch');
   const watch = await page.evaluate(() => {
     const M = G.crewmates, w = G.crewAshore.w, out = []; run(2); out.push(use()); G.run(6, 1 / 30); talk('Sera. You’re alive.', 'What are you guarding?', 'When did you last sleep?', 'Let me stand your watch.', 'One night. I’ll wake you at dawn.', '(You take the watch.)');
