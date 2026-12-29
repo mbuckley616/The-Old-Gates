@@ -29,7 +29,7 @@ const LANES = [
 const HOUSES = [
   ['hull', 474, 673, 40, {}], ['hull', 488, 690, 62, {}], ['hull', 470, 696, 18, {}], ['store', 487, 667, 60, {}],
   ['hull', 497, 708, 4, {}], ['hull', 476, 711, 8, {}], ['hull', 552, 703, 178, { width: 19 }], ['shed', 566, 698, 120, {}],
-  ['hull', 515, 733, 186, { id: 'alehouse', opens: true, width: 23, depth: 8, tall: 4.6, lit: 1, smoke: true }], ['hull', 490, 735, 176, { id: 'west', width: 18 }], ['hull', 556, 732, 184, { id: 'keel', width: 19, tall: 4.4 }], ['shed', 573, 735, 190, {}],
+  ['hull', 515, 733, 186, { id: 'alehouse', opens: true, width: 23, depth: 8, tall: 4.6, lit: 1, smoke: null }], ['hull', 490, 735, 176, { id: 'west', width: 18, smoke: null }], ['hull', 556, 732, 184, { id: 'keel', width: 19, tall: 4.4, smoke: null }], ['shed', 573, 735, 190, {}],
   ['shed', 512, 746.5, -4, {}], ['shed', 523, 747, 3, {}], ['store', 551, 746, 0, {}], ['shed', 561, 747, -3, {}],
   ['hull', 575, 703, -60, { width: 16 }], ['store', 571, 672, -20, {}], ['store', 540, 638, 170, {}], ['hull', 519, 641, 74, { width: 15 }],
   ['shed', 458, 731, 60, { id: 'wright', opens: true, width: 9, depth: 7 }], ['hull', 449, 742, 82, { width: 17 }], ['hull', 455, 712, 60, { width: 16 }], ['shed', 483, 752, 200, {}],
@@ -69,12 +69,14 @@ function fill(D) {
 }
 /* ---------------- the way over the roofs ---------------- from the light's first floor by a hung bridge to a stand on posts, over two ships' keels and the lane between them, and down at the west */
 function upper(q, D) {
-  const at = (h, u) => [h.x + u * Math.cos(h.yaw), h.z - u * Math.sin(h.yaw)], a = D.find('keel'), b = D.find('alehouse'), c = D.find('west'), ya = a.top + 0.35, yb = b.top + 0.35, yc = c.top + 0.35, s0 = [586.15, 4.95 + B.PROW.p1, 726.5], p = [572.6, 10.2, 727.6];
+  /* (their chimneys would stand in it: these three have none, and the alehouse a pipe of iron to one side) */
+  const a = D.find('keel'), b = D.find('alehouse'), c = D.find('west'), ya = a.top + 0.35, yb = b.top + 0.35, yc = c.top + 0.35, s0 = [586.15, 4.95 + B.PROW.p1, 726.5], p = [572.6, 10.2, 727.6];
   perch(q, p[0], p[1], p[2], 0, 1.3, 1.2, p[1] - Land.heightAt(p[0], p[2]) + 0.8, [0, 2]); hung(q, [p[0] + 1.3, p[1], p[2]], s0, 0.72, 0.02);
-  const deck = (h, y) => perch(q, h.x, y, h.z, 0, 2.6, 1.35, 1.0, [0, 2]); deck(a, ya); deck(b, yb); deck(c, yc); void at;
+  const deck = (h, y) => perch(q, h.x, y, h.z, 0, 2.6, 1.35, 1.0, [0, 2]); deck(a, ya); deck(b, yb); deck(c, yc);
   hung(q, [a.x + 2.6, ya, a.z], [p[0] - 1.3, p[1], p[2]], 0.72, 0.02); hung(q, [b.x + 2.6, yb, b.z], [a.x - 2.6, ya, a.z], 0.72, 0.035); hung(q, [c.x + 2.6, yc, c.z], [b.x - 2.6, yb, b.z], 0.72, 0.025);
+  for (const u of [-6.5, 6.5]) { q.at(b.x + u, b.top - 2.6, b.z - 2.2, 0); q.b.ink(0x26282c, 0, 0.05).drum(0, 0, 0, 0.2, 0.18, 3.1, 8).drum(0, 3.25, 0, 0.36, 0.05, 0.22, 8); q.post(0, 0, 0.2, 0, 3).smoke(0, 3.5, 0, 0.5); }
   /* and down */
-  const x1 = c.x - 2.6, g = Land.heightAt(x1 - 8.6, c.z) + 0.1; q.at(x1, 0, c.z, 0); flight(q, q.b, 1, -8.6, 0, g, yc, 0, 0.75); for (const u of [-3, -6]) for (const e of [-1, 1]) q.b.ink(TAR[1], 4).spar([u, 2, e * 0.8], [u, yc + (g - yc) * -u / 8.6 - 0.1, e * 0.8], 0.11, 0.1, 6);
+  const x1 = c.x - 8.4, g = Land.heightAt(x1 - 8.6, c.z) + 0.1; perch(q, c.x - 5.5, yc, c.z, 0, 2.9, 0.9, 1.4, [0, 2]); q.at(x1, 0, c.z, 0); flight(q, q.b, 1, -8.6, 0, g, yc, 0, 0.75); for (const u of [-0.2, -3, -6]) for (const e of [-1, 1]) q.b.ink(TAR[1], 4).spar([u, 4, e * 0.8], [u, yc + (g - yc) * -u / 8.6 - 0.1, e * 0.8], 0.11, 0.1, 6);
 }
 const MASTS = [[518.5, 693, 15, 0x7e2a20, 0.4], [497.5, 664, 12, 0x2a2830, 1.2], [532, 745.5, 14, 0x7e2a20, 0.2], [603.6, 753.2, 13, 0x7e2a20, -0.3], [544, 687, 11, 0x2a2830, 2.2], [467, 744, 12, 0x7e2a20, 0.9]];
 const LINES = [[546, 710.5, -8, 5, 0], [522, 712, 25, 4.4, 1], [503, 686, 70, 5, 1], [484, 727, 4, 5, 0], [570, 690, -30, 4.5, 1], [479, 742.5, 10, 6, 0], [566, 712, 5, 4.5, 0], [548, 680.5, -10, 4, 1]];
@@ -109,7 +111,13 @@ const eye = new THREE.Vector3();
 export const PORT = {
   id: 'port', order: 7, replaces: ['port', 'port-ships'], land: LAND,
   clear: [{ box: [462, 604, 640, 772] }, { box: [424, 500, 700, 800] }, { poly: [[476, 634], [500, 640], [520, 690], [500, 700], [480, 654]] }],
-  paint(T) { for (const l of LANES) T.bare([{ pts: l.pts, wide: l.half * 2 + 3.4 }], '#a00000'); T.disc(531, 691, 15, '#900000', 4); T.disc(456, 764, 24, '#800000', 6); },
+  paint(T) { for (const l of LANES) T.bare([{ pts: l.pts, wide: l.half * 2 + 3.4 }], '#a00000'); T.disc(531, 691, 15, '#900000', 4); T.disc(456, 766, 27, '#b00000', 6); T.bare([{ box: [478, 604, 748, 776] }], '#a80000'); },
   *build(g, zone) { return yield* raise(g, zone); },
+  views: [{ jump: 'mark-port-gate', name: 'The Mark: Port Blackhand from its gate' }, { jump: 'mark-port-light', name: 'The Mark: Port Blackhand from its light' }],
+  jumps: (kit) => ({
+    'mark-port-gate': { name: 'The Mark: the gate of Port Blackhand', what: 'on the road above the pirates’ town, before two crossed ship’s horns with a black hand over them. The whole town is below, made of old ships turned upside down. A lane of planks goes down through it to the jetties', hour: 10.2, zone: 'mark', say: 'Go down through the town to the ships.', at: [472.5, 638.3, Math.atan2(-24, -11)], pitch: 0.1, setup() { kit.glider(200); } },
+    'mark-port-light': { name: 'The Mark: the light of Port Blackhand', what: 'up in half a ship that stands on her end: the harbour’s light, over the same town. One stair down, a hung bridge goes off over the roofs. A chest is on the perch over your head, for one who can leap', hour: 15.4, zone: 'mark', say: 'Go down one stair, then over the roofs by the bridge.', at: [591.4, 728.7, 1.62], y: 16.4, pitch: 0.12, setup() { kit.glider(200); } },
+    'mark-port-night': { name: 'The Mark: Port Blackhand by night', what: 'by the great fire in the middle of the same town after dark, before the black hand it is named for and the captains’ hall. The cold wears you down away from a fire', hour: 21.4, zone: 'mark', say: 'Look about. A door with a lamp will be a room later.', at: [533, 697, Math.atan2(5, 13)], setup() { kit.glider(200); } },
+  }),
   tick() { const c = G.camera; if (!c) return; eye.setFromMatrixPosition(c.matrixWorld); for (const m of trims) { const s = m.geometry.boundingSphere; m.visible = eye.distanceTo(s.center) < s.radius + 110; } for (const { S, s } of moored) S.show(Math.hypot(eye.x - s.x, eye.z - s.z)); },
 };
