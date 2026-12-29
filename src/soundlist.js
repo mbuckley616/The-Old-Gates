@@ -734,6 +734,7 @@ crowd:whisper Whispering
 crowd:prayer Praying
 crowd:shout Men shouting over hammers
 *crowd:hum Somebody humming
+*crowd:dirge Somebody humming on the Mark, low
 *crowd:snore Somebody asleep`],
 ['Towns', 0, 'Coeur de Vie', `
 *coast_bell The great church’s bell

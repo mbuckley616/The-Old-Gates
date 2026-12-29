@@ -102,7 +102,9 @@ export function open() {
   }
   /* two of each to choose between, and the first ones beside them, until Michael has chosen */
   const set = (title, what, ids) => { box.append(h('h2', null, title), h('p', 'mp-what', what)); for (const [id, name, where] of ids) { const P = WALKED[id]; box.append(row(id, name || P.name, where || P.where, 'town')); } };
-  set('The Mark, the snowy island (new)', 'Five pieces on recorded instruments. All are built from one call, the one the great horn begins. The last is hardly music: a hum for the hall where the giant is. Nobody has heard them yet.', Object.keys(MARKS).map((id) => [id]));
+  set('The Mark’s city by day', 'Written again: slow, low and hard, after the Keep’s. The game plays the new one.', [['mark-day', 'New'], ['mark-day-old', 'The one before']]);
+  set('The Mark’s city by night', 'Written again: one cello, alone. The game plays the new one.', [['mark-night', 'New'], ['mark-night-old', 'The one before']]);
+  set('The rest of the Mark, the snowy island', 'The open snow and the Keep are as you heard them. The last is hardly music: a hum for the hall where the giant is.', ['mark-snow', 'mark-keep', 'mark-hum'].map((id) => [id]));
   grows('mark-hum', 'His faces awake', ['None', 'One', 'Two', 'Three'], (i) => Wood.grow('mark-hum', i));
   box.append(h('h2', null, 'The Mark: what you hear there (new)'), h('p', 'mp-what', 'Each place by itself, with no music. Ten seconds of each is enough.'));
   for (const [id, L] of Object.entries({ ...MARK_AIR, ...MARKIN_AIR })) box.append(row(id, L[0], L[1], false));
