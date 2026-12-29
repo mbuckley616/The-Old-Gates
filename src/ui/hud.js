@@ -310,6 +310,7 @@ export const HUD = {
       let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (m.on === 'area' && m.r && d < lim) { g.strokeStyle = m.main ? '#b8860b' : '#7a6a4a'; g.lineWidth = 1.8; g.beginPath(); g.arc(q[0], q[1], Math.max(6, m.r * k), 0, 7); g.stroke(); continue; } /* somewhere about here: the ground it may be on (game/questmarks.js) */ if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();
     }
+    if (G.Anchors) G.Anchors.mini(g, P, r, marks, turn);   /* a place to tie up (ui/anchors.js; Session 3987) */
     g.translate(r, r); g.rotate(turn - p.yaw); g.fillStyle = '#7a1f10'; g.strokeStyle = '#f0e0b8'; g.lineWidth = 1.2; g.beginPath(); g.moveTo(0, -7); g.lineTo(4.6, 5); g.lineTo(0, 2.4); g.lineTo(-4.6, 5); g.closePath(); g.fill(); g.stroke();
     g.restore();
   },

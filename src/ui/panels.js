@@ -626,7 +626,7 @@ BUILD.settings = () => {
   add(grid, row('Attack warnings', mflip, mflip), add(h('div', 'pn-seg'), ...mk));
   sync.push(() => mk.forEach((b, i) => b.classList.toggle('is-on', settings.marks === !!i)));
   /* what is marked in the world itself: the compass and the maps are the same either way (ui/worldmarks.js; Session 3977) */
-  for (const [label, key] of [['Quest marks in the world', 'quests'], ['Signs over doors', 'doors']]) {
+  for (const [label, key] of [['Quest marks in the world', 'quests'], ['Signs over doors and docks', 'doors']]) {
     const bs = ['Off', 'On'].map((t, i) => btn(null, t, () => { settings[key] = !!i; applySettings(true); say('ui_tick'); all(); })), flip = () => { settings[key] = !settings[key]; applySettings(true); say('ui_tick'); };
     add(grid, row(label, flip, flip), add(h('div', 'pn-seg'), ...bs)); sync.push(() => bs.forEach((b, i) => b.classList.toggle('is-on', settings[key] === !!i)));
   }
