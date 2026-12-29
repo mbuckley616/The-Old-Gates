@@ -14,8 +14,8 @@ import { angDelta, clamp, damp, lerp, sat, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, W = Walk.W, _a = new V3(), _b = new V3(), _p = new V3(), _d = new V3(), UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
 export const T2 = {
   need: 130, near: 26, far: 80, reach: [26, 71], half: 1.0, gap: [0.7, 1.4],
-  rise: { hands: 1.6, tear: 3.6, out: 8 }, stamp: { up: 25, tell: 2.1, heard: 1.15, lock: 0.7, fall: 0.26, lies: 4.4, follow: 13, lead: 0.4 }, rake: { tell: 1.7, past: 13, fall: 0.25, wait: 0.75, secs: 1.0, lies: 3.2 },
-  pound: { first: 1.9, second: 3.3, lock: 0.62, fall: 0.24, stuck: 5.6 }, hark: { secs: 9, heard: 0.5 }, drop: { tell: 1.35, fall: 0.3, r: 21, lies: 3.6 }, charge: { tell: 1.9, lock: 0.7, secs: 2.3, v: 17, pace: 1.9, wide: 12, lies: 5.4 }, down: { fall: 1.2, lies: 12, up: 2.4 },
+  rise: { hands: 1.6, tear: 3.6, out: 8 }, stamp: { up: 25, tell: 2.4, heard: 1.4, lock: 1.02 /* how long before it falls it stops following: measured, by one who sees it a quarter of a second late and runs */, fall: 0.26, lies: 4.4, follow: 13, lead: 0.4 }, rake: { tell: 1.7, past: 13, fall: 0.25, wait: 0.75, secs: 1.0, lies: 3.2 },
+  pound: { first: 2.15, second: 3.85, lock: 0.98, fall: 0.24, stuck: 5.6 }, hark: { secs: 9, heard: 0.5 }, drop: { tell: 2.0, fall: 0.3, r: 17, lies: 3.6 }, charge: { tell: 1.9, lock: 0.7, secs: 2.3, v: 17, pace: 1.9, wide: 12, lies: 5.4 }, down: { fall: 1.2, lies: 12, up: 2.4 },
 };
 export function second(K) {
   const { HANDS, chest, heads, TF, send, turned, hear, world, place, on, boom, lands, under, ringFrom, mark, next, R, browAt, headAt, lean, hurl, wound, polar, bear } = K;
@@ -110,9 +110,11 @@ export function second(K) {
   const pick = (off) => W.hands.find((h) => h.front && h.s === (off >= 0 ? 1 : -1)).k;
   function choose(f, e, P, n) {
     const x = P.x - W.x, z = P.z - W.z, l = Math.hypot(x, z), off = angDelta(W.dir, Math.atan2(x, z)), i = e.face, q = R(e, f, 'which')(); if (n) { if (deadArm(n)) return; if (e.onT > TF.slap.after) { if (!K.Grip.on && e.last !== 'shrug' && q < 0.45) return next(e, 'shrug', { face: i }); const k = pick(off); if (!n.endsWith(ARMS[k].n)) { return next(e, 'slap', { k, face: i }); } return next(e, 'shrug', { face: i }); } e.cool = 0.3; return; }
-    if (l < T2.near && e.last !== 'drop') return next(e, 'drop', { face: i }); if (i === 2 && e.noise < 0.3 && e.last !== 'hark') return next(e, 'hark', { face: 2 }); if ((l > T2.far || q < 0.16 && l > 46) && e.last !== 'charge' && Math.abs(off) < 0.5 && i !== 2) return next(e, 'charge', { face: i });
+    if (l < T2.near && e.last !== 'drop') return next(e, 'drop', { face: i }); if (i === 2 && e.noise < 0.3 && e.last !== 'hark') return next(e, 'hark', { face: 2 }); if ((l > T2.far || q < 0.16 && l > 46) && e.last !== 'charge' && Math.abs(off) < 0.5 && i !== 2 && room(W.dir + off) > 26) return next(e, 'charge', { face: i });
     if (Math.abs(off) > T2.half || l > T2.far) { e.cool = 0.25; return; } if (i === 1) return next(e, 'pound', { k: pick(off), k2: pick(-off || -1), face: 1 }); return next(e, i === 0 && e.last !== 'rake' && q > 0.6 && l > 34 ? 'rake' : 'stamp', { k: pick(off), face: i });
   }
+  /* how far he can run that way */
+  const room = (b) => { const [bx, bz] = Walk.ROOM.body, s = Math.sin(b), c = Math.cos(b); return Math.min(Math.abs(s) < 0.01 ? 99 : (Math.sign(s) * bx - W.x) / s, Math.abs(c) < 0.01 ? 99 : (Math.sign(c) * bz - W.z) / c); };
   const deadArm = (n) => W.dead.some((d) => n.endsWith(ARMS[d.k].n));
   /* where he goes between blows: to have you before his hands. The blind one, to where it last heard you */
   function go(dt, f, e, P) {
