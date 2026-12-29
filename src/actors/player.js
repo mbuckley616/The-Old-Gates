@@ -149,7 +149,7 @@ export class Player extends Actor {
     this.restKind = 'sit'; this.restK = 0; this.restH = 0; this.rst = { kind: 'sit', k: 0, h: 0 };
     this.down = null; this.dying = null; this.seize = null; this.felled = false; this.fellUp = -9; this.upT = -9; this.softFall = false; this.breach = false; this.deadAir = false; this.airPin = { phase: 'thrown', pin: { name: 'pel', x: 0, y: 0, z: 0, free: false } }; /* taken off your feet by an enemy (actors/taken.js) */
     this.canGlide = false; this.gliding = false; this.glideOut = false; this.glideTurn = 0; this.glideAim = 0;
-    this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0; this.owe = -9; this.links = 0; this.link = null; this.rested = 0; this.heldT = -9; this.asked = false;
+    this.look = HERO; this.plain = HERO; this.base = HERO; this.weapon = 'rusty'; this.hand = HANDS.steel; this.shield = false; this.off = null; this.ward = false; this.keepOut = false; this.regenK = 1; this.slip = 0; this.parryBonus = 0; this.owe = -9; this.links = 0; this.broke = -9; this.fresh = true; this.link = null; this.rested = 0; this.heldT = -9; this.asked = false;
     this.rebuild();
   }
   // the body is rebuilt when what it wears changes
@@ -287,6 +287,7 @@ export class Player extends Actor {
     else if (def.shot && this.ammo && this.ammo() < 1) { G.emit('noammo'); return false; }
     if (tires) this.spend(tires * (this.stamMod ? this.stamMod(def) : 1)); this.armed = true; this.combatT = G.t; this.block = false;
     const a = this.startMove(def); this.mode = 'attack'; a.kept = this.atkHeld > 0; a.heels = !!def.hold && G.t - this.heldT < END.heavy; this.asked = false;
+    if (name === this.hand.quick) this.fresh = G.t - Math.max(this.owe, this.broke) > END.look;   /* a chain begun after a look, and not on the last one's heels: its last blow is paid in full (`earned`, actors/clearing.js) */
     const t = this.target || (def.shot ? null : this.assist(has ? wantYaw : this.yaw));
     a.aim = t; a.aimYaw = has ? wantYaw : this.yaw;
     /* a shot goes the camera's way: at the locked foe, or with no lock at whatever the mark is on, tapped or drawn, from a bow, a staff or a wand (his notes, 28 Dec 2026: "bows should
@@ -402,6 +403,7 @@ export class Player extends Actor {
     /* a chain that has been put down is put down for good by a roll, a guard, a jump, a drink or a blow taken; what it owes runs on (END) */
     if (this.owe > G.t + 3) this.owe = -9;   /* (the clock was set back: a new game, a measured run) */
     if (this.links && this.linkOf !== this.hand) { this.links = 0; this.owe = -9; }   /* another weapon taken up: a chain put down with the last one is not its debt */
+    if (this.mode === 'hurt' || this.mode === 'stagger' || this.mode === 'down') this.broke = G.t;
     if (this.links && (this.mode === 'hurt' || this.mode === 'stagger' || this.mode === 'down')) { this.links = 0; this.owe = -9; }   /* broken off by a blow taken: that is price enough, and nobody gets up to find the next press refused */
     if (this.links && (G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);

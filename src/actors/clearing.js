@@ -75,6 +75,11 @@ export const sated = (f) => !!f.parked && G.t - f.parked.ate < 1.6;
 const open = (f) => G.t < f.parked.openT || G.t < f.openT || f.mode === 'stagger' || !!(f.wide && f.wide());
 /* the same, asked from outside: whoever keeps a guard of its own keeps it down for as long (actors/duelist.js; Session 3650) */
 export const isOpen = (f) => !!f.parked && open(f);
+/* whether the last blow of a chain has been earned from it (the `plain` of a blow, game/moves.js; Session 4077): it is open, or was within the time a chain takes, so that three
+   blows begun as it misses are paid in full. One who keeps no count of blows (a wolf, a plain outlaw) pays whoever took their breath and looked: a chain begun the moment the last
+   one's breath ran out, or into a blow just taken, is a clicker's (`fresh`, actors/player.js) */
+const CHAIN = 1.1;
+export const earned = (f, by) => f.mode === 'stagger' || G.t < (f.openT || -9) + CHAIN || (f.parked && f.parked.P ? open(f) || G.t < f.parked.openT + CHAIN : by.fresh !== false);
 /* How long a blow takes in the hand: from its landing to the landing of the one after it, thrown with no pause between.
    A sword's first cut is 0.29 s, a mace's 0.41, a greatsword's 0.56, a held blow's its own length again. A third blow of
    a run is a quick blow like the two before it, however big it is: only one that was gathered (`hold`) is a heavy one */
