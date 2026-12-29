@@ -210,7 +210,7 @@ function round(M, zone) {
   for (const [q, h] of [[step, y - 0.3], [r, y]]) { const f = zone.floor(x, z, q, q, 0, h); f.in = (a, b) => a * a + b * b < q * q; }
 }
 /* what the bell hangs by, and its rope's end */
-function hanger(M) { const b = SPIRE.bell, e = W(-2.15, 26, -1.9); M.ink(INK.iron, SURF.plain).at(9).box(b[0], b[1] + 0.8, b[2], 0.05, 0.85, 0.05, YAW); M.ink(0xb39f74, SURF.cloth, 0.05).at(9).drum(e[0], b[1] - 3, e[2], 0.025, 0.025, 4.3, 5); M.ink(0x8d3b2c, SURF.cloth).at(9).drum(e[0], b[1] - 3.1, e[2], 0.06, 0.06, 0.6, 6); }
+function hanger(M) { const b = SPIRE.bell; M.ink(INK.iron, SURF.plain).at(9).box(b[0], b[1] + 0.8, b[2], 0.05, 0.85, 0.05, YAW); /* (its rope moves: seatown-live.js) */ }
 
 /* ---- the hoist (Session 4066): a stage of boards out from the corner of the belfry's floor beside the bridge, level, and a gallows over its outer edge with a jib and a block. A rope from it falls
    plumb past nothing at all: the tower leans the other way from it, so that the stones are further from it with every metre down, and it ends in nine metres of water.

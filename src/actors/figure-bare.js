@@ -13,11 +13,13 @@ export const grown = (s) => !(s.child || s.young || s.kid !== undefined);
 /* what a coat, its sleeves, its skirts and the belt are made from, in a look: none of it is on one in their linen */
 const CLOTHES = ['armour', 'surcoat', 'cuirass', 'under', 'coat', 'metal', 'mantle', 'apron', 'pauldron', 'bracer', 'dress', 'rags', 'skirt', 'oneBoot', 'fire'];
 export function linenOf(s) { if (!s.linen) return s; if (!grown(s)) { delete s.linen; return s; } for (const k of CLOTHES) delete s[k]; s.sleeve = s.tunic = s.trousers = s.skin; if (!s.greaves) s.boots = s.skin; return s; }
+/* One who bathes (`bathe`, Session 4089) is one in their linen with breeches or a shift over it, of the bath's own cloth, and nobody young is that either: they keep the clothes they have */
+export function bathing(s) { if (!s.bathe) return s; if (!grown(s)) { delete s.bathe; if (s.tunic === s.skin) s.tunic = s.sleeve = s.trousers; return s; } s.cloth = s.trousers; s.boots = s.skin; if (s.bathe === 'bare') s.linen = s.cloth; return s; }
 
-const LINEN = 0xd3c7ab, WAIST = 1.022, HEM = 0.735, BAND = [1.243, 1.405];
+const LINEN = 0xc0b190, WAIST = 1.022, HEM = 0.735, BAND = [1.243, 1.405];
 
 /* a bare arm and a bare leg, down their length: [y, half across, half before, half behind, how far out its middle is, how far back] */
-const ARM = [[1.48, 0.012, 0.012, 0.012, -0.022, 0], [1.472, 0.036, 0.036, 0.036, -0.016, 0], [1.45, 0.056, 0.056, 0.056, -0.007, 0], [1.41, 0.062, 0.064, 0.063, -0.001, 0], [1.36, 0.058, 0.062, 0.059, 0.001, -0.001], [1.3, 0.051, 0.058, 0.055, 0, -0.002],
+const ARM = [[1.473, 0.012, 0.012, 0.012, -0.024, 0], [1.466, 0.036, 0.036, 0.036, -0.019, 0], [1.446, 0.055, 0.056, 0.056, -0.009, 0], [1.41, 0.062, 0.064, 0.063, -0.001, 0], [1.36, 0.058, 0.062, 0.059, 0.001, -0.001], [1.3, 0.051, 0.058, 0.055, 0, -0.002],
   [1.23, 0.046, 0.05, 0.05, 0, -0.001], [1.18, 0.0435, 0.045, 0.047, 0, 0.001], [1.15, 0.0435, 0.043, 0.047, 0.001, 0.002], [1.11, 0.046, 0.045, 0.044, 0.002, -0.001], [1.06, 0.0435, 0.043, 0.04, 0.001, -0.002], [1.0, 0.036, 0.037, 0.034, 0, -0.001], [0.95, 0.0275, 0.0315, 0.03, 0, 0], [0.915, 0.0235, 0.0295, 0.0285, 0, 0], [0.9, 0.022, 0.0285, 0.0275, 0, 0], [0.886, 0.014, 0.02, 0.02, 0, 0]];
 const LEG = [[1.0, 0.03, 0.06, 0.066, -0.016, 0.004], [0.975, 0.06, 0.082, 0.09, -0.012, 0.004], [0.93, 0.083, 0.096, 0.104, -0.003, 0.004], [0.86, 0.09, 0.098, 0.098, 0, 0.001], [0.76, 0.083, 0.092, 0.087, 0, -0.002], [0.68, 0.074, 0.083, 0.077, 0, -0.003], [0.61, 0.065, 0.073, 0.067, 0, -0.003], [0.555, 0.0595, 0.065, 0.06, 0, -0.002],
   [0.51, 0.0565, 0.06, 0.0575, 0, 0], [0.465, 0.054, 0.0535, 0.059, 0.001, 0.003], [0.41, 0.0545, 0.05, 0.068, 0.002, 0.005], [0.36, 0.052, 0.047, 0.067, 0.002, 0.005], [0.3, 0.046, 0.043, 0.057, 0.001, 0.005], [0.23, 0.038, 0.038, 0.045, 0, 0.005], [0.16, 0.0325, 0.0355, 0.038, 0, 0.006], [0.11, 0.0325, 0.036, 0.036, 0, 0.007], [0.075, 0.031, 0.034, 0.034, 0, 0.008], [0.045, 0.024, 0.026, 0.026, 0, 0.01]];
@@ -25,7 +27,7 @@ const FOOT = [[0.068, 0.008, 0.026, 0], [0.062, 0.02, 0.046, 0], [0.047, 0.029, 
 
 export function bareBody(M, s, Q, K, body) {
   const { sm, lerp, gs, C, mul, worn, sect, curve, wTorso, wArm, wLeg, wmix } = K, { trunk, TK, wo, k, kl, ax: AX, skin } = body;
-  const lin = C(LINEN), far = Q.seg <= 6, near = Q.extras >= 1, man = 1 - wo, seg = far ? 8 : near ? 30 : 16, cloth = (p, t = 1) => mul(worn(lin, p, 0.05), t);
+  const lin = C(s.bathe ? s.cloth : LINEN), far = Q.seg <= 6, near = Q.extras >= 1, man = 1 - wo, seg = far ? 8 : near ? 30 : 16, cloth = (p, t = 1) => mul(worn(lin, p, 0.05), t);
   const flesh = (p, t = 1) => mul(skin, t * (1 + 0.012 * Math.sin(p[1] * 31 + p[0] * 17)));
   const ys = (L, more) => [...new Set(L.concat(more).map((y) => Math.round(y * 1e4) / 1e4))].sort((a, b) => b - a), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const AK = curve(ARM), LK = curve(LEG), F = curve(FOOT), LX = 0.095, y0 = 0.002; let NK = null, trapOf = null;
@@ -49,7 +51,9 @@ export function bareBody(M, s, Q, K, body) {
     const l = Math.hypot(x, p[2] - z0) || 1, o = d + grow; return { p: [x * (1 + o / l), y, z0 + (p[2] - z0) * (1 + o / l)], t };
   };
   const limb = (T, x0, y, c, sn, sx, kk, grow = 0) => { const t = T(y); return [sx * (x0 + t[4] + c * (t[1] * kk + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk + grow)]; };
-  const ka = (y) => lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.1 * wo), kg = (y) => lerp(kl, 1, sm(0.3, 0.12, y)) * (1 + 0.02 * wo * sm(0.6, 0.8, y));
+  /* `brawn`: a Markman's strength goes down the arm and into the forearm (as a sleeve's does, figure-shape.js; Session 4063) */
+  const brawn = curve([[1.48, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.22], [1.155, 1.27], [1.11, 1.16], [1.05, 1.19], [0.98, 1.2], [0.93, 1.1], [0.9, 1], [0.88, 1]]), BR = s.brawn || 0;
+  const ka = (y) => lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.1 * wo) * (BR ? 1 + BR * (brawn(y)[1] - 1) : 1), kg = (y) => lerp(kl, 1, sm(0.3, 0.12, y)) * (1 + 0.02 * wo * sm(0.6, 0.8, y));
 
   /* ONE SKIN. The trunk, the neck, the arms and the legs are each a tube of its own, and where two meet a dressed body has a coat over it. Here every corner near such a
      place is laid on one surface that runs round both, faces the way that surface does, and goes with the same bones as its neighbour on the other tube: so there is no line
@@ -62,22 +66,25 @@ export function bareBody(M, s, Q, K, body) {
       const q = at(y, (Math.sign(p[0]) * u) / l, (Math.sign(z) * v) / l, g).p; return Math.max(Math.hypot(p[0], z) - Math.hypot(q[0], q[2] - t[4]), 0.862 - p[1]);
     },
     neck: () => (p) => { const y = clamp(p[1], 1.488, 1.64), t = NK(y), z = p[2] - t[3], sn = z / (Math.hypot(p[0], z) || 1); return oval(p[0], z, t[1] + trapOf(y, sn), t[2], t[2], 2); },
-    arm: (sx) => (p) => { const y = clamp(p[1], 0.886, 1.48), t = AK(y), q = ka(y); return oval(sx * p[0] - AX - t[4], p[2] - t[5], t[1] * q, t[2] * q, t[3] * q, 2) + Math.max(0, p[1] - 1.48); },
+    arm: (sx) => (p) => { const y = clamp(p[1], 0.886, 1.473), t = AK(y), q = ka(y); return oval(sx * p[0] - AX - t[4], p[2] - t[5], t[1] * q, t[2] * q, t[3] * q, 2) + Math.max(0, p[1] - 1.473); },
     leg: (sx, g) => (p) => { const y = clamp(p[1], 0.045, 1.0), t = LK(y), q = kg(y), e = g(y); return oval(sx * p[0] - LX - t[4], p[2] - t[5], t[1] * q + e, t[2] * q + e, t[3] * q + e, 2) + Math.max(0, p[1] - 1.0); },
     foot: (sx) => (p) => { const z = clamp(p[2], -0.158, 0.068), t = F(z), h = (t[2] - y0) / 2; return oval(p[0] - sx * (LX + t[3]), p[1] - y0 - h, t[1], h, h, 2.4) + Math.abs(p[2] - z); },
   };
   const grad = (f, p, e = 0.0015) => { const g = [0, 0, 0], q = p.slice(); for (let a = 0; a < 3; a++) { q[a] = p[a] + e; const u = f(q); q[a] = p[a] - e; g[a] = (u - f(q)) / (2 * e); q[a] = p[a]; } return g; };
-  const even = (f) => (p) => { const g = grad(f, p); return f(p) / Math.max(0.35, Math.hypot(...g)); };
-  const both = (L, r) => (p) => { let d = null; for (const f of L) { const v = f(p); if (d === null) d = v; else { const h = clamp(0.5 + (0.5 * (v - d)) / r, 0, 1); d = lerp(v, d, h) - r * h * (1 - h); } } return d; };
+  const both = (L, r) => { const f = (p, only) => { let d = null; for (const t of only || L) { const v = t(p); if (d === null) d = v; else { const h = clamp(0.5 + (0.5 * (v - d)) / r, 0, 1); d = lerp(v, d, h) - r * h * (1 - h); } } return d; }; f.L = L; f.r = r; return f; };
+  const slope = (f, p, v, e = 0.002) => { const g = [0, 0, 0], q = p.slice(); for (let a = 0; a < 3; a++) { q[a] = p[a] + e; g[a] = (f(q) - v) / e; q[a] = p[a]; } return g; };
   /* the corners from `a` to `b`, where `on(p)` (0 to 1) says: laid on `f`, and lit by it */
   const lay = (a, b, f, on, deep = 0.03) => {
     if (far) return; if (!M.lit) M.lit = new Map();
     for (let i = a; i < b; i++) {
-      const p = [M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]], o = on(p); if (o <= 0) continue; const d0 = f(p); if (d0 < -deep) continue; const q = p.slice(); let g = [0, 1, 0];
-      for (let n = 0; n < 4; n++) { g = grad(f, q, 0.003); const l2 = g[0] * g[0] + g[1] * g[1] + g[2] * g[2] || 1, d = clamp(f(q) / l2, -0.025, 0.025); for (let c = 0; c < 3; c++) q[c] -= d * g[c]; }
+      const p = [M.pos[i * 3], M.pos[i * 3 + 1], M.pos[i * 3 + 2]], o = on(p); if (o <= 0) continue;
+      /* (most corners are near one tube alone, and lie on it already: they are left as they are, or a body takes half a second to make) */
+      const ds = f.L.map((t) => t(p)), dn = Math.min(...ds); if (dn < -deep * 1.2) continue; const only = f.L.filter((t, n) => ds[n] < dn + f.r + 0.02); if (only.length < 2) continue;
+      const F_ = (x) => f(x, only); if (F_(p) < -deep) continue; const q = p.slice(); let g = [0, 1, 0];
+      for (let n = 0; n < 3; n++) { const v = F_(q); g = slope(F_, q, v); const l2 = g[0] * g[0] + g[1] * g[1] + g[2] * g[2] || 1, d = clamp(v / l2, -0.025, 0.025); for (let c = 0; c < 3; c++) q[c] -= d * g[c]; if (Math.abs(d) < 1e-4) break; }
       /* (only what is near the outside: a corner deep in the other tube stays there, unseen) */
-      const far_ = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), w = Math.abs(f(q)) > 0.003 ? 0 : o * sm(deep * 0.75, deep * 0.4, far_); if (w <= 0) continue;
-      g = grad(f, q, 0.003); const l = Math.hypot(...g) || 1; for (let c = 0; c < 3; c++) M.pos[i * 3 + c] = lerp(p[c], q[c], w); if (w > 0.5) lit.push([i, g.map((x) => x / l), sm(0.5, 0.95, w)]);
+      const far_ = Math.hypot(q[0] - p[0], q[1] - p[1], q[2] - p[2]), w = Math.abs(F_(q)) > 0.003 ? 0 : o * sm(deep * 0.75, deep * 0.4, far_); if (w <= 0) continue;
+      g = grad(F_, q, 0.003); const l = Math.hypot(...g) || 1; for (let c = 0; c < 3; c++) M.pos[i * 3 + c] = lerp(p[c], q[c], w); if (w > 0.5) lit.push([i, g.map((x) => x / l), sm(0.5, 0.95, w)]);
     }
   };
   const lit = [], parts = {};
@@ -155,10 +162,10 @@ export function bareBody(M, s, Q, K, body) {
     /* all of it made: the joins laid smooth */
     done() {
       if (far) return; const all = (names, f, on, deep) => { for (const n of names) for (const [a, b] of parts[n] || []) lay(a, b, f, on, deep); };
-      const T = even(tubeOf.trunk(0)), top = both([T, even(tubeOf.arm(1)), even(tubeOf.arm(-1)), even(tubeOf.neck())], 0.045);
-      const up = (p) => sm(1.35, 1.42, p[1]) * sm(1.62, 1.57, p[1]); all(['trunk', 'neck'], top, up, 0.06); all(['armR', 'armL'], top, up, 0.022);
-      const seat = both([even(tubeOf.trunk(0.007)), even(tubeOf.leg(1, ease)), even(tubeOf.leg(-1, ease))], 0.03); all(['seat', 'hoseR', 'hoseL'], seat, (p) => sm(0.83, 0.88, p[1]) * sm(1.01, 0.996, p[1]), 0.045);
-      for (const [S, sx] of [['R', 1], ['L', -1]]) if (parts['foot' + S]) all(['foot' + S, 'leg' + S], both([even(tubeOf.foot(sx)), even(tubeOf.leg(sx, () => 0))], 0.022), (p) => sm(0.17, 0.12, p[1]) * sm(0.02, 0.035, p[1]) * sm(-0.11, -0.08, p[2]), 0.02);
+      const T = tubeOf.trunk(0), top = both([T, tubeOf.arm(1), tubeOf.arm(-1), tubeOf.neck()], 0.045);
+      const up = (p) => sm(1.35, 1.42, p[1]) * sm(1.62, 1.57, p[1]); all(['trunk', 'neck'], top, up, 0.06); all(['armR', 'armL'], top, up, 0.045);
+      const seat = both([tubeOf.trunk(0.007), tubeOf.leg(1, ease), tubeOf.leg(-1, ease)], 0.03); all(['seat', 'hoseR', 'hoseL'], seat, (p) => sm(0.83, 0.88, p[1]) * sm(1.01, 0.996, p[1]), 0.045);
+      for (const [S, sx] of [['R', 1], ['L', -1]]) if (parts['foot' + S]) all(['foot' + S, 'leg' + S], both([tubeOf.foot(sx), tubeOf.leg(sx, () => 0)], 0.022), (p) => sm(0.17, 0.12, p[1]) * sm(0.02, 0.035, p[1]) * sm(-0.11, -0.08, p[2]), 0.02);
       const g = M.lit || (M.lit = new Map()); for (const [i, n, w] of lit) g.set(i, [n[0], n[1], n[2], w]);
     },
   };

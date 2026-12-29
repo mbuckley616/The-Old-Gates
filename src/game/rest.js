@@ -36,7 +36,7 @@ import { Input } from '../core/input.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { SITES } from '../world/layout.js';
 import { REGIONS, regionOf, canRaise } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
-import { S, foundRest, setRested, rested, RESTED, clockHours, fed, recalc, takeLevel, pay, dateLine } from './state.js';
+import { S, coldPace, foundRest, setRested, rested, RESTED, clockHours, fed, warmed, WARMED, recalc, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
 import { REST as WAKE, fadeTo, darkFar, restNow, spotOf, addSpot, showZone } from './play.js';
@@ -160,10 +160,11 @@ function rows() {
     R.push({ id: 'leave', label: 'Leave', pin: true, act: () => Rest.leave() });
     return { title: 'Travel', sub: none ? 'You have found no other wayshrine or inn.' : 'To a wayshrine or an inn you have found.', rows: R };
   }
-  const r = rested(), left = r ? r.until - clockHours() : 0;
-  return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.'] : [],
+  const r = rested(), left = r ? r.until - clockHours() : 0, w = warmed();
+  return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.', ...(w ? [WARM(w)] : [])] : w ? [WARM(w)] : [],
     rows: options(pl).map((o) => ({ id: o.id, label: text(o.label, pl), note: text(o.note, pl), act: () => { st.last = o.id; o.open(pl); } })), at: st.last };   /* (come back to from one of its own pages, the light is on the row that led there; Session 3776) */
 }
+const WARM = (w) => 'Warmed through: the cold comes on ' + Math.round((1 - coldPace(WARMED.less) / coldPace()) * 100) + '% slower, for ' + span(Math.max(w.until - clockHours(), 1 / 60)) + '.';
 function draw(keep) { if (st.on && st.phase === 'in' && !st.hidden) RestMenu.show(rows(), keep); }
 function page(k) { st.page = k; if (k === 'time') st.hour = (Math.floor(G.sky.hour) + 1) % 24; say('ui_page'); draw(); }
 
@@ -340,7 +341,7 @@ export const Rest = {
   /* Esc, or a pad's B: one step out */
   back() { if (!st.on || st.phase !== 'in' || st.hidden) return; if (st.pass) stopPass(); else if (st.page !== 'main') page('main'); else end(false); },
   update(dt, real) {
-    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); const f = G.started ? fed() : null; RestMenu.fed(!!f); if (st.fed !== !!f) { st.fed = !!f; if (p && G.started) recalc(); } }
+    const p = G.player; st.badgeT = (st.badgeT || 0) - real; if (st.badgeT <= 0) { st.badgeT = 0.5; RestMenu.badge(G.started ? rested() : null); const f = G.started ? fed() : null; RestMenu.fed(!!f); { const w = G.started ? warmed() : null; RestMenu.warmed(w ? Math.max(1, Math.ceil(w.until - clockHours())) : 0); } if (st.fed !== !!f) { st.fed = !!f; if (p && G.started) recalc(); } }
     /* a body getting up that is moved gets up the faster */
     if (!st.on && st.phase !== 'up' && p && p.restK > 0 && Math.hypot(p.vel.x, p.vel.z) > 1) p.restK = Math.max(0, p.restK - dt * 5);
     if (st.phase === 'up') {

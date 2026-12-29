@@ -340,7 +340,7 @@ export function wearing(M, s, Q, K, body) {
     if (s.knap && s.pauldron !== undefined && !s.mantle) { const w = { ['arm' + S]: 0.5, chest: 0.5 }; for (const [x, z, X, Y, Z, r] of far ? [[0.03, 0, 0.13, 0.13, 0, 0.034]] : [[0.035, 0.012, 0.118, 0.115, 0.02, 0.031], [0.012, -0.045, 0.062, 0.1, -0.075, 0.026], [0.0, 0.058, 0.05, 0.085, 0.09, 0.025], [0.058, -0.02, 0.125, 0.04, -0.045, 0.024]]) splint([sx * (ax + x), 1.488 - x * 0.35, z], [sx * (ax + X), 1.488 + Y, Z], r, s.knap, w); }
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
-    if (!(s.fire && s.fire.bare && s.fire.bare[S]) && B && s.bracer === undefined && !s.gauntlet && !s.rags && !s.linen) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
+    if (!(s.fire && s.fire.bare && s.fire.bare[S]) && B && s.bracer === undefined && !s.gauntlet && !s.rags && !s.linen && !s.bathe) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
   };
 
   // ---- the legs: a steel greave's keel, wing and lips; a soft boot's turned top and straps
@@ -376,7 +376,7 @@ export function wearing(M, s, Q, K, body) {
     if (later) later();
     /* the shoulder of a tunic: the trunk's cloth goes over the shoulder into the sleeve, with a seam where the sleeve
        is set in and a fold where the arm meets the chest, before and behind */
-    if (!far && !s.linen && s.pauldron === undefined && !s.mantle) for (const sx of [1, -1]) {
+    if (!far && !s.linen && !s.bathe && s.pauldron === undefined && !s.mantle) for (const sx of [1, -1]) {
       const cut = s.hood || s.helm === 'hood' ? 3 : 0;   /* (a hood's cowl lies over the top of it) */
       const ys = [1.494, 1.48, 1.462, 1.44, 1.415, 1.392, 1.375].slice(cut), tg = [0, 0, 0.1, 0.4, 0.75, 1, 1].slice(cut), of = [0.001, 0.004, 0.005, 0.004, 0.0025, 0.001, 0].slice(cut);   /* (drawn in to the body as it goes down: it has no lower edge) */
       /* (a body of cloth, or of hide, goes over the shoulder in its own colour and ends on the arm in a ring, figure.js: only a surcoat or mail has the sleeve's colour here) */

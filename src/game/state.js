@@ -351,7 +351,7 @@ const fresh = (make = {}) => {
       /* the rest points you have found, by their ids (game/rest.js, `POINTS`): a wayshrine you have lit, an inn you have
          slept at, a fire you have sat by. Travel is between the wayshrines and inns among them. And what the last rest
          left you: `{ k: 'bed' | 'seat', until }`, `until` in hours of the world's clock (RESTED, below; Session 3459) */
-      found: {}, rested: null, fed: null /* the last supper you sat down to on your ship, { n, until, day } (`setFed`; Session 3954) */,
+      found: {}, rested: null, fed: null /* the last supper you sat down to on your ship, { n, until, day } (`setFed`; Session 3954) */, warmed: null /* the last hot bath you warmed through in, { until } (`setWarmed`; Session 4089) */,
       /* the moves you have earned, each a school and an action ('uisce:sprint'), and which answers each action (game/earned.js, `earnMove`, `setMove`; Session 3809) */
       moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */, waits: {} /* and the seconds until each may be cast again, by the spell (Session 3933) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
@@ -412,6 +412,12 @@ export function setFed(n) {
   if (!(n > 0) || (S.c.fed && S.c.fed.day === S.w.day)) return false; const p = G.player;
   S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; } G.emit('fed', n); return true;
 }
+/* Warmed through (Session 4089; Michael, 29 Dec 2026: "Waiting in the hot bath for 10-20 seconds should give you like a 20% resistance to cold for the day or something"): fifteen seconds in the Mark's hot bath,
+   and for a day of the game's clock the cold of the land and the air comes on a fifth slower (game/coldland.js, `go`). Another bath begins the day again and adds nothing. The sea kills as fast as ever */
+export const WARMED = { secs: 15, hours: 24, less: 0.2 };
+export const warmed = () => { const r = S.c.warmed; return r && r.until > clockHours() ? r : null; };
+/* true when you were not so already */
+export function setWarmed() { const was = warmed(); S.c.warmed = { until: clockHours() + WARMED.hours }; if (!was) G.emit('warmed'); return !was; }
 /* Poison (Session 3449; Michael, 23 Dec 2026, of the giant spider: "a powerful bite attack that applies poison damage as
    well"). The smallest honest one: a count of seconds on the character, during which health runs out at `VENOM.rate` a
    second (game/venom.js does the running), shown on the health bar (ui/hud.js). A new dose does not add to an old

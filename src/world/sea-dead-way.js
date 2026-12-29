@@ -16,6 +16,11 @@ export class Waters {
   /* a few rows of it. A wall of the sea's own at the rim, so that no count runs off it */
   look(rows = 4) {
     const Z = Zones.sea, n = this.n; for (; rows-- > 0 && this.row < n; this.row++) { const j = this.row, z = this.mid(j); for (let i = 0; i < n; i++) { const x = this.mid(i), e = this.edge(x, z); this.shut[j * n + i] = !i || !j || i === n - 1 || j === n - 1 ? 1 : e > this.out ? 2 /* open sea: swum over, and not counted */ : Z.blocked(x, -0.3, z, 0.6) || Z.blocked(x, -1, z, 0.6) ? 1 : 0; } }
+    if (this.row === n && !this.whole) { this.whole = true; this.pockets(); }
+  }
+  /* water with no way to it from the sea (inside the tower, inside a house) is nobody's to swim in: counted from there, a count never got out, and all of them stood lost (Session 4073) */
+  pockets() {
+    const n = this.n, s = this.shut, seen = new Uint8Array(n * n), L = []; for (let k = 0; k < n * n; k++) if (s[k] === 2) { seen[k] = 1; L.push(k); } while (L.length) { const k = L.pop(); for (const m of [k + 1, k - 1, k + n, k - n]) if (m >= 0 && m < n * n && !seen[m] && !s[m]) { seen[m] = 1; L.push(m); } } for (let k = 0; k < n * n; k++) if (!s[k] && !seen[k]) s[k] = 1;
   }
   open(x, z) { return this.shut[this.at(z) * this.n + this.at(x)] !== 1; }
   line(ax, az, bx, bz) { const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz), k = Math.ceil(l / (this.c * 0.6)); for (let i = 1; i < k; i++) if (!this.open(ax + dx * i / k, az + dz * i / k)) return false; return true; }
