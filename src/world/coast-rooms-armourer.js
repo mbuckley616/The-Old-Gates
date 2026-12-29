@@ -11,7 +11,6 @@ import { HOUSES, spot } from './coast-rooms-houses.js';
 import { Port, C, W, rowOf, planOf, LIGHT, roll } from './coast-rooms-kit.js';
 import { A, dado, cornice, parquet, chequer, seat, round, glass } from './coast-rooms-suite.js';
 import { shelter } from './shelter.js';
-import { mergeGeos } from '../render/shared.js';
 import { heldItem, bodyMaterial } from '../actors/rig.js';
 import { figurePiece } from '../actors/figure.js';
 import { ITEMS } from '../game/state.js';
@@ -25,29 +24,38 @@ const ARCH = { z: -3.0, w: 2.4, h: 2.75 }, DOOR = { z: 4.3, w: 1.3, h: 2.4 }, FI
 const SOOT = 0x6a5c4d, IRONS = 0x3f4349, OX = 0x54382e;
 
 /* ---------------- the things themselves ---------------- */
-/* what is hung up is gathered, each where it hangs, and drawn as one mesh of the stuff they are all made of */
+/* what is hung up is written down as the room is laid out, each where it hangs, and made afterwards a thing at a time (`done`), because a suit of
+   armour is slow to shape; then it is all drawn as one mesh */
 class Rack {
-  constructor(K) { this.K = K; this.list = []; }
-  put(geo, x, y, z, rx = 0, ry = 0, rz = 0) {
+  constructor(K) { this.K = K; this.list = []; this.made = new Map(); }
+  /* a thing's own shape, once however often it hangs here */
+  shape(key, make) { let g = this.made.get(key); if (!g) { g = make(); if (g && g.index) { const q = g.toNonIndexed(); g.dispose(); g = q; } this.made.set(key, g); } return g; }
+  put(make, x, y, z, rx = 0, ry = 0, rz = 0) {
     const { K } = this, q = K.w(x, z), m = new THREE.Matrix4().compose(new THREE.Vector3(q[0], K.o[1] + y, q[1]), new THREE.Quaternion().setFromEuler(new THREE.Euler(0, K.o[3], 0)).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz, 'ZYX'))), new THREE.Vector3(1, 1, 1));
-    const g = geo.index ? geo.toNonIndexed() : geo.clone(); for (const k of Object.keys(g.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') g.deleteAttribute(k); this.list.push(g.applyMatrix4(m)); return this;
+    this.list.push([make, m]); return this;
   }
   /* on a wall, in its frame: flat to it. `a` how it is turned from standing point up, `z` how far out its grip is */
   hang(id, x, y, a = 0, z = 0.07) {
     const it = ITEMS[id], m = heldItem(it.mesh), M = new THREE.Matrix4(); if (it.type === 'shield') M.makeRotationY(-Math.PI / 2); else if (m.userData.bow) M.makeRotationY(Math.PI / 2); else M.makeRotationY(Math.PI / 2).multiply(new THREE.Matrix4().makeRotationX(Math.PI / 2));
-    M.premultiply(new THREE.Matrix4().makeRotationZ(a)); const g = m.geometry.clone().applyMatrix4(M); this.put(g, x, y, z); g.dispose();
+    M.premultiply(new THREE.Matrix4().makeRotationZ(a)); this.put(() => m.geometry.clone().applyMatrix4(M), x, y, z);
     if (m.userData.bow) { const u = m.userData, s = Math.sin(a), c = Math.cos(a), P = (px, py) => [x + px * c - py * s, y + px * s + py * c, z]; this.K.M.ink(0xd8cdb4, SURF.plain, 0); this.K.beam(P(u.back, u.tip), P(u.back, -u.tip), 0.006, 0.006); }
     return this;
   }
   /* laid flat on what is `y` high, its point along `yaw` */
-  lay(id, x, y, z, yaw = 0) { const it = ITEMS[id], g = heldItem(it.mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI / 2)); this.put(g, x, y, z, 0, yaw); g.dispose(); return this; }
+  lay(id, x, y, z, yaw = 0) { return this.put(() => heldItem(ITEMS[id].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationZ(Math.PI / 2)), x, y, z, 0, yaw); }
   /* stood on its butt, leant back by `lean` */
-  stand(id, x, y, z, lean = 0, yaw = 0) { const g = heldItem(ITEMS[id].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2)); g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); this.put(g, x, y, z, lean, yaw); g.dispose(); return this; }
+  stand(id, x, y, z, lean = 0, yaw = 0) { return this.put(() => { const g = heldItem(ITEMS[id].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(Math.PI / 2)); g.computeBoundingBox(); return g.translate(0, -g.boundingBox.min.y, 0); }, x, y, z, lean, yaw); }
   worn(id, x, y, z, yaw = 0, spread = 0) {
-    const it = ITEMS[id], g = figurePiece({ ...it.look }, it.type); if (!g) return this;
-    if (spread) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sign(p.getX(i)) * spread); } this.put(g, x, y, z, 0, yaw); g.dispose(); return this;
+    return this.put(() => { const it = ITEMS[id], w = this.shape(id, () => figurePiece({ ...it.look }, it.type)); if (!w) return null; const g = w.clone();
+      if (spread) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setX(i, p.getX(i) + Math.sign(p.getX(i)) * spread); } return g; }, x, y, z, 0, yaw);
   }
-  done(g, name) { if (!this.list.length) return; const geo = mergeGeos(this.list), mat = bodyMaterial(); mat.side = THREE.DoubleSide; for (const q of this.list) q.dispose(); const m = new THREE.Mesh(geo, mat); m.name = name; m.castShadow = m.receiveShadow = true; g.add(m); }
+  *done(g, name) {
+    const got = []; for (const [make, m] of this.list) { let q = make(); if (!q) continue; if (q.index) q = q.toNonIndexed(); for (const k of Object.keys(q.attributes)) if (k !== 'position' && k !== 'normal' && k !== 'color') q.deleteAttribute(k); got.push(q.applyMatrix4(m)); yield; }
+    /* laid end to end by hand, a few to a step: all at once was a tenth of a second */
+    const n = got.reduce((a, q) => a + q.attributes.position.count, 0), geo = new THREE.BufferGeometry(), A3 = {}; for (const k of ['position', 'normal', 'color']) A3[k] = new Float32Array(n * 3); let at = 0;
+    for (const q of got) { for (const k of ['position', 'normal', 'color']) A3[k].set(q.attributes[k].array, at); at += q.attributes.position.count * 3; q.dispose(); } yield; for (const k of ['position', 'normal', 'color']) geo.setAttribute(k, new THREE.BufferAttribute(A3[k], 3)); geo.computeBoundingSphere(); for (const q of this.made.values()) if (q) q.dispose();
+    const mat = bodyMaterial(); mat.side = THREE.DoubleSide; const mesh = new THREE.Mesh(geo, mat); mesh.name = name; mesh.castShadow = mesh.receiveShadow = true; g.add(mesh);
+  }
 }
 /* a figure of wood and linen, and a whole suit on it. It faces the way `yaw` faces, as a body does; `h` the plinth's height */
 function figure(K, R, x, z, yaw, set, { h = 0.2, r = 0.5, ink = A.walnut, arm = null, off = null } = {}) {
@@ -57,7 +65,7 @@ function figure(K, R, x, z, yaw, set, { h = 0.2, r = 0.5, ink = A.walnut, arm = 
       M.ink(0x6d5f49, SURF.cloth, 0.03); for (const s of [-1, 1]) { M.drum(s * 0.1, 0.02, 0.005, 0.036, 0.045, 0.45, 9, false).drum(s * 0.1, 0.47, 0.005, 0.045, 0.06, 0.35, 9, false); K.beam([s * 0.17, 1.36, 0.01], [s * 0.3, 1.0, -0.02], 0.055, 0.055); }
       M.drum(0, 0.78, 0.01, 0.085, 0.08, 0.26, 12, false).drum(0, 1.04, 0.01, 0.08, 0.105, 0.22, 12, false).drum(0, 1.26, 0.01, 0.105, 0.05, 0.18, 12, false).drum(0, 1.42, 0, 0.045, 0.045, 0.16, 9, false); K.ball(0, 1.67, 0.0, 0.082, 0x8a7250, SURF.wood, 10);
       for (const id of set) { const t = ITEMS[id].type; R.worn(id, 0, 0, 0, 0, t === 'hands' ? 0.215 : 0); }
-      if (off) R.put(heldItem(ITEMS[off].mesh).geometry, -0.4, 1.02, -0.06, 0, 0.25); if (arm) { const g = heldItem(ITEMS[arm].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); g.computeBoundingBox(); g.translate(0, -g.boundingBox.min.y, 0); R.put(g, 0.34, 0, -0.2); g.dispose(); }
+      if (off) R.put(() => heldItem(ITEMS[off].mesh).geometry.clone(), -0.4, 1.02, -0.06, 0, 0.25); if (arm) R.put(() => { const g = heldItem(ITEMS[arm].mesh).geometry.clone().applyMatrix4(new THREE.Matrix4().makeRotationX(-Math.PI / 2)); g.computeBoundingBox(); return g.translate(0, -g.boundingBox.min.y, 0); }, 0.34, 0, -0.2);
     });
   });
 }
@@ -75,7 +83,7 @@ const corners = (K, y0, y1, zf) => { K.ink(A.cream, SURF.plain, 0.02); for (cons
 function banner(K, u, y1, h, ink) { const { M } = K, w = 0.46; K.M.ink(W.brass, SURF.plain, 0.03); K.b(u - w - 0.08, u + w + 0.08, y1, y1 + 0.03, 0.03, 0.06); M.ink(ink, SURF.cloth, 0.03); K.b(u - w, u + w, y1 - h, y1, 0.02, 0.045, 0.85); for (const e of [-1, 1]) K.T([u + e * w, y1 - h, 0.045], [u, y1 - h, 0.045], [u + e * w, y1 - h - 0.32, 0.045], [0, 0, 1]); K.ink(A.gilt, SURF.cloth, 0.03); for (const e of [-1, 1]) { K.b(u + e * (w - 0.06) - 0.012, u + e * (w - 0.06) + 0.012, y1 - h, y1 - 0.06, 0.045, 0.05); K.beam([u - e * 0.24, y1 - h * 0.72, 0.05], [u + e * 0.24, y1 - h * 0.3, 0.05], 0.04, 0.012); K.beam([u - e * 0.24, y1 - h * 0.62, 0.052], [u - e * 0.1, y1 - h * 0.7, 0.052], 0.03, 0.012); } M.ink(A.gilt, SURF.cloth, 0.03); K.b(u - 0.13, u + 0.13, y1 - h * 0.6, y1 - h * 0.42, 0.05, 0.062); K.b(u - 0.09, u + 0.09, y1 - h * 0.42, y1 - h * 0.36, 0.05, 0.062); K.M.ink(ink, SURF.plain, 0); K.b(u - 0.1, u + 0.1, y1 - h * 0.5, y1 - h * 0.48, 0.062, 0.066); }
 
 /* ---------------- the shop ---------------- */
-function shop(K, R) {
+function* shop(K, R) {
   const { M } = K; chequer(K, -hx, hx, -hz, G0, 0.004, 0.62, A.marble, 0x4a5450); K.face('F_', hx, G0, () => { K.leafDoor(K.openings.find((o) => o.door && !o.way && o.side === 'F_'), { ink: 0x3a4d55 }); });
   /* the wall behind the counter: a kind to a column, a metal to a place, the best of each nearest the middle; the four great blades fanned over the shield */
   K.face('B', hx, hz, () => {
@@ -84,7 +92,7 @@ function shop(K, R) {
     KINDS.forEach((k, i) => { const u = 3.16 - i * 0.44, d = 0.12; for (const s of [-1, 1]) { const x = s * u; if (s < 0) { R.hang(k + '_sword', x, 3.56, Math.PI, 0.075); pegs(K, x, 3.5, 0.07); R.hang(k + '_dagger', x, 2.2, Math.PI, 0.07); pegs(K, x, 2.14); } else { R.hang(k + '_axe', x + d * 0.4, 2.76, 0, 0.075); pegs(K, x + d * 0.4, 3.3, 0.035); R.hang(k + '_mace', x, 1.42, 0, 0.15); pegs(K, x, 2.0, 0.035); } } });
     cornice(K, -hx, hx, F1 - 0.13);
   });
-  counter(K, -2.3, 2.3, -3.72, -3.1); M.ink(0x2c3b34, SURF.cloth, 0.02); K.b(-0.5, 0.75, 1.02, 1.03, -3.62, -3.2, 1); R.lay('mithril_sword', 0.42, 1.05, -3.42, Math.PI / 2 + 0.06); K.open(-1.5, 1.02, -3.45, 0.2); K.mug(1.25, 1.02, -3.5); K.candle(-2.05, 1.02, -3.4, 0.16);
+  yield; counter(K, -2.3, 2.3, -3.72, -3.1); M.ink(0x2c3b34, SURF.cloth, 0.02); K.b(-0.5, 0.75, 1.02, 1.03, -3.62, -3.2, 1); R.lay('mithril_sword', 0.42, 1.05, -3.42, Math.PI / 2 + 0.06); K.open(-1.5, 1.02, -3.45, 0.2); K.mug(1.25, 1.02, -3.5); K.candle(-2.05, 1.02, -3.4, 0.16);
   /* a pair of scales, with a small lump of red gold in the one pan */
   K.M.ink(W.brass, SURF.plain, 0.03).drum(1.8, 1.02, -3.42, 0.09, 0.05, 0.03, 10); K.b(1.79, 1.81, 1.05, 1.42, -3.43, -3.41); K.beam([1.55, 1.4, -3.42], [2.05, 1.43, -3.42], 0.014, 0.02); for (const [x, y] of [[1.55, 1.4], [2.05, 1.43]]) { for (const e of [-1, 1]) K.beam([x, y, -3.42], [x + e * 0.07, y - 0.24, -3.42], 0.004, 0.004); K.M.ink(W.brass, SURF.plain, 0.03).drum(x, y - 0.26, -3.42, 0.05, 0.09, 0.03, 10); } K.M.ink(0xa8542a, SURF.plain, 0.03).box(1.55, 1.185, -3.42, 0.03, 0.02, 0.025, 0.4);
   /* bows, staves and wands down the left side, between the street door and the arch */
@@ -95,15 +103,17 @@ function shop(K, R) {
     M.ink(0x3b3f52, SURF.cloth, 0.02); K.b(-1.95, 0.25, 1.08, 1.12, 0.06, 0.36, 1); ['iron_wand', 'steel_wand', 'mithril_wand', 'orichalcum_wand'].forEach((id, i) => R.lay(id, -1.72 + i * 0.55 + 0.0, 1.15, 0.12, Math.PI + 0.25)); for (let i = 0; i < 5; i++) { K.ink(0xb89a6a, SURF.wood, 0.04); K.b(-1.95 + i * 0.32, -1.72 + i * 0.32, 0.34, 0.6 + 0.12 * (i % 2), 0.1, 0.34); M.ink(0x8a2f3c, SURF.plain, 0); }
     K.ink(A.cream, SURF.plain, 0.02); for (const s of [-1, 1]) K.b(-ARCH.z + s * (ARCH.w / 2 + 0.11) - 0.11, -ARCH.z + s * (ARCH.w / 2 + 0.11) + 0.11, 0, ARCH.h + 0.05, 0, 0.06); K.b(-ARCH.z - ARCH.w / 2 - 0.28, -ARCH.z + ARCH.w / 2 + 0.28, ARCH.h + 0.02, ARCH.h + 0.3, 0, 0.1); K.b(-ARCH.z - 0.16, -ARCH.z + 0.16, ARCH.h - 0.02, ARCH.h + 0.42, 0, 0.14); cornice(K, -hz, hz, F1 - 0.13);
   });
+  yield;
   /* a quiver's worth of arrows in two tubs by the door */
   for (const [x, z] of [[-5.25, 2.45], [2.75, -2.0]]) { K.bucket(x, 0, z, 0.2, 0.5); K.round(x, z, 0.2, 0, 0.6); for (let i = 0; i < 13; i++) { const a = i * 2.4, r = 0.13 * Math.sqrt(i / 13), px = x + Math.cos(a) * r, pz = z + Math.sin(a) * r, t = [px + Math.cos(a) * r * 0.5, 0.92 + 0.05 * roll(i, 3), pz + Math.sin(a) * r * 0.5]; K.ink(0xa9875a, SURF.wood, 0.05); K.beam([px, 0.05, pz], t, 0.01, 0.01); M.ink([0xd8d0bc, 0x8a2f3c, 0xd8d0bc][i % 3], SURF.cloth, 0.04); for (const q of [0, Math.PI / 2]) K.sub(t[0], t[1] - 0.12, t[2], q + a, () => K.b(-0.022, 0.022, 0, 0.1, -0.002, 0.002, 1)); } }
   /* the island: what is worth most, on cloth, with a rail of brass to say so */
   K.ink(A.walnut, SURF.wood, 0.04); K.b(-1.9, 1.9, 0.1, 0.78, -1.15, -0.25); M.ink(W.dark, SURF.plain, 0); K.b(-1.8, 1.8, 0, 0.1, -1.05, -0.35); M.ink(0x5b1f24, SURF.cloth, 0.02); K.b(-1.9, 1.9, 0.78, 0.86, -1.15, -0.25, 1); K.b(-1.5, 1.5, 0.86, 1.0, -0.88, -0.52, 1); K.top(-1.9, 1.9, 0.86, -1.15, -0.25); K.dark(-1.9, 1.9, 0.1, 0.8, -1.1, -0.3); K.ink(A.gilt, SURF.plain, 0.03); for (const z of [-1.16, -0.24]) K.b(-1.92, 1.92, 0.74, 0.79, z - 0.012, z + 0.012); for (const x of [-1.91, 1.91]) K.b(x - 0.012, x + 0.012, 0.74, 0.79, -1.16, -0.24);
   for (const x of [-0.4, 0.42]) { M.ink(W.brass, SURF.plain, 0.03); for (const e of [-0.16, 0.16]) K.b(x - 0.012, x + 0.012, 1.0, 1.07, -0.7 + e * 0.35 - 0.012, -0.7 + e * 0.35 + 0.012); } R.lay('orichalcum_sword', 0.62, 1.085, -0.7, Math.PI / 2); R.lay('mithril_dagger', -1.5, 0.885, -0.42, -Math.PI / 2 + 0.2).lay('orichalcum_dagger', 1.2, 0.885, -0.4, -Math.PI / 2 - 0.15).lay('mithril_axe', 0.6, 0.885, -1.02, Math.PI / 2).lay('orichalcum_mace', -0.7, 0.97, -1.01, Math.PI / 2);
+  yield;
   /* two figures in the window, and the round shields between them */
   figure(K, R, 0.1, 2.15, Math.PI * 0 + 0.25, suit('iron'), { off: 'iron_shield', arm: 'iron_sword' }); figure(K, R, 2.7, 2.15, -0.3, suit('steel'), { off: 'steel_shield', arm: 'steel_sword' });
-  K.ink(A.walnut, SURF.wood, 0.04); K.b(0.85, 1.95, 0, 0.42, 2.0, 2.6); K.top(0.85, 1.95, 0.42, 2.0, 2.6); M.ink(A.indigo, SURF.cloth, 0.02); K.b(0.85, 1.95, 0.42, 0.45, 2.0, 2.6, 1); R.put(heldItem('mithrilshield').geometry, 1.4, 0.98, 2.35, -0.2, Math.PI / 2 * -1 + Math.PI); K.rug(-3.9, 1.2, 0.95, 0.75, A.wine, A.gilt);
-  for (const x of [-2.75, 3.3]) { K.ink(A.cream, SURF.plain, 0.02); K.b(x - 0.1, x + 0.1, 0, F1 - 0.42, 0.55, 0.75, 0.92); K.b(x - 0.15, x + 0.15, F1 - 0.62, F1 - 0.42, 0.5, 0.8, 1); K.b(x - 0.15, x + 0.15, 0, 0.22, 0.5, 0.8, 1); K.solid(x - 0.12, x + 0.12, 0, F1, 0.53, 0.77); } K.ink(A.cream, SURF.plain, 0.02); K.b(-hx, SA, F1 - 0.46, F1 - 0.1, 0.54, 0.76, 0.95); corners(K, 0, F1 - 0.1, G0);
+  K.ink(A.walnut, SURF.wood, 0.04); K.b(0.85, 1.95, 0, 0.42, 2.0, 2.6); K.top(0.85, 1.95, 0.42, 2.0, 2.6); M.ink(A.indigo, SURF.cloth, 0.02); K.b(0.85, 1.95, 0.42, 0.45, 2.0, 2.6, 1); R.put(() => heldItem('mithrilshield').geometry.clone(), 1.4, 0.98, 2.35, -0.2, Math.PI / 2 * -1 + Math.PI); K.rug(-3.9, 1.2, 0.95, 0.75, A.wine, A.gilt);
+  for (const x of [-1.9, 3.3]) { K.ink(A.cream, SURF.plain, 0.02); K.b(x - 0.1, x + 0.1, 0, F1 - 0.42, 0.55, 0.75, 0.92); K.b(x - 0.15, x + 0.15, F1 - 0.62, F1 - 0.42, 0.5, 0.8, 1); K.b(x - 0.15, x + 0.15, 0, 0.22, 0.5, 0.8, 1); K.solid(x - 0.12, x + 0.12, 0, F1, 0.53, 0.77); } K.ink(A.cream, SURF.plain, 0.02); K.b(-hx, SA, F1 - 0.46, F1 - 0.1, 0.54, 0.76, 0.95); corners(K, 0, F1 - 0.1, G0);
   K.face('R', hx, hz, () => { banner(K, -3.6, 3.5, 1.7, A.indigo); banner(K, 2.05, 3.7, 2.2, A.wine); });
   K.tread(SA, hx, 1.2, -4.0, 0, F1, 26, { tiled: false, ink: 0x7f6141, riser: C.tile, string: A.walnut }); K.rail([SA, 0, 1.15], [SA, F1, -3.95], { ink: W.iron2, cap: A.walnut, ends: 1 });
   for (const [x, z] of [[-3.9, 0.2], [0, 0.9], [2.9, -2.1], [-1.2, -2.1]]) { K.lantern(x, F1 - 1.3, z, 0.9, 1.05); K.lamp(x, F1 - 1.35, z, 1.15, 7); } K.lamp(0, 3.4, -4.7, 1.2, 4.5, false);
@@ -211,11 +221,11 @@ export const ARMOURER = rowOf(H, {
   *build(g, zone) {
     const K = new Port(zone, H, 4057, 'sun'), R = new Rack(K); K.paint = 0x4d6670; K.sash = 0xb9b09a;
     K.shell({ hx, hz, th: 0.4, front0: G0, top: F2, ink: (side, k) => [k === 0 ? A.cream : 0xcfc6ae, SURF.plaster], out: (side) => ({ out: side === 'F_' ? 27 : 16, low: 0 }), mode: (side, o, i) => (o.shop ? 'glass' : o.k ? ['open', 'half', 'open'][i % 3] : 'half'), skip: (side, o) => side === 'B' && Math.abs(o.u) < 4 && !o.k, more: (side) => (side === 'L' ? [{ u: -ARCH.z, w: ARCH.w, sill: 0, head: ARCH.h, k: 0, way: true, door: true }, { u: -DOOR.z, w: DOOR.w, sill: F1, head: F1 + DOOR.h, k: 1, way: true, door: true }] : []) }); yield;
-    shop(K, R); yield; armour(K, R); yield;
+    yield* shop(K, R); yield; armour(K, R); yield;
     /* the forge's own walls, by its own house's windows, in its own metres */
     { const open = K.openings; K.h = Y; K.sub(V.x, 0, V.z, 0, () => K.shell({ hx: V.hx, hz: V.hz, th: 0.4, front0: 2.7, top: V.top, ink: () => [SOOT, SURF.stone], out: (side) => ({ out: side === 'F_' ? 27 : 16, low: 0 }), mode: (side, o) => (o.k ? 'open' : 'bars'), skip: (side, o) => o.sill > V.top - 1, more: (side) => (side === 'R' ? [{ u: ARCH.z - V.z, w: ARCH.w + 0.01, sill: 0, head: ARCH.h + 0.005, k: 0, way: true, door: true }, { u: DOOR.z - V.z, w: DOOR.w + 0.01, sill: F1, head: F1 + DOOR.h + 0.005, k: 1, way: true, door: true }] : []) })); K.h = H; K.openings = open; K.hx = hx; K.hz = hz; } yield;
     forge(K, R); K.dark(X1, -hx, 0, F2, -hz, ARCH.z - ARCH.w / 2); K.dark(X1, -hx, 0, F2, ARCH.z + ARCH.w / 2, DOOR.z - DOOR.w / 2); K.dark(X1, -hx, ARCH.h, F2, ARCH.z - ARCH.w / 2, ARCH.z + ARCH.w / 2); yield;
-    shelter({ id: ID, zone: ID, kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 0, floor: F1 }); R.done(g, ID + ':arms'); yield;
+    shelter({ id: ID, zone: ID, kind: 'slate', x: 0, z: 0, yaw: H.yaw, hx, hz, top: H.E, rise: 0, floor: F1 }); yield* R.done(g, ID + ':arms');
     const [cx, cz] = spot(H, -14.3, 5.1), out = K.close(g, ID, { sky: 2.3 }); yield; inner = out.tick;
     return { ...out, chests: [{ id: ID + ':loft', x: cx, z: cz, yaw: H.yaw + Math.PI / 2, y: F1, reach: 1 }] };
   },
