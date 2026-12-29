@@ -5,6 +5,7 @@
      STANDING: `WATCH`, a row each: a place's id, where, facing, by day, by night ('t': with a torch), and about how high the floor is. A body is made within `SEEN` metres; beyond it they are among the
    crowd's own small far figures (`Watch.afar`, called by mark-folk-crowd.js), so the whole watch costs no drawing of its own from far off.
      WALKING: rounds of world/patrol.js. `G.patrolOff` stills the fighting side of them for a check, as everywhere */
+import './mark-ways.js';   /* the places one may ask the way to (Session 4102) */
 import { G } from '../game/ctx.js';
 import { heldItem, HUMAN_BONES, Builder } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';

@@ -20,6 +20,7 @@ import { S, pay } from './state.js';
 import { TALK, Talk, PATROL_WHEN } from './quests.js';
 import { POINTS } from './rest.js';
 import { LET, paid, daysLine } from './lodging.js';
+import { hail } from './welcome.js';
 import { TOWNS, placeIn } from '../world/ways.js';
 import { Patrol, speaks } from '../world/patrol.js';
 import '../world/ashenmoor-ways.js';
@@ -115,7 +116,7 @@ function minutes(a, d, m) {
 // ---- the words
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
 const long = (q) => (!q ? '' : q < 0.75 ? ', not a minute’s walk' : q < 1.5 ? ', a minute’s walk' : `, ${NUMBER[Math.min(12, Math.round(q))]} minutes’ walk`);
-let N = null, saw = null;   /* the way being told; and what an innkeeper is keeping */
+let N = null, saw = null, met = ''; /* (met: what is said to one of your people the first time; game/welcome.js) */   /* the way being told; and what an innkeeper is keeping */
 /* what the talk's lines ask, so that each line below is whole and can be read as it stands */
 const w = { get voice() { const t = N ? N.town : townHere(); return t ? t.voice : 0; }, get kind() { return N ? N.kind : 'off'; } };
 const it = () => (N.place.are ? 'they’re' : 'it’s');
@@ -148,7 +149,7 @@ const ways = (list, leave) => ({
 /* a soldier with a line of his own that is true of where he stands greets you with it, as he does on the road */
 const own = () => { const n = Talk.npc; return n && n.talkId === 'patrol' && speaks(n) && (!n.says || n.says.some((k) => PATROL_WHEN[k] && PATROL_WHEN[k](n))) ? TALK.patrol.nodes.hub[0]() : ''; };
 TALK.way = { name: 'A guard', title: 'On watch', root: () => 'hub', nodes: {
-  hub: [() => own() || greet(), [[LOOKING, 'list'], ['Nothing.', null]]],
+  hub: [() => met || own() || greet(), [[LOOKING, 'list'], ['Nothing.', null]]],
   told: [told, [['Where else?', 'list'], ['Thank you.', null]]],
   get list() { return [ask, [...listed('told'), ['Nothing.', null]]]; },
 } };
@@ -207,10 +208,10 @@ export function talkers(p) {
   if (G.Zones[G.zone].open) {
     const men = [...(t.men ? t.men() : [])]; for (const o of Patrol.posts) if (o.zone === G.zone && o.men) men.push(...o.men);
     for (const k in Patrol.pairs) for (const m of Patrol.pairs[k]) if (m.near && m.rig.root.visible) men.push(m);
-    for (const m of men) if (shown(m)) add(dress(m, t.who, t.title, 'way', m.o && m.o.scale), ASK.guard, t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier');
+    for (const m of men) if (shown(m)) add(dress(m, t.who, t.title, 'way', m.o && m.o.scale), ASK.guard, t.ask || (t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier'));
   }
   /* and a soldier or a guard in a room, where he stands or sits, awake and on his way nowhere (Session 3815) */
-  else if (G.roomfolk && G.roomfolk.in === G.zone) for (const c of G.roomfolk.people) if ((c.o.guard || c.o.soldier) && here(c)) add(dress(c, t.who, t.title, 'way', c.sc), ASK.guard, t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier');
+  else if (G.roomfolk && G.roomfolk.in === G.zone) for (const c of G.roomfolk.people) if ((c.o.guard || c.o.soldier) && here(c)) add(dress(c, t.who, t.title, 'way', c.sc), ASK.guard, t.ask || (t.voice === 2 ? 'Talk to the guard' : 'Talk to the soldier'));
   for (const i of t.inns) { const m = keeper(i); if (m) add(dress(m, i.name || 'The innkeeper', placeIn(t.id, i.place).label, 'innkeeper', m.sc), ASK.desk, 'Talk to ' + (i.name || 'the innkeeper')); }
   return _t;
 }
@@ -225,6 +226,7 @@ const here = (c) => !c.gone && !c.path && !!c.at && !!c.rig && c.at.does !== 'dr
 export function talkOf(npc) {
   if (!npc.askId) return npc.talkId; const t = townHere(); saw = null; N = null;
   if (npc.askId === 'innkeeper') { saw = t && t.inns.find((i) => keeper(i) === npc); return saw ? saw.talk || 'innkeeper' /* one with a name has talk of their own, which leads to this page (world/oda.js; Session 3901) */ : npc.talkId; }
+  met = t ? hail(t.region) : '';
   return t ? 'way' : npc.talkId;   /* the same soldier out on the road says what he always has */
 }
 
