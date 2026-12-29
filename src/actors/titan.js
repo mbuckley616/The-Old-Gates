@@ -104,22 +104,26 @@ const W = 20, MOST = 6000;
 
 /* He is a floor that goes somewhere, as a ship's deck is, but one of twenty-eight, each going its own way: the zone asks him as it asks any `Deck` */
 class Body extends Deck {
-  constructor() { super('titan', ZONE, { out: () => 0, reach: 1e9 }); this.soft = null; this.F = new Float64Array(W * MOST); this.n = 0; this.focus = new V3(); this.carry = true; }
+  constructor() { super('titan', ZONE, { out: () => 0, reach: 1e9 }); this.soft = null; this.F = new Float64Array(W * MOST); this.n = 0; this.R = HOLDS.near; this.focus = new V3(); this.carry = true; }
   far() { return false; }
   dry() { return false; }
   /* his stones as they have just been put: the faces within `near` of a place, in the world */
   gather(at) {
-    this.focus.copy(at); this.n = 0; const R = HOLDS.near, F = this.F;
+    this.focus.copy(at); if (this.n < MOST * 0.3 && this.R < HOLDS.near) this.R = Math.min(HOLDS.near, this.R * 1.25); /* (his face is so finely cut that the list is full before all of it is in, and then what is under the hand may be what was left out: ask nearer; Session 4074) */ while (!this.gathered(at)) this.R *= 0.8;
+  }
+  gathered(at) {
+    this.n = 0; const R = this.R, F = this.F;
     for (let s = 0; s < this.stones.length; s++) { const st = this.stones[s], P = st.p, m = this.bones[s].matrixWorld.elements; for (const ch of st.chunks) {
       const cx = m[0] * ch.x + m[4] * ch.y + m[8] * ch.z + m[12] - at.x, cy = m[1] * ch.x + m[5] * ch.y + m[9] * ch.z + m[13] - at.y, cz = m[2] * ch.x + m[6] * ch.y + m[10] * ch.z + m[14] - at.z, r = ch.r + R; if (cx * cx + cy * cy + cz * cz > r * r) continue;
       for (const i of ch.list) {
-        if (this.n >= MOST) return; const o = this.n * W; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
+        if (this.n >= MOST) return false; const o = this.n * W; let x0 = 1e9, y0 = 1e9, z0 = 1e9, x1 = -1e9, y1 = -1e9, z1 = -1e9;
         for (let j = 0; j < 9; j += 3) { const x = P[i + j], y = P[i + j + 1], z = P[i + j + 2], X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = m[2] * x + m[6] * y + m[10] * z + m[14]; F[o + j] = X; F[o + j + 1] = Y; F[o + j + 2] = Z; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z; }
         if (x0 > at.x + R || x1 < at.x - R || y0 > at.y + R || y1 < at.y - R || z0 > at.z + R || z1 < at.z - R) continue;
         const ux = F[o + 3] - F[o], uy = F[o + 4] - F[o + 1], uz = F[o + 5] - F[o + 2], vx = F[o + 6] - F[o], vy = F[o + 7] - F[o + 1], vz = F[o + 8] - F[o + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-6) continue; nx /= l; ny /= l; nz /= l;
         F[o + 9] = nx; F[o + 10] = ny; F[o + 11] = nz; F[o + 12] = x0; F[o + 13] = x1; F[o + 14] = y0; F[o + 15] = y1; F[o + 16] = z0; F[o + 17] = z1; F[o + 18] = s; F[o + 19] = i / 9; this.n++;
       } }
     }
+    return true;
   }
   /* the height of face `o` straight over or under a point, or nothing */
   at(o, x, z) {
