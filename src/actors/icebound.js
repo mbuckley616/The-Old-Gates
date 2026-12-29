@@ -344,6 +344,7 @@ export function attachIcebound(f) {
   /* with both its arms held at once, either can be chosen (actors/lockon.js; Session 3857) */
   f.parts = [0, 1].map((arm) => ({ id: 'arm' + arm, what: 'an arm that is held', arm, at: (o) => { const q = !e.body && e.blows.find((k) => k.arm === arm && k.stuck); if (!q) return false; loc(G.player, _pa); sea(nearArm(f, q, _pa, _pm), o); return true; } }));
   const felt = (k, x, y, z) => { e.part = k; e.partT = G.t; const [X, Z] = out(x, z); e.hx = X; e.hy = y; e.hz = Z; };
+  f.grazed = (p) => { const [x, z] = into(p.x, p.z); felt(e.body ? 'back' : 'moving', x, p.y, z); e.where = e.part; };   /* what of it has no name (actors/drawnbody.js) */
   f.within = (X, Y, Z, pad = 0) => { const [x, z] = into(X, Z), k = touch(f, x, Y, z, pad + 0.05); if (k) { felt(k === 'arm' || k === 'head' || k === 'mouth' ? 'shot' : k, x, Y, z); e.where = k; } return !!k; };
   f.swept = (att, b0, t0, b1, t1, o) => { let best = null; for (let s = 1; s <= 3; s++) for (let k = 0; k <= 7; k++) { const u = s / 3, w = k / 7 * 1.08; _a.lerpVectors(b0, b1, u); _b.lerpVectors(t0, t1, u); _a.lerp(_b, w); const [x, z] = into(_a.x, _a.z), q = touch(f, x, _a.y, z, 0.2); if (q && (!best || q === 'head' || q === 'mouth')) { best = q; o.copy(_a); felt(q, x, _a.y, z); e.where = q; if (q === 'arm' || q === 'head' || q === 'mouth') return true; } } return !!best; };
   /* a body is kept out of what of it is low enough to meet one */

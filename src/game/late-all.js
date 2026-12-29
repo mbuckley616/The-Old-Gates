@@ -6,6 +6,7 @@ import { BODIES, GUESTS, KINDS } from '../actors/foes.js';
 import { JUMPS, isFar, runJump } from './jumps.js';
 import '../world/act-one-people.js';   /* the first act, which is what New Game begins (Session 3898) */
 import { Burned } from '../world/burned.js';   /* the village burned, where the world's flag says so (Session 3687) */
+import '../actors/drawnbody.js';   /* a great creature's body as it is drawn, for a blade (Session 4082) */
 import '../actors/lockon.js';   /* the lock moved to the next, and to a part (Session 3857) */
 import '../ui/worldmarks.js';   /* the marks in the world, and the signs over doors (Session 3977) */
 import '../ui/mapslip.js';   /* the slip beside a place pointed at on a map (Session 3907) */
