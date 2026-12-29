@@ -13,7 +13,7 @@ import { POINTS } from '../game/rest.js';
 import { addSpot } from '../game/play.js';
 import { Folk, LOOKS } from '../actors/folk.js';
 import { HumanAnim } from '../actors/anim.js';
-import { person } from '../actors/people.js';
+import { person, redress } from '../actors/people.js';
 import { heldItem } from '../actors/rig.js';
 import { REST } from './ironhaven-roomfolk-poses.js';
 import { HOUSES, ORATORY } from './layout.js';
@@ -108,16 +108,19 @@ function kindOf() { const n = nearest(); return n === ashen() ? ['thing', 'What 
 POINTS.inn.lapsed = () => (ruined() ? { zone: 'vale', x: 15.6, get y() { return heightAt(15.6, 550.6); } /* read once the vale is there: one may die in another region (Session 3898) */, z: 550.6, yaw: 0.5 } : null);
 
 let was = null;
+/* the two who are found in the ruin have been through it too (Session 3983; actors/figure-burnt.js): put on as they are set down there, and off again in a world where it stands */
+const FIRE = { edna: { n: 5.1, soot: 0.75, loose: true, bare: { L: 1.136 } }, oswin: { n: 8.1, soot: 0.85, hem: 0.16 } }, WORN = {};
+const through = (id, on) => { const f = named(id); if (f) redress(f.rig, on ? (WORN[id] = WORN[id] || { ...LOOKS[id], fire: FIRE[id] }) : LOOKS[id]); };
 function tick(dt) {
   /* Corwin took the children east in it */
   if (G.wagon) { const gone = ruined(); if (G.wagon.solid.dead !== gone) G.wagon.solid.dead = gone; G.wagon.m.visible = !gone; }
-  if (!acting()) { if (folk) { for (const f of [folk.aldwyn, folk.brynn]) f.mute = true, f.zone = ''; } if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } was = null; for (const id of ['edna', 'oswin']) { const f = named(id); if (f) f.sits = null; } return; }
+  if (!acting()) { if (folk) { for (const f of [folk.aldwyn, folk.brynn]) f.mute = true, f.zone = ''; } if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } was = null; for (const id of ['edna', 'oswin']) { const f = named(id); if (f) f.sits = null; through(id, false); } return; }
   layQuivers(); spotsOnce(); if (!folk) folk = { aldwyn: stand('act_aldwyn', 'Thurstan', 'Royal Herald', AT.aldwyn), brynn: stand('act_brynn', 'Captain Brynn', 'Captain of the Gatehouse', AT.brynn) };
   folk.aldwyn.zone = AT.aldwyn.room; folk.brynn.zone = AT.brynn.room; folk.aldwyn.mute = !speaks('act_aldwyn'); folk.brynn.mute = !speaks('act_brynn');
-  if (G.zone !== 'vale' || !G.burned) { was = null; if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } for (const id of ['edna', 'oswin']) { const f = named(id); if (f && f.sits) { f.sits = null; f.st.rest = null; } } return; }
+  if (G.zone !== 'vale' || !G.burned) { was = null; if (body) body.root.visible = false; if (box) { box.root.visible = false; box.solid.dead = true; } for (const id of ['edna', 'oswin']) { const f = named(id); if (f && f.sits) { f.sits = null; f.st.rest = null; } through(id, false); } return; }
   /* the ruin: its two living come to be spoken to when what hunts it is dead */
   const free = clear(); if (was !== free) {
-    was = free; G.burned.letIn(free); const e = named('edna'), o = named('oswin');
+    was = free; G.burned.letIn(free); through('oswin', true); through('edna', true); const e = named('edna'), o = named('oswin');
     if (o) { const q = house('oratory', 1.5, 2.6); o.mute = !free; seat(o, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(ORATORY.x, ORATORY.z) + 1), ORATORY.yaw, 0); }
     if (e) { const q = house('edna', BED.x, BED.z); e.day = null; e.zone = free ? 'vale' : ''; e.mute = !free; if (free) seat(e, q.x, q.z, Zones.vale.groundAt(q.x, q.z, heightAt(-80, 141) + 0.6), q.yaw, 0.1, hurt); e.mood = free ? 'pain' : null; }
   }

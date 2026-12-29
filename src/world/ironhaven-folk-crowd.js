@@ -9,7 +9,7 @@
    that they walk into, and they are gone behind it */
 import { G, say } from '../game/ctx.js';
 import { heldItem } from '../actors/rig.js';
-import { HumanAnim } from '../actors/anim.js';
+import { HumanAnim, folded } from '../actors/anim.js';
 import { heightAt } from './land.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, smooth, TAU } from '../core/util.js';
 import { Patrol } from './patrol.js';
@@ -28,7 +28,7 @@ const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
    In the body's own frame (actors/anim.js): `P.rh`, `P.lh` where a hand is, `P.rw`, `P.lw` how much it is asked for */
 export const POSE = {
   talk(P, t, c) { const on = Math.sin(G.t * 0.4 + c.pair) * c.turn > -0.25; if (!on) { if (c.i % 3) POSE.arms(P, t); else P.head = -0.06; return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(t * 0.7) * 0.06; },
-  arms(P) { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); },
+  arms(P) { folded(P); },
   look(P, t) { const k = smooth(0.35, 0.9, Math.sin(t * 0.45)); P.rw = k; P.rh.set(0.2, 1.02, -0.2 - 0.26 * k); P.rd.set(0, -0.1, -1); P.lean = 0.06 + 0.12 * k; P.head = -0.22; },
   hang(P, t) { const k = 0.5 - 0.5 * Math.cos(t * 0.7); P.rw = P.lw = 1; const y = 1.0 + 0.62 * k; P.rh.set(0.26, y, -0.34); P.lh.set(-0.26, y, -0.34); P.rd.set(0, 0.3, -1); P.lean = 0.22 * (1 - k); P.head = -0.25 + 0.4 * k; },
   /* a box taken up off the ground, turned with, and set down */
