@@ -519,15 +519,25 @@ export function deadGeometry(fam, n, far, shield = false) { const k = fam + n + 
 /* one material a body, as every body has (it flashes when struck), all on one program. A point marked as ember gives
    the material's own light and takes none: the sockets, a crack, a hem that still burns. `uEmber` is HDR and goes
    into bloom, so it is small (CLAUDE.md: ten times too much is a flat orange figure) */
-export function deadMaterial() {
-  const flash = { value: 0 }, tint = { value: new THREE.Color(1, 1, 1) }, glow = { value: new THREE.Color(0, 0, 0) }, ember = { value: new THREE.Color(0.85, 0.27, 0.05) };
+/* In the sea (`o.sea`; Session 4073): what is over the water is wet, and what is under it, seen from over it, goes into the water's own colour within half a metre and is a dark shape and then nothing.
+   `uTop` is the height of the water where this one is (`userData.top`, set as it is put in its place). It is drawn before the water and lets what lies behind it through, still in one draw */
+const SEA_WET = /* glsl */`{ float o_ = smoothstep(-0.02, 0.06, vWPos.y - uTop); vec3 Vw_ = normalize(vViewPosition), S_ = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz), Up_ = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+  float g_ = pow(max(dot(normal, normalize(S_ + Vw_)), 0.0), 38.0), e_ = pow(max(1.0 - max(dot(normal, Vw_), 0.0), 0.0), 2.5), t_ = max(dot(normal, Up_), 0.0);
+  outgoingLight = outgoingLight * mix(1.0, 0.86, o_) + o_ * (uSunColor * g_ * 0.3 + uSkyColor * (e_ * 0.55 + pow(t_, 6.0) * 0.32) * (1.0 - 0.8 * smoothstep(0.4, 0.75, uSunDir.y))); }
+`;
+const SEA_UNDER = /* glsl */`if (cameraPosition.y > uTop) { float d_ = uTop - vWPos.y; if (d_ > 0.0) {
+  vec3 lit_ = uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28; float m_ = 1.0 - exp(-d_ * 7.0);
+  gl_FragColor.rgb = mix(gl_FragColor.rgb * vec3(0.55, 0.8, 0.85), vec3(0.012, 0.044, 0.056) * lit_, m_); gl_FragColor.a = 0.92 * (1.0 - smoothstep(0.05, 0.95, d_)); } }
+`;
+export function deadMaterial(o = {}) {
+  const flash = { value: 0 }, tint = { value: new THREE.Color(1, 1, 1) }, glow = { value: new THREE.Color(0, 0, 0) }, ember = { value: new THREE.Color(0.85, 0.27, 0.05) }, top = { value: 0 };
   const m = lambert({ vertexColors: true }, {
-    key: 'dead', uniforms: { uFlash: flash, uTint: tint, uGlow: glow, uEmber: ember },
-    fpars: '#define RIM_K 0.28\nuniform float uFlash; uniform vec3 uTint; uniform vec3 uGlow; uniform vec3 uEmber; float em_ = 0.0;',
+    key: o.sea ? 'deadsea' : 'dead', uniforms: { uFlash: flash, uTint: tint, uGlow: glow, uEmber: ember, ...(o.sea ? { uTop: top } : {}) },
+    fpars: (o.sea ? 'uniform float uTop;\n' : '') + '#define RIM_K 0.28\nuniform float uFlash; uniform vec3 uTint; uniform vec3 uGlow; uniform vec3 uEmber; float em_ = 0.0;',
     fcolor: 'em_ = clamp(-vColor.b, 0.0, 1.0); diffuseColor.rgb = max(diffuseColor.rgb, vec3(0.0)) * uTint * (1.0 - em_);',
-    flight: RIM + 'outgoingLight = mix(outgoingLight, vec3(1.6, 1.25, 0.9), uFlash) + uGlow + uEmber * em_ * em_;',
+    flight: RIM + (o.sea ? SEA_WET : '') + 'outgoingLight = mix(outgoingLight, vec3(1.6, 1.25, 0.9), uFlash) + uGlow + uEmber * em_ * em_;', ffinal: o.sea ? SEA_UNDER : '',
   });
-  m.userData = { flash, tint, glow, ember };
+  m.userData = { flash, tint, glow, ember, top }; if (o.sea) m.transparent = true;
   return m;
 }
 
@@ -566,7 +576,7 @@ export function deadOf(o = {}) {
 /* a body: what rig.js's buildHuman hands back, and a far body on the same bones */
 export function buildDead(which = {}, o = {}) {
   const fam = KIT[which.fam] ? which.fam : 'gate', n = (which.n | 0) % EACH;
-  const skel = makeSkeleton(DEAD_BONES), mat = deadMaterial(), shield = !!which.shield && fam === 'gate' && (n === 0 || n === 2), mesh = new THREE.SkinnedMesh(deadGeometry(fam, n, false, shield), mat);
+  const skel = makeSkeleton(DEAD_BONES), mat = deadMaterial(o), shield = !!which.shield && fam === 'gate' && (n === 0 || n === 2), mesh = new THREE.SkinnedMesh(deadGeometry(fam, n, false, shield), mat);
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list));
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
   const far = new THREE.SkinnedMesh(deadGeometry(fam, n, true, shield), mat); far.bind(mesh.skeleton, mesh.bindMatrix); far.castShadow = true; far.receiveShadow = true; far.frustumCulled = false; far.visible = false;

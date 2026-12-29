@@ -14,13 +14,15 @@
 //   WHAT IT DOES. Three steps (`STEP`): told, at a quarter; shivering, at half, and stamina comes back slowly; freezing, at three quarters, and the top of the health
 //     bar is held away, up to `COLD.held` of it, and given back as you warm. It takes no more than that: on land the cold kills nobody.
 //   THE SEA. Whatever is worn, `COLD.sea` seconds in it and then your health runs out in `COLD.last` more. Soup gives `COLD.soup` seconds. Out of it you are wet.
+//   A BATH. A zone may say of its water that it is a hot bath or a plunge full of ice (`bath(x, z)` on it: 'hot', 'ice' or nothing; Session 4089). The ice takes you to shivering in four seconds
+//     and no further, and does no harm; the hot gives it all back in a few, and fifteen seconds in it leave you warmed through (`setWarmed`, game/state.js): a fifth less cold for a day.
 //   It stands still in a menu, in a talk and in a scene. Only ice's own creatures strike with cold (`BITE`); no enemy and no companion feels it.
 import { G, say } from './ctx.js';
-import { ITEMS, S, blowsLeft, chillTo, count, flag, setFlag } from './state.js';
+import { ITEMS, S, blowsLeft, chillTo, count, flag, setFlag, setWarmed, warmed, WARMED } from './state.js';
 import { REGIONS } from '../world/regions.js';
 import { shelterAt } from '../world/shelter.js';
 import { underAt } from '../world/under.js';
-import { isOpen } from '../world/collide.js';
+import { Zones, isOpen } from '../world/collide.js';
 import { THINGS } from '../world/seachart.js';
 import { SEA } from '../world/sea.js';
 import { ColdCamp } from '../world/coldcamp.js';
@@ -36,6 +38,7 @@ export const COLD = {
   fire: 22, near: 2.8, far: 7.5, room: 60,                          /* seconds beside a fire from 100 to 0; how near is beside it, and where it is not felt; seconds in a room */
   sea: 22, last: 8, soup: 10, dry: 12, damp: 120,                   /* seconds in the sea, and of dying in it; soup's; to dry by a fire, and without one */
   stam: [1, 1, 0.6, 0.4], held: 0.4, bite: 9,
+  ice: 17, most: 66, bath: 13,                                      /* a second in a plunge full of ice, and how far it goes; a second in a hot bath */
 };
 export const STEP = [0, 25, 50, 75], stepOf = (v) => (v >= 75 ? 3 : v >= 50 ? 2 : v >= 25 ? 1 : 0);
 /* what a thing that is worn is worth. A thing with no row here is worth its place's (`PLACE`), or a little if it is of metal */
@@ -70,9 +73,11 @@ const KILLS = 'The water here kills in half a minute, whatever you wear.';
 const _f = new THREE.Vector3(), _h = new THREE.Vector3();
 
 export const ColdLand = {
-  on: false, row: null, air: 0, wind: 0, heat: 0, rate: 0, sea: 0, wet: 0, step: 0, coming: 0, hp0: 0, breathT: 0, shakeT: 0, beatT: 0, warmWas: 0, t: 0, seen: 0, bare: 0, held: false,
+  on: false, row: null, air: 0, wind: 0, heat: 0, rate: 0, sea: 0, wet: 0, step: 0, coming: 0, hp0: 0, breathT: 0, shakeT: 0, beatT: 0, warmWas: 0, bath: null, soak: 0, gasp: 0, t: 0, seen: 0, bare: 0, held: false,
   /* how far under you are held: the sea is the open water, and not a room of a ship below it or a skater's ice */
   inSea(p) { return !!(this.row && this.row.sea && this.air > 0.3 && !p.water && (p.mode === 'dive' || p.wet > SWIM.deep)); },
+  /* the bath you are in to the waist, if you are in one */
+  bathAt(p) { const z = Zones[G.zone]; return z && z.bath && p.wet > 0.35 && !p.dead ? z.bath(p.pos.x, p.pos.z) : null; },
   /* the fires that are lit where you stand, 0 to 1. Your own torch is among them, and is not one to stand by */
   fires(p, torch) {
     let k = 0; const F = G.fx ? G.fx.fires : [];
@@ -87,7 +92,8 @@ export const ColdLand = {
     if (this.of !== S.c) { this.of = S.c; this.sea = this.wet = this.coming = this.hp0 = 0; this.step = stepOf(S.c.cold || 0); this.top = undefined; p.frozen = false; p.coldK = 1; }
     if (this.gone && !p.dead) { this.gone = p.frozen = false; this.top = undefined; this.clear(); }
     ColdCamp.sync(); const row = this.row = rowOf(G.zone), open = isOpen(G.zone);
-    this.on = !!row || S.c.cold > 0 || S.c.coldHeld > 0;
+    this.bath = this.bathAt(p); if (this.bath !== 'hot') this.soak = Math.max(0, this.soak - dt * 2);
+    this.on = !!row || S.c.cold > 0 || S.c.coldHeld > 0 || !!this.bath;
     if (!this.on) { if (this.shown) this.show(0, p); return; }
     this.air = row ? row.air * (row.at ? row.at(p.pos.x, p.pos.y, p.pos.z) : 1) : 0;
     const still = !(dt > 0) || !G.control || G.talking || G.cinematic || G.opening || p.dead || p.dying || p.mode === 'rest';
@@ -100,7 +106,10 @@ export const ColdLand = {
     this.wind = row0(this.row).wind * (roof ? 0 : gust(S.w.day || 1, G.sky.hour)); this.heat = sea ? 0 : this.fires(p, torch);
     /* soup, the moment it is had, and for as long as it lasts */
     const soup = p.warm > 0;
-    if (sea) {
+    if (this.bath) {
+      this.sea = this.hp0 = 0; const ice = this.bath === 'ice'; if (ice) { if (this.gasp <= 0) { say('cold_plunge', p.pos, 1); G.cam.shake(0.3); this.breathT = 0.25; this.shakeT = 0.9; } this.gasp = 9; this.wet = 1; }
+      this.rate = ice ? (v < C.most ? C.ice : 0) : -C.bath; v = ice && v < C.most ? Math.min(C.most, v + C.ice * dt) : ice ? v : v - C.bath * dt; if (!ice) { this.wet = Math.max(0, this.wet - dt / 6); if ((this.soak += dt) >= WARMED.secs) { this.soak = 0; if (setWarmed()) { G.emit('note', `You are warmed through. For a day the cold comes on ${Math.round(WARMED.less * 100)}% slower.`, 'quest'); } } }
+    } else if (sea) {
       const secs = C.sea + (soup ? C.soup : 0); if (!this.sea) { say('cold_plunge', p.pos, 1); G.cam.shake(0.3); } this.sea += dt; this.wet = 1; v = Math.max(v, 100 * Math.min(1, this.sea / secs)); this.rate = 100 / secs;
       if (this.sea >= secs) { if (!this.hp0) this.hp0 = p.hp; p.hp -= this.hp0 / C.last * dt; if (p.hp <= 0) { p.hp = 0; p.frozen = true; p.onDie(p, 0, 0); return; } }
     } else {
@@ -108,6 +117,7 @@ export const ColdLand = {
       const rain = w && !roof ? w.rain : 0; this.wet = clamp(this.wet - dt * (1 / C.damp + this.heat / C.dry + (!open && !this.air ? 0.05 : 0)), rain * 0.5 * (this.air > 0 ? 1 : 0), 1);
       if (this.air > 0) this.rate = pace({ air: this.air, night: U.uNight.value, wind: this.wind, wet: this.wet * this.air, roof, run: Math.hypot(p.vel.x, p.vel.z) > 4.5 || p.mode === 'attack' || p.mode === 'roll', torch, points: worn() + (soup ? SOUP : 0) });
       else this.rate = -100 / C.room;   /* a room, or a country that is not cold */
+      if (this.rate > 0 && warmed()) this.rate *= 1 - WARMED.less;   /* (never of the sea) */
       const r = this.rate * (1 - this.heat) - this.heat * 100 / C.fire; this.rate = r; v += r * dt;
     }
     v = clamp(v, 0, 100); this.coming = this.rate;
@@ -132,8 +142,9 @@ export const ColdLand = {
     this.rime = damp(this.rime || 0, p.dead && !p.frozen ? 0 : smooth(30, 100, v), 1.5, dt); U.uRime.value = this.rime < 0.01 ? 0 : this.rime; if (U.uRime.value > 0) { yours(p.rig.root); if (p.cape) yours(p.cape.mesh); }
     p.shiver = v > 40 && !p.dead && G.started ? shiver : null; shake = smooth(40, 90, v) * (1 - this.heat * 0.7);
     /* breath on the air, wherever it is cold: yours, and that of whoever is near */
-    if (dt > 0 && this.air > 0.3 && G.fx && !sea && !this.heatNear()) {
-      this.breathT -= dt; if (this.breathT <= 0) { this.breathT = lerp(3.1, 1.5, k) * (Math.hypot(p.vel.x, p.vel.z) > 4 ? 0.65 : 1); if (!p.hidden && !p.dead && p.mode !== 'dive') puff(p, 0.55 + 0.45 * k); for (const o of G.folk || []) if (o.zone === G.zone && o.dist && o.dist(p) < 14 && Math.random() < 0.7) puff(o, 0.6); if (G.ally && G.ally.zone === G.zone) puff(G.ally, 0.6); }
+    if (dt > 0 && this.bath !== 'ice') this.gasp = Math.max(0, this.gasp - dt);
+    if (dt > 0 && (this.air > 0.3 || this.gasp > 0) && G.fx && !sea && !this.heatNear()) {
+      this.breathT -= dt; if (this.breathT <= 0) { this.breathT = lerp(3.1, 1.5, k) * (Math.hypot(p.vel.x, p.vel.z) > 4 ? 0.65 : 1); if (!p.hidden && !p.dead && p.mode !== 'dive') puff(p, 0.55 + 0.45 * k); if (this.air > 0.3) for (const o of G.folk || []) if (o.zone === G.zone && o.dist && o.dist(p) < 14 && Math.random() < 0.7) puff(o, 0.6); if (G.ally && G.ally.zone === G.zone) puff(G.ally, 0.6); }
       /* and the wind, as what it carries */
       const w = this.wind || 0; if (w > 0.15 && !G.noDraw) for (this.bare += dt * 46 * w; this.bare >= 1; this.bare--) { const e = G.camera.position, q = U.uWind.value, a = (Math.random() - 0.5) * 18, b = Math.random() * 12 - 9, y = Math.random() * 3.4 - 1.7; G.fx.soft.emit(e.x + q.x * b - q.y * a, e.y + y, e.z + q.y * b + q.x * a, q.x * (7 + 6 * w), -0.4 - Math.random(), q.y * (7 + 6 * w), 1.3, 0.016 + Math.random() * 0.02, 0.92, 0.95, 1, 0.75, 0, 0, 0); }
     }
