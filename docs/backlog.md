@@ -75,7 +75,7 @@ cheap to draw, so it can be far wider than a land region, with the islands stand
    stands is settled when regions 2 and 3 are drawn; the canon puts it east of Ashenmoor, before Ironhaven.)
 4. **The Gilded Coast:** Coeur de Vie, the capital and the home island's major city (his P1 A), and Portclare, its harbour,
    where the ship is got. Reached from Ironhaven by La Route Royale, which the commission opens (Q7's reward).
-5. **The Mark, on the strait:** Caer Slige, the League's city (his 8A), which shares its region with Port Blackhand.
+5. **The Mark, on the strait:** Caer Slige, the League's city (his 8A), which shares its region with Port Blackhand. *Standing on its own links, Sessions 4008 to 4037 (pieces 1 to 8, 11 to 14, 16's first three rooms, 19: `docs/regions/the-mark-pieces.md`). Owed: the gate's hall and the giant's fight (4033, 4036), rooms (4043), people (4044), sound and music (4045), stone's five places (4046), lamps, its people's words.*
 6. **The Mark, inland:** a middling city and a town or two.
 7. **Aurenne, on the coast:** Dar Nasij, the capital (his name for it, 8 Dec), which shares its region with its port.
 8. **Aurenne, inland:** an oasis town and a town or two more.

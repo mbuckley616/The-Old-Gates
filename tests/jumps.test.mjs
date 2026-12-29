@@ -1060,6 +1060,13 @@ try {
     return { faults: S.faults(), brow: IRONHAVEN.music(b[0], b[1]), walk: [200, -78, -84, -95, -84, -70, -60].map(at).join(), hours: (at(-200), [12, 18.4, 18.6, 3, 6].map((h) => M.ironMood(0, -200, h)).join()), known: Object.keys(Sound.wood().pieces).filter((k) => /^iron/.test(k)).join() };
   });
   t.check('Ironhaven’s music: three written pieces with nothing out of place; the city seen from outside its wall and its tune within, changing further out on the way back than on the way in; the night’s after half past six', !ironMusic.faults.length && ironMusic.known === 'iron-seen,iron-day,iron-night' && ironMusic.brow === 'iron-seen' && ironMusic.walk === 'iron-seen,iron-seen,iron-seen,iron-day,iron-day,iron-day,iron-seen' && ironMusic.hours === 'iron-day,iron-day,iron-night,iron-night,iron-day', JSON.stringify(ironMusic));
+  /* the Mark's (Session 4045): asked of the module alone, the region not raised */
+  const markMusic = await page.evaluate(async () => {
+    const S = await import('/src/core/mark-scores.js'), { SOUNDS, AIR } = await import('/src/world/mark-sounds.js'), P = await import('/src/world/mark-plan.js'), m = (s, w, h = 11) => SOUNDS.music(...P.on(s, w), h);
+    const [x, z] = P.on(310, -140), [ox, oz] = P.on(700, -500), a = AIR.heardAt(x, 3, z, 11), o = AIR.heardAt(ox, 120, oz, 11);
+    return { faults: S.faults(), walk: [m(306, 0), m(306, -80), m(306, -120), m(306, -300), m(306, -345), m(306, -320), m(306, -300), m(306, -70), m(306, -40)].join(), dark: [m(306, -200, 18.4), m(306, -200, 18.6), m(306, -370, 23), m(700, -500, 23)].join(), port: SOUNDS.music(P.PORT.x, P.PORT.z, 11), arch: [AIR.archK(x, 3, z) > 0.9, AIR.archK(x, 40, z)].join(), heard: a.fall > 0.5 && a.lap > 0.5 && a.snow < 0.2 && o.snow > 0.8 && !o.fall && !o.lap };
+  });
+  t.check('the Mark’s music: four written pieces with nothing out of place; the open snow’s outside its towns, the city’s within and in the port, the keep’s on its crag, each kept a little past the line; the night’s after half past six; and under the arches the river is heard and the wind is not', !markMusic.faults.length && markMusic.walk === 'mark-snow,mark-snow,mark-day,mark-day,mark-keep,mark-keep,mark-day,mark-day,mark-snow' && markMusic.dark === 'mark-day,mark-night,mark-keep,mark-snow' && markMusic.port === 'mark-day' && markMusic.arch === 'true,0' && markMusic.heard, JSON.stringify(markMusic));
 
   /* the Vault of the Tide (Session 3649): its two pieces as written, the drain's as long as the drain; and its round wall's recesses,
      each a sill, a back and a head to one who stands in it, with the water never over the head of it while it is lifted out.
