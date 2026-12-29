@@ -80,7 +80,7 @@ export const Stone = {
     }
   },
   using(a) { const p = G.player; return a === 'guard' ? this.up > 0.3 && this.walls : a === 'rise' ? this.pillars.some((q) => q.t < CLOCH.pillar.secs + 0.3) : !!(this.S.sw && this.S.sw.id === 'cloch' && this.S.sw.a === p.act); },
-  ridge(p, across, charge) { const C = CLOCH.ridge; for (const o of across ? [-0.52, 0, 0.52] : [0]) { const yaw = p.yaw + o; this.ridges.push({ x: p.pos.x, y: p.pos.y, z: p.pos.z, dx: -Math.sin(yaw), dz: -Math.cos(yaw), d: 1.1, n: 1.1, far: across ? C.side : C.far, charge, hit: this.shared || (this.shared = new Set()), zone: p.zone }); } this.shared = null; G.sound?.play('rock_rise', { vol: 1, at: p.pos }); G.cam?.shake(0.3); },
+  ridge(p, across, charge) { const C = CLOCH.ridge; for (const o of across ? [-0.52, 0, 0.52] : [0]) { const yaw = p.yaw + o; const q = { x: p.pos.x, y: p.pos.y, z: p.pos.z, dx: -Math.sin(yaw), dz: -Math.cos(yaw), d: 1.1, n: 1.1, far: across ? C.side : C.far, charge, hit: this.shared || (this.shared = new Set()), zone: p.zone }; this.ridges.push(q); G.emit('ridge', q); /* (a place may ask which way it went: world/mark-stones-ice.js) */ } this.shared = null; G.sound?.play('rock_rise', { vol: 1, at: p.pos }); G.cam?.shake(0.3); },
 
   /* ---- the charge: the sprint, with stone on you */
   pace(p, sp, sprint, dt) {
