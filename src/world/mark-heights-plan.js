@@ -26,7 +26,7 @@ export const F = {
   room: { half: 4.1, d0: 14, d1: 24.5, high: 4.7 },
 };
 export const shelfY = (i) => F.foot + (F.top - F.foot) * i / (F.shelves + 1);
-export const shelfAt = (i) => [i % 2 ? -F.x : F.x, 1 + 1.4 * i];
+export const shelfAt = (i) => [i % 2 ? -F.x : F.x, i === 3 ? 1.2 : 1 + 1.4 * i];   /* the third stands out, so that the leap from it to the fourth goes clear of the ice between */
 const chuteY = (D) => lerp(F.chute.y0, F.top + 1, (D - F.chute.d0) / (F.chute.d1 - F.chute.d0));
 const LEGS = F.path.slice(1).map((b, i) => [F.path[i], b]), _q = { d: 1e9, y: 0 };
 function toPath(X, D) { _q.d = 1e9; for (let i = 0; i < 6; i++) { const [a, b] = LEGS[i], dx = b[0] - a[0], dz = b[1] - a[1], t = sat(((X - a[0]) * dx + (D - a[1]) * dz) / (dx * dx + dz * dz)), d = Math.hypot(X - a[0] - dx * t, D - a[1] - dz * t); if (d < _q.d) { _q.d = d; _q.y = lerp(a[2], b[2], t); } } return _q; }

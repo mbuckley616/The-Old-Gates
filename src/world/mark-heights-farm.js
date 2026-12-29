@@ -137,6 +137,6 @@ export const jumps = (kit) => {
   const L = at(A.lift.x, A.lift.d), from = at(58, 28), yaw = Math.atan2(-(L[0] - from[0]), -(L[1] - from[1]));
   return {
     'mark-farm': { name: 'The Mark: the farm nobody can walk to', what: 'on a cliff high over the long lake, with the glide yours. Warm air climbs off the water in front of you, and beside it, on a ledge with no path to it, is a farm', hour: 9.8, zone: 'mark', say: 'Glide into the rising air and circle up in it. Then land at the farm on the ledge.', at: [...from, yaw], pitch: 0.1, setup() { kit.glider(200); } },
-    'mark-farm-yard': { name: 'The Mark: the farm on its ledge', what: 'in the yard of the same farm, by the hoist. The firewood is stuck halfway up the cliff, and the hearth in the house is out', hour: 15.6, zone: 'mark', say: 'Help to wind up the wood. Then light the hearth in the house.', at: [...at(6.4, -5.6), FARM.face(6.4, -5.6, 10.6, -8)], y: Y, setup() { kit.glider(200); } },
+    'mark-farm-yard': { name: 'The Mark: the farm on its ledge', what: 'in the yard of the same farm, by the hoist. The firewood is stuck halfway up the cliff, and the hearth in the house is out', hour: 15.6, zone: 'mark', say: 'Help to wind up the wood. Then light the hearth in the house.', at: [...at(7.8, -5.7), FARM.face(7.8, -5.7, 10, -9.4)], y: Y, setup() { kit.glider(200); } },
   };
 };

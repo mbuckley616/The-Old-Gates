@@ -15,7 +15,7 @@ const Y = shelfY(F.cave), R0 = F.room, at = (X, D) => FALL.at(X, D), PI = Math.P
 /* the hole in the cliff's face that the cave's mouth is: only under the lintel, and behind the ice */
 export const holes = () => { const [x, z] = at(0, 15.2); return [{ x, z, hx: 2.6, hz: 4.6, yaw: FALL.yaw, top: Y + 4.1 }]; };
 /* half its width and its height, so far in */
-const wideAt = (D) => 1.75 + (R0.half - 1.75) * smooth(15.4, 18, D) - 1.4 * smooth(22, 24.6, D), highAt = (D) => 3.3 + (R0.high - 3.3) * smooth(15.4, 18.5, D) - 1.7 * smooth(21.5, 24.6, D);
+const wideAt = (D) => 1.75 + (R0.half - 1.75) * smooth(17, 19.4, D) - 1.4 * smooth(22, 24.6, D), highAt = (D) => 3.3 + (R0.high - 3.3) * smooth(17, 19.6, D) - 1.7 * smooth(21.5, 24.6, D);
 const X0 = -4.4, D0 = 4.6;   /* the place behind the ice, before the cave: its west side and its front */
 
 under({ id: 'mark-fall-cave', zone: 'mark', kind: 'cave', size: 14, box: (() => { const [x, z] = at(0, 19); return [x - 9, x + 9, z - 9, z + 9]; })(), at(x, y, z) { const [X, D] = FALL.of(x, z); return Math.abs(X) < 5.2 && D > 6 && D < 25 && y > Y - 1 && y < Y + 6 ? { k: smooth(8, 17, D) } : null; } });
@@ -52,14 +52,14 @@ export function* build(g, zone, out) {
   { const K = new Mesher(4017); sheet(K, () => F.foot, 28, 20, (a, b) => { const X = lerp(-25.5, 16.4, a), D = lerp(-15, 13, b), e = (b * 28 - 1.5 * fbm(X * 0.3, 1, 2, 838) * 2) * 0.6; return [...at(X, D), -0.25 + 0.5 * smooth(0, 1.4, e) * (0.8 + 0.4 * fbm(X * 0.2, D * 0.2, 2, 839)) + 0.5 * smooth(9.5, 13, D)]; }, (m) => m.ink(SNOW, SURF.plain, 0.02)); g.add(K.mesh('mark:heights:paving')); }
   yield;
   /* the cave: rock, wet once and now white with frost toward the ice */
-  { const ring = (D) => { const n = 14, o = []; for (let j = 0; j <= n; j++) { const th = j / n * PI, c = Math.cos(th), w = wideAt(D), h = highAt(D), lump = 1 + 0.12 * smooth(15.5, 17, D) * (fbm(j * 0.6, D * 0.5, 2, 833) - 0.5) * 2; o.push([w * Math.sign(c) * Math.abs(c) ** 0.55 * lump, j === 0 || j === n ? Y - 0.3 : Y + h * Math.sin(th) ** 0.8 * lump, D]); } return o; };
+  { const ring = (D) => { const n = 14, o = []; for (let j = 0; j <= n; j++) { const th = j / n * PI, c = Math.cos(th), w = wideAt(D), h = highAt(D), lump = 1 + 0.12 * smooth(17, 18.5, D) * (fbm(j * 0.6, D * 0.5, 2, 833) - 0.5) * 2; o.push([w * Math.sign(c) * Math.abs(c) ** 0.55 * lump, j === 0 || j === n ? Y - 0.3 : Y + h * Math.sin(th) ** 0.8 * lump, D]); } return o; };
     const Ds = [13.4, 14.4, 15.4, 16.2, 17, 17.8, 18.7, 19.6, 20.6, 21.6, 22.5, 23.4, 24.2], G = Ds.map(ring), n = 14; M.at(...((p) => [p[0], 0, p[1]])(at(0, 0)), yaw);
-    const f = (a, b, c, d) => M.quad(a, d, c, b), hue = (D) => (R() < 1.05 - (D - 13) * 0.11 ? (R() < 0.6 ? SNOW : ICE[2]) : ROCK[R.int ? R.int(0, 3) : (R() * 4) | 0]);
-    for (let i = 0; i < Ds.length - 1; i++) for (let j = 0; j < n; j++) { M.ink(hue(Ds[i]), SURF.plaster, 0.08); f(G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]); }
-    { const L = G[G.length - 1], b = [0, Y + 1.1, 25.2]; for (let j = 0; j < n; j++) { M.ink(ROCK[j % 4], SURF.plaster, 0.08).tri(L[j + 1], L[j], b); } }
+    const f = (a, b, c, d) => M.quad(a, d, c, b), hue = (D, j) => { const k = 1.15 - (D - 13) * 0.13 + (fbm(j * 0.35, D * 0.4, 2, 843) - 0.5) * 0.9; return k > 0.75 ? 0xd3dfe8 : k > 0.5 ? 0xa9bcca : k > 0.25 ? 0x76838f : 0x4d5560; };
+    for (let i = 0; i < Ds.length - 1; i++) for (let j = 0; j < n; j++) { M.ink(hue(Ds[i], j), SURF.plaster, 0.03); f(G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]); }
+    { const L = G[G.length - 1], b = [0, Y + 1.1, 25.2]; for (let j = 0; j < n; j++) { M.ink(0x474e59, SURF.plaster, 0.05).tri(L[j + 1], L[j], b); } }
     /* its floor, and the rock round its mouth out to the cliff's own face */
-    for (let i = 0; i < Ds.length; i++) { const a = Ds[i], b = Ds[i + 1] ?? 25.4, w = Math.max(wideAt(a), wideAt(Math.min(b, 24.6))) + 0.5; M.ink(a < 18 ? SNOW : a < 20 ? ICE[2] : ROCK[i % 4], SURF.plain, 0.05).quad([-w, Y + 0.005, a], [w, Y + 0.005, a], [w, Y + 0.005, b], [-w, Y + 0.005, b]); }
-    { const a = G[0], o = a.map((p) => [p[0] * 3.1, Math.min(Y + (p[1] - Y) * 1.9, roof - 0.9), 13.42]); for (let j = 0; j < n; j++) M.ink(j % 3 ? ROCK[j % 4] : ICE[0], SURF.plaster, 0.08).quad(a[j], a[j + 1], o[j + 1], o[j]); }
+    for (let i = 0; i < Ds.length; i++) { const a = Ds[i], b = Ds[i + 1] ?? 25.4, w = Math.max(wideAt(a), wideAt(Math.min(b, 24.6))) + 0.5; M.ink(a < 18 ? SNOW : a < 19.4 ? 0xb9cbd6 : a < 21 ? 0x8b99a5 : 0x5b636e, SURF.plain, 0.05).quad([-w, Y + 0.005, a], [w, Y + 0.005, a], [w, Y + 0.005, b], [-w, Y + 0.005, b]); }
+    { const a = G[0], o = a.map((p) => [p[0] * 3.1, Math.min(Y + (p[1] - Y) * 1.9, roof - 0.9), 13.42]); for (let j = 0; j < n; j++) M.ink([0x5f6a76, 0x6d7985, 0x586270][j % 3], SURF.plaster, 0.05).quad(a[j], a[j + 1], o[j + 1], o[j]); }
     for (let i = 0; i < 16; i++) { const D = R.range(16.5, 23), X = R.range(-0.7, 0.7) * wideAt(D); spike(M, X, Y + highAt(D) * (1 - (X / wideAt(D)) ** 2) ** 0.4 + 0.1, D, R.range(0.3, 1), R.range(0.05, 0.12), R.pick(ICE)); }
     /* what somebody left there: a pallet of poles, a dead fire, a sled drawn up to the wall */
     M.ink(WOOD[0], SURF.wood, 0.12); for (let i = 0; i < 6; i++) M.log(-2.55 + i * 0.02, Y + 0.09, 18.6 + i * 0.27, 0.07, 0.95, 6); M.ink(0x5d4c3a, SURF.cloth, 0.1).box(-2.5, Y + 0.2, 19.3, 0.86, 0.05, 0.75);
@@ -68,7 +68,7 @@ export function* build(g, zone, out) {
   { const [x, z] = at(0, (12.4 + 25.4) / 2); zone.pit(x, z, 5.6, 6.5, yaw, Y - 1).top = Y + 5.6; floor(0, 19.6, 4.9, 5.9, Y);
     for (let i = 0; i < 10; i++) { const a = 13.4 + i * 1.1, w = Math.min(wideAt(a), wideAt(a + 1.1)) * 0.93; for (const s of [-1, 1]) box(s * (w + 6) / 2, a + 0.55, (6 - w) / 2, 0.57, Y - 1, Y + 5.6); }
     box(0, 25.4, 6, 1.1, Y - 1, Y + 5.6); box(0, 19.5, 6, 6.2, Y + R0.high - 0.15, Y + 5.6); box(-2.5, 19.3, 0.9, 0.75, Y - 1, Y + 0.16); }
-  { const [x, z] = at(0, 19.6); gloomVolume({ zone: 'mark', x, z, hx: 6.4, hz: 6.4, top: Y + 5.4, round: true, dark: 0.62, mouth: at(0, 13.5), ramp: [0.5, 7] }); }
+  { const [x, z] = at(0, 19.6); gloomVolume({ zone: 'mark', x, z, hx: 6.4, hz: 6.4, top: Y + 5.4, round: true, dark: 0.42, mouth: at(0, 13.5), ramp: [0.5, 7] }); }
   { const [x, z] = at(0, 14.8); shelter({ id: 'mark-fall-cave', zone: 'mark', kind: 'stone', x, z, yaw, hx: 4.6, hz: 10.3, top: roof - 0.8, floor: Y - 1 }); }
   { const [x, z] = at(1.5, 22.3); out.chests.push({ id: 'mark:heights:fall', x, z, y: Y, yaw: yaw + PI, reach: 3 }); }
   yield;
