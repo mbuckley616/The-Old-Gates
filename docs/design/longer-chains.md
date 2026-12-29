@@ -3,7 +3,7 @@
 *Session 4077, 29 Dec 2026. A proposal. Michael: "we should consider adding chain attack extensions as perks for reaching certain skill levels (i.e. sword 50 unlocks step 4 in the combo chain, a slightly
 more powerful attack)." The sword's is built and is on one link, `?jump=swing-fourth`. Nothing else here is built until he says so.*
 
-**The rule.** At skill 50 a weapon's chain has one blow more. It comes from the same button, straight after the third, and is a little stronger than it. The second of rest then comes after the fourth.
+**The rule.** At skill 50 a weapon's chain has one blow more. It comes from the same button, straight after the third, and is a little stronger than it. Like the third, it does its full damage only to an enemy that has just missed, been parried or been staggered. The second of rest then comes after the fourth.
 It costs stamina like any blow, and it keeps you in front of the enemy for half a second longer: you may always stop at three.
 
 | Weapon | Skill | The new blow | Strength (the third blow is 1) | What it is for |
