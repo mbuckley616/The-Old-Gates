@@ -50,7 +50,7 @@ export function eyes(K) {
     /* a blow has gone in at an eye */
     struck(f, i, lost, P, far) {
       const e = f.ti; this.hurt[i] = 1; this.wide[i] = G.t; e.shiver = Math.max(e.shiver, 0.5); this.jolt = 1; hear('giant_hum', P, 1.1, 0.74 + 0.05 * i); hear('giant_crack', P, 0.8, 0.9); this.throw_(P, looks(i, _o), 14);
-      if (far) { if (++this.far[i] >= TE.shuts.after) { this.far[i] = 0; this.shut[i] = G.t + TE.shuts.secs; } } else { this.stung[i]++; this.sinceT = 0; } void lost;
+      if (far) { if (++this.far[i] >= TE.shuts.after) { this.far[i] = 0; this.shut[i] = G.t + TE.shuts.secs; } } else { if (!(e.act && e.act.name === 'smack')) this.stung[i]++; /* (struck while his hand is on its way: that is the end of a round, not the beginning of the next) */ this.sinceT = 0; } void lost;
     },
     /* what he does next, if it is one of these */
     choose(f, e, P, n) {
@@ -107,7 +107,7 @@ export function eyes(K) {
         put(lerp(A.x + s * 8.5, A.x + s * 6 + 2 * Math.sin(a.t * 6), feel), A.y + lerp(5 + u, 1.5, feel), lerp(20 + 1.5 * u, 18.6, feel), _b); if (!at(0)) { h.to.P.copy(_b); turned(palm(_d), toFace(), h.to.q); h.to.curl = fist ? 1.75 : 0.1 + 0.5 * feel * (0.5 + 0.5 * Math.sin(a.t * 15)); } if (feel > 0.5 && Math.random() < dt * 6) hear('step_stone', world(_b, _b), 0.8, 0.45); }
       E.dark = Math.max(E.dark, smooth(0.15, L, a.t) * (i ? 0.3 : 1) /* (two of his faces are away from the light as it is) */); if (at(L - T.lock)) { hear('giant_drag', world(h.now.P, _b), 1.2, 0.7); mark(put(A.x, A.y, TE.z, _b), _b.y, 5, T.lock + T.fall); }
       if (at(L)) send(a.k, put(A.x, A.y - (fist ? 1 : 2.5), TE.z + (fist ? 2.6 : 1.7), _b), palm(new V3()), toFace(), T.fall, { hard: true });
-      if (at(L + T.fall)) { const hit = !p.dead && !p.down && Math.hypot(l.x - A.x, l.y - A.y) < T.r && l.z < TE.z + 4.4 /* (back from his face is away from it too) */ && l.z > 6; put(A.x, A.y, TE.z, _b); boom(_b.clone(), 0.75, 0.8); E.throw_(_b, looks(i, _o), 34); E.crack(i, A.x, A.y); e.shiver = 1.4; E.jolt = 3; if (hit) { a.hit = true; e.swatted = (e.swatted || 0) + 1; shed(f, p, looks(i, _d).clone(), 0.3, true); }
+      if (at(L + T.fall)) { const hit = !p.dead && !p.down && Math.hypot(l.x - A.x, l.y - A.y) < T.r && l.z < TE.z + 4.4 /* (back from his face is away from it too) */ && l.z > 6; put(A.x, A.y, TE.z, _b); boom(_b.clone(), 0.75, 0.8); E.throw_(_b, looks(i, _o), 34); E.crack(i, A.x, A.y); e.shiver = 1.4; E.jolt = 3; if (hit) { a.hit = true; e.swatted = (e.swatted || 0) + 1; shed(f, p, looks(i, _d).clone(), 0.22, true); }
         else { wound(f, i, TE.self * T.self * (fist ? 0.5 : 1), put(A.x, A.y, TE.z, _b)); e.owned = (e.owned || 0) + 1; a.own = true; hear('giant_wake', world(_b, _b), 1.6, 0.36); hear('giant_crack', _b, 1.8, 0.4); } }
       if (a.t > L + T.fall) { e.shiver = damp(e.shiver, 0, 2.4, dt); E.dark = damp(E.dark, 0, 5, dt); }
       if (a.t > L + T.fall + (fist && !a.n ? 0.15 : 0.7)) { E.dark = 0; if (fist && !a.n && !a.hit) { const o = pair(i).find((k) => k !== a.k && k !== a.held); return next(e, 'smack', { ...a, k: o ?? a.k, n: 1, own: a.own }); } if (!a.own) return done(f, e, a.k);
@@ -190,7 +190,7 @@ export function eyes(K) {
   E.show = (dt, e) => {
     const a = e.act, sm = a && a.name === 'smack' && !e.over, v = E.H.uPalm.value; ARMS.forEach((A, k) => { const T = TE.smack[a && a.face >= 0 ? a.face : 0], L = sm ? a.n ? T.again : T.tell : 1, to = sm && a.k === k ? a.t < L + T.fall ? 0.22 + 1.25 * smooth(L * 0.25, L, a.t) ** 2 : 0 : 0, n = Him.no['ha' + A.n], x = damp(v[n], to, to > v[n] ? 12 : 3.5, dt); v[n] = v[Him.no['fi' + A.n]] = x < 0.004 ? 0 : x; });
     { const o = E.H.uHandAt.value; if (sm) { world(HANDS[a.k].now.P, _s); o.set(_s.x, _s.y, _s.z, v[Him.no['ha' + ARMS[a.k].n]] * 1.8); } else if (a && a.name === 'caught' && !e.over) { /* (and his own eyes light the face they are in) */ world(local(a.face, 0, TE.y - 1, TE.z + 7, _s), _s); if (o.w < 0.02) o.set(_s.x, _s.y, _s.z, 0.02); else { o.x = _s.x; o.y = _s.y; o.z = _s.z; } o.w = damp(o.w, 0.6 * E.open[a.face] ** 0.5, 3, dt); } else o.w = damp(o.w, 0, 4, dt); }
-    E.H.uHole.value = damp(E.H.uHole.value, sm ? 2.7 : a && /^(caught|hang)$/.test(a.name) ? 1.9 : 0, 6, dt);
+    E.H.uHole.value = damp(E.H.uHole.value, sm ? 2.7 : a && /^(caught|hang)$/.test(a.name) ? 1.3 : 0, 6, dt);
   };
   const bits = []; let cracks = [];
   /* chips off him, at a place (his metres), out the way it looks */
