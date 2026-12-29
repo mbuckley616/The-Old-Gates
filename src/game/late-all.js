@@ -39,6 +39,9 @@ import '../ui/shipname.js';   /* and the page she is named on */
 import '../world/ship-name.js';   /* her name on her stern, */
 import './nocrossing.js';   /* who will not take you before that */
 import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
+import './raise-ship.js';   /* what you do about her when she is lost or hurt, */
+import '../world/harbour-boards.js';   /* the boards over whoever mends her, */
+import '../world/wreckboat.js';   /* and who rows you out to her (Session 4059) */
 import '../world/quayraid.js';   /* and the night raiders come for her at the quay (Session 3954) */
 import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import '../world/crew-mends.js';   /* what her carpenter does when she is holed, */

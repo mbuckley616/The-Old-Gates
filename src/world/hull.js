@@ -1,6 +1,6 @@
 /* global THREE */
-// What your own ship can take (Session 3973; Michael, 28 Dec 2026: "Hull damage / sinkable ships might be a good addition and add a layer of focus and severity to the sailing gameplay"). On
-// links alone, by the world's flag `hull`: without it nothing here is made, drawn or asked, and she is as she always was.
+// What your own ship can take (Session 3973; Michael, 28 Dec 2026: "Hull damage / sinkable ships might be a good addition and add a layer of focus and severity to the sailing gameplay"). In
+// every game since Session 4059, for whoever has a ship and the sea to sail her on.
 //   how much   `S.w.hull` = { hp, holes: [{ s, z, k }] }: `hp` of 100; an open hole is at the side `s` (1 her right) and `z` metres along her (her bow is minus), with `k` of its `BOARDS` on
 //   what hurts rock and ice by how fast she meets them, sand hardly at all, a raider's iron and her hull against yours, and whatever else says `hurt(n, { why, side, z })`. The waves never.
 //              A blow of `HURT.hole` or more opens a hole on the side it came from. No single blow sinks one who has more than `HURT.safe` left
@@ -26,7 +26,7 @@ import { clamp, damp, lerp, smooth } from '../core/util.js';
 
 hullSounds(KIT.def, KIT);
 export const FULL = 100, PATCH = 50, BOARDS = 3;
-export const HURT = { from: 3, rock: 3.2, most: 38, sand: [8, 0.8], hole: 9, safe: 40, left: 6, iron: 5, hulls: 8 };
+export const HURT = { from: 3, quay: 5 /* and in harbour, where one learns to bring her in (Session 4059) */, rock: 3.2, most: 38, sand: [8, 0.8], hole: 9, safe: 40, left: 6, iron: 5, hulls: 8 };
 export const LEAK = { each: 0.25, floor: 15, clear: 3 };
 /* below this much of her she is hurt enough to show it: how far she lists (radians), how much deeper she lies (metres), and what is left of her pace and of her answer to the wheel at the worst */
 const SHOW = { from: 75, list: 0.085, low: 0.34, pace: 0.55, wheel: 0.5 };
@@ -61,7 +61,9 @@ function nailAt(q, i, v, out, along = 0) {
 
 export const Hull = {
   on: false, w: null, list: 0, low: 0, root: null, beat: 0, work: null, phase: '', leakT: 0, pumpT: 0, told: 0,
-  get has() { return !!flag('hull'); },
+  get has() { return !!flag('ship') && !!flag('sea'); },
+  /* how she is, for whoever shows it (the book's page of her, the harbour master): `state` 'sound' | 'hurt' | 'holed' | 'sinking' | 'wrecked'; `hp` of 100, `holes`, `goods` lying by her, and a line of plain words */
+  how() { const k = this.sink, w = k.wreck, hp = Math.round(this.hp), holes = this.holes().length, goods = k.goods(), state = w ? 'wrecked' : k.going ? 'sinking' : holes ? 'holed' : hp < FULL ? 'hurt' : 'sound'; return { state, hp, holes, goods, words: { wrecked: 'She lies in the shallows off Portclare. The harbour master there can raise her.', sinking: 'She is going down.', holed: holes > 1 ? 'She has ' + holes + ' holes below. Nail boards over them.' : 'She has a hole below. Nail boards over it.', hurt: 'She is hurt. A shipwright can mend her, at Redmouth or Portclare.', sound: 'She is sound.' }[state] }; },
   get row() { return S.w.hull || (S.w.hull = { hp: FULL, holes: [] }); },
   get hp() { return this.has && S.w.hull ? S.w.hull.hp : FULL; },
   holes() { return this.has && S.w.hull ? S.w.hull.holes : []; },
@@ -72,25 +74,25 @@ export const Hull = {
   /* ---------------- hurt ---------------- */
   /* `n` of a hundred. `side`: -1 her left, 1 her right; `z`: metres along her. True if it opened a hole */
   hurt(n, { why = 'rock', side = 0, z = 0 } = {}) {
-    if (!this.has || !(n > 0) || this.sink.down) return false; const h = this.row, was = h.hp; h.hp = Math.max(was > HURT.safe ? HURT.left : 0, was - n); let made = false;
+    if (!this.has || !(n > 0) || this.sink.down) return false; const h = this.row, was = h.hp; h.hp = Math.max(was > HURT.safe || (h.told || 0) < 2 /* nobody loses her who has not been told twice (`tell`; Session 4059) */ ? Math.min(was, HURT.left) : 0, was - n); let made = false;
     if (n >= HURT.hole) { const s = side || (h.holes.length & 1 ? -1 : 1), free = SPOTS.filter(([a, b]) => a === s && !h.holes.some((q) => q.s === a && q.z === b)).sort((a, b) => Math.abs(a[1] - z) - Math.abs(b[1] - z))[0]; if (free) { h.holes.push({ s: free[0], z: free[1], k: 0 }); made = true; say('hull_burst', this.at(h.holes.at(-1)), 0.9); this.draw(); } }
     G.emit('hull', { hp: h.hp, was, why, side, hole: made }); if (h.hp <= 0) this.lost(); else this.tell(was, made); return made;
   },
   /* she is gone (world/sinking.js): but never while raiders are on her, for one fight at a time is enough */
   lost() { if ((G.raid && G.raid.on) || !this.sink.begin()) { this.row.hp = 1; G.emit('note', 'She is all but gone. Patch her.'); } },
   tell(was, made) {
-    const hp = this.row.hp; if (hp < 25 && was >= 25) G.emit('note', 'She will not take another like that.'); else if (made) G.emit('note', 'She is holed. Go below and nail boards over it.');
+    const h = this.row, hp = h.hp; if (hp < 25 && (was >= 25 || (h.told || 0) < 2)) { h.told = 2; G.emit('note', 'One more like that and she will sink.'); } else if (made) { h.told = Math.max(1, h.told || 0); G.emit('note', 'She is holed. Go below and nail boards over it.'); }
   },
   /* she has met something: game/sail.js says so, with which way off it she was pushed and how fast she was */
   struck({ x, z, fast, rock }) {
-    if (!this.has) return; const s = G.sail, c = Math.cos(s.yaw), n = Math.sin(s.yaw), lx = -(x * c - z * n), lz = -(x * n + z * c), hard = rock || this.rocky(), d = hard ? clamp((fast - HURT.from) * HURT.rock, 0, HURT.most) : Math.max(0, fast - HURT.sand[0]) * HURT.sand[1];
+    if (!this.has) return; const s = G.sail, c = Math.cos(s.yaw), n = Math.sin(s.yaw), lx = -(x * c - z * n), lz = -(x * n + z * c), hard = rock || this.rocky(), d = hard ? clamp((fast - (s.zone === 'sea' ? HURT.from : HURT.quay)) * HURT.rock, 0, HURT.most) : Math.max(0, fast - HURT.sand[0]) * HURT.sand[1];
     if (d >= 0.5) this.hurt(d, { why: hard ? 'rock' : 'sand', side: Math.abs(lx) > 0.12 ? Math.sign(lx) : 0, z: lz * L });
   },
   rocky() { const s = G.sail; if (s.zone !== 'sea') return false; const X = s.x + SEA.origin[0], Z = s.z + SEA.origin[1]; return HARD.some(([id, r]) => Math.hypot(THINGS[id].x - X, THINGS[id].z - Z) < r); },
 
   /* ---------------- mended ---------------- */
   /* one more board on the hole `i`: true once it is shut */
-  nail(i) { const h = this.row, q = h.holes[i]; if (!q) return false; q.k++; const shut = q.k >= BOARDS; if (shut) { h.holes.splice(i, 1); (h.shut || (h.shut = [])).push([q.s, q.z]); if (!h.holes.length) G.emit('note', h.hp < PATCH ? 'The last hole is shut. The pumps are clearing her.' : 'The last hole is shut.'); G.emit('save'); } this.draw(); return shut; },
+  nail(i) { const h = this.row, q = h.holes[i]; if (!q) return false; q.k++; const shut = q.k >= BOARDS; if (shut) { h.holes.splice(i, 1); (h.shut || (h.shut = [])).push([q.s, q.z]); if (!h.holes.length) G.emit('note', h.hp < PATCH ? 'The last hole is shut. The pumps are clearing her.' : 'The last hole is shut.'); G.emit('nailed'); G.emit('save'); } this.draw(); return shut; },
   /* made whole: by the shipwright */
   whole() { S.w.hull = { hp: FULL, holes: [] }; this.told = 0; this.draw(); G.emit('hull', { hp: FULL, was: 0, why: 'mended', side: 0, hole: false }); },
   at(q, out = new V3()) { return G.sail.ship.deck.world(q.s * (wide(q.z, HY) - SKIN), HY, q.z, out); },
