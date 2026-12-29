@@ -9,6 +9,7 @@ import { KIT, Sound } from './core/audio.js';
 const SELF = [
   () => import('./actors/colossus-sounds.js'), () => import('./actors/faolchu-sounds.js'), () => import('./actors/gate-wisps-sounds.js'), () => import('./actors/ice-sounds.js'),
   () => import('./fx/struck-sounds.js'),
+  () => import('./fx/thump-sounds.js'),
   () => import('./fx/unmake-sounds.js'),
   () => import('./fx/head-sounds.js'),
   () => import('./actors/leviathan-sounds.js'), () => import('./actors/spider-sounds.js'), () => import('./actors/wisp-sounds.js'),
