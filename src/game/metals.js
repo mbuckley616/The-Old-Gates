@@ -100,3 +100,5 @@ worn('adamant', 5, 'plate', 'Adamant Plate', 'body', 0.385, 1100, body('adamant'
 worn('adamant', 5, 'helm', 'Adamant Helm', 'head', 0.085, 720, helm('adamant', 'great', { helmKnap: 0x79b896 }), 'Knapped from one lump. You can see the light through the brow of it, if you hold it up.');
 worn('adamant', 5, 'gauntlets', 'Adamant Gauntlets', 'hands', 0.075, 660, { ...hand('adamant'), gauntletKnap: 0x79b896 }, 'You learn quickly not to rub your eyes.');
 worn('adamant', 5, 'greaves', 'Adamant Greaves', 'legs', 0.085, 690, { ...leg('adamant'), greavesKnap: 0x79b896 }, 'Heather does not catch on them. Heather gives way.');
+/* what is broken off the blade under the Mark's iron mine, and what everything of adamant is made from (world/mark-mine-folk.js) */
+METAL_ITEMS.adamant_shard = { name: 'Adamant Shard', type: 'misc', rare: 3, value: 60, desc: 'Green, and much heavier than it looks. Carry it wrapped in something you do not like.' };

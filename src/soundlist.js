@@ -613,6 +613,15 @@ qt_plunge@0.5 Something falls in
 qt_drain The water drains
 qt_flood The water comes back
 qt_taken It takes you`],
+['Doors, chests and machines', 4015, 'The iron mine', `
+mm_knock Three knocks in the rock: a stone is coming
+mm_fall The stone comes down
+mm_wind The weight is wound up
+mm_strike The weight lands, and the green stone rings
+mm_flake@0.5 A flake struck off
+*mm_pick@0.8 A miner’s hammer
+mm_cage The cage going down
+*mm_cage_down The cage lands`],
 ['Doors, chests and machines', 0, 'The ice cave in the cliff', `
 ice_breath@0.95 A cold breath
 ice_scrape@0.9 Sliding
