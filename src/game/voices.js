@@ -37,8 +37,9 @@ const PLACE = {
   'iron-lakegate': { half: 9, room: 0.5, hall: 0.15, laugh: 0.4, floors: 1 }, 'iron-oldhouse': { half: 6, room: 0.25, floors: 1, table: 1 }, 'iron-finehouse': { half: 6, room: 0.25, vol: 0.8, floors: 1, table: 1 },
   'iron-room': { half: 7 },
   inn: { half: 8, room: 0.4, laugh: 1, merry: 19.6, floors: 1, table: 1 }, 'wick-inn': { half: 8, room: 0.4, laugh: 0.9, merry: 19, floors: 1, table: 1 },
-  /* the Mark's streets (Session 4044): a harbour town out of doors, loud at its work and louder at a fire when the light goes */
-  mark: { half: 6, room: 0, hall: 0.05, laugh: 0.9, vol: 1.05, merry: 17.5 },
+  /* the Mark's streets (Session 4044): a harbour town out of doors, loud at its work. Its talk is never the wide bright kind, it laughs seldom, and one alone there
+     hums low and in the minor (his word on its music, 29 Dec 2026: a hard place full of hard people; Session 4087) */
+  mark: { half: 6, room: 0, hall: 0.05, laugh: 0.3, vol: 1.05, hum: 'dirge' },
   street: { half: 7, room: 0, hall: 0.02, laugh: 0.3, vol: 0.95 }, house: { half: 7, room: 0.3, floors: 1, table: 1 },
 };
 const WOMAN = /^(goodwife|woman|lady|oldwoman|widow|girl)/, WOMEN = new Set(['edna', 'mira', 'nessa', 'sera']);
@@ -134,7 +135,7 @@ function gather() {
         /* now and then a call over the heads of the rest; a trader's is his trade */
         if (hash2(V.h, five, 11) < (c.does === 'sell' ? 0.4 : manner === 'merry' ? 0.05 : 0.008)) { manner = 'shout'; vol *= c.does === 'sell' ? 0.7 : 0.9; on = true; }
       }
-    } else if (HUMS.has(c.does) && V.h % 3 === 0 && !Q.only) { manner = 'hum'; vol = 0.32; on = true; } else continue;
+    } else if (HUMS.has(c.does) && V.h % 3 === 0 && !Q.only) { manner = Q.hum || (/^mark/.test(zone) ? 'dirge' : 'hum'); vol = 0.32; on = true; } else continue;
     const d = Math.hypot(c.x - p.pos.x, c.y - 1.4 - p.pos.y, c.z - p.pos.z); let wall = c.wall; if (Q.floors && c.room === here && Math.abs(c.y - 1.4 - p.pos.y) > 2.4) wall = Math.max(wall, 0.66);
     if (d < OVERHEAR && c.still && manner !== 'snore') vol *= 0.55;   /* you are standing over them */
     if (Talk.npc && Talk.id && Talk.npc.id === c.id) vol = 0;         /* and one who talks with you has your words, not these */
