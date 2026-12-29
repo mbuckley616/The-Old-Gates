@@ -28,8 +28,8 @@ export const CRANNOG = {
   isle: { r: 10.5, foot: 12.0, top: 1.0 },
   wall: { r: 9.5, top: 3.5, gate: 1.4, breach: [0.55, 0.16] },
   house: { at: [1.6, 0.4], r: 4.6, top: 2.3, eaves: 1.7, over: 0.6, apex: 6.6, n: 36 },
-  way: { hw: 1.1, top: 1.12, x0: -36, ramp: 3.2, x1: -27.0, x2: -10.6,
-    pads: [[-24.25, 0.65, 1.06], [-20.65, 0.75, 0.92], [-16.45, 0.65, 1.18], [-13.15, 0.55, 1.0]] },   /* gaps of 2.1, 2.2, 2.8 (a jump from the very edge, or at a sprint), 2.1 and 2.0 m: a running jump carries 3.1 m and a run off an edge 1.7 */
+  way: { hw: 1.1, top: 1.12, x0: -36, ramp: 3.2, x1: -33.6, x2: -10.0,
+    pads: [[-30.7, 0.5, 1.08], [-27.3, 0.6, 0.94], [-23.7, 0.5, 1.0, 1], [-20.35, 0.65, 0.98], [-16.3, 0.6, 1.2], [-12.9, 0.5, 1.02]] },   /* gaps of 2.4, 2.3, 2.5, 2.2, 2.8 (a jump from the very edge), 2.3 and 2.4 m: a running jump carries 3.1 m and a run off an edge 1.7, and the hands take a ledge 1.4 m off (MANTLE, actors/player.js). The bents are a metre to 1.3 m long, so a sprinting jump (4.7 m) carries over the next and into the sea: the way is crossed at a run, a jump at each edge. Seven jumps where there were five (his note, 28 Dec 2026: "It was pretty easy to close the gap"; Session 4002): the deck on the shore side is cut back 6.6 m, so the first two are over the shallows and out of the gate's bow, and the third bent has lost its planks but one along its south side (its fourth value, the side: 1 south (+z), -1 north) */
   from: [-40, 2.5],
   chest: [5.0, 0.9],
 };
@@ -227,9 +227,15 @@ export function buildCrannog(scene, P = P0) {
     /* the bare piles between, broken off at heights of their own, every 2.2 m as the rest */
     for (let dx = Wy.x1 + 1.0; dx < Wy.x2 - 0.4; dx += 2.2) for (const s of [-1, 1]) { if (P.way.pads.some(([px]) => Math.abs(px - dx) < 0.9)) continue; pile(dx, s, R.range(-0.3, 0.6)); }
     /* the bents left: two piles and a cap across them, and a plank or two along the cap where the deck was */
-    for (const [px, ph, top] of Wy.pads) {
+    for (const [px, ph, top, side] of Wy.pads) {
       for (const s of [-1, 1]) pile(px, s, top - 0.28);
       M.ink(DARKWOOD, SURF.wood, 0.06); beam(M, pt(px, top - 0.2, -hw - 0.15), pt(px, top - 0.2, hw + 0.15), 0.26, 0.2);
+      if (side) {   /* one plank left, along the cap's end on that side: 0.36 m wide, the rest of the cap bare */
+        const zc = side * (hw - 0.3); wood(); beam(M, pt(px - ph, top - 0.04, zc), pt(px + ph, top - 0.04 + R.range(-0.02, 0.02), zc + R.range(-0.04, 0.04)), 0.36, 0.07);
+        const [x, z] = W(px, zc); Z.floor(x, z, ph, 0.2, 0, top); Z.box(x, z, ph, 0.2, 0, -4, top - 0.06);
+        { const [cx, cz] = W(px, 0); Z.floor(cx, cz, 0.13, hw + 0.15, 0, top - 0.1); Z.box(cx, cz, 0.13, hw + 0.15, 0, -4, top - 0.16); }   /* the cap itself, 0.26 m of beam to stand on, as drawn */
+        continue;
+      }
       for (let dx = px - ph; dx < px + ph - 0.05; dx += 0.3) { wood(); beam(M, pt(dx + 0.15, top - 0.04, -hw + 0.05 + R.range(0, 0.1)), pt(dx + 0.15 + R.range(-0.05, 0.05), top - 0.04 + R.range(-0.02, 0.02), hw - 0.05 - R.range(0, 0.1)), 0.28, 0.07); }
       const [x, z] = W(px, 0); Z.floor(x, z, ph, hw, 0, top); Z.box(x, z, ph, hw, 0, -4, top - 0.06);
     }
