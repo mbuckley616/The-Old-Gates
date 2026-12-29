@@ -310,6 +310,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
      standing over the falls track took its dirt down the whole of its height (Session 3316, his note on 3310: "the path
      texture is painted over them"). Past the steepest a path is walked (the land's rule, 1.35 m a metre) it gives way to the rock */
   if (uFrost > 0.0) dirt = dot(dirt, vec3(0.34)) * mix(vec3(0.62, 0.55, 0.48), vec3(1.7, 1.8, 1.95), smoothstep(0.56, 0.66, n2 * 0.5 + n4 * 0.5));   /* a road there is dark mud with snow trodden into it */
+  if (uFrost > 0.0) dirt *= mix(vec3(1.0), mix(vec3(0.34, 0.36, 0.42), vec3(0.8), smoothstep(0.64, 0.70, n2 * 0.5 + n4 * 0.5)), smoothstep(11.0, 6.0, P.y));   /* and by the sea it is black sand (Session 4014) */
   float worn = smoothstep(0.5, 0.3, slope + (n3 - 0.5) * 0.08);
   c = mix(c, dirt, smoothstep(0.22, 0.62, mA.r + (n3 - 0.5) * 0.35 + fineN * 0.5) * worn);
   float cob = texture2D(noiseTex, P.xz * 0.93).g;
