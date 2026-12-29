@@ -60,9 +60,9 @@ function hut(M, zone, out, H) {
   block(-hu, 0, t, hv + t, -1, wall); block(hu, 0, t, hv + t, -4.6, wall); block(0, -hv, hu + t, t, -4.2, wall); const a = D.u - D.w, b = D.u + D.w; block((-hu + a) / 2, hv, (a + hu) / 2, t, -2, wall); block((b + hu) / 2, hv, (hu - b) / 2, t, -4.2, wall); block(D.u, hv, D.w, t, D.h, wall); block(D.u, hv, D.w, t, -2.4, -0.02, false);
   for (const e of [-1, 1]) { const f = [e * (hu + t * 0.6), wall, -hv - t], h = [e * (hu + t * 0.6), wall, hv + t], k = [e * (hu + t * 0.6), wall + rise, 0]; M.ink(OLD[1], SURF.stone, 0.1); e > 0 ? M.tri(h, f, k) : M.tri(f, h, k); }
   M.ink(0x4a4c51, SURF.slab, 0.1).roof(0, wall, 0, hu + 0.75, hv + 0.75, rise, 0, WOOD[0]); { const n = 6; for (let j = 0; j < n; j++) zone.box(x, z, hu + 0.7, (hv + 0.75) * (1 - (j + 0.35) / n), 0, y + wall + rise * j / n, y + wall + rise * (j + 0.8) / n + 0.12); }
-  M.ink(0x55514a, SURF.stone, 0.1).box(0, -0.12, 0, hu, 0.12, hv); zone.floor(x, z, hu + 0.1, hv + t, 0, y); 
+  M.ink(0x55514a, SURF.stone, 0.1).box(0, -0.12, 0, hu - 0.36, 0.12, hv - 0.36); zone.floor(x, z, hu + 0.1, hv + t, 0, y); 
   /* the step before the door, built out over the slope */
-  block(-1.2, hv + 1.35, 1.75, 0.95, -3.4, -0.03); zone.floor(x - 1.2, z + hv + 1.3, 1.78, 1.05, 0, y); M.ink(SNOW, SURF.plain, 0.02).box(-2.2, 0.02, hv + 1.7, 0.7, 0.05, 0.55);
+  block(-1.2, hv + 1.35, 1.75, 0.95, -3.4, -0.08); M.ink(0x5a5c60, SURF.stone, 0.1).box(-1.2, 0, hv + 1.36, 1.8, 0.035, 1.0); zone.floor(x - 1.2, z + hv + 1.3, 1.78, 1.05, 0, y + 0.03); M.ink(SNOW, SURF.plain, 0.02).box(-2.2, 0.02, hv + 1.7, 0.7, 0.05, 0.55);
   /* inside: the hearth and its chimney, a bed, a bench, wood, what is hung to dry */
   block(-hu + 0.75, 0, 0.42, 0.85, 0, 0.3); for (const s of [-1, 1]) block(-hu + 0.72, s * 0.95, 0.42, 0.24, 0, 1.45); block(-hu + 0.72, 0, 0.46, 1.2, 1.45, 1.8); block(-hu + 0.6, 0, 0.36, 0.62, 1.8, wall + rise + 2.6); M.ink(SNOW, SURF.plain, 0.02).box(-hu + 0.6, wall + rise + 2.65, 0.44, 0.38, 0.06, 0.18);
   M.ink(WOOD[2], SURF.wood, 0.14).log(-hu + 0.82, 0.38, -0.12, 0.09, 0.4, 7, 1.3).log(-hu + 0.8, 0.4, 0.16, 0.08, 0.42, 7, 1.8); M.ink(0xff8a30, SURF.ember, 0.1).box(-hu + 0.8, 0.33, 0, 0.2, 0.05, 0.34); out.fires.push({ x: x - hu + 0.82, y: y + 0.42, z, r: 0.85, dark: 1 }); out.smokes.push({ x: x - hu + 0.6, y: y + wall + rise + 2.7, z, k: 1.4 });
@@ -91,8 +91,8 @@ const STEP = 2, U0 = -6, V0 = -54, W = (S.run + 8 - U0) / STEP + 1, near = []; c
 /* `kept`, 0 to 1: how much is kept off behind the walls. `heap`: how much of what buried the hut still lies there */
 function set(kept, heap) {
   if (T.kept === kept && T.heap === heap) return; T.kept = kept; T.heap = heap;
-  for (const [k, u, v] of corners()) { const q = Math.abs(v - GAP.v), w = wide(u); snow.less[k] = 1 - kept * (u > GAP.u - 0.3 ? smooth(w + 1.2, w - 0.8, q) : 0);
-    const top = u < 153 ? lerp(127.0, HUT.y + HUT.wall + HUT.rise + 0.55, smooth(138, 146, u)) : 1e9, deep = u < 153 ? top - snow.land[k] : lerp(8.6, 0, smooth(151, 163, u)); snow.more[k] = heap * Math.max(0, deep) * smooth(136.5, 139.5, u) * smooth(6.6, 3.6, q); }
+  for (const [k, u, v] of corners()) { const q = Math.abs(v - GAP.v), w = u < 146 ? Math.max(3.4, wide(u)) : wide(u) /* (a grid step more than the gap: its corners are 2 m apart) */; snow.less[k] = 1 - kept * (u > GAP.u - 2.4 ? smooth(w + 1.2, w - 0.8, q) : 0);
+    const top = u < 153 ? lerp(127.0, HUT.y + HUT.wall + HUT.rise + 0.55, smooth(138, 146, u)) : 1e9, deep = u < 153 ? top - snow.land[k] : lerp(8.6, 0, smooth(151, 163, u)); snow.more[k] = heap * Math.max(0, deep) * smooth(140, 143.5, u) * smooth(6.6, 3.6, q); }
   if (snow.state !== 'run') { snow.lay(); }
 }
 function stand() { const d = isDone(); point.visible = d; for (const b of tips) b.dead = !d; leaf.box.dead = d; if (leaf.m) leaf.m.rotation.y = d ? -2.9 : 0; }
@@ -106,7 +106,7 @@ const spray = (n, k) => { const [x, z] = at(GAP.u - 0.4, GAP.v), y = Land.height
 export function tick(dt, p) {
   if (!snow || G.zone !== 'mark') return; if (T.who !== Save.w) put(); if (isDone()) { if (T.clear < 1) { T.clear = Math.min(1, T.clear + dt / 2.2); set(1, 1 - T.clear); } return; }
   if (Math.hypot(p.pos.x - S.x - GAP.u, p.pos.z - S.z - GAP.v) > 90 && T.state !== 'great') { T.state = 'idle'; balls.visible = false; return; } const in_ = inGap(p) && !p.dead; T.t += dt;
-  if (T.state === 'idle') { if (!(in_ && p.grounded && hasMove('cloch', 'guard') && !p.rapt)) T.t = 0; else if (snow.state !== 'set') { snow.quick = 14; T.t = 0; } else if (T.t > (T.once ? 1.6 : 0.8)) { T.t = 0; if (T.once) { T.state = 'great'; T.held = 0; snow.start(p, GAP.v); } else { T.state = 'small'; say('snow_creak', p.pos, 0.9); snow.roll(3, 0.6); } } }
+  if (T.state === 'idle') { if (!(in_ && p.grounded && hasMove('cloch', 'guard') && !p.rapt)) T.t = 0; else if (snow.state !== 'set') { snow.quick = 14; T.t = 0; } else if (T.t > (T.once ? 1.6 : 0.8)) { T.t = 0; if (T.once) { T.state = 'great'; T.held = T.slip = 0; snow.start(p, GAP.v); set(1, 1); /* (what lies in the gap settles now, not under your feet as it comes: a body whose ground gives is falling, and a wall falls with it) */ } else { T.state = 'small'; say('snow_creak', p.pos, 0.9); snow.roll(3, 0.6); } } }
   else if (T.state === 'small') small(p, in_);
   else if (T.state === 'great') great(dt, p, in_);
 }
@@ -120,7 +120,7 @@ function small(p, in_) {
 }
 /* all of it. What is behind the wall is out of it for as long as the wall stands there */
 function great(dt, p, in_) {
-  const s = snow; if (s.state === 'warn' || (s.state === 'run' && s.front < GAP.u - 2.5)) return; const holds = in_ && up(p) && !s.held;
+  const s = snow; if (s.state === 'warn' || (s.state === 'run' && s.front < GAP.u - 2.5)) return; const wall = in_ && up(p) && !s.held, holds = wall || (in_ && !s.held && T.slip < 0.35); T.slip = wall ? 0 : T.slip + dt;
   if (s.state === 'run' && s.tail < GAP.u + 5) {
     if (holds) { T.held += dt; set(1, 1 - 0.7 * sat(T.held / 3)); Stone.shake = 0.1; if (!Stone.S.free) { p.mp = Math.max(6, p.mp - 5 * dt); p.mpT = G.t; } spray(Math.ceil(dt * 260), 1); G.cam?.shake(0.12); if ((T.hit = (T.hit || 0) - dt) < 0) { T.hit = 0.28; G.sound?.play('rock_hit', { vol: 0.6, pitch: 0.8, at: p.pos }); Looks.stone(_a.set(p.pos.x - 1, p.pos.y + 1, p.pos.z), 6); } }
     else { if (T.held) { T.lost++; T.held = 0; Stone.fallSlab(p); } set(0, 1); } return;

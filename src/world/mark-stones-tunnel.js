@@ -24,7 +24,7 @@ import * as P from './mark-mine-plan.js';
 import { AWAKE } from './mark-stones-plan.js';
 
 const { ID, GALLERY: Y, TUN, SHUT } = P, V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(), _e = new THREE.Euler();
-export const OPEN = 'mark:stones:tunnel', ROOF = { pace: 12, lead: 6, hurt: 0.15 };
+export const OPEN = 'mark:stones:tunnel', ROOF = { pace: 12, lead: 8, slow: 4, gathers: 1.6 /* seconds from the one pace to the other: room to start at the noise of it once */, hurt: 0.15 };
 const isOpen = () => !!flag(OPEN), RAM = { x: -25.2, z: -11.6, yaw: Math.PI / 2 - 0.35 };
 export const DOOR = { x: -94, z: 491.4, y: 59.9, yaw: Math.PI };
 const frac = (v) => v - Math.floor(v), hash = (a, b = 0, c = 0) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453), WOOD = [0x4a3f34, 0x3e342b, 0x544738];
@@ -118,7 +118,7 @@ const heard = (n, x, v = 1) => G.sound && G.sound.play(n, { x, y: Y + 1.5, z: TU
 function smash(i, p) {
   const f = falls[i], d = Math.sign(p.vel.x) || -1; stand(f, false); Stone.hitT = G.t; heard('mm_fall', f.x); G.sound?.play('rock_hit', { vol: 1.4, pitch: 0.7, at: p.pos }); G.cam?.shake(0.6); dust(f.x, 34, 5); let n = 0;
   for (const q of flying) { if (q.on || n > 21) continue; n++; q.on = true; q.k = 0.14 + 0.36 * Math.random() ** 1.6; q.a = Math.random() * 6; q.p.set(f.x + (Math.random() - 0.5) * 1.6, Y + 0.3 + Math.random() * 2.4, TUN.z + (Math.random() - 0.5) * 3); q.v.set(d * (5 + Math.random() * 11), 1 + Math.random() * 4.5, (q.p.z - TUN.z) * 1.6 + (Math.random() - 0.5) * 3); }
-  G.emit('rammed', i); if (i === 1 && !run.on && !isOpen()) { run.on = true; run.x = p.pos.x + ROOF.lead; run.noise = 0; heard('mm_knock', p.pos.x + 4); }
+  G.emit('rammed', i); if (i === 1 && !run.on && !isOpen()) { run.on = true; run.x = p.pos.x + ROOF.lead; run.t = 0; run.noise = 0; heard('mm_knock', p.pos.x + 4); }
 }
 export function tick(p, dt) {
   if (!falls.length) return; if (run.who !== S.w) put();
@@ -134,7 +134,7 @@ export function tick(p, dt) {
 }
 /* the roof, coming down after you */
 function roof(p, dt) {
-  run.x -= ROOF.pace * dt; dust(run.x + 1, Math.ceil(dt * 170), 3); run.noise -= dt; if (run.noise <= 0) { run.noise = 0.3; heard('mm_fall', run.x + 2, 0.9); G.cam?.shake(0.22); } const x = p.pos.x, inn = P.inTun(x, p.pos.z);
+  run.t += dt; run.x -= Math.min(ROOF.pace, ROOF.slow + (ROOF.pace - ROOF.slow) * run.t / ROOF.gathers) * dt; dust(run.x + 1, Math.ceil(dt * 170), 3); run.noise -= dt; if (run.noise <= 0) { run.noise = 0.3; heard('mm_fall', run.x + 2, 0.9); G.cam?.shake(0.22); } const x = p.pos.x, inn = P.inTun(x, p.pos.z);
   if (inn && x > run.x - 0.2 && !run.back) { caught(p); return; }
   if (run.x > TUN.x1 + 0.5) return; run.on = false; heard('mm_fall', TUN.x1 + 2, 1.2); G.cam?.shake(0.6); dust(TUN.x1 + 1.5, 30, 4);
   if (P.inShut(x, p.pos.z) || x < TUN.x1 + 4) { run.wins++; falls.forEach((f) => stand(f, false)); for (const q of strewn) if (!q.state) q.state = 1; setFlag(OPEN); G.emit('note', 'The loose rock is down. The tunnel is open.'); G.emit('save'); } else shut(false);
