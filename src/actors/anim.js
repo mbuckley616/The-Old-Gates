@@ -119,7 +119,7 @@ const GIRTH = new WeakMap(), girthOf = (rig) => {
   const A = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[at], m.bindMatrix), F = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[fo], m.bindMatrix), a = [], f = [], c = [];
   for (let i = 0; i < P.count; i++) { let b = 0; for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, b)) b = q; b = I.getComponent(i, b); v.fromBufferAttribute(P, i);
     if (b === at) { v.applyMatrix4(A); if (v.y < -ARM * 0.5 && v.y > -ARM * 0.86) a.push(Math.hypot(v.x, v.z)); } else if (b === fo) { v.applyMatrix4(F); if (v.y < -FORE * 0.15 && v.y > -FORE * 0.7) f.push(Math.hypot(v.x, v.z)); } else if (tr[b]) { v.applyMatrix4(A); if (v.y < -0.1 && v.y > -0.3) c.push(-v.z); } }
-  const top = (l, d, k = 0.85) => (l.length > 5 ? l.sort((x, y) => x - y)[Math.floor(l.length * k)] : d); GIRTH.set(g, o = { arm: clamp(top(a, 0.054), 0.035, 0.1), fore: clamp(top(f, 0.046), 0.03, 0.075), chest: clamp(top(c, 0.12, 0.97), 0.09, 0.19) }); return o;
+  const top = (l, d, k = 0.85) => (l.length > 5 ? l.sort((x, y) => x - y)[Math.floor(l.length * k)] : d); GIRTH.set(g, o = { arm: clamp(top(a, 0.054), 0.035, s && s.mass ? 0.12 : 0.1), fore: clamp(top(f, 0.046), 0.03, 0.075), chest: clamp(top(c, 0.12, 0.97), 0.09, s && s.mass ? 0.25 : 0.19) }); return o;
 };
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0 });
 
@@ -371,7 +371,7 @@ export class HumanAnim {
     const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
     const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
     let pitch = 0, hipsY = HIPY, fw = 0, snap = 16;
-    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; P.foldR = P.foldL = P.tuck = 0; P.fk = 0;
+    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; const heavy = (this.rig.spec && this.rig.spec.mass) || 0; if (heavy) { P.ab += 0.13 * heavy; P.spread = 0.22 * heavy; }   /* (a heavy body stands wider, and its arms hang clear of its sides; Session 4063) */  P.foldR = P.foldL = P.tuck = 0; P.fk = 0;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
     P.crouch = 0.015 + 0.013 * v;
     /* sneaking: the hips come down a third of a metre and the back goes over them; the head stays level of itself. A
@@ -485,6 +485,16 @@ export class HumanAnim {
     /* its blow turned: for as long as the answer may be taken the weapon is thrown up and wide of the body, the other
        arm out for its balance, and it is rocked back with its chest bared (Session 3203). The look only */
     else if (s.open && mode === 'move') { P.rw = 1; P.rh.set(0.68, 1.4, 0.14); P.rd.set(0.55, 0.75, 0.35); P.lw = 0.85; P.lh.set(-0.52, 0.98, 0.04); P.twist = -0.4; P.lean -= 0.22; P.crouch += 0.1; snap = 20; }
+    /* the breath after a chain (END, game/moves.js; Session 4077): `s.breath` is what is left of it, 1 to 0. The weapon is let down and back to the side, the chest fills and
+       the shoulders rise with it and drop, and it comes up to where it is carried a moment before the next blow may begin: so it can be seen when that is.
+       On the move there is less of it. The look only */
+    else if (s.breath > 0 && mode === 'move' && !s.block && !passing) {
+      const k = 1 - s.breath, w = smooth(0.12, 0.42, k) * (1 - smooth(0.74, 0.98, k)) * (1 - 0.55 * run), full = smooth(0.2, 0.5, k) * (1 - smooth(0.52, 0.78, k)) * (1 - 0.5 * run);
+      if (staff || bow) { P.rh.y -= 0.05 * w; }
+      else if (great) { P.rh.lerp(_fd.set(0.24, 0.86, -0.24), w); P.rd.lerp(_fd.set(-0.16, -0.5, -0.85), w); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); }
+      else { P.rw = Math.max(P.rw, w); P.rh.lerp(_fd.set(0.4, 0.84, 0.0), w); P.rd.lerp(_fd.set(0.34, -0.52, -0.78), w); }
+      P.lean += 0.07 * w - 0.17 * full; P.crouch += 0.05 * w * (1 - full); P.head += 0.1 * full - 0.12 * w * (1 - full); snap = Math.min(snap, 16);
+    }
     /* gathering the great jump (actors/player.js, LEAP; `s.gather`, a tenth to one as the charge fills). Not a sneak's
        crouch: the feet go wide and the hips sink deep with the back kept straight over them, the free arms are drawn
        down and back past the hips, the head comes up to where the leap will go, and full, the body shivers with what it
@@ -826,7 +836,7 @@ export class HumanAnim {
   /* a hand laid on the thigh under it, `k` of the way: the wrist over the middle of it, the fingers along it and a little in, the palm down, the elbow behind and out. Where the thigh is,
      is asked of the leg as it lies this frame, so it is right on any seat; how thick, of the body (`bulk`) and of a plate on it */
   _onThigh(R, arm, fore, hand, k, sc) {
-    const L = R ? _legR : _legL, sd = R ? 1 : -1, kk = (this.rig.spec && this.rig.spec.bulk) || 1; _hip.setFromMatrixPosition(arm.matrixWorld);
+    const L = R ? _legR : _legL, sd = R ? 1 : -1, kk = ((this.rig.spec && this.rig.spec.bulk) || 1) * (1 + 0.3 * ((this.rig.spec && this.rig.spec.mass) || 0)); _hip.setFromMatrixPosition(arm.matrixWorld);
     _pa.set(L.kx - L.hx, L.ky - L.hy, L.kz - L.hz).normalize(); _pn.set(0, 1, 0).addScaledVector(_pa, -_pa.y).normalize(); _pi.crossVectors(_pn, _pa).multiplyScalar(sd);   /* along the thigh, up off it, and in toward the other */
     _t.set(L.hx + (L.kx - L.hx) * LAP.at, L.hy + (L.ky - L.hy) * LAP.at, L.hz + (L.kz - L.hz) * LAP.at).addScaledVector(_pn, (LAP.off * kk + ((R ? this.upR : this.upL) || 0)) * sc)   /* (`upR`, `upL`: what lies under a hand, a loaf or a book) */
      .addScaledVector(_pi, -0.012 * sc);

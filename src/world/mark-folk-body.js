@@ -6,6 +6,7 @@
      Nothing here is taken from the Coast's file: a gesture it also has is named again here only where it has not been loaded (`own`) */
 import { LOOKS, MORE, WORE } from './ironhaven-folk-body.js';
 import { POSE, CARRY, BUSY, PAIRED, PROPS, SEATED } from './ironhaven-folk-crowd.js';
+import { markman } from './markmen.js';
 import { G } from '../game/ctx.js';
 import { rng, smooth } from '../core/util.js';
 
@@ -31,7 +32,7 @@ WORE.shift = (B, hex, { L }) => { const k = L.bulk, H = ['chest', 1], e = 0xb3aa
 /* ---------------- what they wear ---------------- */
 const SKINS = [0xd3a583, 0xc9966f, 0xdab091, 0xb88660, 0xcf9c78, 0x8a5d3c, 0xc49470, 0x6e4830, 0xd8a98a], HAIRS = [0x1c130e, 0x34231a, 0x4a2416, 0x6e5230, 0x15100d, 0x46301e, 0x7a5e38, 0x3e1f14], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x4a4238], BOOT = 0x2c2019;
 const SEAL = 0x4a4540, WOLF = 0x7d766c, BEAR = 0x4a3222, FOX = 0x9a5228, HARE = 0xcfc8ba, OTTER = 0x5a3e2a;
-const base = { skins: SKINS, hairs: HAIRS, hose: HOSE, boots: BOOT };
+const base = { skins: SKINS, hairs: HAIRS, hose: HOSE, boots: BOOT, born: markman };   /* (`skins` and `hairs` are the few incomers'; everybody else's are a Markman's: markmen.js) */
 const W = (o) => ({ woman: true, dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.96, shoulders: 0.92, h: 0.965, ...base, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', bulk: 1.05, ...base, ...o });
 /* a woman of the ships, in a tunic and breeches like the rest of the crew */
 const S = (o) => ({ woman: true, skirt: 'tunic', hairStyle: 'tail', bulk: 0.98, shoulders: 0.95, h: 0.985, ...base, ...o });
@@ -52,8 +53,8 @@ const NEW = {
   /* the top: sheep, sledges, the road north */
   shep1: M({ tunic: 0x8a7a62, wear: { fur: HARE, cap: 0x6b5a44, rim: HARE }, beard: true }), shep2: W({ tunic: 0x70654f, wear: { fur: WOLF, hood: 0x57504a } }), shep3: M({ tunic: 0x6b5a44, wear: { cap: 0x4a3a2a, rim: FOX, satchel: 0x5c4028 }, grey: true, beard: true, full: true }),
   /* the crews, home between voyages: some of everybody's coast on them */
-  raid1: M({ tunic: 0x7a2f26, bare: true, wear: { fur: WOLF, sash: 0xc09a40 }, beard: true, bulk: 1.16, h: 1.03 }), raid2: M({ tunic: 0x3f4a50, wear: { fur: BEAR }, beard: true, full: true, bulk: 1.18, h: 1.04 }), raid3: M({ tunic: 0x9a8f7a, trim: 0x7a2f26, wear: { cap: 0x3a3028, rim: FOX, sash: 0x7a2f26 }, bulk: 1.04 }), raid4: M({ tunic: 0x4a4036, wear: { scarf: 0xa83a2c, ruff: OTTER }, bald: true, beard: true, full: true, bulk: 1.14 }), raid5: M({ tunic: 0x2f4f6a, trim: 0xc09a40, wear: { fur: SEAL }, beard: true }), raid6: M({ tunic: 0x6e5438, wear: { hood: 0x3a3a34 }, bulk: 1.0 }),
-  raidw1: S({ tunic: 0x7a3028, wear: { fur: WOLF } }), raidw2: S({ tunic: 0x3f4a44, wear: { sash: 0xb98636, ruff: FOX }, hairStyle: 'long' }), raidw3: S({ tunic: 0x57504a, wear: { cap: 0x3a3028, rim: HARE }, grey: true }), raidw4: S({ tunic: 0x34485c, trim: 0xb99a52, wear: { fur: BEAR }, bulk: 1.08, h: 1.03 }),
+  hand1: M({ tunic: 0x7a2f26, bare: true, wear: { fur: WOLF, sash: 0xc09a40 }, beard: true, bulk: 1.16, h: 1.03 }), hand2: M({ tunic: 0x3f4a50, wear: { fur: BEAR }, beard: true, full: true, bulk: 1.18, h: 1.04 }), hand3: M({ tunic: 0x9a8f7a, trim: 0x7a2f26, wear: { cap: 0x3a3028, rim: FOX, sash: 0x7a2f26 }, bulk: 1.04 }), hand4: M({ tunic: 0x4a4036, wear: { scarf: 0xa83a2c, ruff: OTTER }, bald: true, beard: true, full: true, bulk: 1.14 }), hand5: M({ tunic: 0x2f4f6a, trim: 0xc09a40, wear: { fur: SEAL }, beard: true }), hand6: M({ tunic: 0x6e5438, wear: { hood: 0x3a3a34 }, bulk: 1.0 }),
+  handw1: S({ tunic: 0x7a3028, wear: { fur: WOLF } }), handw2: S({ tunic: 0x3f4a44, wear: { sash: 0xb98636, ruff: FOX }, hairStyle: 'long' }), handw3: S({ tunic: 0x57504a, wear: { cap: 0x3a3028, rim: HARE }, grey: true }), handw4: S({ tunic: 0x34485c, trim: 0xb99a52, wear: { fur: BEAR }, bulk: 1.08, h: 1.03 }),
   /* coats of Aurenne and Caldmoor on people who gut cod; a purse or two */
   fine1: W({ tunic: 0x2f5a4a, trim: 0xc9a040, wear: { fur: HARE, sash: 0xc9a040 }, hairStyle: 'long' }), fine2: M({ robe: true, tunic: 0x5a2a4a, trim: 0xc9a040, wear: { fur: OTTER }, beard: true, bulk: 1.16 }), fine3: W({ tunic: 0x9a4a3a, trim: 0xe2d5b4, wear: { ruff: FOX, sash: 0x3f6a74 } }),
   /* at home and at the wash */
@@ -68,7 +69,7 @@ const NEW = {
 };
 /* wool dyed in one's own yard, and worn: the snow's light makes a bright colour twice as bright, so each is taken down towards grey and darker. The dyers' own and what was taken keep more of theirs */
 const worn = (c, bright) => { const q = new THREE.Color(c), g = (q.r + q.g + q.b) / 3, k = bright ? 0.12 : 0.34, f = bright ? 0.66 : 0.62; return q.setRGB((q.r + (g - q.r) * k) * f, (q.g + (g - q.g) * k) * f, (q.b + (g - q.b) * k) * f).getHex(); };
-const BRIGHT = new Set(['fish1', 'dye1', 'dye2', 'dye3', 'dye4', 'fine1', 'fine2', 'fine3', 'raid1', 'raid5']), FURS = new Set(['fur', 'ruff', 'rim']);
+const BRIGHT = new Set(['fish1', 'dye1', 'dye2', 'dye3', 'dye4', 'fine1', 'fine2', 'fine3', 'hand1', 'hand5']), FURS = new Set(['fur', 'ruff', 'rim']);
 for (const k in NEW) { const o = NEW[k], b = BRIGHT.has(k); o.tunic = worn(o.tunic, b); if (o.trim) o.trim = worn(o.trim, b); for (const w in o.wear) if (typeof o.wear[w] === 'number') o.wear[w] = FURS.has(w) ? tint(o.wear[w], 0.62) : worn(o.wear[w], b); }
 /* one with a fur has a short cape of the same colour under it, so that no shoulder comes through */
 for (const k in NEW) { const w = NEW[k].wear; if (w && w.fur && !w.shawl) w.shawl = tint(w.fur, 0.62); LOOKS['mark:' + k] = NEW[k]; }

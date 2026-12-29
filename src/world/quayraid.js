@@ -26,8 +26,7 @@ import { CRIES } from '../game/crew-raid-words.js';
 import { onDeck, tiedAt } from '../game/crew.js';
 import { S, flag } from '../game/state.js';
 import { said } from './crew-ashore.js';
-import { Foe } from '../actors/foes.js';
-import { Ally } from '../actors/ally.js';
+import { Beside } from './crewfight.js';
 import { FIRST, row } from '../actors/mildred.js';
 import { LOOKS, SCALE } from '../actors/folk.js'; import { LOOKS as WORN } from './ironhaven-folk-body.js';
 import { Mesher, SURF } from './kit.js';
@@ -48,24 +47,9 @@ const MEN = [
 const TIED = { kind: 'sit', k: 1, h: 0.02, feet: 0, pose(P, an, e, h, hy) { an.f0.set(0.14, 0.07, -0.72); an.f1.set(-0.1, 0.07, -0.78); P.lw = P.rw = 1; P.lh.set(-0.2, 0.18, 0.26); P.rh.set(0.2, 0.18, 0.26); P.rd.set(-0.4, -0.2, 0.8); P.lean = -0.06; P.twist = 0; P.head = -0.12; return lerp(hy, 0.1, e); } };
 const MAST = [0.08, -1.12];   /* where he sits, before the foot of it */
 
-/* Sera, for as long as there is somebody to fight: her own body, on the side `ally` (actors/crown.js keeps the list of those) */
-class Guard extends Ally {
-  constructor(w, yaw) { super({ id: 'crew:sera:fight', who: 'crown', kind: 'soldier', look: LOOKS.sera_crew, weapon: 'sword', shield: false, zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale: 1, hp: 90, power: 7 }); this.name = ''; this.fresh = false; this.leash = 1e9; this.sight = 40; this.afield = true; this.stop = false; this.woke = true; }
-  markOf() { let b = null, bd = 1e9; if (this.stop) return null; for (const f of Quay.men) { if (f.dead || f.gone || f.cross || f.on !== Quay.mine || f.team !== 'foe') continue; const d = this.dist(f) - (f === this.foe ? 2.5 : 0); if (d < bd) { bd = d; b = f; } } return this.foe = b; }
-  token() { return Foe.prototype.token.call(this); }
-  crowded() { return Foe.prototype.crowded.call(this); }
-  /* beaten down she is out of it, and no more than that */
-  onDie() { this.hp = 1; this.out(); said(CRIES.hurt); }
-  out() { if (this.stop) return; this.stop = true; this.release(); this.act = null; this.iframe = true; this.block = false; const i = G.crown.indexOf(this); if (i >= 0) G.crown.splice(i, 1); }
-  update(dt) {
-    if (this.zone !== G.zone) { this.rig.root.visible = false; return; } this.rig.root.visible = true; const tg = this.markOf(); if (tg && this.ai !== 'fight') { this.off = false; this.aggro(true); } else if (!tg) { this.ai = 'idle'; this.home.x = this.pos.x; this.home.z = this.pos.z; this.home.yaw = tg ? this.yaw : this.yawTo(G.player); if (this.stop) this.iframe = true; }
-    Foe.prototype.update.call(this, dt);
-  }
-}
-
 const B = { fires: {}, b: null, wilf: null, sera: null, wait: 0, t: 0, told: false, warnT: 0, ending: false };
 export const Quay = Object.assign(Object.create(Raid), {
-  on: false, w: null, phase: '', men: [], crew: MEN, cap: { ...CAPTAINS.mildred, fight: { hp: 235, ...row(FIRST) } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
+  on: false, w: null, phase: '', men: [], crew: MEN, more: 0 /* (one boat's few, whoever is with you) */, cap: { ...CAPTAINS.mildred, fight: { hp: 235, ...row(FIRST) } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
   yield: { who: null, downs: 0, home() {}, waits: () => false, turned() {} },
   note(t) { if (!G.player.dead) G.emit('note', t); },
   cry(id, far, vol) { if (G.sound && this.q) G.sound.play(id, { at: this.q.b.deck.world(0, 4, 0, new V3()), vol, carry: FAR[far] }); },
@@ -102,10 +86,11 @@ export const Quay = Object.assign(Object.create(Raid), {
   alive() { return this.men.filter((f) => !f.dead && !f.gone); },
   captain() { return this.men.find((f) => f.captain); },
   give() {
-    if (this.phase !== 'lashed') return; Raid.give.call({ __proto__: this, note() {} , set: (p) => this.set(p) }); const c = this.captain(); if (G.boss === c) G.boss = null; for (const f of this.men) f.iframe = true; if (B.sera) B.sera.out(); c.knee = BEG; c.job = 'beaten'; c.cross = null; beaten();
+    if (this.phase !== 'lashed') return; Raid.give.call({ __proto__: this, note() {} , set: (p) => this.set(p) }); const c = this.captain(); if (G.boss === c) G.boss = null; for (const f of this.men) f.iframe = true; c.knee = BEG; c.job = 'beaten'; c.cross = null; beaten();
   },
-  guard() { const f = G.crewmates && G.crewmates.F.sera, D = G.sail.ship.deck; if (B.sera) return; const w = f && f.aboard && f.l.y > 1.5 ? _b.copy(f.pos) : D.world(-this.side * 1.9, SHIP.waist, -2.4, _b), g = B.sera = new Guard(w.clone(), D.yaw + this.side * -Math.PI / 2); g.deck = g.homeDeck = D; g.deckK = 1; G.actors.push(g); G.crown.push(g); },
-  away() { const g = B.sera; if (!g) return; g.out(); g.release(); g.dispose(); const i = G.actors.indexOf(g); if (i >= 0) G.actors.splice(i, 1); B.sera = null; },
+  /* Sera, and it is the same Sera as fights at sea (world/crewfight.js; Session 4068) */
+  guard() { if (!B.sera) { Beside.raise(this, ['sera']); B.sera = Beside.hands.find((h) => h.who1 === 'sera') || null; } },
+  away() { if (B.sera) { Beside.clear(false); B.sera = null; } },
 
   update(dt) {
     const s = G.sail, p = G.player; if (!G.started) return;

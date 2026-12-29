@@ -486,6 +486,12 @@ try {
       for (; fr < 1200 && n < 13; fr++) { const a = p.act; G.hold('attack', !a || (a.t >= a.def.chain + 0.012 && a.t < a.def.chain + 0.03)); p.stam = p.stamMax; G.run(1, 1 / 60); if (f.hp < hp) { n++; if (n === 1) t1 = fr; if (n < 13) sum += hp - f.hp; hp = f.hp; St.S.c.skills = JSON.parse(learnt); St.recalc(); /* the hand learns nothing here: each blow taught it, and the one measured last was flattered by all before it (Session 3941) */ } }
       G.hold('attack', false); f.postMax = pm; f.hp = f.hpMax; f.post = 0; f.mode = 'move'; p.act = null; p.mode = 'move'; St.equip(was); St.take(id, 1); return n < 13 ? 0 : +(sum / ((fr - t1) / 60)).toFixed(1); };
     out.rate = { sword: rate('iron_sword'), dagger: rate('iron_dagger'), great: rate('iron_greatsword') };
+    /* the breath after a chain (END, game/moves.js; Session 4077): the attack pressed eight times a second, and when each blow began */
+    const click = (secs, other) => { stand(9); p.owe = -9; p.links = 0; f.pos.x += 60; const at = [], t0 = G.t; let a = null; for (let i = 0; i < secs * 60; i++) { if (i % 8 === 0) G.tap('attack'); if (other) other(i); p.stam = p.stamMax; G.run(1, 1 / 60); if (p.act && p.act !== a) { a = p.act; at.push([a.def.name, G.t - t0]); } } f.pos.x -= 60; G.hold('back', false); G.run(80, 1 / 60); return at; };
+    /* a held blow keeps the feet where they are until it is let go, and then takes its step (4077: a sword's slid seven metres, and a dagger's eighteen at thirty frames a second) */
+    { const slide = (id, fps) => { St.give(id, 1, true); St.equip(id); G.run(4, 1 / 60); stand(9); p.owe = -9; f.pos.x += 60; G.hold('attack', true); G.run(Math.round(0.5 * fps), 1 / fps); const a = p.pos.clone(); G.run(Math.round(0.5 * fps), 1 / fps); const b = p.pos.clone(), held = p.act && p.act.def.hold > 0; G.hold('attack', false); G.run(fps, 1 / fps); const r = [held, a.distanceTo(b) < 0.1, b.distanceTo(p.pos) > 1.2].join(); f.pos.x -= 60; St.equip(was); St.take(id, 1); return r; };
+      out.feet = [[60, 'steel_sword'], [30, 'steel_sword'], [60, 'steel_dagger'], [30, 'steel_dagger']].map(([n, id]) => slide(id, n)).join(' '); }
+    { const L = click(2.6), R = click(2.6, (i) => { if (i === 70) G.tap('dodge'); }), q = (l) => l.slice(0, 4).map((x) => x[0]).join(), gap = (l) => +(l[3][1] - l[2][1]).toFixed(2); out.breath = [q(L), gap(L), q(R), gap(R)]; }
     /* one perfect parry opens the answer (his B of 10 Dec, "The riposte at once"): a tap so long after a blow is turned, and a second tap a tenth of a second on, the first blow thrown away */
     const { OPEN } = await import('/src/actors/actor.js');
     const turned = (wait, n) => { stand(1.9); f.hp = 1e6; p.yaw = p.yawTo(f); p.block = true; p.parryT = G.t; const how = strike(f, p, { name: 'test', dmg: 1, post: 1 }, { n, charge: 1 }, p.centre(new THREE.Vector3())); p.block = false; G.hitstop = 0;
@@ -512,6 +518,11 @@ try {
 
   // his B on what one perfect parry opens (10 Dec): the riposte at once. Until then it waited for the footing to break, a second parry
   t.check('one perfect parry opens the answer: once, and for less than a second, and the foe is seen to be open for as long', fam.parry.open >= 0.15 && fam.parry.soon === 'parry riposte light1 open' && fam.parry.late === 'parry riposte light1 open' && fam.parry.gone === 'parry light1 light1 shut', JSON.stringify(fam.parry));
+
+  // his note of 29 Dec 2026: "a slight cooldown/buffer at the end of a combo chain ... It's pretty easy to spam attacks right now" (Session 4077)
+  t.check('three blows and then a breath of about a second before the next, which a roll does not buy off', fam.breath[0] === 'light1,light2,light3,light1' && fam.breath[1] > 1.2 && fam.breath[1] < 1.5 && fam.breath[2] === fam.breath[0] && Math.abs(fam.breath[3] - fam.breath[1]) < 0.1, JSON.stringify(fam.breath));
+
+  t.check('a held blow stands still until it is let go, and then takes its step, at sixty frames a second and at thirty', fam.feet === Array(4).fill('true,true,true').join(' '), fam.feet);
 
   // his note on the dagger and his B on the two-hander (9 Dec, Session 3188): steel's families differ in harm as well as in handling
   t.check('by the second a dagger does less than a sword of the same iron, and a two-hander about a fifth more', fam.rate.sword > 0 && fam.rate.dagger > fam.rate.sword * 0.72 && fam.rate.dagger < fam.rate.sword * 0.95
@@ -987,9 +998,14 @@ try {
     const { Zone, Zones } = await import('./src/world/collide.js'), { Actor } = await import('./src/actors/actor.js'), out = [];
     const z = Zones['test:falls'] = new Zone('test:falls', () => 0); z.floor(0, 0, 3, 3, 0, 20, true); z.floor(20, 0, 3, 3, 0, (lx) => 20 + lx * 0.5, true);
     for (const x of [0, 20]) for (const hz of [60, 20, 12]) for (const from of [27.1, 31.7, 36.4]) { const a = new Actor({ id: 'test', x, z: 0, y: from, zone: 'test:falls' }); a.grounded = false; for (let n = 0; n < 400 && !a.grounded; n++) a.physics(1 / hz); if (Math.abs(a.pos.y - 20) > 0.5) out.push([x, hz, from, a.pos.y.toFixed(1)].join(' ')); }
+    /* and a stair laid so, 6 m up between two landings over solid stone, holds one who runs or leaps on it at a sprint's pace and at the wind's, up and down, in long steps as in short; and
+       nobody under its landing is lifted on to it (Session 4060: at thirty steps a second nobody could run up one) */
+    { const s = Zones['test:falls'] = new Zone('test:falls', () => 0), at = (v) => 10 + Math.max(0, Math.min(6, (v + 5) * 0.6)); s.floor(-11, 0, 6, 2, 0, 10, true); s.floor(0, 0, 5, 2, 0, (lx) => 13 + lx * 0.6, true); s.floor(11, 0, 6, 2, 0, 16, true); for (let i = 0; i < 10; i++) s.box(-4.5 + i, 0, 0.5, 2, 0, at(-5 + i) - 1, at(-5 + i) - 0.05);
+      for (const sp of [4.9, 7.3, 18]) for (const hz of [60, 30, 20]) for (const way of [1, -1]) for (const leap of [0, 1]) { const a = new Actor({ id: 'test', x: -9 * way, z: 0, y: way > 0 ? 10 : 16, zone: 'test:falls' }); let low = 9; for (let n = 0; n < 900 && a.pos.x * way < 9; n++) { if (leap && a.grounded && a.pos.x * way > -7) { a.vel.y = 6; a.grounded = false; } a.vel.x = sp * way; a.physics(1 / hz); low = Math.min(low, a.pos.y - at(a.pos.x)); } if (low < -0.35 || a.pos.x * way < 9) out.push(['stair', sp, hz, way > 0 ? 'up' : 'down', leap ? 'leaping' : 'running', a.pos.x.toFixed(1), low.toFixed(2)].join(' ')); }
+      for (const hz of [60, 30, 20]) for (const y of [8.3, 9.2, 9.6]) { s.floors.splice(0); s.floor(0, 0, 9, 2, 0, 10, true); s.floor(0, 0, 9, 2, 0, y, false); const a = new Actor({ id: 'test', x: -8, z: 0, y, zone: 'test:falls' }); let up = 0; for (let n = 0; n < 60; n++) { a.vel.x = 7.3; if (a.pos.x > 8) a.pos.x = -8; a.physics(1 / hz); up = Math.max(up, a.pos.y - y); } if (up > 0.05) out.push(['under', y, hz, up.toFixed(2)].join(' ')); } }
     delete Zones['test:falls']; return out;
   });
-  t.check('a raised floor holds one who falls on it, at sixty, twenty and twelve steps a second', falls.length === 0, falls.join(' | '));
+  t.check('a raised floor holds one who falls on it, at sixty, twenty and twelve steps a second; and a raised stair one who runs or leaps on it, up and down, and nobody under its landing is lifted on to it', falls.length === 0, falls.join(' | '));
 
   /* the page of every sound (index.html?sounds, listen.html; Session 3864): it opens without the world, and whatever sound there is in the code is on it by a name a player
      would know (src/soundlist.js). What is new and has no row is named here, and so is a sound of a name another has taken, which is one that nobody will ever hear */

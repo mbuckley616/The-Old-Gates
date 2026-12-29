@@ -12,6 +12,7 @@ import { Zones } from './collide.js';
 import { shelter } from './shelter.js';
 import { gloomVolume } from '../render/gloom.js';
 import { Wayfarer } from './roadside-person.js';
+import { bred } from './markmen.js';
 import { A, FARM } from './mark-heights-plan.js';
 import { ICE, ROCK, SNOW, WOOD, spike } from './mark-heights-kit.js';
 
@@ -82,7 +83,7 @@ export function* build(g, zone, out) {
   { const [x, z] = at(HEARTH.X, HEARTH.D); fire = { x, y: Y + 0.3, z, r: 1.15, dark: 1 }; smoke = { x, y: Y + B.high + B.rise + 0.7, z, k: 1.2, dark: 0.4 }; out.fires.push(fire); out.smokes.push(smoke); }
   { const [x, z] = at(HOIST.X, HOIST.D + 2.9); out.spots.push({ id: 'mark:heights:hoist', x, z, y: Y, r: 1.8, label: 'Help to wind up the wood', when: () => !flag(WOODUP) && work.wind < 0, act: () => { work.wind = 0; } }); }
   { const [x, z] = at(HEARTH.X, HEARTH.D); out.spots.push({ id: 'mark:heights:hearth', x, z, y: Y, r: 1.9, label: 'Light the hearth', when: () => flag(WOODUP) && !flag(LIT), act: () => { setFlag(LIT); say('torch_light', at3(HEARTH.X, HEARTH.D, 0.4), 0.9); G.fx.burst(at3(HEARTH.X, HEARTH.D, 0.4), [2.2, 0.9, 0.25], 26, 2.2, 0.06); G.emit('save'); } }); }
-  who = new Wayfarer({ zone: 'mark', Z: zone, y: () => Y }, 'mark-farmer', { skin: 0xb98468, hair: 0x9d978c, hairStyle: 'short', beard: 0x9d978c, tunic: 0x4f4636, sleeve: 0x6b5d45, trousers: 0x38322a, boots: 0x2a2018, leather: 0x3a2a1c, trim: 0x8b7f68, mantle: 0xa79a80, hood: 0x4a4030, skirt: 'long', bulk: 1.1 }, { scale: 0.97 });
+  const own = bred('farmer', { skin: 0xb98468, hair: 0x9d978c, hairStyle: 'short', beard: 0x9d978c, tunic: 0x4f4636, sleeve: 0x6b5d45, trousers: 0x38322a, boots: 0x2a2018, leather: 0x3a2a1c, trim: 0x8b7f68, mantle: 0xa79a80, hood: 0x4a4030, skirt: 'long', bulk: 1.1 }, { grey: true }); who = new Wayfarer({ zone: 'mark', Z: zone, y: () => Y }, 'mark-farmer', own.look, { scale: own.scale });
   who.fixed = true; who.pos.y = Y; was = null; yield;
 }
 const ROPE_ = 0x9a835c, at3 = (X, D, up = 0) => { const [x, z] = at(X, D); return new THREE.Vector3(x, Y + up, z); };

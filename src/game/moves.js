@@ -161,6 +161,15 @@ const K = {
     [0.12, 0.04, 1.37, -0.58, -0.30, 0.05, -0.95, 0.12, 0.10, 0.06],
     [0.18, 0.42, 1.32, -0.42, 0.75, 0.00, -0.66, -0.30, 0.08, 0.05],
     [0.24, 0.44, 1.28, -0.30, 0.80, 0.00, -0.60, -0.34, 0.06, 0.04], end(0.42)],
+  /* its blow off a jump (Session 4077). It was the low drive up from the hip, with nothing of a fall in it: the knife goes up over the head, point ahead, and is
+     brought down to the hilt with the body behind it */
+  plunge: [
+    [0.00, 0.34, 1.20, -0.16, 0.00, 0.60, -0.80, -0.10, 0.00, 0.04],
+    [0.07, 0.26, 1.90, 0.10, 0.02, 0.42, -0.90, -0.34, -0.20, 0.02],
+    [0.12, 0.24, 1.90, -0.06, 0.00, 0.10, -1.00, -0.24, -0.08, 0.04],
+    [0.17, 0.18, 1.50, -0.54, 0.00, -0.50, -0.87, 0.14, 0.24, 0.14],
+    [0.23, 0.14, 0.94, -0.60, 0.00, -0.80, -0.60, 0.26, 0.46, 0.28],
+    [0.40, 0.14, 0.92, -0.58, 0.00, -0.80, -0.60, 0.26, 0.42, 0.26], end(0.68)],
   gut: [
     [0.00, 0.44, 1.28, -0.30, 0.80, 0.00, -0.60, -0.34, 0.06, 0.04],
     [0.10, 0.38, 0.86, 0.05, 0.10, 0.30, -0.95, -0.45, 0.04, 0.14],
@@ -196,6 +205,18 @@ const K = {
     [0.40, 0.22, 1.20, -0.66, 0.00, -0.20, -0.98, 0.18, 0.26, 0.14],
     [0.47, 0.20, 0.74, -0.52, 0.00, -0.75, -0.66, 0.26, 0.34, 0.20],
     [0.64, 0.20, 0.78, -0.46, 0.00, -0.66, -0.70, 0.20, 0.24, 0.14], end(0.9)],
+  /* off a jump, the axe's, the mace's and the hammer's (his note, 29 Dec 2026: "Jump attack with the hammer is off. It should start from up high and come down
+     hard, like with the sword"; Session 4077). The mace's was its third blow's keys, and that one comes up from under. The head goes up and back over the crown with the
+     chest opened under it, and is held there as you fall; then over and down with the whole body, and into the ground where it meets nobody */
+  topple: [
+    [0.00, 0.40, 1.30, 0.00, 0.40, 0.72, 0.30, -0.24, 0.00, 0.02],
+    [0.15, 0.28, 1.88, 0.18, 0.06, 0.56, 0.83, -0.24, -0.20, 0.00],
+    [0.28, 0.26, 1.93, 0.18, 0.02, 0.40, 0.92, -0.22, -0.28, 0.00],
+    [0.35, 0.25, 1.92, -0.12, 0.00, 0.98, -0.10, -0.08, -0.04, 0.03],
+    [0.405, 0.20, 1.46, -0.62, 0.00, 0.10, -1.00, 0.10, 0.30, 0.14],
+    [0.46, 0.17, 0.80, -0.60, 0.00, -0.68, -0.73, 0.20, 0.52, 0.32],
+    [0.52, 0.16, 0.60, -0.54, 0.00, -0.78, -0.62, 0.22, 0.58, 0.40],
+    [0.74, 0.17, 0.64, -0.50, 0.00, -0.74, -0.67, 0.20, 0.50, 0.34], end(1.04)],
   /* on the run, from the right shoulder down across: it was the sword's thrust, which put an axe's top to what it met (Session 4019) */
   hew: [
     [0.00, 0.34, 1.14, 0.10, 0.10, 0.60, 0.50, -0.30, 0.10, 0.08],
@@ -341,18 +362,19 @@ function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.s
    with stamina for basics, magicka for magic", and 28 Dec: "slower (but still faster than no wand/staff) magic regen"; Session 3927).
    A quick dart and the ward cost stamina, as a swing and a block do, and never magicka; a held cast and a spell cost magicka.
      stam   a dart's stamina          dart   a dart's damage, of a sword's light blow (0.8 while it was paid for in magicka)
+     last   the same of the last dart of three, which has a second of rest behind it (END, below; Session 4077)
      held   a held cast's magicka
      back   how many times faster magicka comes back with a staff or a wand in the hand, once `wait` seconds have gone by with none
             spent. It was some seventeen times (20 a second): a healing spell every two seconds, and an empty pool full again after
             three seconds with a staff out of the pack. Everything else that quickens magicka (Will, Fluent, a drink) is over this
    Darts are set against the sword by `node tools/weakness.mjs --part=pace` */
-export const MAGE = { stam: 9, dart: 0.6, held: 14, back: 2.5, wait: 1 };
+export const MAGE = { stam: 9, dart: 0.6, last: 0.85, held: 14, back: 2.5, wait: 1 };
 
 export const MOVES = {
   light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12, light: true },
   light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11, light: true },
-  light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
-  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.3, 0.5, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, big: true },
+  light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 2.0, plain: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
+  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.32, 0.52, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, big: true },
   thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
   /* `low` is the same answer aimed down, for a foe that stands no higher than your chest (actors/player.js, LOW): the
      sword's passed over a wolf's head as the others did (his "Yes, on green" of 11 Dec 2026). Against a man it is `keys` */
@@ -367,7 +389,7 @@ export const MOVES = {
   // cannot cast and outrun, at about two; the two speeds are first guesses, Session 3175)
   dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 30, next: 'dart2', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
   dart2: { keys: K.dart2, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 30, next: 'dart3', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
-  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
+  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: MAGE.stam, dmg: MAGE.last, plain: MAGE.dart, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
   gather: { keys: K.gather, dur: 0.95, hold: 0.42, loose: 0.52, chain: 0.68, walk: 1.9, stam: 0, mp: MAGE.held, dmg: 1.0, post: 1.3, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, drawn: true, big: true },
   unbound: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.4, walk: 2.2, stam: 0, dmg: 3.2, post: 0, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, crit: true, big: true },
   // the wand (1.7): the staff's word from one hand, and what differs is the handling, never the harm (his B on #1111):
@@ -386,7 +408,7 @@ export const MOVES = {
      the sword's, a first guess */
   stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, told: 0.15, light: true },
   slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, told: 0.15, light: true },
-  gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 0.94, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
+  gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 1.35, plain: 0.94, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
   pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.36, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
   dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 0.94, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
   shiv: { keys: K.shiv, low: stoop(K.shiv, 0.2, 0.46, 0.5, 0.1, 0.06), left: [-0.16, 1.36, -0.54], dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
@@ -395,11 +417,11 @@ export const MOVES = {
      six below are the axe's six number for number, with motions of their own (Session 3189) */
   chop: { keys: K.chop, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'hack', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
   hack: { keys: K.hack, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'fell', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
-  fell: { keys: K.fell, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'chop', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
+  fell: { keys: K.fell, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.6, plain: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'chop', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
   cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
   clout: { keys: K.clout, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'swat', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
   swat: { keys: K.swat, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'heave', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
-  heave: { keys: K.heave, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'clout', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
+  heave: { keys: K.heave, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.6, plain: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'clout', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
   smash: { keys: K.smash, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'clout', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
   batter: { keys: K.batter, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'swat', sfx: 'swing_heavy', stop: 0.09 },
   upend: { keys: K.upend, low: stoop(K.upend, 0.33, 0.66, 0.16, 0.16, 0.12), left: [-0.14, 1.22, -0.30], dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'clout', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
@@ -417,7 +439,7 @@ export const MOVES = {
   behead: { keys: K.behead, low: stoop(K.behead, 0.42, 0.42, 0.2, 0.1, 0.06), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.28, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.28, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
-  flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.33, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.33, walk: 2.2, stam: MAGE.stam, dmg: MAGE.last, plain: MAGE.dart, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
   bolt: { keys: K.bolt, dur: 0.88, hold: 0.36, loose: 0.44, chain: 0.6, walk: 1.9, stam: 0, mp: MAGE.held, dmg: 1.0, post: 1.3, speed: 45, heavy: true, next: 'flick', noHit: true, shot: true, word: true, drawn: true, big: true },
   loosed: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.32, walk: 2.2, stam: 0, dmg: 3.2, post: 0, speed: 45, heavy: true, next: 'flick', noHit: true, shot: true, word: true, crit: true, big: true },
   // a foe's shot: the same draw at half the pace, so the arm is seen coming back and the hold at the jaw is the tell
@@ -471,25 +493,26 @@ export const MOVES = {
    distance. Worth `dmg` times the held blow let go at once. (Session 3373, his note of 23 Dec 2026 on the first of
    these: "Needs to work with sprint jumping as well". It was the blow out of a sprint thrown at once in flight: it
    read as the ground's sprint blow, and thrown early it struck nothing.)
+   `lead`: how long before the feet touch it begins to come down. A head at the end of a haft starts sooner than a blade, so that it and the feet arrive together (4077).
    One blow a jump, with either button. Nothing is blocked or rolled in the air, so a blow thrown there is answered
    on landing. So the fall's is worth more than the held blow let go at once (steel: 2.47 against 2.0) and less than
    one held to the full (2.94), and it lands 0.6 s after the jump where the held blow lands in 0.37; the leap's sits
    between the held blow and the fall's (2.2), since a run carries it to its mark. Every number is a first guess. The
-   poses are stand-ins, the ground blows' own keys: [bodies] owes each its own */
+   sword's and the two-hander's poses are their third blow's, which comes down from over the head; the other three have keys of their own (`topple`, `plunge`; Session 4077) */
 export const AIR = { off: 6, after: 0.15, fall: { dmg: 1.7, post: 1.8, stam: 4, rest: 0.14, lead: 0.08 }, leap: { dmg: 1.1, post: 1.1, stam: 3, rest: 0.1, least: 5, seek: 6, more: 1.3 } };
 /* a move's keys made larger by `k`: the hand higher where it is over the head, and more lean and crouch. A stand-in until the blow has keys of its own ([bodies], 1.5) */
 const more = (keys, k) => keys.map((q) => { const c = q.slice(); if (c.length > 9) { if (c[2] > 1.5) c[2] = 1.5 + (c[2] - 1.5) * k; c[8] *= k; c[9] *= k; } return c; });
-function airBlows(third, moving, held) {
+function airBlows(third, moving, held, keys, large = AIR.leap.more, lead = AIR.fall.lead) {
   const b = MOVES[third], m = MOVES[moving], h = MOVES[held], F = AIR.fall, L = AIR.leap, r2 = (v) => Math.round(v * 100) / 100;
-  const fall = { ...b, air: 'fall', fall: r2(b.hit[0] - F.lead), dmg: r2(b.dmg * F.dmg), post: r2(b.post * F.post), stam: b.stam + F.stam, chain: r2(b.chain + F.rest), dur: r2(b.dur + F.rest), big: true, sfx: 'swing_heavy' };
+  const fall = { ...b, keys: keys || b.keys, air: 'fall', lead, fall: r2(b.hit[0] - F.lead), dmg: r2((b.plain || b.dmg) * F.dmg), post: r2(b.post * F.post), stam: b.stam + F.stam, chain: r2(b.chain + F.rest), dur: r2(b.dur + F.rest), big: true, sfx: 'swing_heavy' };
   /* the fall's own blow, overhead, a little larger (`more`), and worth what it was: the held blow's harm and footing by `dmg` and `post`, for the
      sprint blow's breath and `stam` more. (Session 3432; his answer of 23 Dec 2026 on 3373's, which was the held blow's keys, a cut from the side:
      "It should be the same animation as the regular jump attack, maybe slightly more exaggerated - an overhead swing, not a side swipe.") */
-  const leap = { ...fall, keys: more(b.keys, L.more), air: 'leap', dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(b.chain + L.rest), dur: r2(b.dur + L.rest) };
-  for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold']) delete d[k];
+  const leap = { ...fall, keys: more(fall.keys, large), air: 'leap', dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(b.chain + L.rest), dur: r2(b.dur + L.rest) };
+  for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold', 'plain']) delete d[k];
   MOVES[third + '_fall'] = fall; MOVES[held + '_leap'] = leap;
 }
-airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave'); airBlows('heave', 'batter', 'smash'); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce');
+airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave', K.topple, 1.12, 0.14); airBlows('heave', 'batter', 'smash', K.topple, 1.12, 0.14); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce', K.plunge, 1.12);
 for (const k in MOVES) MOVES[k].name = k;
 /* what an enemy with an axe does in place of a blow that is a sword's: the lunge is a chop from over the shoulder, as your axe's running blow is, in the lunge's own time, with its own reach and harm (Session 4034) */
 export const AXED = { f_lunge: { ...MOVES.f_lunge, keys: [
@@ -532,4 +555,23 @@ export const HANDS = {
   wand: { quick: 'flick', held: 'bolt', moving: 'flick', answer: 'loosed', guard: 1, mage: true, harm: 'word' },
 };
 for (const k in HANDS) HANDS[k].name = k;
+/* END: the breath after a chain of quick blows (his note, 29 Dec 2026: "we probably need to add a slight cooldown/buffer at the end of a combo chain, maybe
+   like a 1 second pause. It's pretty easy to spam attacks right now"; Session 4077). `secs` a hand: from the moment its last blow is past landing, how long before
+   another blow can begin. Everything but a blow is free in it: you walk, guard, roll, jump and drink, and none of those shortens it.
+     - A press in it is kept if it comes in its last `keep` seconds, and a button still down as it ends begins the held blow.
+     - The last blow of a chain is the one whose `next` is a chain's first (`ends`). One put down after one or two blows owes `cut` of the whole, one and two. While
+       that runs a press takes the chain up again where it was, so to tap slowly is never refused; a roll, a guard or a jump breaks it off. A blow taken
+       breaks it off too, and wipes out what it owed: that was price enough.
+     - A held blow, an answer and a blow off a jump are no chain's end and owe nothing: they put off what is owed from a chain they were thrown out of, and no
+       more. But a second held blow on the heels of the first (`heavy` seconds) is a chain of two, and owes the whole. A cast that is held is paid for in magicka, and is not counted so.
+     - A blow turned with a parry, and an answer, wipe out what is owed. The bow has none of this: its string is its own pause.
+   What the breath takes from one who fights well the last blow gives back, and no other: 2.0 for a sword's where it was 1.45, 1.35 for a dagger's (0.94), 2.6 for an
+   axe's and a mace's (2.05), 0.85 for a dart (0.6); a two-hander's lost nothing. `plain` on it is what it was, and is all it does to an
+   enemy who has not been made to miss, turned or staggered (`earned`, actors/clearing.js; one too plain to count your blows pays any chain begun `look` seconds after the last breath): given to everybody it paid one who only clicks, who won the bouts at the tiltyard by it.
+   A blow off a jump is reckoned from `plain` too.
+   A hand with no row here has `other`. All of it is in actors/player.js (`owes`, `mayStrike`) */
+export const END = { other: 1, steel: 1, axe: 1, mace: 1, great: 1.1, dagger: 0.6 /* its three are over in half a sword's time, and it lives by short openings */, staff: 1, wand: 0.9, bow: 0, cut: [0, 0.6, 0.8], keep: 0.35, heavy: 0.5, look: 0.35 };
+const FIRST = new Set(Object.values(HANDS).map((h) => h.quick));
+/* whether a quick blow is the last of its chain */
+export const ends = (def) => !!def.next && FIRST.has(def.next) && !FIRST.has(def.name) && !def.hold && !def.crit && !def.air;
 export const handOf = (item) => HANDS[item && item.hand] || HANDS.steel;

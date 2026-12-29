@@ -91,6 +91,7 @@ export const HIDDEN = { hand: 3, shot: 2 };
 const WASTED = 0.7;   /* armour from which a blow is shown for a wasted one */
 export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.z) {
   if (tgt.dead) return 'none';
+  if (G.ringcast && G.ringcast.between(att, tgt, def)) return 'none';   /* standing stones are between them (game/ringcast.js; Session 4071) */
   if (att.team === 'foe' && Zones[att.zone]?.rime?.stops(att, tgt, def, pt)) return 'none';   /* it fell on the ice at The Spring's edge (game/rimewall.js; Session 4065) */
   /* a school's part in a blow (game/schools.js), on its test links alone: a dome stops one, stone goes through a guard, and what follows one that landed is told at the end */
   const sch = G.schools, mine = !!sch && att === G.player; if (sch && sch.stops(att, tgt, def, pt)) return 'none';

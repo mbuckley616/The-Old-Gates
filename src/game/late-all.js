@@ -46,6 +46,8 @@ import '../world/wreckboat.js';   /* and who rows you out to her (Session 4059) 
 import '../world/quayraid.js';   /* and the night raiders come for her at the quay (Session 3954) */
 import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import '../world/crew-mends.js';   /* what her carpenter does when she is holed, */
+import '../ui/words.js';   /* one place for what is said to you in passing (Session 4096) */
+import './crew-quiet.js';
 import './firstday.js';   /* the first day out with all of them aboard, */
 import '../ui/crewpage.js';   /* the page of who sails with you, and the word at the wheel while bunks are empty (Session 4055) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
