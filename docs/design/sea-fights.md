@@ -27,9 +27,20 @@ You may turn the tables at any time once she is alongside: jump to her deck and 
 
 ## What it costs, and what is won
 - **The ship is never lost.** Nothing here damages her, and no crew takes her.
-- **If you fall,** you are not dead yet (Session 3972; his idea, 28 Dec 2026). You are on one knee, and their captain, or the mate, or the ship's
-  boy, asks for a third of your coin and the trade goods you carry. Pay, and you are at your own wheel, and no raider makes for you for a week.
-  Say no, and you get up with health for one blow, and may die of it. Links: `raid-yield`, `raid-refuse`, `raid-boy`.
+- **If you fall,** you are not dead yet (Sessions 3972 and 4001; his ideas, 28 Dec 2026). You are on one knee, and whoever leads them stands over you. Pay, and you are at your own wheel, and
+  no raider makes for you for a week. Say no, and you get up with health for one blow, and may die of it. Links: `raid-yield`, `raid-refuse`.
+- **Who leads them** is rolled for each ship, and is the same after a reload. You can tell who it is as she comes within bowshot.
+
+  | Captain | Ships in 40 | What is asked | Link |
+  |---|---|---|---|
+  | The trader, with an axe | 13 | a third of your coin, and your trade goods | `raid-yield` |
+  | The greedy one, in a hat | 9 | half, and the goods; can be argued down to a third | `raid-greedy` |
+  | The new one, thin, whose sword shakes | 7 | a third and the goods, he thinks | `raid-new` |
+  | The old one, leaning on a mace | 6 | ten gold, or nothing if you find the words | `raid-old` |
+  | The quiet one, in black: no horn, no shouting | 5 | nothing. She kills you | `raid-quiet` |
+
+  If the captain is dead, the mate asks (`raid-mate`).
+- **If they give up to you** and you strike one with his hands up, the rest take up their axes, and nobody on that ship gives up or asks again (`raid-surrender`).
 - **What is won:** what each man drops, and one chest on her deck, better than a chest ashore of the same danger. Three clean cuts of the rope and she
   gives up: you are safe, and win nothing.
 
