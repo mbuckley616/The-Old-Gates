@@ -97,7 +97,7 @@ class Keeper extends Actor {
   update(dt) {
     const p = G.player, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), dy = Math.abs(p.pos.y - this.pos.y), on = G.zone === 'mark' && isDone() && d < 90; this.rig.root.visible = on; if (!on) return;
     const by = d < 6 && dy < 2 && !p.dead; if (d < 0.8 && dy < 2 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
-    this.yaw = dampAngle(this.yaw, by && d > 1 ? Math.atan2(-(p.pos.x - this.pos.x), -(p.pos.z - this.pos.z)) : Math.PI / 2, 3, dt); const s = this.st; s.x = this.pos.x; s.y = HUT.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = s.vz = s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = by ? null : 'warm'; s.look = by ? p.headPos(_a) : null; this.anim.update(dt, s);
+    this.yaw = dampAngle(this.yaw, by && (d > 1 || G.talking) ? Math.atan2(-(p.pos.x - this.pos.x), -(p.pos.z - this.pos.z)) : Math.PI / 2, 3, dt); const s = this.st; s.x = this.pos.x; s.y = HUT.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = s.vz = s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = by ? null : 'warm'; s.look = by ? p.headPos(_a) : null; this.anim.update(dt, s);
   }
 }
 

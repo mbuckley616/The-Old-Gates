@@ -97,11 +97,11 @@
 .helm .foot{bottom:22px}.helm .foot .prompt:not(.on){display:none}.foot .boss{position:relative;left:auto;bottom:auto;transform:none;width:min(680px,calc(46vw/var(--z)))}.foot .boss:not(.on){display:none}
 .helm.steady .foot .prompt{position:fixed;right:26px;bottom:22px;transform:none;opacity:.8}
 .helm .notes{bottom:22px;max-width:calc(24vw/var(--z) - 28px)}.helm .notes .note:nth-last-child(n+5){display:none}.helm .hint{bottom:70px;max-width:calc(24vw/var(--z) - 26px)}.helm .track{max-width:calc(25vw/var(--z) - 26px)}
-.hud:has(.shout.on) .banner{top:calc(17% + 120px)}
+.hud:has(.shout.on) .banner{top:calc(17% + 120px)}.hud:has(.shout.on) .place{visibility:hidden}
 /* a phone: all of it smaller, or the compass and the small map lie over each other; and held upright, one thing under another */
 @media (max-height:480px),(max-width:600px){.hud{--z:.72}.helm .foot{bottom:12px;gap:4px}.helm.steady .foot .prompt,.helm .notes{bottom:12px}.helm .notes .note:nth-last-child(n+4){display:none}}
-@media (max-height:480px){.helm .banner{top:19%}}
-@media (max-aspect-ratio:3/4){.foot{max-width:92vw}.helm.steady .foot .prompt{position:relative;right:auto;bottom:auto}.vitals,.mini{top:84px}.track{top:272px}.place{top:330px}.banner{top:44%}.helm .notes{bottom:auto;top:260px;max-width:44vw}.helm .track{max-width:44vw}}
+@media (max-height:480px){.helm .banner{top:19%}.shout{max-width:calc(40vw/var(--z));box-sizing:border-box;padding-left:20px;padding-right:20px}}
+@media (max-aspect-ratio:3/4){.foot{max-width:92vw}.helm.steady .foot .prompt{position:relative;right:auto;bottom:auto}.vitals,.mini{top:84px}.shout{top:50%}.hud:has(.shout.on) .banner{top:36%}.track{top:272px}.place{top:330px}.banner{top:44%}.helm .notes{bottom:auto;top:260px;max-width:44vw}.helm .track{max-width:44vw}}
 .tutor b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
 .hint{position:absolute;right:26px;bottom:24px;max-width:560px;text-align:right;font:15px/1.5 var(--body);color:#e4d8ba;opacity:0;transition:opacity 1s}
 .hint.on{opacity:.92}.hint b{color:var(--bronze-hi);font-weight:500}

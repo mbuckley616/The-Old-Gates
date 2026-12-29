@@ -21,14 +21,14 @@ const T = (k) => flag('rs:toll:' + k), C = (k) => flag('rs:count:' + k), DAYS = 
 export const counts = () => { const n = S.w.day - T('day'); return !!T('how') && (C('met') ? C('day') === S.w.day : n >= 2 && n % 2 === 0); };
 
 export const COUNT = {
-  halt: ['I am counting the people for the Crown. You are four.', [['Who are the other three?', 'three'], ['Does the Crown know that you are?', 'crown'], ['Then I am four. Good day.', 'fee']], null, 'He cuts a notch in a stick and holds it up. There are three in it already.'],
+  halt: ['I am counting the people for the Crown. You are number four.', [['Who are the other three?', 'three'], ['Does the Crown know that you are?', 'crown'], ['Then I am number four. Good day.', 'fee']], null, 'He cuts a notch in a stick and holds it up. There are three in it already.'],
   three: ['Myself. My mother. Then myself again, on the way back. I had the pot off.', [['That is you twice.', 'twice'], ['Is there a charge?', 'fee']]],
-  twice: ['It is cut now. There will have to be another of me.', [['The Crown will be glad of it.', 'crown'], ['Is there a charge?', 'fee']], null, 'He looks at the stick for some time. He tries to rub a notch out with his thumb.'],
+  twice: ['The notch is cut now. There will have to be two of me.', [['The Crown will be glad of it.', 'crown'], ['Is there a charge?', 'fee']], null, 'He looks at the stick for some time. He tries to rub a notch out with his thumb.'],
   crown: ['Not yet. I thought I would surprise them with the number.', [['Four is not many.', 'fee'], ['Who are the other three?', 'three']]],
   fee: ['It is one gold, to be counted.', [['Count me. (1 gold)', 'done', () => S.c.gold >= 1, () => pay(1)], ['And if I am not counted?', 'not']]],
   not: ['Then you are not here, and I have been talking to a road. It would not be the first.', [['Count me, then. (1 gold)', 'done', () => S.c.gold >= 1, () => pay(1)], ['I was never here.', null]]],
-  done: ['Four. You may go about. If anybody asks you, you are four.', [['I will tell them.', null]], null, 'He bites the gold, as he has seen it done, and holds his jaw.'],
-  again: ['I have you already. Are you still four? Good.', [['Still four.', null]]],
+  done: ['Four. You may go. If anybody asks you, you are number four.', [['I will tell them.', null]], null, 'He bites the gold, as he has seen it done, and holds his jaw.'],
+  again: ['I have you already. Are you still number four? Good.', [['Still four.', null]]],
 };
 const show = (P) => { P.lw = 1; P.lh.set(-0.16, 1.42, -0.42); P.rw = 1; P.rh.set(0.12, 1.34, -0.36); P.rd.set(-0.7, 0.3, -0.6); P.head = -0.05; }, cut = (P, t) => { const k = Math.sin(t * 5); P.lw = 1; P.lh.set(-0.06, 1.16, -0.33); P.rw = 1; P.rh.set(0.12, 1.17 + 0.012 * k, -0.33 + 0.03 * k); P.rd.set(-0.9, 0.1, -0.2); P.head = -0.35; P.lean = 0.05; };
 const AS = { halt: show, three: 'proud', twice: cut, crown: 'proud', fee: 'offer', not: 'proud', done: 'wrong', again: show };

@@ -7,6 +7,7 @@
 import { G } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Talk } from '../game/quests.js';
+import { Shouts } from './shout.js';
 
 /* who may speak, the first over the rest. `wait`: the seconds a line will wait for its turn before it is stale and is never said. `cuts`: it does not wait for the one that stands */
 export const WEIGHT = {
@@ -29,7 +30,7 @@ export const Words = {
   make() {
     const h = G.hud.root, f = this.foot = document.createElement('div'); f.className = 'foot'; h.appendChild(f); const e = this.el = document.createElement('div'); e.className = 'words'; e.innerHTML = '<b></b><p></p><i></i>'; f.appendChild(e);
     /* the prompt lives in the column for good: with nothing else in it, it stands where it always stood */
-    f.appendChild(G.hud.prompt); G.on('shout', (a, b, c, secs) => { this.held = (secs || 5) + 0.4; });
+    f.appendChild(G.hud.prompt); G.on('shout', (a, b, c, secs) => { this.held = Math.max(this.held, (secs || 0) + 0.4); });
   },
   /* the next to speak: by weight, and then by who came first. The stale are let go */
   next() { this.list = this.list.filter((q) => G.t - q.at < WEIGHT[q.kind].wait && G.t >= q.at); const taught = !!(G.lesson && G.lesson.stands()); let b = null; for (const q of this.list) if (!(taught && q.kind === 'call') /* (between two lines of the lesson too, the lookout is quiet) */ && (!b || WEIGHT[q.kind].n > WEIGHT[b.kind].n)) b = q; return b; },
@@ -41,7 +42,7 @@ export const Words = {
   update(dt) {
     if (!G.hud || !G.hud.root) return; if (!this.el) this.make(); if (this.w !== G.S?.w) { this.w = G.S?.w; this.clear(); this.lesson = null; }
     const s = G.sail, helm = !!(s && s.on && s.helm), quiet = !!Talk.id || G.cinematic || (G.player && G.player.dead);
-    if (this.held > 0) this.held -= dt; if (this.gap > 0) this.gap -= dt;
+    if (Shouts.on) this.held = Math.max(this.held, 0.4); else if (this.held > 0) this.held -= dt; if (this.gap > 0) this.gap -= dt;
     const cut = this.next(); if (this.now && cut && WEIGHT[cut.kind].cuts && !WEIGHT[this.now.kind].cuts) this.now = null;
     if (this.now && (this.left -= dt) <= 0) { this.now = null; this.gap = 0.4; }
     const hush = quiet || (this.held > 0 && !(cut && cut.kind === 'peril'));
