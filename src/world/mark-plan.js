@@ -54,13 +54,14 @@ export const STEAD = { at: on(850, 214), y: 92 }, FALL = { at: on(900, -196) }, 
 export const PASS = { x: -330, z: -1024 };
 
 /* the roads, each a line through these. `south`: from the landing over the water to Port Blackhand; `loch`: from the fourth terrace up on to the
-   cliffs and round to the door; `north`: from the top terrace's west end over the moor to the pass, and the inland region */
+   cliffs and round to the door; `north`: from the top terrace's west end over the moor, round the west
+   shoulder of the range and up the valley behind it to the pass, and the inland region (it lies on the hill all the way; Session 4020) */
 export const ROADS = {
   south: [on(424, 92), on(425, 150), [452, 392], [420, 500], [434, 610], [500, 650]],
   loch: [on(536, -196), on(590, -232), on(650, -276), on(760, -330), on(930, -345), on(1110, -300), on(1290, -190), on(1380, -112), on(1408, -56), on(1424, -39), on(1450, -37)],
   mine: [[446, 420], [330, 430], [160, 420], [40, 440], [-20, 480], [-50, 510]],
   sands: [[430, 610], [300, 700], [150, 780], [20, 820]],
-  north: [on(112, -304), on(64, -318), [850, -80], [764, -190], [640, -290], [500, -350], [380, -370], [260, -400], [90, -560], [-120, -760], [-280, -900], [-330, -1024]],
+  north: [on(522, -304), on(548, -304), [408, -200], [360, -304], [324, -342], [260, -354], [148, -394], [92, -396], [-44, -434], [-92, -432], [-160, -410], [-228, -464], [-276, -464], [-364, -504], [-436, -496], [-500, -472], [-540, -488], [-556, -530], [-556, -592], [-540, -632], [-500, -680], [-508, -728], [-476, -824], [-428, -920], [-332, -1024]],
 };
 /* and as they are walked: a point every 4 m, each with the height the way has there. The land is cut or banked to it (`raw`), so that no road is steeper
    than `STEEP` (metres up a metre), and `WIDE` metres of it are level from side to side */
