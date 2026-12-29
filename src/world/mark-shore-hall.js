@@ -9,11 +9,12 @@ import { Mesher, SURF } from './kit.js';
 import * as Land from './land.js';
 import { shelter } from './shelter.js';
 import { gloomVolume } from '../render/gloom.js';
+import { GLOWS } from './cavedark.js';
 import { lying } from './beds.js';
 import { HALL, inHall } from './mark-shore-plan.js';
 import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
-const BONE = [0xcfc6ac, 0xc2b898, 0xd8d0b8], OAK = 0x4a3a2a, OAK2 = 0x5b4733, HIDE = [0x4b4540, 0x413c39, 0x564e46], IRON = 0x2b2a2a, STONE = 0x46474a, SNOW = [0.8, 0.86, 0.93], P2 = Math.PI / 2;
+const BONE = [0xcfc6ac, 0xc2b898, 0xd8d0b8], OAK = 0x4a3a2a, OAK2 = 0x5b4733, HIDE = [0x4b4540, 0x413c39, 0x564e46], IRON = 0x2b2a2a, STONE = 0x46474a, SNOW = [0.8, 0.86, 0.93], P2 = Math.PI / 2, TAU3 = Math.PI * 2 / 3;
 const grow = (x) => 1 - 0.34 * smooth(6, -19, x) - 0.12 * smooth(10, 19, x) - 0.5 * smooth(-19, -31, x);
 export const side = (x, q, o = 0) => { const k = grow(x), a = q * P2; return [(6.3 * k + o) * Math.pow(Math.cos(a), 0.62), (7.5 * k + o) * Math.pow(Math.sin(a), 0.86)]; };
 const SKIN = 0.42;   /* how far outside the middle of a rib the roof lies */
@@ -57,7 +58,7 @@ export function* buildHall(g, zone) {
   put(B, 0, 0); for (let i = 0; i < 38; i++) { const x0 = -hx + 0.1 + i * 0.995, x1 = x0 + 1.0; for (const s of [-1, 1]) { const w0 = side(x0, 0)[0], w1 = side(Math.min(x1, hx), 0)[0]; B.ink([0x6b5c3e, 0x5e5038, 0x746545][(i * 3 + (s > 0 ? 1 : 0)) % 3], SURF.thatch, 0.12); const q = [[x0, 0.025, 0], [x1, 0.025, 0], [x1, 0.025, s * w1], [x0, 0.025, s * w0]]; if (s > 0) B.quad(q[3], q[2], q[1], q[0]); else B.quad(...q); } }
   { const [x, z] = inHall(0, 0); zone.floor(x, z, hx + 0.3, 6.2, YAW, Y + 0.03); }
   const FIRES = [-7.5, -1.5, 4.5], fires = []; for (let i = 0; i < 24; i++) for (const s of [-1, 1]) B.ink(i % 2 ? STONE : 0x55565a, SURF.ruin, 0.12).box(-9.6 + i * 0.72, 0.14, s * 0.86, 0.34, 0.17, 0.17, 0.05 * Math.sin(i * 4)); for (const x of [-10.0, 7.3]) B.box(x, 0.14, 0, 0.17, 0.17, 0.95); B.ink(0x1b1816, SURF.plain, 0.2).box(-1.4, 0.03, 0, 8.5, 0.05, 0.72); for (let i = 0; i < 260; i++) { const f = FIRES[i % 3], d = R.range(-1, 1), x = f + d * Math.abs(d) * 2.6, z = R.range(-0.6, 0.6), w = R.range(0.05, 0.13), hot = R() < 0.8 - Math.abs(x - f) * 0.2; B.ink(hot ? [0xff7a20, 0xd84810, 0x9a2c0a][i % 3] : [0x3a3532, 0x55504a, 0x241f1c][i % 3], hot ? SURF.ember : SURF.plain, 0.1).box(x, 0.085, z, w, 0.025 + w * 0.2, w * 0.8, i); } box(-1.4, 0, 8.75, 1.0, -1, 0.31); top(-1.4, 0, 8.75, 1.0, 0.31);
-  for (const x of FIRES) { for (let i = 0; i < 5; i++) B.ink(0x2b2019, SURF.wood, 0.1).log(x + (i - 2) * 0.18, 0.17 + 0.07 * (i % 2), 0, 0.08, 0.62, 6, 0.5 + i * 0.55); const [a, b] = inHall(x, 0); fires.push({ x: a, y: Y + 0.25, z: b, r: 0.95 }); }
+  for (const x of FIRES) { for (let i = 0; i < 5; i++) B.ink(0x2b2019, SURF.wood, 0.1).log(x + (i - 2) * 0.18, 0.17 + 0.07 * (i % 2), 0, 0.08, 0.62, 6, 0.5 + i * 0.55); const [a, b] = inHall(x, 0); fires.push({ x: a, y: Y + 0.25, z: b, r: 0.95, dark: 1 }); }
   /* a pot over the middle one, on her own shoulder blade's ridge-chain */
   B.ink(IRON, SURF.plain, 0.04); bar(B, [-1.5, 1.35, 0], [-1.5, 7.2, 0], 0.018); B.drum(-1.5, 0.72, 0, 0.24, 0.36, 0.3, 12, false, 0.8, true).drum(-1.5, 1.02, 0, 0.36, 0.3, 0.14, 12, false); B.ink(0x5a4526, SURF.plain, 0.02).drum(-1.5, 1.06, 0, 0.3, 0.3, 0.02, 12, true); for (const s of [-1, 1]) { B.ink(IRON, SURF.plain, 0); bar(B, [-1.5 + s * 0.31, 1.12, 0], [-1.5, 1.4, 0], 0.012); }
   for (const s of [-1, 1]) for (const [x, l] of [[-7.2, 2.3], [-1.6, 2.4], [4.2, 2.3]]) { B.ink(OAK2, SURF.wood, 0.08).box(x, 0.74, s * 3.25, l, 0.045, 0.42); B.ink(OAK, SURF.wood, 0.08).box(x - l + 0.3, 0.35, s * 3.25, 0.06, 0.36, 0.3).box(x + l - 0.3, 0.35, s * 3.25, 0.06, 0.36, 0.3); B.ink(0x6a5139, SURF.wood, 0.1).box(x, 0.43, s * 2.42, l, 0.04, 0.19).box(x, 0.2, s * 2.42, 0.05, 0.2, 0.15).box(x - l + 0.25, 0.2, s * 2.42, 0.05, 0.2, 0.15).box(x + l - 0.25, 0.2, s * 2.42, 0.05, 0.2, 0.15); box(x, s * 3.25, l, 0.42, -1, 0.785); top(x, s * 3.25, l, 0.42, 0.79); box(x, s * 2.42, l, 0.19, -1, 0.46); top(x, s * 2.42, l, 0.19, 0.47);
@@ -71,6 +72,8 @@ export function* buildHall(g, zone) {
   /* fish drying on lines between the ribs, and a lamp of her oil on each second rib */
   for (let i = 0; i < 3; i++) { const x = 9.2 + i * 1.3; B.ink(0x7a6c50, SURF.cloth, 0); bar(B, [x, 3.6, -3.4], [x, 3.6, 3.4], 0.014); for (let k = 0; k < 13; k++) { const z = -3 + k * 0.5; if (R() < 0.25) continue; B.ink(R() < 0.5 ? 0x8b8b80 : 0x9a8b6a, SURF.plain, 0.14).box(x, 3.36, z, 0.02, 0.21, 0.055).box(x, 3.1, z, 0.015, 0.05, 0.08); } }
   const lamps = []; for (const x of [-13.8, -5, 3.8, 12.6]) for (const s of [-1, 1]) { const [z, y] = side(x, 0.33), q = [x, y - 0.15, s * (z - 0.45)]; B.ink(IRON, SURF.plain, 0.03); bar(B, [x, y, s * (z - 0.05)], [q[0], q[1] + 0.32, q[2]], 0.014); bar(B, [q[0], q[1] + 0.32, q[2]], [q[0], q[1] + 0.05, q[2]], 0.01); B.ink(0x55524a, SURF.stone, 0.05).drum(q[0], q[1] - 0.07, q[2], 0.05, 0.13, 0.09, 9, false, 0.8, true).ink(0xffb050, SURF.ember, 0).drum(q[0], q[1] + 0.01, q[2], 0.05, 0.01, 0.09, 6); const [a, b] = inHall(q[0], q[2]); lamps.push({ x: a, y: Y + q[1] + 0.05, z: b }); }
+  /* and three greater ones, that light what the hall is for: two before the boards, one before the bound blade (lights that are no fire: world/cavedark.js) */
+  for (const [x, y, z] of [[12.4, 2.95, -4.1], [7.6, 2.95, -4.1], [-17.3, 3.3, 0.9]]) { const up = roofY(x, z) - 0.6; B.ink(IRON, SURF.plain, 0.03); bar(B, [x, up, z], [x, y + 0.34, z], 0.012); for (const k of [0, 1, 2]) { const a = k * TAU3; bar(B, [x, y + 0.34, z], [x + Math.cos(a) * 0.15, y + 0.03, z + Math.sin(a) * 0.15], 0.009); } B.ink(0x55524a, SURF.stone, 0.05).drum(x, y - 0.06, z, 0.07, 0.17, 0.1, 10, false, 0.8, true).ink(0xffb050, SURF.ember, 0).drum(x, y + 0.03, z, 0.08, 0.015, 0.13, 7); const [a, b] = inHall(x, z); GLOWS.push({ zone: 'mark', x: a, y: Y + y - 0.35, z: b, r: 0.42, glow: true, dark: 1, reach: 11 }); }
   yield;
   /* ---- the boards on the north wall: seven, cut and rubbed with soot and red, and read from the door inward */
   const PICT = [
