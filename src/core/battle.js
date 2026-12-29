@@ -52,6 +52,8 @@ export const Battle = {
   /* the node the orchestra plays into (the music's bus), on the game's context. Nothing is made until a piece is wanted */
   join(c, dest) { ctx = c; out = dest; S = null; rec = null; big = null; top = null; part = 1; idle(); },
   get busy() { return !!st.id || st.waitFrom >= 0; },
+  /* the ending on this very frame, for a fight that is over with a blow (the giant's fall; Session 4050) */
+  finish() { if (!ctx || !S || !st.id || st.part === 'end') return; const at = ctx.currentTime + 0.03, id = st.id; release(S, at, 0.12); st.next = null; begin(id, 'end', at); },
   grow(n, now) { part = n; if (!now || !ctx || !S || !st.id || st.part === 'end') return; const at = ctx.currentTime + 0.03; release(S, at, 0.2); begin(st.id, 'body', at); st.lap = 0; },
   /* what is playing, for a check that has no ears, and for the page that lists the music */
   state() { return { piece: st.id || st.next, part: st.id ? st.part : st.waitFrom >= 0 ? 'wait' : null, lap: st.lap, lift: st.lift, grown: part, ending: st.ending, recorded: !!(rec && rec.ready), failed: !!(rec && rec.failed), bytes: rec ? rec.bytes : 0 }; },

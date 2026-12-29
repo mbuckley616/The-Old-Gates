@@ -50,7 +50,8 @@ export function warMood(old) {
   const r = G.raid && G.raid.music(); if (r) { state.piece = 'chase'; state.lift = r.up; state.lastT = G.t; if (G.sound && G.sound.heldBack) { G.sound.heldBack(r.far); G.sound.lift(r.up); } return 'chase'; }
   if (state.piece === 'chase') { state.piece = null; if (G.sound && G.sound.heldBack) G.sound.heldBack(false); }
   const boss = G.boss && !G.boss.dead && G.boss.zone === G.zone ? G.boss : null;
-  if (boss && boss.ti && boss.ti.over) { state.piece = null; state.lift = false; if (G.sound && G.sound.lift) G.sound.lift(false); return 'none'; }   /* it is over with the giant, though he stands there yet: what comes then has its own quiet (Session 4050) */
+  /* it is over with the giant, though he is there yet: his piece until he has come down, and then none, for what comes after has its own quiet (Session 4050) */
+  const ti = G.titanFight && G.titanFight.Fight.e; if (ti && ti.over && G.foes.some((f) => f.ti === ti && f.zone === G.zone)) { if (state.piece === 'giant' && ti.act && ti.act.name === 'last' && ti.act.t < 1.4) return 'giant'; state.piece = null; state.lift = false; if (G.sound && G.sound.lift) G.sound.lift(false); return 'none'; }
   const inIt = G.foes.filter((f) => !f.dead && f.zone === G.zone && ((f.ai === 'fight' && f.dist(p) < WAR.near) || f === boss));
   if (!inIt.length) {
     if (state.piece && G.t - state.lastT < WAR.hold) return state.piece;
