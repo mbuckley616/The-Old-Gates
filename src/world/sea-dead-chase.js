@@ -10,8 +10,10 @@
                     and one hold at a time, done at a swimmer's pace (`Shoal.haste`)
      you climb out, on a roof, a rock, the tower      they gather round it as near as they can come, and stand in the water looking up. Your breath and your magic come back
      you are past the rocks      each goes on `turn` metres outside them and no farther: slows, stands, looks after you, and sinks. It lies down where it lay, and is there if you come back
-   THE COST. While they are awake the ice costs `toll` of a full bar each second (the sea's run and climb, which make skating nearly free elsewhere, count for nothing here): eleven seconds of it.
-   Straight home from the bridge's end is about nine. What the last third is like is game/schools.js (`thin`). With the bar nearly out no new ice is begun under `fresh` of it.
+     the bell is rung      each that is not at you comes to the water before the tower and stays there while it sounds (sea-dead-lure.js)
+   HOW MANY. No more than `most` at once. Those about the tower's foot are up already; those in the streets come up out of the dark one after another, `after` seconds apart. One you have killed is dead for
+   `beaten` seconds, and longer if you are by. THE COST is the ordinary cost of skating, and nothing here holds it, gives it back or takes more of it (game/schools.js, `ice`): what the last third of it is
+   like is there too (`thin`).
    Nothing here is saved, and nothing here decides anything by a frame: a place is a place. Rolls that are only for the look are `R`. First guesses, measured in the devlog */
 import { G, say } from '../game/ctx.js';
 import { rng, clamp, damp, dampAngle, angDelta, lerp, smooth, sat } from '../core/util.js';
@@ -23,7 +25,7 @@ import { swim } from './sea-dead-lure.js';
 import { Waters } from './sea-dead-way.js';
 import { Under } from '../fx/underwater.js';
 
-export const CHASE = { swim: 4.15, odd: 0.16 /* no two quite as fast */, turn: 25, spread: 1.7, apart: 1.7, fight: 6.5, slow: 5 /* skating slower than this, you can be reached */, reach: 2.2, tell: 0.7, stand: 3, sink: 0.4, rest: 5, lunge: 3.2, toll: 0.09, fresh: 0.15, wake: 11, rise: 3, later: 6 };
+export const CHASE = { swim: 4.15, odd: 0.16 /* no two quite as fast */, turn: 25, spread: 1.7, apart: 1.7, fight: 6.5, slow: 5 /* skating slower than this, you can be reached */, reach: 2.2, tell: 0.7, stand: 3, sink: 0.4, rest: 5, lunge: 3.2, wake: 11, rise: 3, later: 6, most: 11, after: 2.5, beaten: 300 };
 const R = rng('sea:dead:chase'), TAU = Math.PI * 2, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const free = (x, z, r = 0.45) => { const Z = Zones.sea; return !Z.blocked(x, -0.3, z, r) && !Z.blocked(x, -1, z, r); };
 
@@ -52,13 +54,13 @@ function move(b, h, vx, vz, dt) {
 }
 
 /* drawn: along the water when it swims, upright when it is slow or at you */
-function draw(b, dt, p, mad) {
+function draw(b, dt, at, mad) {
   const h = b.hunt, r = b.rig.root; h.lie = damp(h.lie, h.v > 1.6 && b.st === 'wait' || b.st === 'come' && h.v > 3 ? 1 : 0, 4, dt); if (h.lie < 0.02) h.lie = 0; b.lie = h.lie;
-  if (h.lie > 0.25) { place(b, true, dt); swim(b, h, dt); b.yaw = dampAngle(b.yaw, h.hd, 7, dt); } else { const w = b.yaw; pose(b, dt, p.pos, mad); if (h.lie > 0.05) b.yaw = w; place(b, true, dt); }
+  if (h.lie > 0.25) { place(b, true, dt); swim(b, h, dt); b.yaw = dampAngle(b.yaw, h.hd, 7, dt); } else { const w = b.yaw; pose(b, dt, at, mad); if (h.lie > 0.05) b.yaw = w; place(b, true, dt); }
   if (!r.visible) return; const y = Swell.at(b.x, b.z); r.rotation.order = 'YXZ'; r.rotation.set(-1.42 * h.lie, b.yaw, 0.12 * h.lie * Math.sin(h.ph)); if (h.lie) r.position.y = lerp(b.y, lerp(y - 3.3, y - 0.62 - b.low * 0.6, smooth(0, 1, b.up)) - (b.deep || 0), h.lie);
   /* its wake: what it is seen by from the side, and from far off */
-  if (G.noDraw || !G.fx || b.deep > 0.8 || b.up < 0.4) return; G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); if (off > 200 || Math.random() > dt * (h.v > 2 ? (off > 40 ? 12 : 16) : 2)) return; const e = -1.3 * h.lie, wx = b.x + Math.sin(b.yaw) * e, wz = b.z + Math.cos(b.yaw) * e;
-  for (let i = 0; i < 3; i++) G.fx.soft.emit(wx + (Math.random() - 0.5) * 0.8, y + 0.06, wz + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, i ? 0 : 0.8 * h.lie, (Math.random() - 0.5) * 0.6, off > 40 ? 2.2 : 1.4, off > 40 ? 0.26 : 0.13, 0.9, 0.96, 0.98, off > 40 ? 0.75 : 0.5, i ? 0 : 5, 1.2, off > 40 ? 0.2 : 0.12);
+  if (G.noDraw || !G.fx || b.deep > 0.8 || b.up < 0.4) return; G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); if (off > 200 || Math.random() > dt * (h.v > 2 ? (off > 40 ? 12 : 16) : off > 25 ? 4 : 2)) return; const e = -1.3 * h.lie, wx = b.x + Math.sin(b.yaw) * e, wz = b.z + Math.cos(b.yaw) * e;
+  for (let i = 0; i < 3; i++) G.fx.soft.emit(wx + (Math.random() - 0.5) * 0.8, y + 0.06, wz + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, i ? 0 : 0.8 * h.lie, (Math.random() - 0.5) * 0.6, off > 40 ? 2.2 : 1.4, off > 40 ? (h.v > 2 ? 0.26 : 0.17) : 0.13, 0.9, 0.96, 0.98, off > 40 ? 0.75 : 0.5, i ? 0 : 5, 1.2, off > 40 ? 0.2 : 0.12);
   if (h.v > 2 && Math.random() < 0.18) spray(b.x - Math.sin(b.yaw), b.z - Math.cos(b.yaw), 5, off > 40 ? 3.4 : 2.2);   /* an arm coming over */
 }
 
@@ -66,45 +68,47 @@ function draw(b, dt, p, mad) {
 export function chase(D, dt, p, awake) {
   const C = CHASE, L = D.list, sp = Math.hypot(p.vel.x, p.vel.z), swims = D.afloat, up = dry(p), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), edge = D.o.edge || (() => -99), pOut = edge(p.pos.x, p.pos.z), pace = swims && sp > 1.2 ? Math.min(C.swim, sp + 0.6) : 0 /* what they swim at beside you: a little over your own, up to all they have */, d0 = Math.hypot(p.pos.x, p.pos.z); let n = 0, near = 1e9, first = null;
   const WS = D.waters || (D.waters = new Waters(edge)), go = WS.ready; if (!go) WS.look(6); else if (G.t >= (D.wayT || 0) || G.t < (D.wayT || 0) - 1) { D.wayT = G.t + 0.35; WS.from(p.pos.x, p.pos.z); } const S = D.shoal; S.haste = pace; const wet = { ...(d0 > HANDS.wall ? WET : WETNEAR), v: pace, on: pOut < C.turn + 4 }; if (!p.icy || sp > C.slow) D.still_ = 0; else D.still_ = (D.still_ || 0) + dt;
+  const bell = D.lure && D.lure.on ? D.lure : null, BW = bell && go ? bell.ways(WS) : null;
   for (const b of L) {
-    if (b.ear) { if (b.hunt) calm(b); continue; }   /* gone to the bell (sea-dead-lure.js) */
     if (b.dead) { if (!b.over) { if (b.hunt) calm(b); S.mind(b, dt, p, NONE); pose(b, dt * 0.25, p.pos, false); place(b, false, dt); } continue; }   /* (one you have killed does not come after you) */
     let h = b.hunt;
     if (!h || h.gone) {
-      if (!awake(b) || (h && G.t - h.gone < C.rest) || pOut > 12) { if (b.up > 0) { b.want = 0; b.up = Math.max(0, b.up - C.sink * dt); pose(b, dt, p.pos, false); place(b, false, dt); } continue; }
-      if (b.asleep) { if (Math.hypot(b.home[0] - p.pos.x, b.home[1] - p.pos.z) > C.wake || up || p.rapt) continue; b.x = b.home[0]; b.z = b.home[1]; rouse(b, D, Math.min(8, -Zones.sea.groundAt(b.x, b.z, -1) - 2)); say('undead_groan', _v.set(b.x, 0, b.z), 0.6); if (Under.built && !G.noDraw) for (let i = 0; i < 20; i++) Under.bubble(b.x + (Math.random() - 0.5), -4 - Math.random() * 3, b.z + (Math.random() - 0.5), 0.02 + Math.random() * 0.05, 0, 0.6, 0); }
-      else rouse(b, D); h = b.hunt;
+      if (!awake(b) || (h && G.t - h.gone < C.rest) || (pOut > 12 && !bell)) { if (b.up > 0) { b.want = 0; b.up = Math.max(0, b.up - C.sink * dt); pose(b, dt, p.pos, false); place(b, false, dt); } continue; }
+      if (b.asleep) { if (Math.hypot(b.home[0] - p.pos.x, b.home[1] - p.pos.z) > C.wake || up || p.rapt || bell) { if (b.up > 0) { b.up = 0; b.rig.root.visible = false; } continue; } b.x = b.home[0]; b.z = b.home[1]; rouse(b, D, Math.min(8, -Zones.sea.groundAt(b.x, b.z, -1) - 2)); say('undead_groan', _v.set(b.x, 0, b.z), 0.6); if (Under.built && !G.noDraw) for (let i = 0; i < 20; i++) Under.bubble(b.x + (Math.random() - 0.5), -4 - Math.random() * 3, b.z + (Math.random() - 0.5), 0.02 + Math.random() * 0.05, 0, 0.6, 0); }
+      else rouse(b, D, b.up > 0 ? 0 : clamp(-Zones.sea.groundAt(b.x, b.z, -1) - 2, 0, 8)); h = b.hunt;
     }
-    n++; const ox = p.pos.x - b.x, oz = p.pos.z - b.z, off = Math.hypot(ox, oz), over = edge(b.x, b.z);
-    const end = over > C.turn + (b.i % 5) * 0.8 - 1.6; if (end && !h.back && (b.st === 'come' || b.st === 'stalk')) S.loose(b);
+    n++; const ox = p.pos.x - b.x, oz = p.pos.z - b.z, off = Math.hypot(ox, oz), over = edge(b.x, b.z), hears = !!bell && bell.hears(b, off); if (hears && h.back && b.up > 0.3) { h.back = 0; b.want = 1; }
+    const end = !hears && over > C.turn + (b.i % 5) * 0.8 - 1.6; if (end && !h.back && (b.st === 'come' || b.st === 'stalk')) S.loose(b);
+    /* 0. badly hurt: under, and off, and after you again when it comes up (until this was seen to here it stayed as it was, at your side, and no blow could find it) */
+    if (b.st === 'away') { h.at = false; S.mind(b, dt, p, NONE); if (b.st !== 'away') b.up = Math.min(b.up, 0.4); draw(b, dt, p.pos, false); continue; }
     /* 1. in the water with it, and it has come up with you: the fight, at a swimmer's pace. And one that is hurt, held off or driven under sees that out */
-    const busy = b.st !== 'wait'; if (!h.back && b.up > 0.5 && b.foe && ((busy && b.st !== 'wait') || (swims && !end && off < (h.at ? C.fight + 2 : C.fight)))) { const x = b.x, z = b.z; if (S.mind(b, dt, p, swims ? wet : up ? { ...NONE, near: 0 } : NONE)) { h.at = true; if (b.over) continue; const v = Math.hypot(b.x - x, b.z - z) / dt; h.v = damp(h.v, Math.min(v, 6), 6, dt); if (h.v > 0.5) h.hd = dampAngle(h.hd, Math.atan2(-(b.x - x), -(b.z - z)), 6, dt); draw(b, dt, p, true); if (off < near) { near = off; first = b; } if (swims || b.st !== 'wait') continue; } }
+    const busy = b.st !== 'wait'; if (!h.back && b.up > 0.5 && b.foe && ((busy && b.st !== 'wait') || (swims && !end && off < (h.at ? C.fight + 2 : C.fight)))) { const x = b.x, z = b.z; if (S.mind(b, dt, p, swims ? wet : up ? { ...NONE, near: 0 } : NONE)) { h.at = true; if (b.over) continue; const v = Math.hypot(b.x - x, b.z - z) / dt; h.v = damp(h.v, Math.min(v, 6), 6, dt); if (h.v > 0.5) h.hd = dampAngle(h.hd, Math.atan2(-(b.x - x), -(b.z - z)), 6, dt); draw(b, dt, p.pos, true); if (off < near) { near = off; first = b; } if (swims || b.st !== 'wait') continue; } }
     h.at = false; b.tip = damp(b.tip, 0, 5, dt); b.grab = damp(b.grab, 0, 9, dt); b.lift = 0;
     /* 2. far enough out: it stands, looks after you, and goes down */
     if (!h.back && end) { h.back = 1e-6; h.stay = C.stand + (b.i % 4) * 0.7; say('undead_groan', _v.set(b.x, 0, b.z), 0.6); }
     if (h.back) {
       h.back += dt; h.v = damp(h.v, 0, 1.6, dt); if (h.back > h.stay) { b.want = 0; b.up = Math.max(0, b.up - C.sink * dt); } move(b, h, -Math.sin(h.hd) * h.v, -Math.cos(h.hd) * h.v, dt); b.rear = 0;
-      if (b.up <= 0) { calm(b); b.hunt = { gone: G.t }; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.y = -9; if (b.foe) S.D.off(b); ring(b.x, b.z, 0.9); continue; } draw(b, dt, p, false); if (b.foe) S.put(b); continue;
+      if (b.up <= 0) { calm(b); b.hunt = { gone: G.t }; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.y = -9; if (b.foe) S.D.off(b); ring(b.x, b.z, 0.9); continue; } draw(b, dt, p.pos, false); if (b.foe) S.put(b); continue;
     }
     /* 3. up out of the deep */
     if (b.deep > 0) b.deep = Math.max(0, b.deep - (h.from ? C.rise : 1.5) * dt); if (h.from && b.deep <= 0) { h.from = 0; spray(b.x, b.z, 16, 4); say('step_water', _v.set(b.x, 0, b.z), 0.7); } const was = b.up; if (h.stuck <= 4) b.up = Math.min(1, b.up + b.pace * dt); if (was < 0.5 && b.up >= 0.5) { spray(b.x, b.z, 12, 3); say('step_water', _v.set(b.x, 0, b.z), 0.6); }
     /* 4. where it is going */
-    let gx, gz, v = C.swim * (1 + C.odd * (((b.i * 0.618) % 1) - 0.45)), arrive = 0; const calmIce = p.icy && sp < C.slow && !up;
-    if (up || high > 3) { [gx, gz] = seat(b, h, p); arrive = 2.2; } else {
+    let gx, gz, v = C.swim * (1 + C.odd * (((b.i * 0.618) % 1) - 0.45)), arrive = 0; const calmIce = p.icy && sp < C.slow && !up && !hears;
+    if (hears) { [gx, gz] = bell.seat(b); arrive = 2.2; } else if (up || high > 3) { [gx, gz] = seat(b, h, p); arrive = 2.2; } else {
       const t = clamp(off / (sp + v), 0, 3.5), s = ((b.i % 5) - 2) * C.spread * Math.min(1, off / 14), k = off || 1; gx = p.pos.x + p.vel.x * t; gz = p.pos.z + p.vel.z * t;
       if (calmIce || (swims && off < 14)) { const a = b.i * 2.39996; if (off > 3) { gx += Math.cos(a) * 1.5; gz += Math.sin(a) * 1.5; } } gx += -oz / k * s; gz += ox / k * s;
     }
     const ex = gx - b.x, ez = gz - b.z, e = Math.hypot(ex, ez); if (arrive) v = Math.min(v, e * 1.4); if (calmIce && off < C.reach * 0.75) v = 0; if (b.up < 0.5) v = 0;
-    if ((h.look -= dt) <= 0) { h.look = 0.12 + R() * 0.08; if (e > 0.6) { const way = go && !WS.line(b.x, b.z, gx, gz) ? WS.toward(b.x, b.z, clear) : null; h.to = way === null ? steer(b, h, Math.atan2(-ex, -ez)) : way; h.way = way !== null; } if ((h.wait = (h.wait || 0) + 1) > 8) { h.wait = 0; if (v > 2 && Math.hypot(b.x - h.px, b.z - h.pz) < 1) { h.hand = -h.hand; h.stuck++; } else h.stuck = 0; h.px = b.x; h.pz = b.z; } }
+    if ((h.look -= dt) <= 0) { h.look = 0.12 + R() * 0.08; if (e > 0.6) { const N = hears ? BW : WS, way = go && !WS.line(b.x, b.z, gx, gz) ? N.toward(b.x, b.z, clear) : null; h.to = way === null ? steer(b, h, Math.atan2(-ex, -ez)) : way; h.way = way !== null; } if ((h.wait = (h.wait || 0) + 1) > 8) { h.wait = 0; if (v > 2 && Math.hypot(b.x - h.px, b.z - h.pz) < 1) { h.hand = -h.hand; h.stuck++; } else h.stuck = 0; h.px = b.x; h.pz = b.z; } }
     if (h.way) v = Math.max(v, 3); if (h.to !== undefined && e > 0.4) h.hd += clamp(angDelta(h.hd, h.to), -3.4 * dt, 3.4 * dt); h.v = damp(h.v, v, v > h.v ? 2.2 : 4, dt);
     /* one goes by within its reach at a skater's pace: it throws itself, and is too late */
-    if (p.icy && sp > RUNS && off < C.lunge && G.t > (h.threw || 0)) { h.threw = G.t + 3; h.v = 6.5; h.hd = Math.atan2(-ox, -oz); spray(b.x, b.z, 18, 4.6); say('undead_groan', _v.set(b.x, 0, b.z), 0.9); say('step_water', _v.set(b.x, 0, b.z), 0.8); }
+    if (!hears && p.icy && sp > RUNS && off < C.lunge && G.t > (h.threw || 0)) { h.threw = G.t + 3; h.v = 6.5; h.hd = Math.atan2(-ox, -oz); spray(b.x, b.z, 18, 4.6); say('undead_groan', _v.set(b.x, 0, b.z), 0.9); say('step_water', _v.set(b.x, 0, b.z), 0.8); }
     let vx = -Math.sin(h.hd) * h.v, vz = -Math.cos(h.hd) * h.v; for (const q of L) if (q !== b && q.hunt && !q.hunt.gone && !q.dead) { const x = b.x - q.x, z = b.z - q.z, l = Math.hypot(x, z); if (l < C.apart && l > 1e-3) { const m = (C.apart - l) * 1.6 / l; vx += x * m; vz += z * m; } } move(b, h, vx, vz, dt);
     /* (one that has got nowhere for six seconds, in some corner nobody has thought of, goes under and lies down again) */
     if (h.stuck > 4) { b.want = 0; b.up = Math.max(0, b.up - C.sink * 2 * dt); if (b.up <= 0) { calm(b); b.hunt = { gone: G.t }; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.y = -9; if (b.foe) S.D.off(b); continue; } }
     /* 5. you stand on the ice, or creep on it, and it is there: it rears, and comes down on it */
     const at = calmIce && b.up > 0.9 && off < C.reach && !p.rapt && !p.dead; h.lay = at ? h.lay + dt : Math.max(0, h.lay - dt); b.rear = damp(b.rear, at ? 1 : 0, 8, dt); if (at && h.lay - dt <= 0 && G.t > (h.told || 0) && (h.told = G.t + 3)) say('undead_groan', _v.set(b.x, 0, b.z), 1); if (at && h.lay > C.tell && D.still_ > 0.5) { D.crack(p, b); for (const q of L) if (q.hunt) q.hunt.lay = 0; }
-    draw(b, dt, p, true); if (b.foe) S.put(b); if (off < near) { near = off; first = b; }
+    draw(b, dt, hears ? bell.up : p.pos, true); if (b.foe) S.put(b); if (off < near) { near = off; first = b; }
   }
   D.nearest = near;
   /* heard from where the nearest is, sooner the nearer */
@@ -112,5 +116,3 @@ export function chase(D, dt, p, awake) {
   return n;
 }
 const RUNS = 9;
-/* how much of a full bar it costs a second to skate where they are awake: a bar over 100 goes further, but not by as much as it is longer */
-export const tolled = (max) => CHASE.toll * (Math.min(max, 100) + 0.5 * Math.max(0, max - 100));

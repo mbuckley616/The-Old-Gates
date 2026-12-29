@@ -55,11 +55,9 @@ export class Shoal {
   constructor(D) { this.D = D; this.next = 0; this.busy = 0; this.holder = null; this.nextPull = 0; this.ask = { x: 0, y: 0, z: 0, v: 0, tip: 0, rear: 0, grab: 0, lift: 0 }; }
   /* once a step, before any of them */
   begin(all) {
-    /* one that has heard the tower's bell (sea-dead-lure.js): it lets go, is nobody's to fight while it is away, and comes back as it was, hurt if it was hurt */
-    for (const b of all) if (b.ear && !b.dead && (b.foe || b.st !== 'wait')) { delist(b, this.D); if (this.holder === b) this.holder = null; b.st = 'wait'; b.sT = 0; b.deep = b.tip = b.rear = b.grab = b.vx = b.vy = b.vz = 0; b.rest = 1.5; }
     let n = 0; for (const b of all) if (b.st === 'come' || b.st === 'reach' || b.st === 'grab' || b.st === 'hold' || b.st === 'stalk' || b.st === 'rise' || b.st === 'clutch') n++; this.busy = n; this.puller = all.find((b) => b.st === 'rise' || b.st === 'clutch') || null; this.due = false; /* a drowner whose turn it is goes before the others */ if (G.player && G.t > this.nextPull && room(G.player)) for (const b of all) if (b.st === 'wait' && b.foe && b.rest <= 0 && b.up > 0.9 && pulls(b) && b.foe.dist(G.player) < 7) this.due = true;
     const h = this.holder; if (h && h.st !== 'hold' && h.st !== 'clutch') this.holder = null;
-    const p = G.player; for (const b of all) { const near = !b.over && (b.st !== 'away' || b.foe) && b.up > 0.5 && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 36 && (this.D.mode !== 'run' || this.D.afloat || this.D.dryT); if (near && !b.dead) enlist(b, this.D); else if (b.foe && (!near || b.over || (b.dead && b.foe.deadT > 2.5))) { delist(b, this.D); if (!b.dead && b.st !== 'away') { b.st = 'wait'; b.sT = 0; if (this.holder === b) this.holder = null; } /* (you were taken off elsewhere: it has let go) */ } }
+    const p = G.player; for (const b of all) { const near = !b.over && (b.st !== 'away' || b.foe) && b.up > 0.5 && Math.hypot(b.x - p.pos.x, b.z - p.pos.z) < 36; if (near && !b.dead) enlist(b, this.D); else if (b.foe && (!near || b.over || (b.dead && b.foe.deadT > 2.5))) { delist(b, this.D); if (!b.dead && b.st !== 'away') { b.st = 'wait'; b.sT = 0; if (this.holder === b) this.holder = null; } /* (you were taken off elsewhere: it has let go) */ } }
   }
   loose(b, rest = FIGHT.rest) { b.st = 'wait'; b.rest = lerp(rest[0], rest[1], R()); if (this.holder === b) this.holder = null; }
   /* moved, unless something stands there. `y` is the height of its feet */

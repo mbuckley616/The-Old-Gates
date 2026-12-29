@@ -13,11 +13,10 @@
        run     metres off the middle where they let go, if you have gone home no other way
        strays  [[x, z], ...] off the middle: a few on the swim in, one at each. It comes up as you swim near, is slow, keeps within `STRAY.leash` of
                its own place, and never takes the last of you
-       lies    [[x, z], ...] off the middle: the last so many of the `n` lie at these and not about its foot
+       lies    [[x, z], ...] off the middle: the last so many of the `n` lie at these, on the bottom, and not about its foot: they come up one after another once the run has begun,
+               or all at once for the place's bell (sea-dead-lure.js)
        sleep   [[x, z], ...] a few more, on the bottom: one wakes when you go over it, on the run
        edge    (x, z) => metres outside the place's own bounds, less than nothing within them: they follow `CHASE.turn` beyond it
-       host    [[x, z], ...] off the middle: a crowd of them, drawn with one draw for all of one body, that comes up for the place's bell and for nothing else
-               (sea-dead-lure.js; until Session 3969 they stood in the way of the run too)
        home    { x, z, r }: dry ground off the middle that ends the run, as the ship's deck does
    It hands back { gathered(), woke(), up, mode, list }: `when` and `then` of a stone (game/earned.js). `Crossing.update` steps it: nothing to tick.
 
@@ -38,12 +37,11 @@ import { Zones } from './collide.js';
 import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
 import { Waters } from './sea-dead-way.js';
-import { U } from '../render/shared.js';
 import { Shoal, delist, fresh } from './sea-dead-fight.js';   /* how one of them fights (Session 3920) */
-import { CHASE, calm, chase, tolled } from './sea-dead-chase.js';   /* and how they come after you (Session 3969) */
+import { CHASE, calm, chase } from './sea-dead-chase.js';   /* and how they come after you (Session 3969) */
 
 export const HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 20, near: 0.2 }, RUN = { harm: 0.07, leaves: 0.1 }, STRAY = { near: 24, swim: 1.35, leash: 11, harm: 0.06 };
-const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), _m = new THREE.Matrix4(), _one = new THREE.Vector3(1, 1, 1), R = rng('sea:dead');
+const TAU = Math.PI * 2, _e = new THREE.Euler(), _v = new THREE.Vector3(), _w = new THREE.Vector3(), _q = new THREE.Quaternion(), R = rng('sea:dead');
 export const NONE = { on: false, near: 0, harm: 0, leaves: 1 }, WET = { on: true, rises: true, near: 600, harm: HANDS.harm, leaves: 0 }, WETNEAR = { ...WET, leaves: HANDS.near }; const places = [];
 
 /* a ring on the water, and what is thrown up */
@@ -74,7 +72,7 @@ class Drowned {
   constructor(o) { this.o = { n: 26, ring: [11, 18], first: 5, top: 15, run: 380, ...o }; this.list = []; this.group = null; this.had = 0; this.rolled = 0; this.shoal = new Shoal(this); this.still(); }
   get up() { let n = 0; for (const b of this.list) if (b.up > 0.6 && !b.dead) n++; return n; }
   get here() { if (G.zone !== 'sea' || !REGIONS.sea) return false; const o = REGIONS.sea.origin; return o[0] === this.o.at.x && o[1] === this.o.at.z; }
-  still() { for (const b of [...this.list, ...(this.away || [])]) fresh(b, this); this.shoal.holder = null; for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; for (const h of this.host || []) h.up = 0; for (const m of this.hosts || []) m.visible = false; this.mode = 'still'; this.few = false; for (const b of this.list) calm(b); this.lag = this.ran = this.side = this.cry = 0; for (const b of this.away || []) { b.up = b.want = 0; b.rig.root.visible = false; } }
+  still() { for (const b of [...this.list, ...(this.away || [])]) fresh(b, this); this.shoal.holder = null; for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; this.lure?.still(); this.mode = 'still'; this.few = false; for (const b of this.list) calm(b); this.lag = this.ran = this.side = this.cry = 0; for (const b of this.away || []) { b.up = b.want = 0; b.rig.root.visible = false; } }
   /* where each waits, round the foot: nowhere there is anything solid, nor a floor under the water it could be seen to stand on */
   homeOf(i) {
     const o = this.o, lies = (o.sleep || [])[i - o.n] || (o.lies || [])[i - o.n + (o.lies || []).length]; if (lies) { for (let k = 0; k < 40; k++) { const r = 0.45 * k, x = lies[0] + Math.cos(k * 2.4) * r, z = lies[1] + Math.sin(k * 2.4) * r; if (!Zones.sea.blocked(x, -0.6, z, 0.7)) return [x, z]; } return lies; }   /* in the streets of the place, away from the foot */
@@ -89,7 +87,9 @@ class Drowned {
     return { i, rig, x: h[0], z: h[1], home: h, y: 0, base: 0, st: 'wait', sT: 0, rest: 0, deep: 0, tip: 0, rear: 0, grab: 0, vx: 0, vy: 0, vz: 0, hp: 0, dead: false, over: false, fled: false, foe: null, up: 0, want: 0, pace: 1, wait: 0, yaw: R() * TAU, ph: R() * 20, k: 0.7 + R() * 0.6, low: R() * 0.32, stay: 0, far: null };
   }
   quiet() { return !!flag(this.o.id + ':quiet'); }
-  gathered() { let dead = 0; for (const b of this.list) if (b.dead) dead++; /* (those you have killed do not hold the stone asleep) */ return this.quiet() || (this.peak >= 1 && this.up + dead >= this.o.n * 0.7); }
+  gathered() { let dead = 0; for (const b of this.list) if (b.dead && b.i < this.foot) dead++; /* (those you have killed do not hold the stone asleep) */ return this.quiet() || (this.peak >= 1 && this.up + dead >= this.foot * 0.7); }
+  /* how many of them wait about the foot of it, and come up as you climb */
+  get foot() { return this.o.n - (this.o.lies || []).length; }
   /* they are after you already: for a link */
   /* another world, begun or read in: none of them has stirred in it (it listened for a word nobody says; Session 3969). Asked first by whatever puts one of them somewhere, or the next step would put it back */
   fresh() { if (this.told !== S.w) { this.told = S.w; this.still(); } }
@@ -105,13 +105,15 @@ class Drowned {
     const p = G.player, o = this.o; if (!(dt > 0) || !p) return; this.fresh();
     if (!this.here || p.dead && this.mode === 'still') { if (this.mode !== 'still') this.still(); return; }
     const d = Math.hypot(p.pos.x, p.pos.z), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), owned = hasMove('uisce', 'sprint'), under = p.mode === 'dive', swims = (p.wet > 0.7 || under) && !p.icy, aboard = !!p.deck && p.deck.id === 'ship';
-    this.shoal.begin(this.away ? [...this.list, ...this.away] : this.list); this.stray(dt, p, d, swims); this.crowd(dt, p);
+    this.shoal.begin(this.away ? [...this.list, ...this.away] : this.list); this.stray(dt, p, d, swims); this.beaten(p);
+    this.afloat = swims; this.dryT = dry(p); if (this.shoal.holder) this.iceless(p, 0.3); const bell = this.lure && this.lure.on;   /* (whoever has you by the arms or the legs has you off your ice, too) */
     if (this.quiet()) { /* been done: some of them are still here */
       if (this.mode !== 'run' && o.edge && owned && !p.rapt && !aboard && o.edge(p.pos.x, p.pos.z) < 0 && high < 3 && !dry(p) && (p.icy || swims) && d < o.run) { this.mode = 'run'; this.few = true; this.ran = 0; for (const b of this.list) if (b.up <= 0) { fresh(b, this); b.x = b.home[0]; b.z = b.home[1]; } }
-      if (this.mode === 'run') this.run(dt, p, d, aboard); else this.sink(dt, p); return; }
+      if (this.mode === 'run') this.run(dt, p, d, aboard); else if (bell) this.called(dt, p, (b) => b.i >= o.n - CHASE.later && b.i < o.n); else this.sink(dt, p); return; }
     if (d < 16 && !aboard && high > o.first) this.peak = Math.max(this.peak, clamp((high - o.first) / (o.top * 0.86 - o.first), 0.05, 1)); if (flag(o.id + ':up') || (owned && d < 40 && !aboard)) this.peak = 1;
     if (!owned && d > 60) this.peak = 0;
-    if (this.peak <= 0) { if (this.mode !== 'still') { this.sink(dt, p); if (!this.up) this.still(); } return; }
+    if (bell && this.mode !== 'run' && !(owned && !p.rapt && !aboard && d > 7 && high < 14 && (p.icy || swims || !p.grounded))) { if (this.mode === 'still') this.mode = 'gather'; this.called(dt, p, (b) => b.i < o.n); return; }
+    if (this.peak <= 0 && !bell) { if (this.mode !== 'still') { this.sink(dt, p); if (!this.up) this.still(); } return; }
     if (this.mode === 'still') this.mode = 'gather'; if (o.edge) { if (!this.waters) this.waters = new Waters(o.edge); this.waters.look(1); }   /* the water of the place, looked at while you climb (sea-dead-way.js) */
     const n = Math.max(2, Math.ceil(this.peak * o.n)); if (this.list.length < n) this.make();   /* (one a step: a body is a skeleton and a material) */
     /* away over the water with what the stone gave */
@@ -119,8 +121,8 @@ class Drowned {
     if (this.mode === 'run') { this.run(dt, p, d, aboard); return; }
     const Z = Zones.sea, how = { on: swims && d < 60, rises: true, near: under ? 24 : 80, harm: HANDS.harm, leaves: d < HANDS.wall ? HANDS.near : 0 };
     for (const b of this.list) {
-      if (b.over) continue; if (b.dead || (b.up > 0.5 && b.want && b.wait <= 0) || b.st === 'away') { if (this.shoal.mind(b, dt, p, how)) { if (b.over) continue; pose(b, b.dead ? dt * 0.25 : dt, p.pos, !b.dead && swims); place(b, false, dt); continue; } }
-      const w = b.i < n && !b.asleep; if (w && !b.want) { b.want = 1; b.pace = 0.5 + R() * 0.3; b.wait = R() * 1.6; ring(b.x, b.z, 0.8); }
+      if (b.hunt) calm(b); /* (the bell has stopped) */ if (b.over) continue; if (b.dead || (b.up > 0.5 && b.want && b.wait <= 0) || b.st === 'away') { if (this.shoal.mind(b, dt, p, how)) { if (b.over) continue; pose(b, b.dead ? dt * 0.25 : dt, p.pos, !b.dead && swims); place(b, false, dt); continue; } }
+      const w = b.i < Math.min(n, this.foot); if (w && !b.want) { b.want = 1; b.pace = 0.5 + R() * 0.3; b.wait = R() * 1.6; ring(b.x, b.z, 0.8); }
       if (b.wait > 0) { b.wait -= dt; continue; } const was = b.up; b.up = clamp(b.up + dt * (b.want ? b.pace : -0.6), 0, 1); if (was < 0.35 && b.up >= 0.35) { spray(b.x, b.z, 8, 2.2); say('step_water', _v.set(b.x, 0, b.z), 0.5); }
       /* each goes back to where it waits, until it is up and you are in the water with it (sea-dead-fight.js) */
       const gx = b.home[0], gz = b.home[1], v = 0.8, ex = gx - b.x, ez = gz - b.z, e = Math.hypot(ex, ez); if (e > 0.15) { const m = Math.min(e, v * dt), nx = b.x + ex / e * m, nz = b.z + ez / e * m; if (!Z.blocked(nx, -0.3, nz, 0.35) && Z.groundAt(nx, nz, 0.3) < -1.4) { b.x = nx; b.z = nz; } }
@@ -132,11 +134,15 @@ class Drowned {
   end(p) { const was = this.few; this.mode = 'over'; this.few = false; this.shoal.haste = 0; for (const b of this.list) { calm(b); b.rear = 0; b.want = 0; b.wait = R() * 1.6; } if (was) return; setFlag(this.o.id + ':quiet'); setFlag(this.o.id + ':up', false); say('undead_groan', p.pos, 0.7); G.emit('save'); }
   /* THE RUN: sea-dead-chase.js. `few`: it has been done once, and you are back */
   run(dt, p, d, aboard) {
-    const o = this.o, y = Swell.at(p.pos.x, p.pos.z); this.ran += dt; if (!p.grounded && d > 6) p.softFall = true;
+    const o = this.o, y = Swell.at(p.pos.x, p.pos.z); this.ran += dt; 
     const home = (aboard && p.grounded) || (o.home && p.grounded && p.pos.y > y + 1.2 && Math.hypot(p.pos.x - o.home.x, p.pos.z - o.home.z) < o.home.r) || d > o.run; if (home) { this.end(p); return; }
-    if (this.list.length < this.count) this.make(); this.afloat = (p.wet > 0.7 || p.mode === 'dive') && !p.icy; if (!p.rapt) { p.tollT = G.t; p.toll = tolled(p.mpMax); p.iceMin = p.mpMax * CHASE.fresh; } if (this.shoal.holder) this.iceless(p, 0.3); this.dryT = dry(p);
-    this.hunting = chase(this, dt, p, (b) => (this.few ? b.i >= o.n - CHASE.later && b.i < o.n : true)); if (this.few && !this.hunting && this.ran > 3 && this.edge(p) > 12) this.end(p);
+    if (this.list.length < this.count) this.make();
+    this.hunting = chase(this, dt, p, (b) => (this.few ? b.i >= o.n - CHASE.later && b.i < o.n : (this.hunting || 0) < CHASE.most && (b.asleep || b.i < this.foot || this.ran > CHASE.after * (b.i - this.foot + 1)))); if (this.few && !this.hunting && this.ran > 3 && this.edge(p) > 12) this.end(p);
   }
+  /* the bell is going, and they are not after you: they come to it all the same */
+  called(dt, p, who) { if (this.list.length < this.o.n) this.make(); if (this.o.edge) { if (!this.waters) this.waters = new Waters(this.o.edge); this.waters.look(4); } this.hunting = chase(this, dt, p, who); }
+  /* those you have killed stay dead a while, and lie again where they lay when you are not by */
+  beaten(p) { for (const L of [this.list, this.away || []]) for (const b of L) { if (!b.over) { b.overT = 0; continue; } if (!b.overT) b.overT = G.t; if (G.t - b.overT > CHASE.beaten && Math.hypot(b.home[0] - p.pos.x, b.home[1] - p.pos.z) > 45) { calm(b); fresh(b, this); b.up = b.want = 0; b.x = b.home[0]; b.z = b.home[1]; } } }
   edge(p) { return this.o.edge ? this.o.edge(p.pos.x, p.pos.z) : 0; }
   get count() { return this.o.n + (this.o.sleep || []).length; }
   off(b) { delist(b, this); b.st = 'wait'; b.sT = 0; }
@@ -147,10 +153,10 @@ class Drowned {
   /* the few on the way in */
   stray(dt, p, d, swims) {
     const o = this.o, W = o.strays; if (!W) return; if (!this.away) this.away = []; const L = this.away; if (d < 300 && L.length < W.length) { L.push(this.body(this.o.n + L.length, W[L.length])); return; }
-    const how = { on: swims && this.mode !== 'run' && !this.quiet(), near: STRAY.near, harm: STRAY.harm * 1.35, leaves: HANDS.near };
+    const mine = this.mode !== 'run' && !this.quiet() && !(this.lure && this.lure.on) /* (they hear it as well, and go down) */, how = { on: swims && mine, near: STRAY.near, harm: STRAY.harm * 1.35, leaves: HANDS.near };
     for (const b of L) {
       if (b.over) continue; if (b.dead || b.up > 0.5 || b.st === 'away') { if (this.shoal.mind(b, dt, p, how)) { if (b.over) continue; if (!b.dead && b.st === 'wait' && !(how.on && Math.hypot(p.pos.x - b.home[0], p.pos.z - b.home[1]) < STRAY.near)) b.up = Math.max(0, b.up - 0.4 * dt); pose(b, b.dead ? dt * 0.25 : dt, p.pos, !b.dead && how.on); place(b, false, dt); continue; } }
-      const ox = p.pos.x - b.x, oz = p.pos.z - b.z, off = Math.hypot(ox, oz), hx = b.x - b.home[0], hz = b.z - b.home[1], on = this.mode !== 'run' && !this.quiet() && swims && Math.hypot(p.pos.x - b.home[0], p.pos.z - b.home[1]) < STRAY.near;
+      const ox = p.pos.x - b.x, oz = p.pos.z - b.z, off = Math.hypot(ox, oz), hx = b.x - b.home[0], hz = b.z - b.home[1], on = mine && swims && Math.hypot(p.pos.x - b.home[0], p.pos.z - b.home[1]) < STRAY.near;
       if (on && !b.want) { b.want = 1; ring(b.x, b.z, 0.8); say('undead_groan', _v.set(b.x, 0, b.z), 0.5); } if (!on) b.want = 0; b.up = clamp(b.up + dt * (b.want ? 0.45 : -0.4), 0, 1); if (!b.up) { b.x = b.home[0]; b.z = b.home[1]; b.rig.root.visible = false; continue; }
       if (on && b.up > 0.5 && off > 0.8) { const m = STRAY.swim * dt, nx = b.x + ox / off * m, nz = b.z + oz / off * m; if (Math.hypot(nx - b.home[0], nz - b.home[1]) < STRAY.leash || nx * hx + nz * hz < b.x * hx + b.z * hz) { b.x = nx; b.z = nz; } }
       pose(b, dt, p.pos, on); place(b, false, dt);
@@ -158,33 +164,12 @@ class Drowned {
   }
   /* a stray put somewhere else, for a jump-in: up already, `deep` metres under the top (game/waterfightjumps.js; Session 3920) */
   station(i, x, z, deep = 0) { this.fresh(); const a = this.away || (this.away = []); while (a.length <= i) a.push(this.body(this.o.n + a.length, this.o.strays[a.length])); if (!i) a.forEach((q, j) => { fresh(q, this); q.home = [...this.o.strays[j]]; q.up = q.want = 0; }); /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.base = -1.35; b.y = b.base - deep; b.rest = 1.5 + i; return b; }
-  /* those who stand on the straight way. Three bodies, each held in one shape and drawn wherever one of them is; what moves is the whole of it, on the water */
-  bodies() {
-    const N = 3, L = this.host = this.o.host.filter(([x, z]) => !Zones.sea.blocked(x, -0.6, z, 0.7)) /* (none in a rock or a house. Asked now, with this place held still, and not as it is laid, when the sea's other places are solid all over it; Session 3944) */.map(([x, z], i) => ({ x, z, hx: x, hz: z, up: 0, at: R(), ph: R() * 20, yaw: 0, m: i % N, low: R() * 0.3 })), e = { x: 0, y: 9, z: -9 }; this.hosts = [];
-    for (let n = 0; n < N; n++) {
-      const b = this.body([0, 5, 7][n], [0, 0]), r = b.rig; b.yaw = 0; b.ph = 3 + n * 2.1; pose(b, 0, e, n === 1); r.root.position.set(0, 0, 0); r.root.rotation.y = 0; r.root.updateMatrixWorld(true); r.farMesh.skeleton.update();
-      const g = r.farMesh.geometry.clone(), P = g.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < P.count; i++) { r.farMesh.getVertexPosition(i, v); P.setXYZ(i, v.x, v.y, v.z); } g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.computeVertexNormals();
-      this.farTris = g.index ? g.index.count / 3 : P.count / 3; this.group.remove(r.root); const m = new THREE.InstancedMesh(g, r.farMesh.material, L.filter((q) => q.m === n).length); m.frustumCulled = false; m.name = 'sea:dead:host'; m.visible = false; this.group.add(m); this.hosts.push(m);
-    }
-    /* the water broken white round each: what they are counted by from the top of a tower */
-    { const g = new THREE.PlaneGeometry(3, 3); g.rotateX(-Math.PI / 2); const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, uniforms: { uTime: U.uTime, uNight: U.uNight, noiseTex: U.noiseTex }, vertexShader: 'varying vec2 vQ; varying vec2 vP; void main() { vQ = position.xz / 1.5; vec4 w = instanceMatrix * vec4(position, 1.0); vP = w.xz; gl_Position = projectionMatrix * modelViewMatrix * w; }',
-      fragmentShader: 'uniform float uTime, uNight; uniform sampler2D noiseTex; varying vec2 vQ; varying vec2 vP; void main() { float d = min(length(vQ), 1.0), n = texture2D(noiseTex, vP * 0.33 + uTime * 0.03).r, k = texture2D(noiseTex, vP * 1.1 - uTime * 0.04).g; float a = smoothstep(0.42, 0.75, 0.55 * n + 0.35 * k + 0.4 * (1.0 - d)) * (1.0 - smoothstep(0.3, 1.0, d + 0.5 * (n - 0.5))); gl_FragColor = vec4(vec3(0.86, 0.94, 0.96) * mix(1.0, 0.2, uNight), a * 0.8); }' }), L.length); m.frustumCulled = false; m.visible = false; m.renderOrder = 7; m.name = 'sea:dead:white'; this.group.add(m); this.white = m; this.hosts.push(m); }
-  }
-  crowd(dt, p) {
-    if (!this.o.host || (!this.host && !(this.lure && this.lure.on))) return; if (!this.host) this.bodies(); const on = !this.quiet() && !!this.lure && this.lure.on && !this.lure.back, k = [0, 0, 0]; let any = false, w = 0;
-    for (const h of this.host) {
-      h.up = clamp(h.up + dt * (on || h.ear ? 0.5 : -0.38), 0, 1); h.ph += dt; if (!h.up) { h.x = h.hx; h.z = h.hz; } else any = true;
-      const dx = p.pos.x - h.x, dz = p.pos.z - h.z, off = Math.hypot(dx, dz); h.yaw = h.ear ? h.to : Math.atan2(-dx, -dz);
-      if (G.noDraw) continue; const y = Swell.at(h.x, h.z), M = this.hosts[h.m]; _q.setFromEuler(_e.set(0.1 * Math.sin(h.ph * 1.1) - 1.4 * (h.lie || 0) /* gone to the bell (world/sea-dead-lure.js; Session 3919) */, h.yaw + 0.25 * Math.sin(h.ph * 0.7), (h.ear ? h.sway : 0.14 * Math.sin(h.ph * 0.9 + 1)), 'YXZ')); _v.set(h.x, lerp(y - 3.3, y - (h.ear ? 0.78 : 1.12) - h.low * (h.ear ? 0.5 : 1) + 0.12 * Math.sin(h.ph * 1.6), smooth(0, 1, h.up)), h.z); M.setMatrixAt(k[h.m]++, _m.compose(_v, _q, _one)); _m.makeScale(h.up, 1, h.up); _m.setPosition(h.x, y + 0.06, h.z); this.white.setMatrixAt(w++, _m); if (h.up > 0.5 && off < 34 && Math.random() < dt * 2) ring(h.x, h.z, 0.4, 5);
-    }
-    for (const m of this.hosts) { m.visible = any; m.instanceMatrix.needsUpdate = true; }
-  }
   /* they go down, each in its own time, looking after you */
-  sink(dt, p) { for (const b of this.list) { if (b.over) continue; if (b.foe && !b.dead) delist(b, this); if (b.up <= 0 && !b.rig.root.visible) continue; b.want = 0; if (b.wait > 0) b.wait -= dt; else { const was = b.up; b.up = Math.max(0, b.up - dt * 0.38); if (was > 0.3 && b.up <= 0.3) ring(b.x, b.z, 0.9); } pose(b, dt, p.pos, false); place(b, false, dt); } }
+  sink(dt, p) { for (const b of this.list) { if (b.hunt) calm(b); if (b.over) continue; if (b.foe && !b.dead) delist(b, this); if (b.up <= 0 && !b.rig.root.visible) continue; b.want = 0; if (b.wait > 0) b.wait -= dt; else { const was = b.up; b.up = Math.max(0, b.up - dt * 0.38); if (was > 0.3 && b.up <= 0.3) ring(b.x, b.z, 0.9); } pose(b, dt, p.pos, false); place(b, false, dt); } }
 }
 export const SeaDead = {
   places,
   lay(o) { const was = places.findIndex((q) => q.o.id === o.id), q = new Drowned(o); if (was >= 0) { places[was].still(); places[was] = q; } else places.push(q); return q; },
-  update(dt) { for (const q of places) { if (q.lure) q.lure.before(dt); q.update(dt); if (q.lure) q.lure.after(dt); } },
+  update(dt) { for (const q of places) q.update(dt); },
 };
 G.SeaDead = SeaDead;

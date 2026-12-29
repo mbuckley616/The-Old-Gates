@@ -8,6 +8,8 @@ const NEAR = [[1, 0, 2], [-1, 0, 2], [0, 1, 2], [0, -1, 2], [1, 1, 3], [1, -1, 3
 export class Waters {
   /* `edge` as in sea-dead.js: beyond `out` metres outside it there is only sea */
   constructor(edge, out = 45, cell = 2, half = 200) { this.edge = edge; this.out = out; this.c = cell; this.half = half; this.n = Math.ceil(half * 2 / cell); this.shut = new Uint8Array(this.n * this.n); this.d = new Uint16Array(this.n * this.n); this.q = new Int32Array(this.n * this.n); this.row = 0; this.gx = this.gz = 1e9; }
+  /* the same water, to be counted from another place */
+  twin() { const w = new Waters(this.edge, this.out, this.c, this.half); w.shut = this.shut; w.row = this.row; return w; }
   get ready() { return this.row >= this.n; }
   at(x) { return Math.max(1, Math.min(this.n - 2, Math.floor((x + this.half) / this.c))); }
   mid(i) { return (i + 0.5) * this.c - this.half; }
