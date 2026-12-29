@@ -133,6 +133,7 @@ const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's p
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
 /* a blow turned is an answer earned: whatever breath a chain had left owed is wiped out by it (END, game/moves.js) */
+G.on('blocked', (tgt, att) => { if (att && att.owes && att.act) att.act.turned = true; });
 G.on('parry', (tgt) => { if (tgt && tgt.owes) { tgt.owe = -9; tgt.links = 0; } });
 /* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
    (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
@@ -303,6 +304,7 @@ export class Player extends Actor {
      A blow is past landing: what it leaves owed */
   owes(a) {
     const d = a.def, secs = END[this.hand.name] ?? END.other; a.paid = true; if (d.crit) { this.owe = -9; this.links = 0; return; } if (!secs || d.air || (d.noHit && !d.shot)) return;
+    if (a.turned && !d.hold && !(ends(d) && !this.further(d))) { this.links = 0; this.owe = -9; return; }   /* turned by a shield: the chain is done with, at no price, and the next begun from its first blow. Carried on, it brought one who only clicks to a greatsword's last blow over and over */
     let share = 0;
     if (d.hold) { if (d.mp) return; share = a.heels ? 1 : END.cut[this.links]; this.heldT = a.heels ? -9 : G.t; this.links = 0; if (!share) return; }
     else if (ends(d) && !this.further(d)) { share = 1; this.links = 0; }
