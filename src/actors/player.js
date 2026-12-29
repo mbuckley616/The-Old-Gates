@@ -324,7 +324,11 @@ export class Player extends Actor {
   }
   /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
      over that again (Session 4067). The body is drawn bending to it (actors/anim.js), and it is the drawn blade that strikes */
-  lowAt(t) { return t && t.onSkin && t.aimAt ? clamp((1.05 - (t.aimAt.y - this.pos.y)) / 0.8, 0, 1) * ((this.hand.near || 1.05) < 0.8 ? 1.7 : 1) /* a short blade is taken lower */ : 0; }
+  lowAt(t) {
+    /* and over a great creature whose back is under the blade (a mimic's lid): what of it lies before one says how low (Session 4082) */
+    if (t && !t.onSkin && G.Skin && G.Skin.of(t) && this.skinOf(t) !== null) return clamp((1.12 - (_b.y - this.pos.y)) / 0.5, 0, 1) * ((this.hand.near || 1.05) < 0.8 ? 1.2 : 0.6);
+    return t && t.onSkin && t.aimAt ? clamp((1.05 - (t.aimAt.y - this.pos.y)) / 0.8, 0, 1) * ((this.hand.near || 1.05) < 0.8 ? 1.7 : 1) /* a short blade is taken lower */ : 0;
+  }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
