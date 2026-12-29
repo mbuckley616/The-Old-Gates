@@ -17,7 +17,7 @@ It costs stamina like any blow, and it keeps you in front of the enemy for half 
 | Staff, wand | Arcana 50 | a fourth dart that splits in three | 1.2 | a small crowd |
 | Bow | Bow 50 | none: it has no chain | | |
 
-**In numbers.** A sword's whole chain does 6.3 with four blows where three do 4.1. Over a long fight, rests counted, that is about a fifth more, which is what a perk at 50 should feel like.
+**In numbers.** A sword's whole chain does 6.3 with four blows where three do 4.1. Over a long fight, rests counted, that is about a quarter more, as long as your stamina holds.
 
 **With the perks there are.** Blade 50 already makes held blows shake an enemy half again as much. The new blow would come beside it, so nothing is taken from anybody.
 
