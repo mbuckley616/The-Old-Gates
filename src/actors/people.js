@@ -97,7 +97,7 @@ const FACES = [], ownerOf = (rig) => { for (const a of G.actors) if (a.rig === r
 const ALL = [], GEO = new Map(), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6), _w = new THREE.Vector3(), _c = new THREE.Vector3();
 const HIDDEN = 30;   /* a layer no camera draws */
 let worn = 0, frame = 0, sweepAt = 0;
-const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : '') + (o.also ? 'also:' + JSON.stringify(o.also) : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + v; } return k; };
+const keyOf = (look, o) => { const ks = Object.keys(look).sort(); let k = (o.cowl ? 'cowl' + o.cowl : '') + (o.over ? 'over:' + o.id : '') + (o.also ? 'also:' + JSON.stringify(o.also) : ''); for (const n of ks) { const v = look[n]; if (v !== undefined && typeof v !== 'function') k += '|' + n + ':' + (typeof v === 'object' && v ? JSON.stringify(v) : v); } return k; };
 const specOf = (e) => ({ ...e.look, ...(e.o.cowl ? { cowl: e.o.cowl } : null), ...e.o.also, fair: fairOf(e.look) /* everyone but you has a place on the scale of faces: their own, or one off their look (Session 3647) */ });   /* (`o.also`: what the new body alone is told of a look) */
 /* the shapes made for one look: `far`, `mid` and `near`, each { geo, n (how many wear it), q (what is asked of the thread) } */
 const LV = { far: 'far', mid: 'A', near: RECOMMENDED }, LATE = 90;
@@ -146,6 +146,9 @@ export function person(look = {}, o = {}) {
 }
 /* a body's owner is done with it: what it wore of the new figure goes with it */
 export function unperson(rig) { const i = ALL.findIndex((e) => e.rig === rig); if (i >= 0) { strip(ALL[i]); ALL.splice(i, 1); } }
+/* the same person in another look, where they stand (Session 3983): what they wear, never how they are built, so their bones, their animator and what they hold are the same. The body under the
+   new one is left as it was made. Behind a dark, or out of sight: they are dressed again as one first seen is */
+export function redress(rig, look) { const e = rig.person; if (!e || e.look === look) return; strip(e); e.look = look; e.key = e.spec = null; }
 
 /* the far body, on this person's own bones */
 function dress(e, d, now) {
