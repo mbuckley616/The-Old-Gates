@@ -12,7 +12,7 @@ import { Input } from '../core/input.js';
 import { S, chartMark, fedK, flag, setFed, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { CREW, FOURTH, fourth, staying, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
-import { SAID, SUPPERS } from '../game/crew-words.js'; import { AFTER, FOUR, GUESTS, HAILS, NEWS, TELL } from '../game/crew-raid-words.js'; import { PLACES as CHARTED, chartKnows } from '../ui/seachart-ink.js'; import { ate, night, owed, supped } from '../game/crew-raid.js';
+import { SAID, SUPPERS } from '../game/crew-words.js'; import { AFTER, FOUR, GUESTS, HAILS, HIDES, NEWS, TELL } from '../game/crew-raid-words.js'; import { PLACES as CHARTED, chartKnows } from '../ui/seachart-ink.js'; import { ate, night, owed, supped } from '../game/crew-raid.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { Nav, shipOf, shipmate } from '../actors/shipmate.js';
 import { BUNKS, CHAIRS, SEAT, TABLE, drawChair, drawCover, drawLaid, drawOwn, line } from './crew-berths.js';
@@ -87,9 +87,12 @@ function visits() {
 const guest = (n) => shipmate(GUESTS[n].look, { name: 'A Trader', title: 'A Friend of Wilf’s', plan: () => (visit.on && visit.n === n && shipOf() ? P.chair.guest : null), muted: () => true });
 const news = () => { const g = GUESTS[visit.n], w = 'guest' + visit.n; return { id: 'news', news: visit.id, say: [[w, g.hi], ['wilf', TELL.wilf], [w, NEWS[visit.id][1]]], opts: [[TELL.ask[0], w, g.bye], [TELL.ask[1], w, TELL.true]] }; };
 function told(id) { setFlag('crew:news', S.w.day); if (!chartKnows(id)) chartMark(id, 1, THINGS[id].x, THINGS[id].z); G.emit('note', TELL.note(NEWS[id][0]), 'quest'); }
+/* and Mildred herself, if Wilf has the bunk: she comes once more (world/raidcaptains.js, `rematch`). It is settled when either of you has given up; got away from, she comes again */
+const second = { q: null, t: 0 };
+function again(R, dt) { if (second.t > 0 && (second.t -= dt) <= 0 && hers('wilf')) said(['Wilf', HIDES]); if (!R || !R.on || !R.cap || R.cap.id !== 'mildred') return; if (R.hailed && second.q !== R.q && R.phase !== 'yield' && R.phase !== 'parley') { second.q = R.q; second.t = 3; } if (!flag('crew:rematch') && (R.phase === 'yield' || (R.phase === 'parley' && R.yield.ended === 'let'))) { setFlag('crew:rematch', S.w.day); G.emit('save'); } }
 /* raiders who know Mildred shout before they are in reach of you */
 const hail = { q: null, t: 0, i: 0 };
-function hails(dt) { const R = G.raid; if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (R.cap && R.cap.silent) /* (nobody shouts on the quiet one's ship) */ || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
+function hails(dt) { const R = G.raid; again(R, dt); if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (R.cap && R.cap.silent) /* (nobody shouts on the quiet one's ship) */ || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
 
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
 /* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
