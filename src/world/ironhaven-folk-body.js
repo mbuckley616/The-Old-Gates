@@ -44,6 +44,7 @@ export function lookOf(id, name) {
   const o = LOOKS[name] || LOOKS.man, R = rng('iron:look:' + id), pick = (a) => a[Math.floor(R() * a.length)], w = o.wear || {};
   const skin = o.soot ? 0x7a5a46 : pick(o.skins || SKIN), hair = o.grey ? [0xb4b2ac, 0x8c8a86, 0xcac6bc][Math.floor(R() * 3)] : pick(o.hairs || (o.child ? FAIR : HAIR)), sleeve = o.bare ? skin : o.robe ? o.tunic : pick(LINEN);
   const L = { skin, hair, hairStyle: o.bald || w.coif || w.kerchief ? 'bald' : o.hairStyle, tunic: o.tunic, sleeve, trousers: o.legs ? skin : pick(o.hose || HOSE), boots: o.boots || 0x2a1d13, leather: LEATHER, trim: o.trim || new THREE.Color(o.tunic).multiplyScalar(0.72).getHex(), skirt: o.robe ? 'long' : o.skirt, bulk: (o.bulk || 1) * (0.96 + R() * 0.08), shoulders: o.shoulders || (o.old ? 0.92 : 0.97 + R() * 0.06) };
+  if (o.linen && !o.child) L.linen = true;   /* (down to their linen, for the bath or to swim: actors/figure-bare.js; never a child; Session 4095) */
   if (o.wool) L.sleeve = o.wool;   /* (a sleeve of its own cloth, chosen by the look: a cold country's; Session 4044) */
   if (o.rolled) L.bracer = skin; if (o.dress || o.robe) L.dress = o.tunic; if (o.beard) L.beard = hair; if (o.full) L.beardFull = true; if (w.hood) L.hood = w.hood;
   if (w.shawl) { L.mantle = w.shawl; if (!o.trim) L.trim = new THREE.Color(w.shawl).multiplyScalar(0.75).getHex(); }
