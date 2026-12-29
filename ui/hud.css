@@ -64,6 +64,8 @@
 .track{position:absolute;right:26px;top:210px;width:250px;text-align:right}
 .tq{margin-bottom:9px}.tq b{display:block;font:400 17px var(--display);letter-spacing:.05em;color:#f0d890}.tq span{font:15px/1.25 var(--body);color:#eadfc6}
 
+.shout{position:absolute;left:50%;top:17%;transform:translate(-50%,-8px);max-width:720px;padding:9px 46px 11px;text-align:center;color:#f6edd4;background:radial-gradient(closest-side,rgba(10,8,5,.78),rgba(10,8,5,.6) 60%,rgba(10,8,5,0));opacity:0;transition:opacity .25s,transform .25s;zoom:var(--z);pointer-events:none}
+.shout.on{opacity:1;transform:translate(-50%,0)}.shout b{display:block;font:15px var(--fell);letter-spacing:.06em;color:#e2b765}.shout p{margin:2px 0 0;font:25px/1.22 var(--fell);text-shadow:0 1px 3px #000}   /* what is called out to somebody (ui/shout.js; Session 4068) */
 .notes{position:absolute;left:28px;bottom:120px;display:flex;flex-direction:column;gap:3px;align-items:flex-start}
 .note{padding:2px 14px 2px 10px;font:16px var(--fell);color:#f0e6cc;background:linear-gradient(90deg,rgba(12,9,6,.72),rgba(12,9,6,0));border-left:2px solid var(--bronze);animation:notein .3s;transition:opacity 1s,transform 1s}
 .note.gain{border-color:#d8b46a}.note.skill{border-color:#6aac48;color:#dcefc8}.note.quest{border-color:#f0c040;color:#f6e6a8}
@@ -94,11 +96,11 @@
 .helm .foot{bottom:22px}.helm .foot .prompt:not(.on){display:none}.foot .boss{position:relative;left:auto;bottom:auto;transform:none;width:min(680px,calc(46vw/var(--z)))}.foot .boss:not(.on){display:none}
 .helm.steady .foot .prompt{position:fixed;right:26px;bottom:22px;transform:none;opacity:.8}
 .helm .notes{bottom:22px;max-width:calc(24vw/var(--z) - 28px)}.helm .notes .note:nth-last-child(n+5){display:none}.helm .hint{bottom:70px;max-width:calc(24vw/var(--z) - 26px)}.helm .track{max-width:calc(25vw/var(--z) - 26px)}
-.hud:has(.shout.on) .banner{top:calc(17% + 120px)}
+.hud:has(.shout.on) .banner{top:calc(17% + 120px)}.hud:has(.shout.on) .place{visibility:hidden}
 /* a phone: all of it smaller, or the compass and the small map lie over each other; and held upright, one thing under another */
 @media (max-height:480px),(max-width:600px){.hud{--z:.72}.helm .foot{bottom:12px;gap:4px}.helm.steady .foot .prompt,.helm .notes{bottom:12px}.helm .notes .note:nth-last-child(n+4){display:none}}
-@media (max-height:480px){.helm .banner{top:19%}}
-@media (max-aspect-ratio:3/4){.foot{max-width:92vw}.helm.steady .foot .prompt{position:relative;right:auto;bottom:auto}.vitals,.mini{top:84px}.track{top:272px}.place{top:330px}.banner{top:44%}.helm .notes{bottom:auto;top:260px;max-width:44vw}.helm .track{max-width:44vw}}
+@media (max-height:480px){.helm .banner{top:19%}.shout{max-width:calc(40vw/var(--z));box-sizing:border-box;padding-left:20px;padding-right:20px}}
+@media (max-aspect-ratio:3/4){.foot{max-width:92vw}.helm.steady .foot .prompt{position:relative;right:auto;bottom:auto}.vitals,.mini{top:84px}.shout{top:50%}.hud:has(.shout.on) .banner{top:36%}.track{top:272px}.place{top:330px}.banner{top:44%}.helm .notes{bottom:auto;top:260px;max-width:44vw}.helm .track{max-width:44vw}}
 .tutor b{display:inline-block;margin-right:8px;padding:0 6px;font:14px var(--display);color:#e8c880;border:1px solid rgba(160,122,56,.7);border-radius:2px}
 .hint{position:absolute;right:26px;bottom:24px;max-width:560px;text-align:right;font:15px/1.5 var(--body);color:#e4d8ba;opacity:0;transition:opacity 1s}
 .hint.on{opacity:.92}.hint b{color:var(--bronze-hi);font-weight:500}
