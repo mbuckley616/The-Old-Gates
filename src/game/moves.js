@@ -161,6 +161,15 @@ const K = {
     [0.12, 0.04, 1.37, -0.58, -0.30, 0.05, -0.95, 0.12, 0.10, 0.06],
     [0.18, 0.42, 1.32, -0.42, 0.75, 0.00, -0.66, -0.30, 0.08, 0.05],
     [0.24, 0.44, 1.28, -0.30, 0.80, 0.00, -0.60, -0.34, 0.06, 0.04], end(0.42)],
+  /* its blow off a jump (Session 4077). It was the low drive up from the hip, with nothing of a fall in it: the knife goes up over the head, point ahead, and is
+     brought down to the hilt with the body behind it */
+  plunge: [
+    [0.00, 0.34, 1.20, -0.16, 0.00, 0.60, -0.80, -0.10, 0.00, 0.04],
+    [0.07, 0.26, 1.90, 0.10, 0.02, 0.42, -0.90, -0.34, -0.20, 0.02],
+    [0.12, 0.24, 1.90, -0.06, 0.00, 0.10, -1.00, -0.24, -0.08, 0.04],
+    [0.17, 0.18, 1.50, -0.54, 0.00, -0.50, -0.87, 0.14, 0.24, 0.14],
+    [0.23, 0.14, 0.94, -0.60, 0.00, -0.80, -0.60, 0.26, 0.46, 0.28],
+    [0.40, 0.14, 0.92, -0.58, 0.00, -0.80, -0.60, 0.26, 0.42, 0.26], end(0.68)],
   gut: [
     [0.00, 0.44, 1.28, -0.30, 0.80, 0.00, -0.60, -0.34, 0.06, 0.04],
     [0.10, 0.38, 0.86, 0.05, 0.10, 0.30, -0.95, -0.45, 0.04, 0.14],
@@ -196,6 +205,18 @@ const K = {
     [0.40, 0.22, 1.20, -0.66, 0.00, -0.20, -0.98, 0.18, 0.26, 0.14],
     [0.47, 0.20, 0.74, -0.52, 0.00, -0.75, -0.66, 0.26, 0.34, 0.20],
     [0.64, 0.20, 0.78, -0.46, 0.00, -0.66, -0.70, 0.20, 0.24, 0.14], end(0.9)],
+  /* off a jump, the axe's, the mace's and the hammer's (his note, 29 Dec 2026: "Jump attack with the hammer is off. It should start from up high and come down
+     hard, like with the sword"; Session 4077). The mace's was its third blow's keys, and that one comes up from under. The head goes up and back over the crown with the
+     chest opened under it, and is held there as you fall; then over and down with the whole body, and into the ground where it meets nobody */
+  topple: [
+    [0.00, 0.40, 1.30, 0.00, 0.40, 0.72, 0.30, -0.24, 0.00, 0.02],
+    [0.15, 0.28, 1.88, 0.18, 0.06, 0.56, 0.83, -0.24, -0.20, 0.00],
+    [0.28, 0.26, 1.93, 0.18, 0.02, 0.40, 0.92, -0.22, -0.28, 0.00],
+    [0.35, 0.25, 1.92, -0.12, 0.00, 0.98, -0.10, -0.08, -0.04, 0.03],
+    [0.405, 0.20, 1.46, -0.62, 0.00, 0.10, -1.00, 0.10, 0.30, 0.14],
+    [0.46, 0.17, 0.80, -0.60, 0.00, -0.68, -0.73, 0.20, 0.52, 0.32],
+    [0.52, 0.16, 0.60, -0.54, 0.00, -0.78, -0.62, 0.22, 0.58, 0.40],
+    [0.74, 0.17, 0.64, -0.50, 0.00, -0.74, -0.67, 0.20, 0.50, 0.34], end(1.04)],
   /* on the run, from the right shoulder down across: it was the sword's thrust, which put an axe's top to what it met (Session 4019) */
   hew: [
     [0.00, 0.34, 1.14, 0.10, 0.10, 0.60, 0.50, -0.30, 0.10, 0.08],
@@ -471,25 +492,26 @@ export const MOVES = {
    distance. Worth `dmg` times the held blow let go at once. (Session 3373, his note of 23 Dec 2026 on the first of
    these: "Needs to work with sprint jumping as well". It was the blow out of a sprint thrown at once in flight: it
    read as the ground's sprint blow, and thrown early it struck nothing.)
+   `lead`: how long before the feet touch it begins to come down. A head at the end of a haft starts sooner than a blade, so that it and the feet arrive together (4077).
    One blow a jump, with either button. Nothing is blocked or rolled in the air, so a blow thrown there is answered
    on landing. So the fall's is worth more than the held blow let go at once (steel: 2.47 against 2.0) and less than
    one held to the full (2.94), and it lands 0.6 s after the jump where the held blow lands in 0.37; the leap's sits
    between the held blow and the fall's (2.2), since a run carries it to its mark. Every number is a first guess. The
-   poses are stand-ins, the ground blows' own keys: [bodies] owes each its own */
+   sword's and the two-hander's poses are their third blow's, which comes down from over the head; the other three have keys of their own (`topple`, `plunge`; Session 4077) */
 export const AIR = { off: 6, after: 0.15, fall: { dmg: 1.7, post: 1.8, stam: 4, rest: 0.14, lead: 0.08 }, leap: { dmg: 1.1, post: 1.1, stam: 3, rest: 0.1, least: 5, seek: 6, more: 1.3 } };
 /* a move's keys made larger by `k`: the hand higher where it is over the head, and more lean and crouch. A stand-in until the blow has keys of its own ([bodies], 1.5) */
 const more = (keys, k) => keys.map((q) => { const c = q.slice(); if (c.length > 9) { if (c[2] > 1.5) c[2] = 1.5 + (c[2] - 1.5) * k; c[8] *= k; c[9] *= k; } return c; });
-function airBlows(third, moving, held) {
+function airBlows(third, moving, held, keys, large = AIR.leap.more, lead = AIR.fall.lead) {
   const b = MOVES[third], m = MOVES[moving], h = MOVES[held], F = AIR.fall, L = AIR.leap, r2 = (v) => Math.round(v * 100) / 100;
-  const fall = { ...b, air: 'fall', fall: r2(b.hit[0] - F.lead), dmg: r2(b.dmg * F.dmg), post: r2(b.post * F.post), stam: b.stam + F.stam, chain: r2(b.chain + F.rest), dur: r2(b.dur + F.rest), big: true, sfx: 'swing_heavy' };
+  const fall = { ...b, keys: keys || b.keys, air: 'fall', lead, fall: r2(b.hit[0] - F.lead), dmg: r2(b.dmg * F.dmg), post: r2(b.post * F.post), stam: b.stam + F.stam, chain: r2(b.chain + F.rest), dur: r2(b.dur + F.rest), big: true, sfx: 'swing_heavy' };
   /* the fall's own blow, overhead, a little larger (`more`), and worth what it was: the held blow's harm and footing by `dmg` and `post`, for the
      sprint blow's breath and `stam` more. (Session 3432; his answer of 23 Dec 2026 on 3373's, which was the held blow's keys, a cut from the side:
      "It should be the same animation as the regular jump attack, maybe slightly more exaggerated - an overhead swing, not a side swipe.") */
-  const leap = { ...fall, keys: more(b.keys, L.more), air: 'leap', dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(b.chain + L.rest), dur: r2(b.dur + L.rest) };
+  const leap = { ...fall, keys: more(fall.keys, large), air: 'leap', dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(b.chain + L.rest), dur: r2(b.dur + L.rest) };
   for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold']) delete d[k];
   MOVES[third + '_fall'] = fall; MOVES[held + '_leap'] = leap;
 }
-airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave'); airBlows('heave', 'batter', 'smash'); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce');
+airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave', K.topple, 1.12, 0.14); airBlows('heave', 'batter', 'smash', K.topple, 1.12, 0.14); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce', K.plunge, 1.12);
 for (const k in MOVES) MOVES[k].name = k;
 /* what an enemy with an axe does in place of a blow that is a sword's: the lunge is a chop from over the shoulder, as your axe's running blow is, in the lunge's own time, with its own reach and harm (Session 4034) */
 export const AXED = { f_lunge: { ...MOVES.f_lunge, keys: [
@@ -532,4 +554,18 @@ export const HANDS = {
   wand: { quick: 'flick', held: 'bolt', moving: 'flick', answer: 'loosed', guard: 1, mage: true, harm: 'word' },
 };
 for (const k in HANDS) HANDS[k].name = k;
+/* END: the breath after a chain of quick blows (his note, 29 Dec 2026: "we probably need to add a slight cooldown/buffer at the end of a combo chain, maybe
+   like a 1 second pause. It's pretty easy to spam attacks right now"; Session 4077). `secs` a hand: from the moment its last blow is past landing, how long before
+   another blow can begin. Everything but a blow is free in it: you walk, guard, roll, jump and drink, and none of those shortens it.
+     - A press in it is kept if it comes in its last `keep` seconds, and a button still down as it ends begins the held blow.
+     - The last blow of a chain is the one whose `next` is a chain's first (`ends`). One put down after one or two blows owes `cut` of the whole, one and two. While
+       that runs a press takes the chain up again where it was, so to tap slowly is never refused; a roll, a guard, a jump or a blow taken in the body breaks it off.
+     - A held blow, an answer and a blow off a jump are no chain's end and owe nothing: they put off what is owed from a chain they were thrown out of, and no
+       more. But a second held blow on the heels of the first (`heavy` seconds) is a chain of two, and owes the whole. A cast that is held is paid for in magicka, and is not counted so.
+     - A blow turned with a parry, and an answer, wipe out what is owed. The bow has none of this: its string is its own pause.
+   A hand with no row here has `other`. All of it is in actors/player.js (`owes`, `mayStrike`) */
+export const END = { other: 1, steel: 1, axe: 1, mace: 1, great: 1.1, dagger: 0.85, staff: 1, wand: 0.9, bow: 0, cut: [0, 0.6, 0.8], keep: 0.35, heavy: 0.5 };
+const FIRST = new Set(Object.values(HANDS).map((h) => h.quick));
+/* whether a quick blow is the last of its chain */
+export const ends = (def) => !!def.next && FIRST.has(def.next) && !FIRST.has(def.name) && !def.hold && !def.crit && !def.air;
 export const handOf = (item) => HANDS[item && item.hand] || HANDS.steel;

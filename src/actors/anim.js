@@ -484,6 +484,16 @@ export class HumanAnim {
     /* its blow turned: for as long as the answer may be taken the weapon is thrown up and wide of the body, the other
        arm out for its balance, and it is rocked back with its chest bared (Session 3203). The look only */
     else if (s.open && mode === 'move') { P.rw = 1; P.rh.set(0.68, 1.4, 0.14); P.rd.set(0.55, 0.75, 0.35); P.lw = 0.85; P.lh.set(-0.52, 0.98, 0.04); P.twist = -0.4; P.lean -= 0.22; P.crouch += 0.1; snap = 20; }
+    /* the breath after a chain (END, game/moves.js; Session 4077): `s.breath` is what is left of it, 1 to 0. The weapon is let down and back to the side, the chest fills and
+       the shoulders rise with it and drop, and it comes up to where it is carried a moment before the next blow may begin: so it can be seen when that is.
+       On the move there is less of it. The look only */
+    else if (s.breath > 0 && mode === 'move' && !s.block && !passing) {
+      const k = 1 - s.breath, w = smooth(0.12, 0.42, k) * (1 - smooth(0.74, 0.98, k)) * (1 - 0.55 * run), full = smooth(0.2, 0.5, k) * (1 - smooth(0.52, 0.78, k)) * (1 - 0.5 * run);
+      if (staff || bow) { P.rh.y -= 0.05 * w; }
+      else if (great) { P.rh.lerp(_fd.set(0.24, 0.86, -0.24), w); P.rd.lerp(_fd.set(-0.16, -0.5, -0.85), w); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); }
+      else { P.rw = Math.max(P.rw, w); P.rh.lerp(_fd.set(0.4, 0.84, 0.0), w); P.rd.lerp(_fd.set(0.34, -0.52, -0.78), w); }
+      P.lean += 0.07 * w - 0.17 * full; P.crouch += 0.05 * w * (1 - full); P.head += 0.1 * full - 0.12 * w * (1 - full); snap = Math.min(snap, 16);
+    }
     /* gathering the great jump (actors/player.js, LEAP; `s.gather`, a tenth to one as the charge fills). Not a sneak's
        crouch: the feet go wide and the hips sink deep with the back kept straight over them, the free arms are drawn
        down and back past the hips, the head comes up to where the leap will go, and full, the body shivers with what it
