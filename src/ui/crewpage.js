@@ -46,11 +46,11 @@ export function bunks() {
 /* ---- how she is, and where */
 const harbour = () => tiedAt() || flag('tied') || null, sunk = () => !!(G.hull && G.hull.sink.down);
 export function lies() { if (sunk()) return G.hull.sink.going ? 'Going down' : 'Lost, and waiting to be raised'; const h = harbour(); return h && HARBOURS[h] ? 'Tied up at ' + HARBOURS[h].say : G.zone === 'sea' || (G.sail && G.sail.on) ? (G.sail && G.sail.set ? 'Under sail' : 'Lying with her sails in') : 'Waiting for you'; }
-export function state() { if (sunk()) return 'A shipwright at any harbour can raise her.'; if (!holed()) return 'She is sound.'; const n = G.hull.holes().length, hp = G.hull.hp; return n ? (n > 1 ? n + ' holes in her' : 'A hole in her') + ', and the sea coming in.' : hp > 99 ? 'She is sound.' : hp < 60 ? 'She is badly hurt. A shipwright can mend her.' : 'She is knocked about, and dry.'; }
+export function state() { if (sunk()) return 'She lies in the shallows off Portclare. The harbour master there can raise her.'; if (!holed()) return 'She is sound.'; const n = G.hull.holes().length, hp = G.hull.hp; return n ? (n > 1 ? n + ' holes in her' : 'A hole in her') + ', and the sea coming in.' : hp > 99 ? 'She is sound.' : hp < 60 ? 'She is badly hurt. A shipwright can mend her.' : 'She is knocked about, and dry.'; }
 /* where one of them is this minute, in a few words */
 const NEAR = [[(l) => l.y < 0.9 && l.z < -3 && l.z > -7, 'Below, by the bunks'], [(l) => l.y < 0.9, 'Below, in the hold'], [(l) => l.y < 3.2 && l.z > 5.4, 'In your cabin, at the stove'], [(l) => l.y > SHIP.quarter - 0.6 && l.z > 5, 'By the wheel'], [(l) => l.z < -7, 'In the bow'], [() => true, 'On the main deck']];
 export function whereIs(id) {
-  if (sunk()) return G.hull.sink.going ? 'In the boat' : 'On the quay, by the shipwright'; const f = G.crewmates && G.crewmates.F[id], q = f && f.place(), live = f && f.aboard && G.t - f.last < 1; if (!live) return 'Aboard. ' + lies();
+  if (sunk()) return G.hull.sink.going ? 'In the boat' : 'On the quay at Portclare'; const f = G.crewmates && G.crewmates.F[id], q = f && f.place(), live = f && f.aboard && G.t - f.last < 1; if (!live) return 'Aboard. ' + lies();
   if (q && q.lie !== undefined && !f.busy()) return 'Asleep below'; if (q && q === G.crewmates.P.chair[id] && !f.busy()) return 'Below, at the table'; return NEAR.find(([w]) => w(f.l))[1];
 }
 /* supper is one a day, and yours is the one that counts: they sit down to it whether you come or not */
