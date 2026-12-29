@@ -2,6 +2,7 @@
 // encounter ... Open to ideas on what makes sense & where"). The five pieces are core/battle-scores.js; this is the
 // rule, and it is a proposal he has not yet heard:
 //
+//   giant     the giant who holds up the mountain (Session 4050): his own, that grows by the parts of his fight (game/giantmusic.js)
 //   dread     the boss a dungeon ends in is awake: the Warden, the Clearing Light, the fire in the lesser gate
 //   battle    a fight inside a gate (its halls), or `many` enemies or more on you at once anywhere
 //   beast     one of the great creatures is in it: the bear, the troll, the night hunter, a gargoyle, a mimic
@@ -21,11 +22,12 @@ import { G } from './ctx.js';
 
 export const WAR = {
   dread: ['warden', 'sentinel', 'colossus', 'ember', 'leviathan'], duel: ['duelist'], beast: ['bear', 'troll', 'stalker', 'gargoyle', 'mimic'],
-  halls: ['gate', 'gate2'], many: 4, near: 30, lift: 0.3, hold: 1.5,
-  rank: { skirmish: 1, duel: 2, beast: 3, battle: 4, dread: 5 },
+  halls: ['gate', 'gate2'], many: 4, giant: ['titan'], near: 30, lift: 0.3, hold: 1.5,
+  rank: { skirmish: 1, duel: 2, beast: 3, battle: 4, dread: 5, giant: 6 },
 };
 /* the piece for a fight: the kinds of the enemies in it, the zone it is in, and the kind of the boss awake, if any */
 export function pieceFor(kinds, zone, boss) {
+  if (WAR.giant.includes(boss) || kinds.some((k) => WAR.giant.includes(k))) return 'giant';
   if (boss && WAR.dread.includes(boss)) return 'dread';
   if (kinds.some((k) => WAR.dread.includes(k))) return 'dread';
   if (WAR.halls.includes(zone) || kinds.length >= WAR.many) return 'battle';

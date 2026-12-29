@@ -12,6 +12,10 @@
 //              next bar line, and taken off at a bar line when it is no longer so.
 //   hold(on)   a piece that has a slow part (`held`) begins with that in place of its opening and goes round it until
 //              it is let go; then the body begins at once, on that frame, its first four bars lifted (Session 3650).
+//   grow(n)    a piece whose fight has parts: a stave with `from: n` waits for part n, one with `till: n` is over after it. A piece begun
+//              again is at part 1 (Session 4050: the giant).
+//   room(at)   a very great blow lands in `at` seconds: the whole orchestra gives way before it, is all but gone as it falls, and comes
+//              back after it, so that the blow is what is heard. `hush(on)`: the same, held for as long as it is on, though not so far.
 //   pump(now)  every frame: the notes of the next LOOK seconds are handed to the orchestra.
 //
 // The recorded notes are asked for the first time a piece is wanted. A piece waits up to WAIT seconds for them and
@@ -21,7 +25,8 @@ import { PIECES, rowsOf } from './battle-scores.js';
 import { stage, record, sound, release, sweep } from './orchestra.js';
 
 const LOOK = 0.25, WAIT = 2.5, LEVEL = 0.62;
-let S = null, ctx = null, out = null, rec = null, top = null;
+const ROOM = { low: 0.14, lead: 0.42, hold: 0.3, back: 0.4, hush: 0.3 };
+let S = null, ctx = null, out = null, rec = null, big = null, top = null, way = null, part = 1, quiet = false;
 const st = { id: null, part: null, t0: 0, at: 0, lap: 0, lift: false, hold: false, liftBars: null, next: null, ending: false, cutAt: -1, waitFrom: -1, started: 0 };
 
 function begin(id, part, t0) {
@@ -39,19 +44,25 @@ function hand(P, rows, key, until, lifted) {
   for (; st[key] < rows.length && rows[st[key]][0] < until; st[key]++) {
     const [at, ins, midis, len, vel, o] = rows[st[key]], t = st.t0 + at * b;
     if (t < ctx.currentTime - 0.02) continue;                               /* the frame loop slept: what was missed is not played late */
-    if (o && o.lap && st.lap < o.lap) continue;
+    if (o && (o.lap && st.lap < o.lap || o.from > part || o.till < part)) continue;
     if (lifted) { const bar = Math.floor(at / P.bar + 1e-6); if (!st.liftBars.has(bar)) st.liftBars.set(bar, st.lift); if (!st.liftBars.get(bar)) continue; }
     if (st.cutAt >= 0 && t >= st.cutAt - 1e-4) continue;
-    for (const m of midis) sound(S, ins, t, m, len * b * (ins === 'vn' || ins === 'vc' || ins === 'hn' || ins === 'tb' || ins === 'choir' ? 0.97 : 1), vel / (midis.length > 2 ? 1.25 : 1), o || undefined);
+    for (const m of midis) sound(S, ins, t, m, len * b * (ins === 'vn' || ins === 'vc' || ins === 'hn' || ins === 'tb' || ins === 'choir' || ins === 'cb' || ins === 'va' || ins === 'tr' || ins === 'tu' ? 0.97 : 1), vel / (midis.length > 2 ? 1.25 : 1), o || undefined);
   }
 }
 
 export const Battle = {
   /* the node the orchestra plays into (the music's bus), on the game's context. Nothing is made until a piece is wanted */
-  join(c, dest) { ctx = c; out = dest; S = null; rec = null; top = null; idle(); },
+  join(c, dest) { ctx = c; out = dest; S = null; rec = null; big = null; top = null; way = null; part = 1; quiet = false; idle(); },
+  grow(n) { part = n; },
+  room(at) {
+    if (!way || !st.id) return; const g = way.gain, t = ctx.currentTime, land = t + Math.max(0, at), from = Math.max(t, land - ROOM.lead);
+    g.cancelScheduledValues(from); g.setTargetAtTime(ROOM.low, from, ROOM.lead / 3.5); g.setTargetAtTime(quiet ? ROOM.hush : 1, land + ROOM.hold, ROOM.back);
+  },
+  hush(on) { if (quiet === !!on) return; quiet = !!on; if (way) { way.gain.cancelScheduledValues(ctx.currentTime); way.gain.setTargetAtTime(quiet ? ROOM.hush : 1, ctx.currentTime, quiet ? 0.5 : 0.8); } },
   get busy() { return !!st.id || st.waitFrom >= 0; },
   /* what is playing, for a check that has no ears, and for the page that lists the music */
-  state() { return { piece: st.id || st.next, part: st.id ? st.part : st.waitFrom >= 0 ? 'wait' : null, lap: st.lap, lift: st.lift, ending: st.ending, recorded: !!(rec && rec.ready), failed: !!(rec && rec.failed), bytes: rec ? rec.bytes : 0 }; },
+  state() { return { piece: st.id || st.next, part: st.id ? st.part : st.waitFrom >= 0 ? 'wait' : null, lap: st.lap, lift: st.lift, grown: part, way: way ? +way.gain.value.toFixed(3) : 1, ending: st.ending, recorded: !!(rec && rec.ready), failed: !!(rec && rec.failed), bytes: rec ? rec.bytes : 0 }; },
   lift(on) { st.lift = !!on; },
   hold(on) {
     on = !!on; if (on === st.hold) return; st.hold = on;
@@ -67,8 +78,8 @@ export const Battle = {
     const now = ctx.currentTime;
     if (id && !PIECES[id]) id = null;
     if (id) {
-      if (!S) { top = ctx.createGain(); top.gain.value = LEVEL; top.connect(out); S = stage(ctx, top); }
-      if (!rec) rec = record(ctx);
+      if (!S) { top = ctx.createGain(); top.gain.value = LEVEL; way = ctx.createGain(); way.gain.value = quiet ? ROOM.hush : 1; top.connect(way); way.connect(out); S = stage(ctx, top); }
+      if (!rec) rec = record(ctx); if (PIECES[id].big && !big) big = record(ctx, 'big');
       if (!st.id) { if (st.waitFrom < 0) st.waitFrom = now; st.next = id; return; }
       if (st.id === id) { if (st.ending && st.next === id && st.part !== 'end') return; /* on its way back to its own slow part (`hold`) */ if (st.ending && st.part !== 'end') { st.ending = false; st.cutAt = -1; st.next = null; } else if (st.part === 'end') st.next = id; return; }
       st.next = id; if (st.part !== 'end') this.cut(now, false);
@@ -87,7 +98,7 @@ export const Battle = {
   pump(now) {
     if (!ctx) return;
     if (st.waitFrom >= 0 && !st.id) {
-      if (!(rec.ready || rec.failed || now - st.waitFrom > WAIT)) return;
+      if (!((rec.ready || rec.failed) && (!PIECES[st.next].big || big.ready || big.failed) || now - st.waitFrom > (PIECES[st.next].big ? WAIT * 2 : WAIT))) return;
       st.waitFrom = -1; st.lap = 0; begin(st.next, opening(st.next), now + 0.08); st.next = null; st.started++;
     }
     if (!st.id) return;

@@ -45,7 +45,7 @@ class Miner extends Actor {
     pos.y = 0; if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
     s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = 0; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = !!o.tool && !!gesture; s.block = false; s.action = null; s.gesture = gesture === 'hammer' && this.anim.draw < 1 ? null : gesture; s.look = look; s.mark = gesture === 'hammer' ? MARK : null;
     this.anim.update(dt, s);
-    if (s.gesture === 'hammer') { const k = (this.anim.t * 0.9) % 1; if (this.beat < LANDS && k >= LANDS && G.sound && d < 30) G.sound.play(o.bench ? 'mm_flake' : 'mm_pick', { x: pos.x, y: 1, z: pos.z }, o.bench ? 0.5 : 0.8); this.beat = k; }
+    if (s.gesture === 'hammer') { const k = (this.anim.t * 0.9) % 1; if (this.beat < LANDS && k >= LANDS && G.sound && d < 30) G.sound.play(o.bench ? 'mm_flake' : 'mm_pick', { at: { x: pos.x, y: 1, z: pos.z }, vol: o.bench ? 0.5 : 0.8 }); this.beat = k; }
   }
   /* the tub goes round to his other side as he turns: he lets it by, walks round it and leans on its far end */
   slide(tx, dt) { const x = this.tx ?? tx, d = tx - x; return Math.abs(d) < 0.02 ? tx : x + Math.sign(d) * Math.min(Math.abs(d), dt * 2.4); }
@@ -59,7 +59,7 @@ export function* folk(g) { for (const o of WHO) { crew.push(new Miner(o, g)); yi
 export const PRICE = { sword: [3, 180], greatsword: [4, 260], axe: [3, 180], mace: [3, 180], dagger: [2, 120], bow: [2, 180], staff: [2, 180], wand: [2, 120], shield: [3, 200], plate: [4, 280], helm: [2, 160], gauntlets: [2, 120], greaves: [2, 140] };
 const SHARD = 'adamant_shard', word = (n) => ['no', 'one', 'two', 'three', 'four'][n];
 let last = null;
-export function make(kind) { const [n, gold] = PRICE[kind]; if (S.c.level < LEVEL || count(SHARD) < n || S.c.gold < gold) return false; take(SHARD, n); pay(gold); give('adamant_' + kind); G.sound && G.sound.play('mm_flake', G.player.pos); last = kind; return true; }
+export function make(kind) { const [n, gold] = PRICE[kind]; if (S.c.level < LEVEL || count(SHARD) < n || S.c.gold < gold) return false; take(SHARD, n); pay(gold); give('adamant_' + kind); G.sound && G.sound.play('mm_flake', { at: G.player.pos }); last = kind; return true; }
 const row = (kind) => [ITEMS['adamant_' + kind].name.replace('Adamant ', '') + `: ${word(PRICE[kind][0])} shards, ${PRICE[kind][1]} gold.`, () => { if (count(SHARD) < PRICE[kind][0]) return 'few'; if (S.c.gold < PRICE[kind][1]) return 'poor'; make(kind); return 'made'; }];
 const back = ['Something else.', 'choose'], bye = ['That’s all.', null];
 TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => (S.c.met.mark_breaker ? 'hub' : 'first'), nodes: {
