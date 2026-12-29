@@ -22,6 +22,11 @@ import './colossus-sounds.js';
 
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q = THREE.Quaternion;
 export const ZONE = 'titan', TITAN = { x: 0, z: 0, yaw: 0, load: 100.2 };
+/* where he stands now, which `Him.stand` says (Session 4033): his zone, the height of his floor, and how high over that floor is the underside of what he holds. His trial's
+   hall unless he is told another. His hands go up after a load that rises for as far as his arms are long (`REACH` metres over `TITAN.load`), and past that they are empty.
+   A load that moves is `HERE.load` written each step, before he is: he takes whoever is on him with him. `stand` is for being put somewhere, and carries nobody */
+export const HERE = { zone: ZONE, floor: 0, load: TITAN.load }; export const REACH = 4, LIFT = 0.8;   /* (and he straightens under it by `LIFT` of that: his chest sits fifteen metres deep in his hips) */
+const rise = () => clamp(HERE.load - TITAN.load, 0, REACH);
 /* the hall: half its width and length, and its height */
 export const HALL = { x: 105, z: 120, top: 190 };
 /* `foot`: a face leaning no more than this holds a foot (the upward part of its normal: 0.64 is fifty degrees). `near`: how far from the player his faces are asked for */
@@ -148,9 +153,9 @@ class Body extends Deck {
   blocked(x, y, z, r) { const q = this.nearestTo(x, y, z, 1.2, null, _a); if (!q) return false; if (q.d < r) return true; const o = q.o, F = this.F; return (x - _a.x) * F[o + 9] + (y - _a.y) * F[o + 10] + (z - _a.z) * F[o + 11] < 0; }
   /* which stone someone is on, asked before he has moved: the one under their feet, or the one they left by a jump, for as long as they are near it */
   bearing(a) {
-    if (a.zone !== ZONE || a.dead && !a.grounded) return null; const g = Grip; if (g.on && a === G.player) return { s: g.s, k: 1 };
+    if (a.zone !== HERE.zone || a.dead && !a.grounded) return null; const g = Grip; if (g.on && a === G.player) return { s: g.s, k: 1 };
     if (a.mode === 'mantle') return a.boarding === this && a.stone >= 0 ? { s: a.stone, k: 1 } : null;
-    if (a.grounded) { this.under = -1; const y = this.ground(a.pos.x, a.pos.z, a.pos.y, -1e9); if (this.under >= 0 && Math.abs(y - a.pos.y) < 0.4) { a.stone = this.under; return { s: this.under, k: 1 }; } if (a.pos.y < 0.7) a.stone = -1; }   /* (a floor that has just turned too steep still carries whoever was on it: they may catch hold) */
+    if (a.grounded) { this.under = -1; const y = this.ground(a.pos.x, a.pos.z, a.pos.y, -1e9); if (this.under >= 0 && Math.abs(y - a.pos.y) < 0.4) { a.stone = this.under; return { s: this.under, k: 1 }; } if (a.pos.y < HERE.floor + 0.7) a.stone = -1; }   /* (a floor that has just turned too steep still carries whoever was on it: they may catch hold) */
     if (!(a.stone >= 0)) return null; const q = this.nearestTo(a.pos.x, a.pos.y + 0.5, a.pos.z, 13, (ny, o) => this.F[o + 18] === a.stone, _a), k = q ? 1 - smooth(4, 13, q.d) : 0; if (k <= 0) a.stone = -1; return k > 0 ? { s: a.stone, k } : null;
   }
 }
@@ -193,8 +198,8 @@ export const Grip = {
   /* carried: the place held goes where its stone has gone */
   carried(d) { this.c.applyMatrix4(d); this.n.transformDirection(d); this.o.applyMatrix4(d); if (this.leap) this.leap.from.applyMatrix4(d); },
   update(dt) {
-    const p = G.player, B = Him.body; if (!this.on) { if (p.zone === ZONE) this.look(p, dt); return; }
-    if (p.mode !== 'ride' || p.dead || p.down || p.zone !== ZONE) { this.on = false; p.hung = null; return; }
+    const p = G.player, B = Him.body; if (!this.on) { if (p.zone === HERE.zone) this.look(p, dt); return; }
+    if (p.mode !== 'ride' || p.dead || p.down || p.zone !== HERE.zone) { this.on = false; p.hung = null; return; }
     const F = B.F, has = G.control && !G.paused && Input.move(mv), run = Input.down('sprint'), h = Math.hypot(this.n.x, this.n.z) || 1, hx = this.n.x / h, hz = this.n.z / h; this.k = Math.min(1, (this.k || 0) + dt / 0.3);
     if (this.leap) {
       const l = this.leap; l.u += dt / GRAB.lunge; _b.copy(l.to).applyMatrix4(B.bones[l.s].matrixWorld); const e = smooth(0, 1, l.u); this.c.lerpVectors(l.from, _b, e); this.c.y += Math.sin(Math.PI * e) * 0.25;
@@ -242,17 +247,22 @@ export const Him = {
       at += r.i; B.stones.push({ name: r.n, p, chunks, c: new V3(x, y, z).multiplyScalar(3 / r.i) }); const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; B.bones.push(b); });
     const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx.slice(), 1)); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor.slice(), 3, true)); geo.setAttribute('aK', new THREE.BufferAttribute(k3.slice(), 3, true)); geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
     const mesh = this.mesh = new THREE.SkinnedMesh(geo, stone()); mesh.bind(new THREE.Skeleton(B.bones, B.stones.map(() => new M4())), new M4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'titan'; g.add(mesh);
-    this.no = Object.fromEntries(B.stones.map((s, i) => [s.name, i])); this.old = B.bones.map(() => new M4()); this.at = new M4().makeRotationY(TITAN.yaw).setPosition(TITAN.x, 0, TITAN.z); this.inv = this.at.clone().invert(); this.pose(0); this.keep();
+    this.no = Object.fromEntries(B.stones.map((s, i) => [s.name, i])); this.old = B.bones.map(() => new M4()); this.at = new M4().makeRotationY(TITAN.yaw).setPosition(TITAN.x, HERE.floor, TITAN.z); this.inv = this.at.clone().invert(); this.pose(0); this.keep();
+  },
+  /* told where he is: the zone he is in, the group he is drawn in, the height of its floor at his feet, and his load over that. Called again, he is taken from the one hall to the other */
+  stand({ zone = ZONE, group, floor = 0, load = TITAN.load }) {
+    const was = this.body; if (was && zone !== HERE.zone) { Grip.on = false; was.lift(); was.zone = zone; } Object.assign(HERE, { zone, floor, load }); if (!was) { this.build(group); return; } if (group && this.mesh.parent !== group) group.add(this.mesh);
+    this.at.makeRotationY(TITAN.yaw).setPosition(TITAN.x, floor, TITAN.z); this.inv.copy(this.at).invert(); this.pose(this.t); this.keep();
   },
   keep() { for (let i = 0; i < this.old.length; i++) this.old[i].copy(this.body.bones[i].matrixWorld); },
   pose(t) {
     const p = poseAt(t), B = this.body, set = (n, m) => B.bones[this.no[n]].matrixWorld.multiplyMatrices(this.at, m), one = _m1.identity(), who = ORDER[p.arm]; set('floor', one); set('hips', one);
     /* the chest leans after the hand that has gone down, and trembles with what the other five hold; the heads stay upright under the load and grind along it */
-    const Y = ARMS.find((a) => a.i === who[0]).Y, shiver = 0.0035 * p.down * Math.sin(t * 9.1) * Math.sin(t * 2.3), C = this.C || (this.C = new M4()); C.makeTranslation(...PIVOT).multiply(Y).multiply(_m2.makeRotationX(p.lean + shiver)).multiply(_m2.makeRotationZ(-who[1] * 0.03 * p.down)).multiply(_m2.copy(Y).invert()).multiply(_m2.makeTranslation(-PIVOT[0], -PIVOT[1], -PIVOT[2])); set('chest', C);
-    _a.set(...NECK).applyMatrix4(C); _m2.makeRotationY(this.look).setPosition(_a.x, 0, _a.z); set('head', _m2); this.over = 0;
+    const up = rise(), Y = ARMS.find((a) => a.i === who[0]).Y, shiver = 0.0035 * p.down * Math.sin(t * 9.1) * Math.sin(t * 2.3), C = this.C || (this.C = new M4()); C.makeTranslation(PIVOT[0], PIVOT[1] + up * LIFT, PIVOT[2]).multiply(Y).multiply(_m2.makeRotationX(p.lean + shiver)).multiply(_m2.makeRotationZ(-who[1] * 0.03 * p.down)).multiply(_m2.copy(Y).invert()).multiply(_m2.makeTranslation(-PIVOT[0], -PIVOT[1], -PIVOT[2])); set('chest', C);
+    _a.set(...NECK).applyMatrix4(C); _m2.makeRotationY(this.look).setPosition(_a.x, up * LIFT, _a.z); set('head', _m2); this.over = 0;
     ARMS.forEach((A, k) => {
       const mine = k === p.arm, S2 = _s.copy(A.sh).applyMatrix4(C), H = _m1.identity();
-      if (mine) { _b.set(p.palm.x * A.s, p.palm.y, p.palm.z).applyMatrix4(A.Y); H.makeTranslation(_b.x, _b.y, _b.z).multiply(A.Y).multiply(_m2.makeRotationX(p.pitch)).multiply(A.Yi).multiply(_m2.makeTranslation(-A.palm.x, -A.palm.y, -A.palm.z)); }
+      if (mine) { _b.set(p.palm.x * A.s, p.palm.y + up * smooth(63, ARM.palm[1], p.palm.y), p.palm.z).applyMatrix4(A.Y); H.makeTranslation(_b.x, _b.y, _b.z).multiply(A.Y).multiply(_m2.makeRotationX(p.pitch)).multiply(A.Yi).multiply(_m2.makeTranslation(-A.palm.x, -A.palm.y, -A.palm.z)); } else if (up) H.makeTranslation(0, up, 0);
       _w2.copy(A.wr).applyMatrix4(H); _d.subVectors(_w2, S2); let d = _d.length(); const most = A.l1 + A.l2 - 0.02; if (d > most) { this.over = Math.max(this.over, d - most); d = most; } _d.normalize();
       _p.copy(A.pole); if (mine) { _n.set(A.s, 0.25, -0.35).applyMatrix4(_m2.copy(A.Y)); _p.lerp(_n.multiplyScalar(A.pole.length()), smooth(98, 60, p.palm.y)); } _p.addScaledVector(_d, -_p.dot(_d)).normalize();
       const c = (d * d + A.l1 * A.l1 - A.l2 * A.l2) / (2 * d), h = Math.sqrt(Math.max(0, A.l1 * A.l1 - c * c)); _e.copy(S2).addScaledVector(_d, c).addScaledVector(_p, h);
@@ -275,11 +285,11 @@ export const Him = {
     if (what === 'loosens') { say('giant_drag', x, y, z, 1.2, 0.3); this.felt(1, x, y, z, 0.35); } else if (what === 'lowers') say('giant_lift', x, y, z, 1, 0.32); else if (what === 'rests') { say('giant_slam', x, y, z, 1.1, 0.55); this.felt(0.6, x, y, z, 0.4); } else if (what === 'lifts') { say('giant_drag', x, y, z, 1.1, 0.34); say('giant_lift', x, y, z, 0.9, 0.36); } else if (what === 'waits') say('giant_drag', x, y, z, 0.6, 0.45); else if (what === 'holds') { say('giant_slam', x, y, z, 1.6, 0.42); say('giant_fall', x, y, z, 0.8, 0.5); this.felt(2, x, y, z, 0.75); }
   },
   /* between the rock overhead and what rises to it nobody stays: thrown out and down, with the air to open a glider in */
-  crush(p) { const B = this.body, on = Grip.on || p.stone >= 0; if (!on || p.dead || p.pos.y < TITAN.load - 2.2 || Math.abs(p.pos.x - TITAN.x) > LOAD || Math.abs(p.pos.z - TITAN.z) > LOAD) return; const x = p.pos.x - TITAN.x, z = p.pos.z - TITAN.z, l = Math.hypot(x, z) || 1; if (p.pos.y > TITAN.load - 1.75) p.pos.y = TITAN.load - 1.8; if (B.stones[p.stone] && /^(ha|fi|fo)/.test(B.stones[p.stone].name) && P.does === 'closes') { Grip.letGo(p, x / l * 9, -1, z / l * 9); p.stone = -1; G.cam.shake(0.5); this.thrown = (this.thrown || 0) + 1; } },
-  tick(dt) { if (P.does !== this.did) { this.did = P.does; this.event(P.does); } if (P.down > 0.2 && G.fx && !G.noDraw && Math.random() < dt * 14) { const a = Math.random() * TAU, r = Math.random() * LOAD; G.fx.soft.emit(TITAN.x + Math.cos(a) * r, TITAN.load - 0.2, TITAN.z + Math.sin(a) * r, 0, -4, 0, 4, 0.5, 0.33, 0.33, 0.34, 0.2, 0.2, 1.1, 0.6); } },
+  crush(p) { const B = this.body, on = Grip.on || p.stone >= 0; if (!on || p.dead || p.pos.y < HERE.floor + HERE.load - 2.2 || Math.abs(p.pos.x - TITAN.x) > LOAD || Math.abs(p.pos.z - TITAN.z) > LOAD) return; const x = p.pos.x - TITAN.x, z = p.pos.z - TITAN.z, l = Math.hypot(x, z) || 1; if (p.pos.y > HERE.floor + HERE.load - 1.75) p.pos.y = HERE.floor + HERE.load - 1.8; if (B.stones[p.stone] && /^(ha|fi|fo)/.test(B.stones[p.stone].name) && P.does === 'closes') { Grip.letGo(p, x / l * 9, -1, z / l * 9); p.stone = -1; G.cam.shake(0.5); this.thrown = (this.thrown || 0) + 1; } },
+  tick(dt) { if (P.does !== this.did) { this.did = P.does; this.event(P.does); } if (P.down > 0.2 && G.fx && !G.noDraw && Math.random() < dt * 14) { const a = Math.random() * TAU, r = Math.random() * LOAD; G.fx.soft.emit(TITAN.x + Math.cos(a) * r, HERE.floor + HERE.load - 0.2, TITAN.z + Math.sin(a) * r, 0, -4, 0, 4, 0.5, 0.33, 0.33, 0.34, 0.2, 0.2, 1.1, 0.6); } },
   /* once a step, before anybody is: he moves, and all who are on him with him */
   update(dt) {
-    const B = this.body; if (!B || G.zone !== ZONE) { if (Grip.on) { Grip.on = false; if (G.player) G.player.hung = null; } return; } if (!(dt > 0)) return; B.lay();
+    const B = this.body; if (!B || G.zone !== HERE.zone) { if (Grip.on) { Grip.on = false; if (G.player) G.player.hung = null; } return; } if (!(dt > 0)) return; B.lay();
     const p = G.player, who = []; for (const a of new Set([p, ...G.actors])) { if (!a || !a.pos || !a.vel) continue; const h = B.bearing(a); if (h) who.push([a, h]); else if (a.deck === B) { a.deck = null; a.deckK = 0; } }
     this.keep(); this.t += dt * this.rate; if (this.mind) this.mind.step(dt); else { this.facing(dt * this.rate); this.pose(this.t); }
     if (B.carry) for (const [a, h] of who) {
@@ -320,7 +330,7 @@ const zone = roomZone(ZONE); zone.region = 'vale'; zone.roof = () => HALL.top; z
 for (const [x, z, a, b] of [[0, HALL.z + 1, HALL.x + 4, 1], [0, -HALL.z - 1, HALL.x + 4, 1], [HALL.x + 1, 0, 1, HALL.z + 4], [-HALL.x - 1, 0, 1, HALL.z + 4]]) zone.box(x, z, a, b, 0, -2, HALL.top);
 const rock = zone.box(0, 0, LOAD, LOAD, 0, TITAN.load, HALL.top);
 const group = new THREE.Group(); group.visible = false; group.name = 'titan-room';
-(G.rooms || (G.rooms = {}))[ZONE] = { group, light: LIGHT, wake: [0, 112, 0], fill: 1, raise() { if (Him.body) return; hall(group); Him.build(group); G.scene.add(group); }, tick() {} };
+(G.rooms || (G.rooms = {}))[ZONE] = { group, light: LIGHT, wake: [0, 112, 0], fill: 1, raise() { if (!this.up) { this.up = true; hall(group); G.scene.add(group); } Him.stand({ group }); }, tick() {} };
 G.titan = { Him, Grip, WHEN, ROUND, poseAt, HOLDS };
 
 /* his shape: fetched for a link of his own, the list of links and a browser a script drives, and for nobody else */
