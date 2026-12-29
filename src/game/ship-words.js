@@ -44,8 +44,7 @@ export const RENAUD = {
 };
 /* the evening she goes in, when the cheering is done: what Renaud calls to you across the sand, a line at a time (Session 4055; drafts) */
 export const BUNKS_EMPTY = {
-  all: 'She’s got four bunks and nobody in them. Get a crew before you take her far.', gervase: 'You want a carpenter. Ask Gervase. He’ll be on my bench by morning.',
-  sera: 'You want a lookout. There’s a guard from Ashenmoor on the quay who never sleeps.', idir: 'And you want a cook. End of the harbour arm. Follow the smell.',
+  all: 'She’s got four bunks and nobody in them. Get a crew before you take her far.', gervase: 'You want a carpenter first. Ask Gervase. He’s standing right there.',
 };
 export const GERVASE = {
   starts: [

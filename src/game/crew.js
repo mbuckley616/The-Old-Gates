@@ -21,6 +21,7 @@ import { sat, sit, sitter, sitterQuest } from './sitters.js';
 import { errand } from './questmarks.js';
 import { FINN, GERVASE, GERVASE_HOME, IDIR, SERA } from './crew-words.js';
 import { Gangway } from '../world/gangway.js';
+import { after, fadeTo } from './play.js';
 
 export { afloat };
 export const CREW = ['gervase', 'sera', 'idir'], Q = 'four_bunks', FLOATS = 4;
@@ -34,7 +35,11 @@ export const tiedAt = () => (G.sail && G.sail.on && Gangway.at && !G.sail.set ? 
 export const onDeck = (a = G.player) => !!(G.sail && G.sail.on && G.sail.ship && a && a.deck === G.sail.ship.deck);
 
 /* ---- signing on */
-export function signOn(id) { if (flag('crew:' + id)) return false; setFlag('crew:' + id); if (id === 'gervase') setFlag('crew:round', false); const n = CREW.filter(hers).length; G.emit('crew', id); G.emit('note', { gervase: 'Gervase', sera: 'Sera', idir: 'Idir', mildred: 'Mildred', wilf: 'Wilf' }[id] + ' has a bunk on your ship.', 'quest'); moveOn(); if (n >= CREW.length && stage(Q) && stage(Q) < 100) setStage(Q, 100); G.emit('save'); return true; }
+export function signOn(id) { if (flag('crew:' + id)) return false; setFlag('crew:' + id); if (id === 'gervase') setFlag('crew:round', false); const n = CREW.filter(hers).length; G.emit('crew', id); G.emit('note', { gervase: 'Gervase', sera: 'Sera', idir: 'Idir', mildred: 'Mildred', wilf: 'Wilf' }[id] + ' has a bunk on your ship.', 'quest'); moveOn(); nextIs(id); if (n && !left().length && CREW.includes(id) && stage(Q) && stage(Q) < 100) setStage(Q, 100); G.emit('save'); return true; }
+
+/* and who is next, in words, as one of them signs on (Session 4096) */
+const NEXT = { gervase: 'Next, a carpenter. Gervase is by the harbour office at Portclare.', sera: 'Next, a lookout. Sera is on the quay at Portclare.', idir: 'Next, a cook. There is one at the end of the harbour arm at Portclare.' };
+function nextIs(id) { const q = left()[0]; if (CREW.includes(id) && q) G.emit('note', NEXT[q], 'quest'); }
 
 /* ---- anybody else who is carried */
 export const RIDERS = {};
@@ -63,15 +68,20 @@ const M = {
 };
 /* who may still be asked. Sera only where Ashenmoor has burned: until then she stands in it */
 export const left = () => CREW.filter((id) => !hers(id) && (id !== 'sera' || burned()));
-const next = () => { const n = round(); return n ? (flag('crew:home') ? 'home' : n > FLOATS ? 'berth' : n > 1 || onDeck() ? 'float' : 'ship') : G.crewAshore && G.crewAshore.watching() ? 'watch' : sat('idir:asked') && !flag('crew:soup') && left().includes('idir') ? 'soup' : left().length > 1 ? 'all' : left()[0] || 'none'; };
-/* with nothing begun the tracker names them all, and each has a mark of their own: the quest's own is on the first of them, and these are the others' (Session 4055) */
-const NAMED = { gervase: 'Gervase', sera: 'Sera', get idir() { return sat('idir:asked') ? 'Idir' : 'the cook on the harbour arm'; } };
-const all = () => { const n = left().map((id) => NAMED[id]); return 'Ask ' + (n.length > 1 ? n.slice(0, -1).join(', ') + ' and ' : '') + n[n.length - 1] + ' to sail with you'; };
+/* ONE PERSON AT A TIME (Michael, 29 Dec 2026: "Is it always clear who to find next?" "Sera doesn't even show as having a quest"; Session 4096): whoever's errand you have begun, else the first of the
+   three who has not said yes, in the order they stand along the harbour. The tracker, the compass and every map say that one; the others have a small mark each, and may be asked first all the same */
+const next = () => { const n = round(); return n ? (flag('crew:home') ? 'home' : n > FLOATS ? 'berth' : n > 1 || onDeck() ? 'float' : 'ship') : G.crewAshore && G.crewAshore.watching() ? 'watch' : left().includes('sera') && flag('crew:watch') ? 'sera' : left().includes('idir') && sat('idir:asked') ? (flag('crew:soup') ? 'idir' : 'soup') : left()[0] || 'none'; };
+/* who it is, and the town, in words */
+const evening = () => !!(G.launch && G.launch.evening()), FIND = {
+  gervase: () => 'Ask Gervase, ' + (evening() ? 'on the sand' : 'by the harbour office') + ' at Portclare, to be your carpenter',
+  sera: () => (flag('crew:watch') ? 'Offer Sera a bunk on your ship. She is on the quay at Portclare' : 'Ask Sera, on the quay at Portclare, to be your lookout'),
+  idir: () => (flag('crew:soup') ? 'Offer Idir a bunk on your ship. He is at the end of the harbour arm at Portclare' : sat('idir:asked') ? 'Go back to Idir, at the end of the harbour arm at Portclare' : 'Ask the cook, at the end of the harbour arm at Portclare, to sail with you'),
+};
 errand(() => {
-  if (stage(Q) !== 10 || (G.region !== 'coast' && !G.paused) || (G.crewAshore && G.crewAshore.watching())) return null; const n = next(), lead = n === 'all' ? left()[0] : n === 'soup' ? 'idir' : round() ? 'gervase' : n;
-  return left().filter((id) => id !== lead).map((id) => { const o = MARKS['sitter_crew_' + id]; return { key: 'crew_find_' + id, name: 'Four Bunks', obj: 'Ask ' + NAMED[id] + ' to sail with you', on: 'person', words: o.words || NAMED[id], who: o.who || id, x: o.x, z: o.z, zone: 'coast' }; });
+  if (stage(Q) !== 10 || (G.region !== 'coast' && !G.paused) || (G.crewAshore && G.crewAshore.watching())) return null; const n = next(), lead = n === 'soup' ? 'idir' : round() ? 'gervase' : n;
+  return left().filter((id) => id !== lead).map((id) => { const o = MARKS['sitter_crew_' + id]; return { key: 'crew_find_' + id, name: 'Four Bunks', obj: FIND[id](), on: 'person', words: o.words || { gervase: 'Gervase', sera: 'Sera' }[id], who: o.who || id, x: o.x, z: o.z, zone: 'coast' }; });
 });
-const OBJ = { ship: 'Go aboard, and take the wheel', home: 'Talk to Gervase', berth: 'Bring her home, and tie her up', float: () => 'Steer round the ' + ['first', 'second', 'third', 'last'][round() - 1] + ' float, and touch nothing', watch: 'Stand Sera’s watch until dawn', soup: 'Taste Idir’s three soups, and tell him which is bad', gervase: 'Ask Gervase to sail with you', sera: 'Ask Sera to sail with you', idir: () => 'Ask ' + NAMED.idir + ' to sail with you', all, none: null };
+const OBJ = { ship: 'Take Gervase round the harbour. Go aboard your ship, and take the wheel', home: 'Gervase is on your ship. Talk to him', berth: 'Bring her home, and tie her up', float: () => 'Steer round the ' + ['first', 'second', 'third', 'last'][round() - 1] + ' float, and touch nothing', watch: 'Stand Sera’s watch until dawn', soup: 'Taste Idir’s three soups, and tell him which is bad', ...FIND, none: null };
 const WHERE = { ship: 'ship', home: 'ship', berth: 'berth', float: 'float', watch: 'sera', soup: 'idir', gervase: 'gervase', sera: 'sera', idir: 'idir', none: 'berth' };
 sitterQuest(Q, { name: 'Four Bunks', story: false, stages: {
   10: { get obj() { const o = OBJ[next()]; return typeof o === 'function' ? o() : o; }, get mark() { return M[WHERE[next()] || left()[0]]; }, log: 'She has four bunks and nobody in them. Somebody in Portclare might want one.' },
@@ -88,11 +98,14 @@ const times = (id) => Number(sat(id + ':days')) || 0, day = (id) => () => sit(id
 /* (a node's words are chosen before the visit is counted, `day`, and its answers after it) */
 const spoken = (id) => ({ 'The second time': () => times(id) === 1, 'After that': () => times(id) > 1, 'The first time only': () => times(id) === 1, 'The second time only': () => times(id) === 2, 'After that only': () => times(id) > 2 });
 
-/* on his bench he is the ship's (game/one-tag.js), and has this as well once she floats: his own line there is still what he says if you have put him off */
+/* asked on the evening of the launch, with the town on the sand about you: he goes in the dark between two moments, and not through a wall */
+function goes() { if (!evening()) { goRound(); return; } const w = S.w, go = () => { if (S.w !== w) return; if (Talk.id) { after(0.2, go); return; } fadeTo(1, 0.6); after(0.8, () => { if (S.w === w) goRound(); fadeTo(0, 1); }); }; after(0.1, go); }
+/* on the sand and on his bench he is the ship's (game/one-tag.js) until she floats. From then on he is asked, and asks you round the harbour, and says nothing else until you have taken him: he said "How's
+   she steering?" every time he was spoken to all the evening of the launch, and every other time after it, with the tracker sending you to him (Michael, 29 Dec 2026; Session 4096) */
 export const wireGervase = () => {
   const P = G.sitters.PEOPLE.gervase; if (!P || P.crewed) return; P.crewed = true; const add = W(GERVASE_HOME), two = Object.keys(add).filter((k) => P.words.nodes[k]); if (two.length) throw new Error('crew: his page has a ' + two); P.words = { ...P.words, nodes: { ...P.words.nodes, ...add } };
-  for (const k in GERVASE_HOME) { const n = GERVASE_HOME[k]; P.nodes[k] = [n.say, n.opts.map((o) => [o[0], o[1]]), () => { if (k === 'home') { sit('gervase:asked'); begin(); } if (k === 'home4') goRound(); return 0; }, () => n.tell || '']; }
-  const root = P.root; let turn = 0; P.root = () => { if (!afloat() || !sat('gervase:launched') || (G.launch && G.launch.evening())) return root(); return round() ? 'hat' : !sat('gervase:asked') ? 'home' : turn++ % 2 ? root() : 'again'; };
+  for (const k in GERVASE_HOME) { const n = GERVASE_HOME[k]; P.nodes[k] = [n.say, n.opts.map((o) => [o[0], o[1]]), () => { if (k === 'home') { sit('gervase:launched'); sit('gervase:asked'); begin(); } if (k === 'home4') goes(); return 0; }, () => n.tell || '']; }
+  const root = P.root; P.root = () => (!afloat() || hers('gervase') || (G.launch && G.launch.st.on) ? root() : round() ? 'hat' : !sat('gervase:asked') ? 'home' : 'again');
 };
 sitter('gervase_crew', { words: GERVASE, when: {
   'Aboard, and not begun': () => true, 'On the round': () => round() > 1, 'All four floats, and not tied up': () => round() > FLOATS, 'Home, and tied up': () => round() > FLOATS && !!flag('crew:home'),
@@ -105,11 +118,13 @@ sitter('sera_crew', { words: SERA, when: {
   'She is one of the crew': () => hers('sera'), 'At a quay': quayside('sera'), 'At table': table('sera'), 'It is dark': dark, 'It is not dark': () => !dark(), 'Gervase is aboard': () => hers('gervase'), ...spoken('sera'),
 }, does: { first: begin, sleep() { sit('sera:asked'); }, dawn() { sit('sera:dawn'); }, go() { G.crewAshore && G.crewAshore.takeWatch(); }, you: () => signOn('sera'), day: day('sera') } });
 
+/* what he makes of an evening (game/meals.js) */
+const forSupper = () => G.meals && G.meals.next(), makes = (id) => { if (forSupper() !== id || !G.meals.asked()) G.meals.ask(id); };
 export const POTS = ['one', 'two', 'three'], tasted = () => POTS.every((k) => sat('idir:' + k));
 sitter('idir_crew', { words: IDIR, when: {
   'You come to his fire': () => true, 'He has asked you': () => !!sat('idir:asked'), 'You have tasted all three': tasted, 'You have found the bad one': () => !!flag('crew:soup'),
-  'He is one of the crew': () => hers('idir'), 'At a quay': quayside('idir'), 'At table': table('idir'), 'Gervase is not aboard': () => !hers('gervase'), ...spoken('idir'),
-}, does: { first: begin, try() { sit('idir:asked'); moveOn(); }, one: () => sit('idir:one'), two: () => sit('idir:two'), three: () => sit('idir:three'), no1: again, no3: again, yes() { setFlag('crew:soup'); moveOn(); }, yours: () => signOn('idir'), day: day('idir') } });
+  'He is one of the crew': () => hers('idir'), 'At a quay': quayside('idir'), 'At table': table('idir'), 'Gervase is not aboard': () => !hers('gervase'), 'It is fish and limes': () => forSupper() === 'fish', 'It is red soup': () => forSupper() === 'soup', ...Object.fromEntries(['stew', 'fish', 'soup'].map((id) => ['It is something else than ' + id, () => forSupper() !== id])), ...Object.fromEntries(Object.entries(spoken('idir')).filter(([k]) => k !== 'The second time only')),
+}, does: { stew: () => makes('stew'), fish: () => makes('fish'), soup: () => makes('soup'), first: begin, try() { sit('idir:asked'); moveOn(); }, one: () => sit('idir:one'), two: () => sit('idir:two'), three: () => sit('idir:three'), no1: again, no3: again, yes() { setFlag('crew:soup'); moveOn(); }, yours: () => signOn('idir'), day: day('idir') } });
 /* a wrong guess: he wants all three tasted again before he will hear another */
 function again() { for (const k of POTS) sit('idir:' + k, false); }
 
