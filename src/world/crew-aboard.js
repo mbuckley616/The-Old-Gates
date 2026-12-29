@@ -81,7 +81,7 @@ const visit = { on: false, day: -1, n: 0, id: null };
 const unseen = () => Object.keys(NEWS).filter((id) => CHARTED[id] && !chartKnows(id)).sort((a, b) => far_(a) - far_(b)), far_ = (id) => { const [x, z] = G.crossing ? G.crossing.at() : [0, 0]; return Math.hypot(THINGS[id].x - x, THINGS[id].z - z); };
 const trading = () => !!tiedAt() || !!(G.seaships && G.seaships.runs && G.seaships.runs.some((q) => q.kind === 'trader' && q.d < 600));
 function visits() {
-  if (visit.on && (!hers('wilf') || !(atSupper() || Talk.id === 'crew_supper') || riding().length)) { visit.on = false; return; } if (visit.on || visit.day === S.w.day || !hers('wilf') || !atSupper() || riding().length || allyWaits() || had() || fight()) return;
+  const gone = !!(G.hull && G.hull.sink.down); if (visit.on && (gone || !hers('wilf') || !(atSupper() || Talk.id === 'crew_supper') || riding().length)) { visit.on = false; return; } if (gone || visit.on || visit.day === S.w.day || !hers('wilf') || !atSupper() || riding().length || allyWaits() || had() || fight()) return;
   const d = shipOf(), p = G.player; if (!d) return; d.local(p.pos, _v); if (onDeck() && _v.y < LF + 1 && _v.z < 0) return; const n = Number(flag('crew:news')) || 0; if ((n && S.w.day - n < 3) || !trading()) return; const id = unseen()[0]; if (!id) return; visit.day = S.w.day; visit.id = id; visit.n = S.w.day % 2; visit.on = true;
 }
 const guest = (n) => shipmate(GUESTS[n].look, { name: 'A Trader', title: 'A Friend of Wilf’s', plan: () => (visit.on && visit.n === n && shipOf() ? P.chair.guest : null), muted: () => true });
@@ -89,7 +89,7 @@ const news = () => { const g = GUESTS[visit.n], w = 'guest' + visit.n; return { 
 function told(id) { setFlag('crew:news', S.w.day); if (!chartKnows(id)) chartMark(id, 1, THINGS[id].x, THINGS[id].z); G.emit('note', TELL.note(NEWS[id][0]), 'quest'); }
 /* raiders who know Mildred shout before they are in reach of you */
 const hail = { q: null, t: 0, i: 0 };
-function hails(dt) { const R = G.raid; if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
+function hails(dt) { const R = G.raid; if (hail.t > 0 && (hail.t -= dt) <= 0) said(['Mildred', HAILS[hail.i % HAILS.length][1]]); if (!R || !R.on || !R.q || R.q === hail.q || (G.hull && G.hull.sink.down) || !hers('mildred') || !(R.phase === 'hunt' || R.phase === 'shoot') || !G.sail) return; const [x, z] = G.crossing.at(); if (Math.hypot(R.q.x - x, R.q.z - z) > 190) return; hail.q = R.q; hail.i++; hail.t = 3.4; said(['A raider', HAILS[hail.i % HAILS.length][0]]); }
 
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
 /* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
