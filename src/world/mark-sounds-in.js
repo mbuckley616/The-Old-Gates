@@ -50,5 +50,5 @@ function tick(dt, p) {
 }
 Object.assign(IN, { hallAt, levels: markInLevels, held }); G.MarkIn = IN;
 
-/* (its jump-ins are the rooms' own and the hall's: `mark-gatehall`, `mark-over`) */
-export const INDOORS = { id: 'indoors', order: 17.6, replaces: [], tick };
+/* asked by the row of mark-sounds.js, so that there is one row for the sounds (its jump-ins are the rooms' own and the hall's: `mark-gatehall`, `mark-room-over`) */
+export const indoors = tick;

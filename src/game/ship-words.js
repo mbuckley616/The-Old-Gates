@@ -34,8 +34,18 @@ export const RENAUD = {
     name: { tell: [['', 'He turns the tag over to see.']], say: [['', 'The Patience. Some clerk’s idea. It was meant kindly.']], opts: [['Where is she?', 'where'], ['Thurstan says the Crown will pay what it paid last year.', 'pay']] },
     pay: { tell: [['', 'He laughs. It goes on for some time.']], say: [['', 'That’s Thurstan all right. Here. Have the tag.']], opts: [['Where is she?', 'where']] },
     where: { say: [['', 'Out on the strand, past the south arm, propped up like somebody’s uncle. Ask Gervase. He was her carpenter. He’s on my bench. He’s been on my bench twenty-six years.']], opts: [['(You leave.)', null]] },
-    empty: { say: [['', 'You’ve left me an empty board. I’ll have to look at the wall.']], opts: [['(You leave.)', null]] },
+    empty: { say: [['', 'You’ve left me an empty board. I’ll have to look at the wall.']], opts: [['She has nobody to sail her.', 'crew', 'You have bunks empty'], ['(You leave.)', null]] },
+    /* who to ask, for one who asks again (Session 4055; drafts) */
+    crew: { say: [['', 'A ship wants a carpenter, a lookout and a cook. Which haven’t you got?']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
+    carpenter: { say: [['', 'Gervase. He mended her. He’s on my bench again.']], opts: [['Who is the lookout?', 'lookout', 'She is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
+    lookout: { say: [['', 'There’s a guard from Ashenmoor on the quay. She’s looked at the sea for days, and nobody pays her to.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
+    cook: { say: [['', 'End of the harbour arm. A man with three pots. You’ll smell him before you see him.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['(You leave.)', null]] },
   },
+};
+/* the evening she goes in, when the cheering is done: what Renaud calls to you across the sand, a line at a time (Session 4055; drafts) */
+export const BUNKS_EMPTY = {
+  all: 'She’s got four bunks and nobody in them. Get a crew before you take her far.', gervase: 'You want a carpenter. Ask Gervase. He’ll be on my bench by morning.',
+  sera: 'You want a lookout. There’s a guard from Ashenmoor on the quay who never sleeps.', idir: 'And you want a cook. End of the harbour arm. Follow the smell.',
 };
 export const GERVASE = {
   starts: [

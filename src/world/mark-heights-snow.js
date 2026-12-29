@@ -44,8 +44,9 @@ export class Snow {
     this.mesh = new THREE.Mesh(geo, lambert({ vertexColors: true })); this.mesh.name = 'mark:heights:snow'; this.mesh.receiveShadow = true; this.mesh.castShadow = false; this.mesh.matrixAutoUpdate = false; g.add(this.mesh);
     this.lumps = this.makeLumps(); g.add(this.lumps); this.cracks = this.makeCracks(); g.add(this.cracks); this.lay(); geo.computeBoundingSphere(); geo.boundingSphere.radius += 8;
   }
-  /* how deep it lies at a corner now */
-  depth(k, u, v) {
+  /* how deep it lies at a corner now. `less` and `more` (none till somebody asks) are a place's own that stands in it: how much of it comes there at all, and what is heaped there besides (mark-stones-wedge.js; Session 4046) */
+  depth(k, u, v) { const d = this.lies(k, u, v); return this.less ? d * this.less[k] + this.more[k] : d; }
+  lies(k, u, v) {
     const s = this.state; if (s === 'set' || s === 'warn') return this.slab[k] + this.over[k] * sat(this.slab[k] / 0.8) + this.pile[k] * 0.32;
     if (s === 'run') {
       if (u > this.front) return this.slab[k] + this.over[k] * sat(this.slab[k] / 0.8) + this.pile[k] * 0.32;
@@ -97,6 +98,8 @@ export class Snow {
   }
 
   to(state) { this.state = state; this.t = 0; }
+  /* the sign, and what follows it */
+  start(p, v) { this.to('warn'); this.load = 0; this.creak = 0; this.quick = 1; const [x, z] = at(5, clamp(v, -30, 30)); say('snow_whumpf', p.pos, 1); G.cam?.shake(0.35); G.emit('slide', 'warn'); this.puff(x, this.top(x, z), z, 6, 1.4); }
   /* is this body's foot on the slab, and not on a rock */
   on(p) { const u = p.pos.x - S.x, v = p.pos.z - S.z; if (u < 2 || u > S.long + 2 || Math.abs(v) > S.half || !p.grounded || rockAt(u, v, 0.1)) return false; const t = this.top(p.pos.x, p.pos.z); return t > -1e8 && Math.abs(p.pos.y - t) < 0.5 && t > Land.heightAt(p.pos.x, p.pos.z) + 0.45; }
   update(dt, p) {
@@ -104,15 +107,15 @@ export class Snow {
     if (st === 'set') {
       this.load = clamp(this.load + (this.on(p) ? dt * (p.sneak ? 0.5 : 1) / RULE.bears : -dt / RULE.eases), 0, 1); this.open(0.3 + 0.12 * this.load);
       const c = Math.floor(this.load * 3.99); if (c > this.creak) { say('snow_creak', p.pos, 0.45 + 0.15 * c); this.roll(2 + 2 * c, 0.5); } this.creak = c;
-      if (this.load >= 1) { this.to('warn'); this.load = 0; this.creak = 0; const [x, z] = at(5, clamp(v, -30, 30)); say('snow_whumpf', p.pos, 1); G.cam?.shake(0.35); G.emit('slide', 'warn'); this.puff(x, this.top(x, z), z, 6, 1.4); }
+      if (this.load >= 1) this.start(p, v);
     } else if (st === 'warn') {
       this.open(0.42 + 0.9 * sat(this.t / RULE.warn)); if (Math.random() < dt * 14) this.roll(2, 1); if (this.t - dt < 1.6 && this.t >= 1.6) { say('snow_creak', p.pos, 0.9); G.cam?.shake(0.2); }
       if (this.t >= RULE.warn) { this.to('run'); this.front = 0; this.tail = -RULE.long; this.runs++; this.cracks.visible = false; say('snow_roar', this.who.pos.set(S.x + 10, natural(S.x + 10, S.z), S.z), 1); G.emit('slide', 'run'); }
     } else if (st === 'run') this.run(dt, p, u, v);
-    else if (st === 'rest') { if (this.t > RULE.rest) this.to('settle'); }
+    else if (st === 'rest') { if (this.t > RULE.rest / (this.quick || 1)) this.to('settle'); }
     else if (st === 'settle') {
       /* it does not shut the hollow on anybody who is in it or before it */
-      const inIt = Math.hypot(u - S.hole.u - 3, v - S.hole.v) < 12; if (!(inIt && this.k > 0.5)) this.k = Math.min(1, this.k + dt / RULE.settle); this.beat = (this.beat || 0) + dt;
+      const inIt = Math.hypot(u - S.hole.u - 3, v - S.hole.v) < 12; if (!(inIt && this.k > 0.5)) this.k = Math.min(1, this.k + dt * (this.quick || 1) / RULE.settle); this.beat = (this.beat || 0) + dt;
       if (this.k >= 1) { this.to('set'); this.load = 0; this.cracks.visible = true; this.lay(); this.placeLumps(); this.wide = -1; this.open(0.3); } else if (this.beat > 0.5) { this.beat = 0; this.lay(); this.placeLumps(); }
     }
     this.carry(dt, p);

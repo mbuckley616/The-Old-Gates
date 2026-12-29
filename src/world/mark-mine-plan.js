@@ -17,6 +17,10 @@ export const HEAD = { x: -60, z: 526.4, yaw: Math.PI }, HILL = { x: -52, z: 604.
 export const LEDGE = 0, SHELF = -12, GALLERY = -24, FOOT = -34, ROCK = 60, RX = 36, RZ = 26;
 export const CAGE = { x: 0, z: 19.5, h: 1.35, top: 31, pace: 4.2 };
 export const ROOM = { x0: -8, x1: 8, z0: -49, z1: -35, h: 6 }, PASS = { h: 1.7, z0: -35.2, z1: -24 }, OLD = { z0: -46.3, z1: -43.1, x0: -8, x1: -35, top: -17, end: -39.6 };
+/* the first miners' tunnel, west out of the gallery (piece 15, Session 4046: mark-stones-tunnel.js): its middle, half its width, its two ends, where it is blocked, and the room at its end */
+export const TUN = { z: -6.5, h: 1.95, x0: -34.6, x1: -91, high: 3.4, falls: [-34.4, -47, -61, -76] }, SHUT = { x0: -106, x1: -90.9, z0: -13.5, z1: 0.5, h: 5.6 };
+export const inTun = (x, z) => x < -34.8 && x > TUN.x1 - 0.2 && Math.abs(z - TUN.z) < TUN.h;
+export const inShut = (x, z) => x > SHUT.x0 && x < SHUT.x1 && z > SHUT.z0 && z < SHUT.z1;
 const wob = (a, s) => 0.4 * Math.sin(a * 0.71 + s) + 0.22 * Math.sin(a * 1.93 + s * 2.1);
 export const edgeA = (x) => 11 + wob(x, 0), edgeBx = (z) => 12 + wob(z, 2), edgeBz = (x) => -8 + wob(x, 4), edgeCx = (z) => -12 + wob(z, 1), edgeCz = (x) => 3 + wob(x, 3);
 export const rim = (x, z) => { const k = Math.cbrt(Math.abs(x / RX) ** 3 + Math.abs(z / RZ) ** 3), a = Math.atan2(z, x); return k * (1 + 0.025 * Math.sin(a * 5 + 1) + 0.015 * Math.sin(a * 11)); };
@@ -41,13 +45,14 @@ export function level(x, z) {
   return FOOT - 0.55 * smooth(19, 24, x);
 }
 export function ground(x, z) {
-  if (inRoom(x, z)) return FOOT; if (inOld(x, z)) return oldY(x);
+  if (inRoom(x, z)) return FOOT; if (inOld(x, z)) return oldY(x); if (inTun(x, z) || inShut(x, z)) return GALLERY;
   if (rim(x, z) < 0.985) return level(x, z);
   return inPass(x, z) ? FOOT : ROCK;
 }
 export const dome = (x, z) => 5 + 12 * Math.sqrt(Math.max(0, 1 - Math.min(1, rim(x, z)) ** 2.4));
 const inShaft = (x, z) => Math.abs(x - CAGE.x) < 1.75 && Math.abs(z - CAGE.z) < 1.75;
 export function roof(x, z) {
+  if (inTun(x, z) && rim(x, z) > 0.96) return GALLERY + TUN.high - 0.35; if (inShut(x, z)) return GALLERY + SHUT.h - 0.3;
   if (inShaft(x, z)) return 90; if (inRoom(x, z)) return FOOT + ROOM.h; if (inOld(x, z)) return oldY(x) + 3.5; if (inPass(x, z) && rim(x, z) > 0.96) return FOOT + 2.9;
   return dome(x, z) - 0.7;
 }

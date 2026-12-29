@@ -95,7 +95,7 @@ export function bring(x, z) {
   Falls.on.push({ x, z, y, top: Math.min(P.dome(x, z), y + FALL.from), h: 0, v: 0, t: 0, m, puff: 0, spin: [R3(5), R3(5)] }); heard('mm_knock', x, y + 5, z); return true;
 }
 function runFalls(p, dt) {
-  const F = Falls, low = p.pos.y < P.LEDGE - 2 && p.pos.z > P.PASS.z1; F.rain = Math.max(0, F.rain - dt);
+  const F = Falls, low = p.pos.y < P.LEDGE - 2 && p.pos.z > P.PASS.z1 && !p.rapt && !(p.pos.x < -20 && p.pos.z < 0 && p.pos.y > P.GALLERY - 1); /* (none before the old stone and the way it opens, which has a roof of its own to bring down: mark-stones-tunnel.js; Session 4046) */ F.rain = Math.max(0, F.rain - dt);
   if (low && !p.dead && !F.off && G.control !== false) { F.next -= dt; if (F.next <= 0) { const r = rng('mark:mine:fall:' + S.w.day + ':' + F.n++), [a, b] = F.rain > 0 ? FALL.rain : FALL.near; F.next = a + (b - a) * r(); const lead = 2.8; if (!bring(p.pos.x + p.vel.x * lead + (r() - 0.5) * 2.4, p.pos.z + p.vel.z * lead + (r() - 0.5) * 2.4) && !bring(p.pos.x + (r() - 0.5) * 3, p.pos.z + (r() - 0.5) * 3)) F.next = 0.8; } }
   for (let i = F.on.length - 1; i >= 0; i--) {
     const f = F.on[i]; f.t += dt; f.puff -= dt; if (f.puff <= 0 && G.fx) { f.puff = 0.06; const y = f.y + 0.5 + Math.random() * 7; G.fx.soft.emit(f.x + R3(1.4), y, f.z + R3(1.4), 0, -3.5, 0, 0.8, 0.09, 0.62, 0.6, 0.58, 0.55, 0, 0.6, 0.5); if (f.t < FALL.warn + 0.4) G.fx.soft.emit(f.x + R3(1.8), f.y + 0.1, f.z + R3(1.8), R3(1), 0.3, R3(1), 0.7, 0.14, 0.5, 0.48, 0.46, 0.4, 0, 1, 0.9); }

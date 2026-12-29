@@ -420,7 +420,7 @@ export const Schools = {
   asked(p, dt, wx, wz, has) {
     const I = Input, id = this.sel, zone = Zones[p.zone];
     if (this.own && (this.mix.on || this.lit) && this.ownWay(p, wx, wz, has, zone)) return true;
-    if (this.earned) return false;   /* the moves alone: no big act, and F and V are what they were */
+    if (this.earned) return Stone.shove(p);   /* (a blow struck behind the wall is the wall's: Session 4046) */   /* the moves alone: no big act, and F and V are what they were */
     if (id === 'cloch' && Stone.shove(p)) return true;
     if (this.own && I.pressed('power')) { G.emit('note', this.mix.on ? 'Each power is on the action you chose it for. P opens the page' : this.lit === id ? Field.own(id) : 'Press ' + (Field.keyOf(id)) + ' to light it first'); return true; }
     if (I.pressed('power')) {
