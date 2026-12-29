@@ -49,9 +49,10 @@ const clear = (f, tg) => Zones[f.zone].sight(f.pos.x, f.pos.y + 1.6, f.pos.z, tg
 function over(a, b, up) { const d = Math.hypot(b.x - a.x, b.z - a.z), n = Math.min(24, Math.ceil(d / 6)); for (let i = 1; i < n; i++) { const u = i / n; if (Land.heightAt(a.x + (b.x - a.x) * u, a.z + (b.z - a.z) * u) > a.y + 1.6 + up + (b.y - a.y - 0.2) * u) return false; } return true; }
 /* the fire nearest, in metres */
 export function fireBy(p) { let m = 1e9; for (const o of G.fx ? G.fx.fires : []) { if (o.zone !== 'mark' || o.out || o.cold || (o.r || 0) < 0.3 || Math.abs(o.y - p.y) > 6) continue; const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < m) m = d; } return m; }
-const among = (p) => { const [s, w] = off(p.x, p.z); return (s > 60 && s < 590 && w > -430 && w < 190) || QUIET.some((q) => Math.hypot(p.x - q[0], p.z - q[1]) < q[2]); };
+/* `on`: it has been seen to come for you, and then it is only well inside such a place that it lets go: two steps over a line that nobody can see ended a fight, and mended the bear (Session 4081) */
+const among = (p, on) => { const [s, w] = off(p.x, p.z); return (on ? s > 90 && s < 560 && w > -400 && w < 160 : s > 60 && s < 590 && w > -430 && w < 190) || QUIET.some((q) => Math.hypot(p.x - q[0], p.z - q[1]) < q[2] * (on ? 0.6 : 1)); };
 /* where it will not follow: 0 nowhere, 1 a fire, 2 anything else */
-function safe(tg) { if (tg.deck || tg.mode === 'climb') return 2; if (tg.wet > 1) return 2; if (among(tg.pos)) return 2; return fireBy(tg.pos) < FIRE.ends ? 1 : 0; }
+function safe(tg, on) { if (tg.deck || tg.mode === 'climb') return 2; if (tg.wet > 1) return 2; if (among(tg.pos, on)) return 2; return fireBy(tg.pos) < FIRE.ends ? 1 : 0; }
 /* which way somebody is looking: the player by their view, anybody else by their face */
 function looks(tg, x, z) { const y = tg === G.player && G.cam ? G.cam.yaw : tg.yaw, dx = x - tg.pos.x, dz = z - tg.pos.z, l = Math.hypot(dx, dz) || 1; return (-Math.sin(y) * dx - Math.cos(y) * dz) / l; }
 
@@ -77,7 +78,7 @@ export function afar(f, dt, tg) {
   const h = f.hunt; if (f.dead || f.gone || !h) return; const d = f.dist(tg); if (d < 120) return;
   if (f.ai === 'return') { f.reset(); return; } if (f.ai === 'fight') return;
   if (h.stage !== 'trail' && h.stage !== 'come') { if (d < SCENT.far * 1.4) nose(f, h, tg, d, dt); return; }
-  h.t += dt; if (d > WALK.lost || f.distHome() > WALK.leash || safe(tg)) { f.reset(); h.off = G.t + SCENT.again; return; }
+  h.t += dt; if (d > WALK.lost || f.distHome() > WALK.leash || safe(tg, h.stage === 'come')) { f.reset(); h.off = G.t + SCENT.again; return; }
   const sp = (h.stage === 'come' ? WALK.trot : TRAIL.quick) * dt, x = f.pos.x + (tg.pos.x - f.pos.x) / d * sp, z = f.pos.z + (tg.pos.z - f.pos.z) / d * sp; if (Land.slopeAt(x, z) > 1.2) return; f.yaw = f.yawTo(tg); f.pos.set(x, Land.heightAt(x, z), z);
 }
 function nose(f, h, tg, d, dt) {
@@ -104,7 +105,7 @@ export function think(f, dt, tg, d) {
     if (near < 7 && !tg.sneak) { spring(f, tg, d, M.ROAR); return true; } if (near < 1e8) nose(f, h, tg, d, dt); return true;
   }
   if (near > WALK.lost || f.distHome() > WALK.leash || h.t > WALK.secs) { quit(f); return true; }
-  h.safeT -= dt; if (h.safeT <= 0) { h.safeT = 0.3; h.safe = safe(tg); } if (h.safe) return standOff(f, h, dt, tg, d); h.waits = 0;
+  h.safeT -= dt; if (h.safeT <= 0) { h.safeT = 0.3; h.safe = safe(tg, h.stage === 'come'); } if (h.safe) return standOff(f, h, dt, tg, d); h.waits = 0;
   h.eyes = (h.eyes || 0) - dt; if (h.eyes <= 0) { h.eyes = 0.2; h.clear = clear(f, tg); h.seen = h.clear && d < TRAIL.sees && looks(tg, f.pos.x, f.pos.z) > TRAIL.cone; }
   if (h.stage === 'trail') {
     if (h.seen) { h.froze += dt; still(f, dt); pose(f, 0, 1, 0); face(f, tg.pos.x, tg.pos.z, dt, 1); }
@@ -170,7 +171,7 @@ function gone(f, h, snow) { to(h, 'gone'); h.snow = snow; h.held = 0; h.huff = 0
 /* true when it has seen to itself this frame */
 function fight(f, h, dt, tg, d) {
   if (!tg || tg.dead) return false; if (h.stage !== 'fight' && h.stage !== 'gone') { spring(f, tg, d, null); }
-  h.safeT -= dt; if (h.safeT <= 0) { h.safeT = 0.3; h.safe = safe(tg); }
+  h.safeT -= dt; if (h.safeT <= 0) { h.safeT = 0.3; h.safe = safe(tg, true); }
   if (h.safe && !f.act && f.mode === 'move' && !f.gripped) { h.huff = 0; if (h.stage === 'gone') to(h, 'fight'); return standOff(f, h, dt, tg, d); } if (!h.safe) h.waits = 0;
   if (d > 60 && !f.act && f.mode === 'move') { to(h, 'come'); h.t = 99; h.was = null; f.ai = 'idle'; f.release(); if (G.boss === f) G.boss = null; return true; }   /* you have got away from it, and it walks again */
   if (f.act || f.mode !== 'move') { if (h.stage === 'gone' && f.mode !== 'move') to(h, 'fight'); h.blind = 0; return false; }
