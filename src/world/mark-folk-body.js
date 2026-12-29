@@ -23,6 +23,11 @@ WORE.ruff = (B, hex, { L }) => { const R = rng('mark:ruff:' + hex), k = L.bulk; 
 /* a cap's rim of fur, over the cap that `cap` draws, and its two flaps down before the ears */
 WORE.rim = (B, hex, { head }) => { const R = rng('mark:rim:' + hex), on = B.xf; B.xf = head; pelt(B, [[1.808, 0.098, 0.116, 0, 0.012], [1.8, 0.122, 0.14, 0, 0.012], [1.765, 0.128, 0.147, 0, 0.012], [1.735, 0.12, 0.139, 0, 0.012], [1.728, 0.098, 0.117, 0, 0.012]], 20, hex, () => ['head', 1], R, 0.06); for (const s of [-1, 1]) B.ellipsoid([s * 0.098, 1.685, 0.022], [0.014, 0.055, 0.034], tint(hex, 0.8), ['head', 1], { ws: 6, hs: 5 }); B.xf = on; };
 
+/* the throat of a bathing shift: cut down in a V with a rolled edge, and a cord through it whose two ends hang */
+WORE.shift = (B, hex, { L }) => { const k = L.bulk, H = ['chest', 1], e = 0xb3aa94, z = (y) => -(0.098 + (1.52 - y) * 0.29) * k - 0.012, bar = (a, b, r, c) => B.tube([{ p: a, ru: r, rv: r, w: H, c }, { p: b, ru: r, rv: r, w: H, c }], { seg: 5 });
+  const n = B.pos.length / 3; for (const [x, y] of [[-0.058, 1.505], [0.058, 1.505], [0, 1.385]]) B.vert(x, y, z(y), L.skin, H); B.ind.push(n, n + 2, n + 1, n, n + 1, n + 2);
+  for (const s of [-1, 1]) { bar([s * 0.06, 1.51, z(1.51) - 0.003], [0, 1.38, z(1.38) - 0.004], 0.008, e); bar([0, 1.4, z(1.4) - 0.01], [s * 0.028, 1.32, z(1.32) - 0.012], 0.0045, e); } bar([-0.03, 1.445, z(1.445) - 0.008], [0.03, 1.445, z(1.445) - 0.008], 0.0045, e); };
+
 /* ---------------- what they wear ---------------- */
 const SKINS = [0xd3a583, 0xc9966f, 0xdab091, 0xb88660, 0xcf9c78, 0x8a5d3c, 0xc49470, 0x6e4830, 0xd8a98a], HAIRS = [0x1c130e, 0x34231a, 0x4a2416, 0x6e5230, 0x15100d, 0x46301e, 0x7a5e38, 0x3e1f14], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x4a4238], BOOT = 0x2c2019;
 const SEAL = 0x4a4540, WOLF = 0x7d766c, BEAR = 0x4a3222, FOX = 0x9a5228, HARE = 0xcfc8ba, OTTER = 0x5a3e2a;
@@ -69,12 +74,12 @@ for (const k in NEW) { const o = NEW[k], b = BRIGHT.has(k); o.tunic = worn(o.tun
 for (const k in NEW) { const w = NEW[k].wear; if (w && w.fur && !w.shawl) w.shawl = tint(w.fur, 0.62); LOOKS['mark:' + k] = NEW[k]; }
 /* What they put on over that is a matter of where they are (`where`), and no list of people. `cold`, out of doors: sleeves of wool to the wrist on everybody, a hood, a cap or a kerchief on seven in eight, and a fur over the shoulders
    on half; `still`, one who stands or sits at what they do out there: a fur on every one of them. `sat`, one who has a seat anywhere in their day: a coat and breeches, for a gown on a lap ends in a point and shows the hip behind it.
-   `bath`: a shift of linen and nothing on the head, the men and the women alike. With none of them, indoors or at a furnace's mouth, they are as the table has them, sleeves up */
-const CLOTH = [0x2e2a26, 0x33302e, 0x3a3027, 0x2b3034, 0x35302a, 0x3b2a22, 0x2a302b], PELTS = [WOLF, OTTER, SEAL, BEAR, FOX, HARE].map((c) => tint(c, 0.62)), SHIFT = [0x9ea4a8, 0xa8aaa8, 0x949ca4];
+   `bath`: a shift of grey or brown linen, open at the throat with a tie, its sleeves to the elbow, and nothing on the head: the men, the women and the children alike. With none of them, indoors or at a furnace's mouth, they are as the table has them, sleeves up */
+const CLOTH = [0x2e2a26, 0x33302e, 0x3a3027, 0x2b3034, 0x35302a, 0x3b2a22, 0x2a302b], PELTS = [WOLF, OTTER, SEAL, BEAR, FOX, HARE].map((c) => tint(c, 0.62)), SHIFT = [0x3f4448, 0x4a3c30, 0x4c4f4e, 0x3a3230];
 export const lookName = (k, { cold, still, sat, bath } = {}) => {
   const o = NEW[k]; if (!o) throw new Error('no look ' + k); const name = 'mark:' + k + (bath ? '+bath' : (cold ? (still ? '+still' : '+cold') : '') + (sat && (o.dress || o.robe || o.wear?.bib) ? '+sat' : '')); if (LOOKS[name]) return name;
   const R = rng('mark:wear:' + k), a = R(), b = R(), c = R(), any = (L, x) => L[Math.floor(x * L.length)], q = { ...o, wear: { ...o.wear } }, w = q.wear;
-  if (bath) { Object.assign(q, { tunic: any(SHIFT, a), wool: any(SHIFT, a), trim: tint(any(SHIFT, a), 0.8), dress: false, robe: false, skirt: 'tunic', rolled: false, bare: false, wear: {} }); LOOKS[name] = q; return name; }
+  if (bath) { Object.assign(q, { tunic: any(SHIFT, a), wool: any(SHIFT, a), trim: tint(any(SHIFT, a), 0.8), dress: false, robe: false, skirt: 'tunic', rolled: true, bare: false, wear: { shift: any(SHIFT, a) } }); LOOKS[name] = q; return name; }
   if (sat) { q.dress = q.robe = false; q.skirt = 'tunic'; w.bib = 0; }
   if (cold) {
     q.rolled = q.bare = false; q.wool = c < 0.6 ? o.tunic : any(CLOTH, b); if (w.coif) { w.kerchief = w.coif; w.coif = 0; }
