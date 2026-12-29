@@ -11,6 +11,12 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['Places', 4013, 'The Mark: the heights', `
+snow_creak@0.6 Loose snow creaks under your weight
+snow_whumpf The snow slope gives: the warning
+snow_roar The slope comes down
+snow_dig@0.6 You dig yourself out of the snow
+windlass_turn@0.8 A hoist is wound up`],
 ['You', 3988, 'The cold', `
 cold_breath@0.8 A long breath in the cold
 cold_shudder@0.9 You shiver, and your teeth chatter
@@ -30,6 +36,10 @@ hull_burst@0.9 A plank breaks and the sea comes in
 hull_leak@0.6 Water running in below
 hull_pump@0.45 One stroke of the pump
 hull_nail@0.8 A nail driven into wet oak`],
+['The sea and the ship', 4014, 'The whirlpool', `
+*whirl@0.8 The sea going down round a rock
+whirl_take The water pulls you under
+whirl_cask A floating cask broken open`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul

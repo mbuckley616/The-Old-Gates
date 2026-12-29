@@ -38,6 +38,7 @@ import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
 import { Waters } from './sea-dead-way.js';
 import { Shoal, delist, fresh } from './sea-dead-fight.js';   /* how one of them fights (Session 3920) */
+import { swim } from './sea-dead-lure.js';
 import { CHASE, calm, chase } from './sea-dead-chase.js';   /* and how they come after you (Session 3969) */
 
 export const HANDS = { reach: 1.35, every: 0.95, harm: 0.09, swim: 3.0, wall: 20, near: 0.2 }, RUN = { harm: 0.07, leaves: 0.1 }, STRAY = { near: 24, swim: 1.35, leash: 11, harm: 0.06 };
@@ -49,6 +50,7 @@ export function ring(x, z, r = 0.8, n = 12) { const s = G.fx && G.fx.soft; if (!
 export function spray(x, z, n = 10, up = 3) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 0.4 + Math.random() * 1.2; s.emit(x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * v, up * (0.4 + Math.random() * 0.6), Math.sin(a) * v, 0.6 + Math.random() * 0.4, 0.09, 0.82, 0.88, 0.9, 0.5, 9, 0.6, 0.1); } }
 /* one who stands on something out of the water, a roof or a rock: they do not come up after them (Session 3944) */
 export const dry = (p) => p.grounded && !p.icy && !(p.wet > 0.1) && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 0.3;
+const KEPT = ['hips', 'spine', 'chest', 'neck', 'head', 'armR', 'foreR', 'handR', 'armL', 'foreL', 'handL', 'thighR', 'shinR', 'thighL', 'shinL'], was = KEPT.map(() => new THREE.Quaternion());
 const turn = (b, x, y, z) => b.quaternion.setFromEuler(_e.set(x, y, z));
 /* the look of one: treading water, its head thrown back at whoever is over it, its arms up out of it */
 export function pose(b, dt, p, mad) {
@@ -60,10 +62,12 @@ export function pose(b, dt, p, mad) {
   /* the one arm and the other, never together: one claws higher as the other falls back */
   for (const [s, k] of [['R', a], ['L', -a]]) { const sd = s === 'R' ? 1 : -1; const up = lerp(1.35 + high * 1.25 + reach * k, 3.3, rear); turn(B['arm' + s], lerp(up, 1.5 + 0.6 * tip, grab), 0, sd * lerp(0.22 + 0.12 * c, 0.5, rear) * (1 - 1.2 * grab)); turn(B['fore' + s], lerp(0.35 - 0.3 * k, 0.75, rear) * (1 - 0.6 * grab), 0, 0); turn(B['hand' + s], -0.35 - 0.3 * k, 0, 0); if (b.lift > 0.01) { const u = b.lift; B['arm' + s].quaternion.slerp(_q.setFromEuler(_e.set(3.05 - 0.05 * k - 0.15 * grab, 0, sd * (0.12 - 0.2 * grab))), u); B['fore' + s].quaternion.slerp(_q.setFromEuler(_e.set(0.12, 0, 0)), u); } /* a drowner: both straight up over its head (world/drowner.js; Session 3945) */ }
   for (const s of ['R', 'L']) { turn(B['thigh' + s], 0.2 + 0.3 * (s === 'R' ? a : -a), 0, 0); turn(B['shin' + s], -0.5, 0, 0); }
+  /* it swims, laid along the way it goes (`lean`): as in the chase, and passed into by degrees */
+  if (b.flat > 0.02) { const w = b.sw || (b.sw = { ph: b.ph, v: 3, lie: 1 }); KEPT.forEach((k, i) => was[i].copy(B[k].quaternion)); swim(b, w, dt); KEPT.forEach((k, i) => B[k].quaternion.copy(was[i].slerp(B[k].quaternion, b.flat))); }
 }
 export function place(b, run, dt) {
   const r = b.rig.root, on = b.up > 0.01; r.visible = on; if (!on) return; const y = Swell.at(b.x, b.z);
-  b.base = lerp(y - 3.3, y - 1.18 - b.low + (run ? 0.42 : 0) + 0.06 * Math.sin(b.ph * 1.1) + 0.3 * (b.rear || 0), smooth(0, 1, b.up)); b.y = b.base - (b.deep || 0); if (b.foe) b.foe.pos.y = b.y; r.position.set(b.x, b.y, b.z); r.rotation.y = b.yaw;
+  b.base = lerp(y - 3.3, y - 1.18 - b.low + (run ? 0.42 : 0) + 0.06 * Math.sin(b.ph * 1.1) + 0.3 * (b.rear || 0), smooth(0, 1, b.up)); b.y = b.base - (b.deep || 0); if (b.foe) b.foe.pos.y = b.y; r.position.set(b.x, b.y + (b.flat || 0) * 0.65 * clamp(1 - (b.deep || 0), 0, 1), b.z); if (b.lean > 0.005 || b.leant) { b.leant = b.lean > 0.005; r.rotation.order = 'YXZ'; r.rotation.set(b.leant ? -b.lean : 0, b.yaw, 0); } else r.rotation.y = b.yaw;
   G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); if (off < 30 && !(b.deep > 0.9) && Math.random() < dt * 7) ring(b.x, b.z, 0.32, 5);   /* the water broken round it */
   const far = off > FAR + (b.far ? -1.5 : 1.5); if (far !== b.far) { b.far = far; b.rig.farMesh.visible = far; b.rig.mesh.visible = !far; }
 }
@@ -72,7 +76,7 @@ class Drowned {
   constructor(o) { this.o = { n: 26, ring: [11, 18], first: 5, top: 15, run: 380, ...o }; this.list = []; this.group = null; this.had = 0; this.rolled = 0; this.shoal = new Shoal(this); this.still(); }
   get up() { let n = 0; for (const b of this.list) if (b.up > 0.6 && !b.dead) n++; return n; }
   get here() { if (G.zone !== 'sea' || !REGIONS.sea) return false; const o = REGIONS.sea.origin; return o[0] === this.o.at.x && o[1] === this.o.at.z; }
-  still() { for (const b of [...this.list, ...(this.away || [])]) fresh(b, this); this.shoal.holder = null; for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; this.lure?.still(); this.mode = 'still'; this.few = false; for (const b of this.list) calm(b); this.lag = this.ran = this.side = this.cry = 0; for (const b of this.away || []) { b.up = b.want = 0; b.rig.root.visible = false; } }
+  still() { for (const b of [...this.list, ...(this.away || [])]) fresh(b, this); this.shoal.holder = null; if (this.away) for (const b of this.away.splice((this.o.strays || []).length)) b.rig.root.removeFromParent(); /* (those a link had put there) */ for (const b of this.list) { b.up = b.want = 0; b.rig.root.visible = false; b.x = b.home[0]; b.z = b.home[1]; b.wait = 0; } this.peak = 0; this.lure?.still(); this.mode = 'still'; this.few = false; for (const b of this.list) calm(b); this.lag = this.ran = this.side = this.cry = 0; for (const b of this.away || []) { b.up = b.want = 0; b.rig.root.visible = false; } }
   /* where each waits, round the foot: nowhere there is anything solid, nor a floor under the water it could be seen to stand on */
   homeOf(i) {
     const o = this.o, lies = (o.sleep || [])[i - o.n] || (o.lies || [])[i - o.n + (o.lies || []).length]; if (lies) { for (let k = 0; k < 40; k++) { const r = 0.45 * k, x = lies[0] + Math.cos(k * 2.4) * r, z = lies[1] + Math.sin(k * 2.4) * r; if (!Zones.sea.blocked(x, -0.6, z, 0.7)) return [x, z]; } return lies; }   /* in the streets of the place, away from the foot */
@@ -163,7 +167,7 @@ class Drowned {
     }
   }
   /* a stray put somewhere else, for a jump-in: up already, `deep` metres under the top (game/waterfightjumps.js; Session 3920) */
-  station(i, x, z, deep = 0) { this.fresh(); const a = this.away || (this.away = []); while (a.length <= i) a.push(this.body(this.o.n + a.length, this.o.strays[a.length])); if (!i) a.forEach((q, j) => { fresh(q, this); q.home = [...this.o.strays[j]]; q.up = q.want = 0; }); /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.base = -1.35; b.y = b.base - deep; b.rest = 1.5 + i; return b; }
+  station(i, x, z, deep = 0) { this.fresh(); const a = this.away || (this.away = []); const W = this.o.strays; while (a.length <= i) a.push(this.body(this.o.n + a.length, W[a.length] || [x, z])); if (!i) { for (const q of a.splice(Math.max(1, W.length))) { fresh(q, this); q.rig.root.removeFromParent(); } a.forEach((q, j) => { fresh(q, this); q.home = [...W[j]]; q.up = q.want = 0; }); } /* (the first sends the rest back to their own places) */ const b = a[i]; fresh(b, this); b.home = [x, z]; b.x = x; b.z = z; b.up = 1; b.want = 1; b.deep = deep; b.base = -1.35; b.y = b.base - deep; b.rest = 1.5 + i; return b; }
   /* they go down, each in its own time, looking after you */
   sink(dt, p) { for (const b of this.list) { if (b.hunt) calm(b); if (b.over) continue; if (b.foe && !b.dead) delist(b, this); if (b.up <= 0 && !b.rig.root.visible) continue; b.want = 0; if (b.wait > 0) b.wait -= dt; else { const was = b.up; b.up = Math.max(0, b.up - dt * 0.38); if (was > 0.3 && b.up <= 0.3) ring(b.x, b.z, 0.9); } pose(b, dt, p.pos, false); place(b, false, dt); } }
 }

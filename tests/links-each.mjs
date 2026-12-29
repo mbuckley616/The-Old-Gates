@@ -54,6 +54,8 @@ try {
   /* His note, 27 Dec 2026: "a LOT of instances of meshes being invisible from one side" (Session 3784). What `lambert` makes is drawn from
      both sides; a material of another make is, unless its mesh is closed all round or it is in the short list with a reason (MEANT, tools/backs-page.js) */
   t.check('nothing built is a sheet that is seen through from behind', thin.size === 0, [...thin].slice(0, 12).join(' | ') + (thin.size ? ': give its material `side: THREE.DoubleSide`, or make it with `lambert` (render/shared.js)' : ''));
+  /* the creature in the ice, not drawn for an hour (Session 4029) */
+  { const two = await page.evaluate(async () => (await import('/src/render/shared.js')).TWICE); t.check('no material says a name again that every material has: its shader would not compile, and what wears it would not be drawn', two.length === 0, [...new Set(two)].slice(0, 12).join(' | ')); }
 
   /* The way out (Session 3786): the flooded cellar's stair could not be climbed, and this suite was green, because it stands a body at a door and
      goes no further. Of every room it has opened, everywhere a body can come to from the door is somewhere it can come back from, a nook behind a

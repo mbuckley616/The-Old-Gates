@@ -25,7 +25,8 @@ export const GLOW = {
   wind: [0.86, 0.9, 0.93],        /* white to white-grey, a breath cool; never blue, never an ember's warmth */
   /* the other gates', when each is built: one line here, and its name where its mesh is made
   fire: [1.0, 0.5, 0.1],          (the amber every gate's script had until this session)
-  earth: … */
+  … */
+  stone: [0.98, 0.7, 0.36],       /* old honey, and never a flame's red: the light in the bottom of a cut in grey rock (the gate of stone; Session 4012) */
   water: [0.34, 0.92, 0.78],      /* a pale sea-green (the Vault of the Tide's last carving; Session 3656) */
 };
 export const GLOW_U = { uGlowGust: { value: new THREE.Vector4(0, 0, 24, 1) }, uWake: { value: new THREE.Vector4(-99, 1, 0, 0) } /* the hall waking (world/gateawake.js): how far from the ring its front is, what is left of the light before it, whether it is awake, how bright the front is */ };   /* x of the gust's front, its strength, its width */
