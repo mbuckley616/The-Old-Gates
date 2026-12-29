@@ -9,7 +9,7 @@
 import * as Land from './land.js';
 
 export const CELL = 0.5, SIDE = 50, EDGE = 0.7;
-const STEP = 0.6, FALL = 0.7, MOST = 4, WALL = 200, LOOSE = 4, N = SIDE * SIDE;   /* the rise it climbs and the drop it goes down between two cells; how far up or down in all; the cells out of its way it may go for nothing (a post); what the mask says under a wall */
+const STEP = 0.6, FALL = 0.7, MOST = 4, LOOSE = 4, N = SIDE * SIDE;   /* the rise it climbs and the drop it goes down between two cells; how far up or down in all; the cells out of its way it may go for nothing (a post) */
 const mid = SIDE / 2;
 
 export class Spill {
@@ -35,11 +35,12 @@ export class Spill {
         if (typeof g === 'number' && Math.abs(g - y) < MOST) { mask[q] = 255; h[q] = g; way[q] = way[c] + 1; queue[b++] = q; } else ends.push(c, q, g === false ? 1 : 0);
       }
     }
-    /* where it stops: under a wall it is drawn on to the wall's middle; at an edge as far as the ground goes */
+    /* where it stops: at a wall it is drawn on to just under its face; at an edge as far as the ground goes */
     for (let e = 0; e < ends.length; e += 3) {
-      const c = ends[e], q = ends[e + 1]; if (mask[q] === 255) continue; if (ends[e + 2]) { if (!mask[q]) { mask[q] = WALL; h[q] = h[c]; } continue; }
+      const c = ends[e], q = ends[e + 1]; if (mask[q] === 255) continue;
       const cx = this.ox + (c % SIDE + 0.5) * CELL, cz = this.oz + (((c / SIDE) | 0) + 0.5) * CELL, dx = (q % SIDE - c % SIDE) * CELL, dz = (((q / SIDE) | 0) - ((c / SIDE) | 0)) * CELL; let lo = 0, hi = 1;
-      for (let n = 0; n < 4; n++) { const t = (lo + hi) / 2; if (Math.abs(Z.groundAt(cx + dx * t, cz + dz * t, h[c]) - h[c]) < 0.4) lo = t; else hi = t; }
+      if (ends[e + 2]) { const m = h[c] + 0.45; lo = 0.1; while (lo < 0.9 && !Z.blocked(cx + dx * lo, m, cz + dz * lo, 0.04) && Z.groundAt(cx + dx * lo, cz + dz * lo, h[c]) - h[c] < STEP) lo += 0.1; lo += 0.08; }
+      else for (let n = 0; n < 4; n++) { const t = (lo + hi) / 2; if (Math.abs(Z.groundAt(cx + dx * t, cz + dz * t, h[c]) - h[c]) < 0.4) lo = t; else hi = t; }
       const v = Math.max(1, Math.round(255 * (1 - (1 - EDGE) / Math.max(lo, 1 - EDGE)))); mask[q] = mask[q] ? Math.min(mask[q], v) : v; h[q] = h[c];
     }
     for (let q = 0; q < N; q++) if (!mask[q]) { const i = q % SIDE; h[q] = q > SIDE && mask[q - SIDE] ? h[q - SIDE] : q + SIDE < N && mask[q + SIDE] ? h[q + SIDE] : i && mask[q - 1] ? h[q - 1] : i < SIDE - 1 && mask[q + 1] ? h[q + 1] : y; }
