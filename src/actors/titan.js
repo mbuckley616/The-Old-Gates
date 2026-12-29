@@ -88,7 +88,7 @@ const stone = () => lambert({ side: THREE.DoubleSide }, {
 });
 
 // ---- the nearest place of a face to a point (a, b, c its corners)
-const _ab = new V3(), _ac = new V3(), _ap = new V3();
+const _q3 = new V3(), _mi = new M4(), _ab = new V3(), _ac = new V3(), _ap = new V3();
 function nearest(px, py, pz, F, o, out) {
   const ax = F[o], ay = F[o + 1], az = F[o + 2]; _ab.set(F[o + 3] - ax, F[o + 4] - ay, F[o + 5] - az); _ac.set(F[o + 6] - ax, F[o + 7] - ay, F[o + 8] - az); _ap.set(px - ax, py - ay, pz - az);
   const d1 = _ab.dot(_ap), d2 = _ac.dot(_ap); if (d1 <= 0 && d2 <= 0) return out.set(ax, ay, az);
@@ -99,8 +99,8 @@ function nearest(px, py, pz, F, o, out) {
   const va = d3 * d6 - d5 * d4; if (va <= 0 && d4 - d3 >= 0 && d5 - d6 >= 0) { const w = (d4 - d3) / ((d4 - d3) + (d5 - d6)); return out.set(ax, ay, az).addScaledVector(_ab, 1 - w).addScaledVector(_ac, w); }
   const den = 1 / (va + vb + vc); return out.set(ax, ay, az).addScaledVector(_ab, vb * den).addScaledVector(_ac, vc * den);
 }
-/* a face in the list: three corners, its normal, its box, and whose stone it is */
-const W = 19, MOST = 6000;
+/* a face in the list: three corners, its normal, its box, whose stone it is, and where it is in that stone's own list */
+const W = 20, MOST = 6000;
 
 /* He is a floor that goes somewhere, as a ship's deck is, but one of twenty-eight, each going its own way: the zone asks him as it asks any `Deck` */
 class Body extends Deck {
@@ -117,7 +117,7 @@ class Body extends Deck {
         for (let j = 0; j < 9; j += 3) { const x = P[i + j], y = P[i + j + 1], z = P[i + j + 2], X = m[0] * x + m[4] * y + m[8] * z + m[12], Y = m[1] * x + m[5] * y + m[9] * z + m[13], Z = m[2] * x + m[6] * y + m[10] * z + m[14]; F[o + j] = X; F[o + j + 1] = Y; F[o + j + 2] = Z; if (X < x0) x0 = X; if (X > x1) x1 = X; if (Y < y0) y0 = Y; if (Y > y1) y1 = Y; if (Z < z0) z0 = Z; if (Z > z1) z1 = Z; }
         if (x0 > at.x + R || x1 < at.x - R || y0 > at.y + R || y1 < at.y - R || z0 > at.z + R || z1 < at.z - R) continue;
         const ux = F[o + 3] - F[o], uy = F[o + 4] - F[o + 1], uz = F[o + 5] - F[o + 2], vx = F[o + 6] - F[o], vy = F[o + 7] - F[o + 1], vz = F[o + 8] - F[o + 2]; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const l = Math.hypot(nx, ny, nz); if (l < 1e-6) continue; nx /= l; ny /= l; nz /= l;
-        F[o + 9] = nx; F[o + 10] = ny; F[o + 11] = nz; F[o + 12] = x0; F[o + 13] = x1; F[o + 14] = y0; F[o + 15] = y1; F[o + 16] = z0; F[o + 17] = z1; F[o + 18] = s; this.n++;
+        F[o + 9] = nx; F[o + 10] = ny; F[o + 11] = nz; F[o + 12] = x0; F[o + 13] = x1; F[o + 14] = y0; F[o + 15] = y1; F[o + 16] = z0; F[o + 17] = z1; F[o + 18] = s; F[o + 19] = i / 9; this.n++;
       } }
     }
   }
@@ -140,6 +140,19 @@ class Body extends Deck {
   }
   /* within one of his stones: the first of its faces straight up is seen from behind. (They overlap, and the floor he broke goes on into his knees) */
   engulfs(x, y, z) { const F = this.F, up = this.rose || (this.rose = new Float64Array(64)), way = this.rosn || (this.rosn = new Float64Array(64)); up.fill(1e9); way.fill(0); for (let i = 0, o = 0; i < this.n; i++, o += W) { if (F[o + 15] < y) continue; const h = this.at(o, x, z), s = F[o + 18]; if (h !== null && h > y && h < up[s]) { up[s] = h; way[s] = F[o + 10]; } } for (let s = 0; s < this.stones.length; s++) if (up[s] < 1e9 && way[s] > 0) return true; return false; }
+  /* how far face `o` is from the nearest of his brows, over his own surface (tools/titan-way.mjs), at a place on it, or at its middle; Infinity where nothing leads up */
+  left(o, at) { const F = this.F, w = this.stones[F[o + 18]].way; if (!w) return Infinity; const t = F[o + 19] * 3; let a = 0, b = 0; for (let j = 0; j < 3; j++) { if (w[t + j] === Infinity) continue; const k = !at ? 1 : 1 / (0.05 + Math.hypot(at.x - F[o + j * 3], at.y - F[o + j * 3 + 1], at.z - F[o + j * 3 + 2]) ** 2); a += k; b += k * w[t + j]; } return a ? b / a : Infinity; }
+  /* inside one of his stones, near or far from its skin: they are hollow, and the hips are open under the chest. All of a stone is asked, so this is for a pull-up or a leap and not for every step */
+  within(x, y, z) {
+    for (let s = 0; s < this.stones.length; s++) {
+      const P = this.stones[s].p; _q3.set(x, y, z).applyMatrix4(_mi.copy(this.bones[s].matrixWorld).invert()); const X = _q3.x, Y = _q3.y, Z = _q3.z; let up = 1e9, way = 0;
+      for (const ch of this.stones[s].chunks) { const dx = ch.x - X, dz = ch.z - Z; if (dx * dx + dz * dz > ch.r * ch.r || ch.y + ch.r < Y) continue; for (const i of ch.list) {
+        const ax = P[i] - X, az = P[i + 2] - Z, bx = P[i + 3] - X, bz = P[i + 5] - Z, cx = P[i + 6] - X, cz = P[i + 8] - Z, u = bx * cz - bz * cx, v = cx * az - cz * ax, w = ax * bz - az * bx; if ((u < 0 || v < 0 || w < 0) && (u > 0 || v > 0 || w > 0)) continue; const t = u + v + w; if (Math.abs(t) < 1e-9) continue;
+        const h = (u * P[i + 1] + v * P[i + 4] + w * P[i + 7]) / t; if (h > Y && h < up) { up = h; way = -t; } } }
+      if (up < 1e9 && way > 0) return this.stones[s].name;
+    }
+    return '';
+  }
   /* a line from one place to another goes through some face of him */
   crosses(ax, ay, az, bx, by, bz) {
     const F = this.F, dx = bx - ax, dy = by - ay, dz = bz - az, x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
@@ -176,6 +189,8 @@ class Body extends Deck {
 //   the push        is the way it goes on the screen: up is up the picture and a side is that side of it, whichever way the face looks (`steer`).
 //   what stops one  is felt past: a lip, a crease or a gap between two stones is reached over by the hands themselves (`next`), and where nothing is in reach that way they go round by a side (`veer`).
 //   nothing drops one but the player: no face within reach is a halt, never a fall. One who walks off an edge of him, or falls by him, catches hold.
+//   one who pushes on over the edge of a broken slab   goes over it and climbs down for as long as that push is held. Let go of it, and up is up again.
+//   and a map of him   (titan-way.bin) says which way round leads up, when up itself does not (`follow`).
 //   a top           is stood on if there is room to stand; a knob is climbed over.
 //   sprint          springs from hold to hold, and Space does it once, further. Neither costs stamina: what costs it is holding on while he shakes (actors/titan-fight.js) and striking.
 /* `take`: how far from the chest a face is taken by one who runs or falls at it. `wide`: the same for one who has been stopped by it. `off`: how far out the body hangs. `up`, `side`, `down`: metres a second.
@@ -183,22 +198,22 @@ class Body extends Deck {
 const GRAB = { take: 0.75, wide: 1.5, push: 0.09, chest: 1.12, off: 0.36, up: 1.5, side: 1.2, down: 1.6, spring: [1.7, 0.62, 2.6], far: 3.4 }, mv = [0, 0];
 const _r = new V3(), _t = new V3(), _g = new V3(), _f = new V3(), SIDES = [0.6, 1.15, 1.7];
 export const Grip = {
-  on: false, s: -1, c: new V3(), n: new V3(), m: new V3(0, 0, 1), q: new V3(), wait: 0, push: 0, o: new V3(), way: null, leap: null, still: 0, side: 1, veer: 0, veerT: -9, felt: 0, sprung: 0, quit: false,
+  on: false, s: -1, c: new V3(), n: new V3(), m: new V3(0, 0, 1), q: new V3(), wait: 0, push: 0, o: new V3(), way: null, leap: null, still: 0, side: 1, veer: 0, veerT: -9, felt: 0, sprung: 0, quit: false, o0: -1, left: Infinity, low: Infinity, led: null, v: -1,
   frame: { local: (v, out) => out.copy(v).sub(Grip.o), world: (x, y, z, out) => out.set(x, y, z).add(Grip.o), get yaw() { return 0; } },
   /* what is taken hold of; and what may be gone on over, once one holds: nearly a floor, and nearly a roof */
   can: (ny) => ny < HOLDS.foot && ny > -0.8, may: (ny) => ny < 0.9 && ny > -0.86,
   free(p) { return !this.on && G.control && !G.paused && !G.panelOpen && !p.dead && !p.down && !p.act && p.mode === 'move' && !p.gliding && !p.swept && G.t > this.wait; },
   /* the face is one of those his stones hide in one another: there is stone between it and one's breast */
   hid(o, at) { const B = Him.body, F = B.F, p = G.player, x = at.x + F[o + 9] * 0.25, y = at.y + F[o + 10] * 0.25, z = at.z + F[o + 11] * 0.25; if (this.on) return B.crosses(this.c.x + this.n.x * 0.3, this.c.y + this.n.y * 0.3, this.c.z + this.n.z * 0.3, x, y, z); return B.crosses(p.pos.x, p.pos.y + 1, p.pos.z, x, y, z); },
-  hold(p, q, at = _a) { const F = Him.body.F; this.c.copy(at); this.n.set(F[q.o + 9], F[q.o + 10], F[q.o + 11]); this.s = F[q.o + 18]; void p; },
+  hold(p, q, at = _a) { const F = Him.body.F; this.c.copy(at); this.n.set(F[q.o + 9], F[q.o + 10], F[q.o + 11]); this.s = F[q.o + 18]; this.o0 = q.o; this.left = Him.body.left(q.o, at); void p; },
   take(p, q) {
-    this.hold(p, q); this.o.copy(this.c); this.m.copy(this.n); this.on = true; this.leap = null; this.push = 0; this.k = 0; this.veer = 0; this.quit = false; this.sprung = G.t; this.x0 = p.pos.clone().sub(this.o); if (p.riding) p.riding = null; Object.assign(p, { mode: 'ride', act: null, block: false, armed: false, keepOut: false, target: null, sneak: false, gliding: false, leaping: false, charge: -1 }); p.vel.set(0, 0, 0);
+    this.hold(p, q); this.o.copy(this.c); this.m.copy(this.n); this.on = true; this.leap = null; this.push = 0; this.k = 0; this.veer = 0; this.led = null; this.low = this.left; this.climbsDown = false; this.quit = false; this.sprung = G.t; this.x0 = p.pos.clone().sub(this.o); if (p.riding) p.riding = null; Object.assign(p, { mode: 'ride', act: null, block: false, armed: false, keepOut: false, target: null, sneak: false, gliding: false, leaping: false, charge: -1 }); p.vel.set(0, 0, 0);
     this.way = wayOf({ p: [[0, -4, 0], [0, 4, 0]], out: [0, 1], y0: 0, step: 0.52, kind: 'face', frame: this.frame }); Input.clear('jump'); Input.clear('attack'); G.sound && G.sound.play('step_stone', { at: p.pos, vol: 0.7 });
   },
   /* a top within the hands' reach is gone over: `up` metres over the feet, straight on from a face that looks (hx, hz). `room`: only if there is more of it than a foot's breadth */
   over(p, hx, hz, up, room) {
     const B = Him.body; for (const d of [0.5, 0.85, 1.3]) {
-      const x = this.c.x - hx * d, z = this.c.z - hz * d; B.under = -1; const g = B.ground(x, z, p.pos.y + up, -1e9), s = B.under; if (s < 0 || g < p.pos.y + 0.3 || B.ceil(x, z, g + 0.2, g + 1.75) < Infinity || B.engulfs(x, g + 0.6, z) || B.crosses(p.pos.x + hx * 0.1, Math.max(g + 0.9, p.pos.y + 1), p.pos.z + hz * 0.1, x, g + 0.9, z)) continue;
+      const x = this.c.x - hx * d, z = this.c.z - hz * d; B.under = -1; const g = B.ground(x, z, p.pos.y + up, -1e9), s = B.under; if (s < 0 || g < p.pos.y + 0.3 || B.ceil(x, z, g + 0.2, g + 1.75) < Infinity || B.engulfs(x, g + 0.6, z) || B.crosses(p.pos.x + hx * 0.1, Math.max(g + 0.9, p.pos.y + 1), p.pos.z + hz * 0.1, x, g + 0.9, z) || B.within(x, g + 0.8, z)) continue;
       if (room) { let n = 0; for (const [a, b] of [[0.7, 0], [0.35, 0.5], [0.35, -0.5]]) if (Math.abs(B.ground(x - hx * a - hz * b, z - hz * a + hx * b, g + 0.3, -1e9) - g) < 0.75) n++; if (n < 2) continue; }
       if (p.riding) p.riding = null; Object.assign(p, { stone: s, boarding: B, mode: 'mantle', u: 0, act: null, block: false, hung: null, man: { x0: p.pos.x, y0: p.pos.y, z0: p.pos.z, x, y: g, z, secs: 0.45 + 0.25 * sat((g - p.pos.y) / 1.5) } }); this.on = false; this.wait = G.t + 0.1; return true;
     }
@@ -209,7 +224,7 @@ export const Grip = {
   look(p, dt) {
     if (p.grounded) this.quit = false; if (!this.free(p)) { this.push = 0; return; } const B = Him.body, F = B.F, y = G.cam.yaw, has = Input.move(mv), wx = has ? -Math.sin(y) * mv[1] + Math.cos(y) * mv[0] : 0, wz = has ? -Math.cos(y) * mv[1] - Math.sin(y) * mv[0] : 0, into = (ny, o) => this.can(ny) && wx * F[o + 9] + wz * F[o + 11] < -0.25;
     /* off an edge, or falling by him: caught, unless they let go or leapt off and do not push at him */
-    if (!p.grounded && p.stone >= 0 && p.vel.y < 0 && !(p.jumpT > 0)) { const walked = !this.quit && !p.leaping && p.airT < 0.9 && B.ground(p.pos.x, p.pos.z, p.pos.y, HERE.floor) < p.pos.y - 5 /* (a drop one may take is taken: caught by the slab they had walked off, they climbed it again for ever) */, q = (walked || (has && p.vel.y < -3)) && B.nearestTo(p.pos.x, p.pos.y + 0.7, p.pos.z, walked ? 1.6 : 1.2, walked && !has ? (ny) => this.can(ny) && ny > -0.6 : walked ? (ny) => this.can(ny) && ny > -0.6 : into, _a); if (q && !this.hid(q.o, _a)) { this.take(p, q); this.caught = (this.caught || 0) + 1; return; } }
+    if (!p.grounded && p.stone >= 0 && p.vel.y < 0 && !(p.jumpT > 0)) { const walked = !this.quit && !p.leaping && p.airT < 0.9 && B.ground(p.pos.x, p.pos.z, p.pos.y, HERE.floor) < p.pos.y - 5 /* (a drop one may take is taken: caught by the slab they had walked off, they climbed it again for ever) */, q = (walked || (has && p.vel.y < -3)) && B.nearestTo(p.pos.x, p.pos.y + 0.7, p.pos.z, walked ? 1.6 : 1.2, walked && !has ? (ny) => this.can(ny) && ny > -0.6 : walked ? (ny) => this.can(ny) && ny > -0.6 : into, _a); if (q && !this.hid(q.o, _a)) { this.take(p, q); this.climbsDown = walked && has && B.stones[this.s].name === 'floor'; this.caught = (this.caught || 0) + 1; return; } }
     if (!has) { this.push = 0; return; }
     /* pushed on at an edge, with his side or another top across the gap and in reach: over to it by themselves, with nothing to time or to aim */
     if (p.grounded && p.stone >= 0 && B.ground(p.pos.x + wx * 0.7, p.pos.z + wz * 0.7, p.pos.y + 0.3, -1e9) < p.pos.y - 1.4) {
@@ -236,6 +251,15 @@ export const Grip = {
     }
     return -1;
   },
+  /* on to the map of him: the corner, near the place held, that has least left to go for how far off it is. -1 where there is none */
+  join() { const B = Him.body, F = B.F, c = this.c; let v = -1, best = 1e9; for (let i = 0, o = 0; i < B.n; i++, o += W) { const st = B.stones[F[o + 18]]; if (!st.way || F[o + 12] > c.x + 2.5 || F[o + 13] < c.x - 2.5 || F[o + 14] > c.y + 2.5 || F[o + 15] < c.y - 2.5 || F[o + 16] > c.z + 2.5 || F[o + 17] < c.z - 2.5) continue; const t = F[o + 19] * 3; for (let j = 0; j < 3; j++) { const l = st.way[t + j]; if (l === Infinity) continue; const d = Math.hypot(F[o + j * 3] - c.x, F[o + j * 3 + 1] - c.y, F[o + j * 3 + 2] - c.z), k = l * 0.3 + d * (F[o + 18] === this.s ? 1 : 1.5) * 2; if (d < 2.5 && k < best) { best = k; v = st.ids[t + j]; } } } return v; },
+  /* one step of the map's way: from corner to corner of him, and over the air where it goes from one stone to another */
+  follow(by, p) {
+    const B = Him.body, M = Him.map; if (this.v < 0) { this.v = this.join(); if (this.v < 0) return 0; }
+    for (let k = 0; k < 4; k++) { _g.fromArray(M.pos, this.v * 3).applyMatrix4(B.bones[M.stone[this.v * 4]].matrixWorld); if (_g.distanceTo(this.c) > 0.12) break; const nx = M.next[this.v]; if (nx === 65535) return 0; this.v = nx; }
+    _d.subVectors(_g, this.c); const d = _d.length(); if (d > 1.9) { const q = B.nearestTo(_g.x, _g.y, _g.z, 0.5, null, _a); if (q) { this.fly(_g, q.o, 0.2 + 0.09 * d, 0.2); return -1; } } _d.multiplyScalar(1 / Math.max(d, 1e-6));
+    _t.copy(this.c).addScaledVector(_d, Math.min(by, d)); const F = B.F, n = this.n, q = B.nearestTo(_t.x, _t.y, _t.z, 0.8, (ny, o) => F[o + 9] * n.x + ny * n.y + F[o + 11] * n.z > -0.2, _a) || B.nearestTo(_t.x, _t.y, _t.z, 0.8, null, _a); if (q) this.hold(p, q, _t); else this.c.copy(_t); return by;
+  },
   /* the way a push goes, along the face held: the picture's up and its right, laid on the stone. Looked at from the edge, where a side is neither, it is the climber's own */
   steer(ux, uy, out) {
     const y = G.cam.yaw, P2 = clamp(G.cam.pitch, -0.55, 1.2), sp = Math.sin(P2), cp = Math.cos(P2), n = this.n, lay = (v) => v.addScaledVector(n, -v.dot(n));
@@ -243,7 +267,7 @@ export const Grip = {
     return out.set(0, 0, 0).addScaledVector(_u, uy).addScaledVector(_w, ux).normalize();
   },
   /* so far that way along the stone, if there is stone there: how much of it was got */
-  step(d, by) { const B = Him.body; _t.copy(this.c).addScaledVector(d, by); const q = B.nearestTo(_t.x, _t.y, _t.z, 0.5, this.may, _g); if (!q) return 0; const got = _r.subVectors(_g, this.c).dot(d); if (got < by * 0.4 || (this.s !== B.F[q.o + 18] || (this.nth = ((this.nth || 0) + 1) % 5) === 0) && this.hid(q.o, _g)) return 0; this.hold(null, q, _g); return got; },
+  step(d, by) { const B = Him.body, F = B.F, n = this.n; _t.copy(this.c).addScaledVector(d, by); const q = B.nearestTo(_t.x, _t.y, _t.z, 0.5, (ny, o) => this.may(ny) && F[o + 9] * n.x + ny * n.y + F[o + 11] * n.z > 0.15 /* (round a corner, but never from a shelf to the roof over it and back: that is a reach) */, _g); if (!q) return 0; const got = _r.subVectors(_g, this.c).dot(d); if (got < by * 0.4 || this.hid(q.o, _g)) return 0; this.hold(null, q, _g); return got; },
   /* carried: the place held goes where its stone has gone */
   carried(d) { this.c.applyMatrix4(d); this.n.transformDirection(d); this.m.transformDirection(d); this.o.applyMatrix4(d); if (this.leap) { this.leap.from.applyMatrix4(d); this.leap.out.transformDirection(d); } },
   update(dt) {
@@ -257,20 +281,27 @@ export const Grip = {
       const uy = has && Math.abs(mv[1]) > 0.25 ? mv[1] : 0, ux = has && Math.abs(mv[0]) > 0.25 ? mv[0] : 0, h = Math.hypot(this.n.x, this.n.z) || 1, hx = this.n.x / h, hz = this.n.z / h;
       if (Input.buffered('dodge', 0.13)) { this.letGo(p, hx, 0, hz); return; }
       if (ux || uy) {
-        this.steer(ux, uy, _d); const up = _d.y, to = _f.copy(_d), pace = (up > 0.5 ? GRAB.up : up < -0.5 ? GRAB.down : GRAB.side) * (run ? 1.2 : 1) * this.k, by = pace * dt;
+        if (this.climbsDown) _d.set(0, -1, 0).addScaledVector(this.n, this.n.y).normalize(); else this.steer(ux, uy, _d); const up = _d.y, to = _f.copy(_d), pace = (up > 0.5 ? GRAB.up : up < -0.5 ? GRAB.down : GRAB.side) * (run ? 1.2 : 1) * this.k * (this.climbsDown ? 1.6 : 1), by = pace * dt;
         /* a top within the hands' reach is gone over; and down is down on to whatever floor the feet meet */
         if (up > 0.35 && this.over(p, hx, hz, 1.6, this.n.y < 0.7)) return;
-        if (up < -0.35) { B.under = -1; const g = B.ground(p.pos.x, p.pos.z, p.pos.y + 0.25, HERE.floor); if (g > p.pos.y - 0.12) { const s = B.under; this.letGo(p); this.quit = false; p.pos.y = g; p.grounded = true; p.airT = 0; if (s >= 0) p.stone = s; return; } }
+        if (up < -0.35) { B.under = -1; const g = B.ground(p.pos.x, p.pos.z, p.pos.y + 0.25, HERE.floor); if (g > p.pos.y - (this.climbsDown ? 3 : 0.12)) { const s = B.under; this.letGo(p); this.quit = false; if (g > p.pos.y - 0.3) { p.pos.y = g; p.grounded = true; p.airT = 0; } if (s >= 0) p.stone = s; return; } }
         if (Input.buffered('jump', 0.13)) { const o = up > -0.4 ? this.next(to, 1.5, GRAB.far + 0.6) : -1; if (o >= 0) { this.fly(_g, o, 0.42, 0.3); return this.hang(p, dt); } if (up <= -0.4) { this.letGo(p, hx * 3.4, 3.6, hz * 3.4); return; } }
         /* sprint held: from hold to hold by springs, wherever the stone runs on */
         if (run && up > -0.3 && this.k >= 1 && !this.veer && G.t - this.sprung > GRAB.spring[1] - 0.3) { this.sprung = G.t; const o = this.next(to, GRAB.spring[0], GRAB.spring[0]); if (o >= 0) { this.fly(_g, o, 0.34, 0.16); return this.hang(p, dt); } }
         /* straight on; or, past what is in the way, the hands feel for the next hold; or round it, by the side one is already going round it by */
-        if (G.t - this.veerT > 0.35) this.veer = 0; let got = this.veer ? 0 : this.step(to, by);
+        if (G.t - this.veerT > 0.35) this.veer = 0; const rises = B.stones[this.s].way && uy > 0.4 && Math.abs(ux) < 0.6 && !this.climbsDown, l0 = rises && this.o0 >= 0 ? this.left : Infinity; if (l0 < this.low) this.low = l0;
+        /* up is straight up for as long as that leads up. Stopped, or come into a corner that leads nowhere, the hands go the way the map of him has, until there is a good stretch less to go */
+        if (this.led !== null && (!rises || l0 < this.led - 2.5)) { this.led = null; this.low = l0; } if (rises && this.led === null && l0 < Infinity && l0 > this.low + 1.8) { this.led = this.low + 1; this.v = -1; }
+        let got = this.led !== null || this.veer ? 0 : this.step(to, by);
+        if (!got && rises) {
+          if (this.led === null) { this.led = l0 < Infinity ? l0 : 1e6; this.v = -1; } got = this.follow(by, p); if (got < 0) return this.hang(p, dt); if (got) this.veer = 0; else this.v = -1;
+        }
         if (!got) {
           this.felt -= dt; if (this.felt <= 0) { this.felt = 0.12; const o = this.next(to, 0.5, GRAB.far); if (o >= 0) { this.veer = 0; this.fly(_g, o, 0.2 + 0.09 * _g.distanceTo(this.c), 0.2); return this.hang(p, dt); } }
           for (const e of [1, -1]) { for (const a of SIDES) { _d.copy(to).applyAxisAngle(this.n, a * this.side * e); if ((got = this.step(_d, by))) { if (e < 0) this.side = -this.side; this.veer = a; if (a > 1 || G.t - this.veerT > 0.35) this.veerT = G.t; break; } } if (got) break; }
         }
-      } else if (Input.buffered('jump', 0.13)) { this.letGo(p, hx * 3.4, 3.6, hz * 3.4); G.sound && G.sound.play('jump', { at: p.pos, vol: 0.6 }); return; }
+        if (!got && this.climbsDown) { this.letGo(p, hx * 1.5, 0, hz * 1.5); return; }
+      } else if ((this.climbsDown = false) || Input.buffered('jump', 0.13)) { this.letGo(p, hx * 3.4, 3.6, hz * 3.4); G.sound && G.sound.play('jump', { at: p.pos, vol: 0.6 }); return; }
       this.gone = w0 + was.distanceTo(this.c); if (Math.floor(this.gone / 0.55) !== Math.floor(w0 / 0.55)) G.sound && G.sound.play('step_stone', { at: p.pos, vol: 0.25 });
     }
     this.still = has && Math.abs(this.c.y - y0) < 0.1 * dt ? this.still + dt : 0; this.hang(p, dt);
@@ -299,11 +330,12 @@ export const Him = {
     const n0 = new DataView(BYTES).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(BYTES, 4, n0))); let o = 4 + n0; const idx = new Uint16Array(BYTES, o, H.index); o += H.index * 2; const q = new Int16Array(BYTES.slice(o, o + H.verts * 6)); o += H.verts * 6; const nor = new Int8Array(BYTES, o, H.verts * 3); o += H.verts * 3; const k3 = new Uint8Array(BYTES, o, H.verts * 3);
     const pos = Float32Array.from(q, (v) => v * H.scale), si = new Uint8Array(H.verts * 4), sw = new Uint8Array(H.verts * 4), B = this.body = new Body(); B.bones = []; B.stones = []; let v = 0, at = 0;
     H.parts.forEach((r, s) => {
-      for (let i = v; i < v + r.v; i++) { si[i * 4] = s; sw[i * 4] = 255; } v += r.v; const p = new Float32Array(r.i * 3), cells = new Map(); let x = 0, y = 0, z = 0;
+      for (let i = v; i < v + r.v; i++) { si[i * 4] = s; sw[i * 4] = 255; } v += r.v; const p = new Float32Array(r.i * 3), ids = new Uint16Array(r.i), way = WAY && /^(floor|hips|chest|head)$/.test(r.n) ? new Float32Array(r.i) : null, cells = new Map(); let x = 0, y = 0, z = 0;
+      for (let i = 0; i < r.i; i++) ids[i] = idx[at + i]; if (way) for (let i = 0; i < r.i; i++) { const d = WAY[idx[at + i]]; way[i] = d === 65535 ? Infinity : d / 20; }
       for (let i = 0; i < r.i; i += 3) { for (let j = 0; j < 3; j++) for (let k = 0; k < 3; k++) p[(i + j) * 3 + k] = pos[idx[at + i + j] * 3 + k]; const key = [0, 1, 2].map((k) => Math.floor((p[i * 3 + k] + p[i * 3 + 3 + k] + p[i * 3 + 6 + k]) / 24)).join(); if (!cells.has(key)) cells.set(key, []); cells.get(key).push(i * 3); x += p[i * 3]; y += p[i * 3 + 1]; z += p[i * 3 + 2]; }
       const chunks = [...cells.values()].map((list) => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const i of list) for (let j = 0; j < 9; j++) { a[j % 3] = Math.min(a[j % 3], p[i + j]); b[j % 3] = Math.max(b[j % 3], p[i + j]); } return { list, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2, r: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 }; });
-      at += r.i; B.stones.push({ name: r.n, p, chunks, c: new V3(x, y, z).multiplyScalar(3 / r.i) }); const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; B.bones.push(b); });
-    const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx.slice(), 1)); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor.slice(), 3, true)); geo.setAttribute('aK', new THREE.BufferAttribute(k3.slice(), 3, true)); geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
+      at += r.i; B.stones.push({ name: r.n, p, way, ids, chunks, c: new V3(x, y, z).multiplyScalar(3 / r.i) }); const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; B.bones.push(b); });
+    this.map = { pos, stone: si, next: NEXT }; const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx.slice(), 1)); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor.slice(), 3, true)); geo.setAttribute('aK', new THREE.BufferAttribute(k3.slice(), 3, true)); geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
     const mesh = this.mesh = new THREE.SkinnedMesh(geo, stone()); mesh.bind(new THREE.Skeleton(B.bones, B.stones.map(() => new M4())), new M4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'titan'; g.add(mesh);
     this.no = Object.fromEntries(B.stones.map((s, i) => [s.name, i])); this.old = B.bones.map(() => new M4()); this.at = new M4().makeRotationY(TITAN.yaw).setPosition(TITAN.x, HERE.floor, TITAN.z); this.inv = this.at.clone().invert(); this.pose(0); this.keep();
   },
@@ -405,8 +437,8 @@ G.titan = { Him, Grip, bring: () => bring(), WHEN, ROUND, poseAt, HOLDS };
 
 /* his shape, 1.1 MB: fetched the first time it is asked for, `bring()`, and once. A place he stands in calls it while one is on the way there. What starts with him (his own links, the list of links, a script's browser) has it before the first
    frame; `stand` called before it has come remembers what it was told, and he is there when it is */
-let BYTES = null, coming = null;
-export const bring = () => coming || (coming = fetch(new URL('./titan.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then((b) => { if (!b) { coming = null; return false; } BYTES = b; const w = Him.waits; Him.waits = null; if (w && !Him.body) Him.stand(w); return true; }));
+let BYTES = null, WAY = null, NEXT = null, MARK = null, coming = null; const get = (f) => fetch(new URL(f, import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+export const bring = () => coming || (coming = Promise.all([get('./titan.bin'), get('./titan-way.bin')]).then(([b, w0]) => { if (!b) { coming = null; return false; } BYTES = b; if (w0) { const n = w0.byteLength / 5; WAY = new Uint16Array(w0, 0, n); NEXT = new Uint16Array(w0, n * 2, n); MARK = new Uint8Array(w0, n * 4, n); } const w = Him.waits; Him.waits = null; if (w && !Him.body) Him.stand(w); return true; }));
 if (navigator.webdriver && !/[?&]far=late\b/.test(location.search) || /[?&](jump=titan|jumps\b)/.test(location.search)) await bring();
 
 /* his links: a named place, an hour of his round, and where one stands: up on him, where he will have carried you a second and a half in */
