@@ -46,7 +46,7 @@ export function* stone(S) {
   const B = [[ROWS.b[1], ROWS.a[0]], [ROWS.c[1], ROWS.b[0]]];
   for (const [z0, z1] of B) { for (const m of MIDS) bay(S, m, z0, z1); for (const [x0, x1] of PIERS) over(S, Math.max(x0, W), Math.min(x1, E), z0, z1); yield; }
   /* the ceiling over the stair and the lifts, but for the holes in it, is the deck's own underside. The side walls and the back */
-  for (const [x0, x1, s] of [[W - 5, W, 8], [E, E + 5, 4]]) { b.ink(STONE[2], M.block, 0.02).box(x0, x1, -15, UNDER + 0.1, -153.5, LIP - 0.4, 63, 0.7); K.hard(x0, x1, -16, UNDER, -155, LIP - 0.4); void s; }
+  for (const [x0, x1] of [[W - 5, W], [E, E + 5]]) { b.ink(STONE[2], M.block, 0.02).box(x0, x1, -15, UNDER + 0.1, -153.5, LIP - 0.4, 63, 0.7); K.hard(x0, x1, -16, UNDER, -155, LIP - 0.4); K.hold(x0, x1, -152, LIP - 0.4, UNDER + 0.1); }
   b.ink(STONE[2], M.block, 0.02).box(W, E, -8, TOP - 0.2, BACK - 1.6, BACK, 1, 0.8); K.hard(W, E, -10, TOP - 0.2, BACK - 1.6, BACK);
   /* what faces the water: three orders of stones round each arch, the middle one carved; lamps in the outer one; the cornice on its corbels */
   for (const m of MIDS) { ring(b, m, ROWS.a[1], 1, 0, 1.15, 0.3, 17, [STONE[3], STONE[1]], M.block, -3); ring(b, m, ROWS.a[1], 1, 1.15, 1.85, 0.55, 21, [0x7c8088, 0x767a82], M.carved, -3); ring(b, m, ROWS.a[1], 1, 1.85, 2.7, 0.8, 19, [STONE[0], STONE[2]], M.block, -3); ring(b, m, ROWS.a[0], -1, 0, 1, 0.3, 17, [STONE[3], STONE[1]], M.block, -3); ring(b, m, ROWS.b[1], 1, 0, 1, 0.3, 17, [STONE[3], STONE[1]], M.block, -3); ring(b, m, ROWS.b[0], -1, 0, 1, 0.3, 17, [STONE[3], STONE[1]], M.block, -3); ring(b, m, ROWS.c[1], 1, 0, 0.8, 0.25, 17, [STONE[3], STONE[1]], M.block, QY);
@@ -75,7 +75,7 @@ export function* top(S) {
   for (let x = X0 + 0.5; x < X1; x += 8.03) if (Math.abs(x - RIVER.x) > 6) { b.ink(STONE[3], M.block).box(x - 0.55, x + 0.55, TOP - 0.4, TOP + 1.75, LIP - 0.95, LIP + 0.2, 63).ink(SNOW, M.snow, 0).drum(x, TOP + 1.75, LIP - 0.38, 0.75, 0.2, 0.34, 6); K.hard(x - 0.55, x + 0.55, TOP - 0.4, TOP + 1.8, LIP - 0.95, LIP + 0.2); }
   /* round the head of the stair: open to the east, where one comes out */
   rail(HOLE[0] - 0.5, HOLE[1] - 0.6, HOLE[3], HOLE[3] + 0.45, 1.0); rail(HOLE[0] - 0.5, HOLE[0], HOLE[2], HOLE[3], 1.0); rail(HOLE[0] - 0.5, HOLE[1] - 0.6, HOLE[2] - 0.35, HOLE[2], 1.0);
-  /* its two gateposts */ for (const z of [HOLE[3] + 0.3, HOLE[2] - 0.2]) { b.ink(TIMBER[2], M.carved).box(HOLE[1] - 0.75, HOLE[1] - 0.25, TOP - 0.1, TOP + 3.4, z - 0.25, z + 0.25, 63).ink(SNOW, M.snow, 0).drum(HOLE[1] - 0.5, TOP + 3.4, z, 0.42, 0.06, 0.3, 6); K.hard(HOLE[1] - 0.75, HOLE[1] - 0.25, TOP, TOP + 3.4, z - 0.25, z + 0.25); }
+  /* its two gateposts */ for (const z of [HOLE[3] + 0.3, HOLE[2] + 0.02]) { b.ink(TIMBER[2], M.carved).box(HOLE[1] - 0.75, HOLE[1] - 0.25, TOP - 0.1, TOP + 3.4, z - 0.25, z + 0.25, 63).ink(SNOW, M.snow, 0).drum(HOLE[1] - 0.5, TOP + 3.4, z, 0.42, 0.06, 0.3, 6); K.hard(HOLE[1] - 0.75, HOLE[1] - 0.25, TOP, TOP + 3.4, z - 0.25, z + 0.25); }
   t.ink(TIMBER[0], M.grain).beam(HOLE[1] - 0.5, TOP + 3.1, HOLE[2] - 0.6, HOLE[1] - 0.5, TOP + 3.1, HOLE[3] + 0.7, 0.16);
 }
 
