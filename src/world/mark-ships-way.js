@@ -38,7 +38,7 @@ const past = (L) => { let i = L.findIndex((q) => q.x > EDGE); return i < 0 ? nul
 /* the three of the harbour. `out`: the hour she casts off; `home`: the hour she is at the strait's mouth again; `far`, `back`: her ways beyond the mouth */
 const HOURS = {
   grey: { out: 6.9, home: 14, far: [[720, 60], [1180, 330], [1980, 860]], back: [[1980, 950], [1240, 420], [740, 120]] },
-  red: { out: 8.7, home: 16.3, far: [[720, -110], [1180, -240], [1980, -430]], back: [[1980, -340], [1180, -150], [740, -50]] },
+  red: { out: 8.2, home: 16.3, far: [[720, -110], [1180, -240], [1980, -430]], back: [[1980, -340], [1180, -150], [740, -50]] },
   great: { out: 5.5, home: 18.5, far: [[720, 10], [1180, 60], [1980, 150]], back: [[1980, 230], [1180, 140], [720, 50]] },
 };
 export const ROUNDS = LONG.filter((q) => q.goes).map((q) => {

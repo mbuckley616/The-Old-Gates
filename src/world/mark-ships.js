@@ -18,7 +18,7 @@ import { GLOWS } from './cavedark.js';
 import { Deck } from './deck.js';
 import { SHIP } from './ship.js';
 import { WATER, at, looseMesh } from './mark-harbour-plan.js';
-import { DAY, FACE, FISHERS, HOUR, ROUNDS, pose, row, second } from './mark-ships-way.js';
+import { DAY, FISHERS, ROUNDS, pose, row, second } from './mark-ships-way.js';
 import { FLOOR, TUCK, YARD, boat, gang, gun, long, oar, solid, wide } from './mark-ships-draw.js';
 
 const V3 = THREE.Vector3, PI = Math.PI, _m = new THREE.Matrix4(), _n = new THREE.Matrix4(), _e = new THREE.Euler(0, 0, 0, 'YXZ'), _q = new THREE.Quaternion(), _p = new V3(), _s = new V3(1, 1, 1), _w = new V3();
@@ -40,21 +40,25 @@ class Goer {
   /* nearest she comes to a place, by three rounds along her */
   gap(o, x, z) { const c = Math.sin(o.h), s = Math.cos(o.h); let b = 1e9; for (const e of [-0.72, 0, 0.72]) b = Math.min(b, Math.hypot(o.x + c * e * this.L - x, o.z + s * e * this.L - z)); return b - this.W; }
   /* is somebody across her way? asked of where she will be; one she is already drawing away from is no matter */
-  blocked(them, dir) {
-    if (!them.length) return false; const a = this.a, now = them.map((e) => this.gap(this.o, e.x, e.z) - e.r);
-    for (let s = 1; s <= LOOK; s += 1) { const t = this.t + s * dir; if (t < 0 || t > this.R.Ti) break; this.at(t, a); if (a.where === 'away') break; for (let i = 0; i < them.length; i++) { const d = this.gap(a, them[i].x, them[i].z) - them[i].r; if (d < 2.5 + s * 0.35 && d < now[i] - 0.25) return true; } } return false;
+  blocked(them, dir, room = 2.5, more = 0.35) {
+    if (!them.length || this.o.where === 'away') return false; const a = this.a, now = them.map((e) => this.gap(this.o, e.x, e.z) - e.r);
+    for (let s = 1; s <= LOOK; s += 1) { const t = this.t + s * dir; if (t < 0 || t > this.R.Ti) break; this.at(t, a); if (a.where === 'away') break; for (let i = 0; i < them.length; i++) { const d = this.gap(a, them[i].x, them[i].z) - them[i].r; if (d < room + s * more && d < now[i] - 0.25) return true; } } return false;
   }
+  /* two minutes and more behind her hour, with nobody near where she is or where she should be: she is put back on it, unseen */
+  lost(want, guest) { if (guest || Math.abs(near(want - this.t)) < 120 || (this.t >= this.R.Ti && want >= this.R.Ti)) return false; const p = G.player.pos, a = this.a, seen = (o) => { const [x, z] = at(o.x, o.z); return o.y > -19 && Math.hypot(x - p.x, z - p.z) < 420; }; return !seen(this.o) && !seen(this.at(want, a)); }
+  /* the other long ships that are about: they meet only when one is late, and then both hold off, and the one with the lower number is the first with leave to go, close by the other if she must */
+  others() { const out = this.O || (this.O = []); out.length = 0; for (const q of this.all || []) if (q !== this && q.o.where && q.o.where !== 'home' && q.o.where !== 'away' && Math.hypot(q.o.x - this.o.x, q.o.z - this.o.z) < 130) for (const e of [-0.7, 0, 0.7]) out.push({ x: q.o.x + Math.sin(q.o.h) * e * q.L, z: q.o.z + Math.cos(q.o.h) * e * q.L, r: q.W }); return out; }
   step(dt, hour, them, guest, wait) {
-    const R = this.R, want = second(R, hour), jump = this.want === undefined || Math.abs(near(want - this.want - dt * DAY / (G.sky ? G.sky.dayLength : DAY))) > 25; this.want = want;
+    const R = this.R, want = second(R, hour), jump = this.want === undefined || Math.abs(near(want - this.want - dt * DAY / (G.sky ? G.sky.dayLength : DAY))) > 25 || this.lost(want, guest); this.want = want;
     if (jump) { this.t = want; this.fresh = true; this.back = false; this.rate = 1; } else {
       const home = this.t <= 0 || this.t >= R.Ti, away = R.To && this.t >= R.To && this.t <= R.Tb; let go = 1;
-      if (home) { if (want >= R.Ti) this.t = want; else if (this.t >= R.Ti || !(this.t > 0)) this.t = 0; } else if (away && want >= R.To) this.t = clamp(want, R.To, R.Tb);
-      if (this.t > 0 || want < R.Ti) {
-        const late = home || want < this.t ? mod(want - this.t) : want - this.t; go = 1 + clamp(late / 40, 0, 1) * CATCH;
+      if (home) { if (want >= R.Ti) this.t = want; else if (this.t >= R.Ti && want < R.Ti / 2 || !(this.t > 0)) this.t = 0; } else if (away && want >= R.To) this.t = clamp(want, R.To, R.Tb);
+      if (this.t < R.Ti && (this.t > 0 || want < R.Ti)) {
+        const late = near(want - this.t); go = 1 + clamp(late / 40, -1, 1) * CATCH;   /* ahead of her hour she goes slower, behind it faster */
         if (guest && this.o.where === 'out' && this.o.x > 250) this.back = true; if (!guest) this.back = false;
-        const dir = this.back ? -1 : 1; if (home && (wait || (guest && this.stay))) go = 0; else if (this.blocked(them, dir)) go = 0; else go *= dir;
-        if (!home && !(want > 0 && want < R.Ti) && mod(want - this.t) > DAY / 2) go = Math.min(go, 0);
-        this.held = go ? 0 : this.held + dt; this.rate = go === 0 && Math.abs(this.rate) < 0.04 ? 0 : damp(this.rate, go, go === 0 ? 1.6 : 0.7, dt); this.t += dt * this.rate; if (this.back && this.t <= 0) { this.t = 0; this.stay = true; } if (!guest) this.stay = false; this.t = Math.max(0, Math.min(this.t, R.Ti));
+        const dir = this.back ? -1 : 1; if (home && (wait || (guest && this.stay))) go = 0; else if (this.blocked(them, dir)) go = 0; else if (this.leave > 0 ? this.blocked(this.others(), dir, 0.8, 0) : this.blocked(this.others(), dir)) go = 0; else go *= dir;
+        /* over a minute late to cast off, and she stays in for the day */ if (home && this.t <= 0 && late > 60 && !guest) go = 0;
+        this.held = go ? 0 : this.held + dt; this.leave = this.held > 30 + 40 * this.n ? 60 : Math.max(0, (this.leave || 0) - dt); this.rate = go === 0 && Math.abs(this.rate) < 0.04 ? 0 : damp(this.rate, go, go === 0 ? 1.6 : 0.7, dt); this.t += dt * this.rate; if (this.back && this.t <= 0) { this.t = 0; this.stay = true; } if (!guest) this.stay = false; this.t = Math.max(0, Math.min(this.t, R.Ti));
       }
     }
     this.at(this.t, this.o); this.v = this.o.v * this.rate; return this.o;
@@ -76,7 +80,7 @@ export const About = {
       const G_ = R.L / 13; q.seats = []; for (let i = -4; i <= 4; i++) if (i) for (const s of [-1, 1]) q.seats.push({ s, z: i * 1.75 * G_, x: s * (wide(R.W)(i * 1.75 / 13) + 0.02), y: gun(i * 1.75 / 13) + 0.1 });
       q.men = q.seats.map((e, i) => ({ x: e.s * (Math.abs(e.x) - 0.85), y: FLOOR, z: e.z, yaw: 0, sit: true, ink: ink(R.id + ':' + i, 'markrower' + (1 + i % 3)) })); q.men.push({ x: 0.35, y: FLOOR, z: -R.L * 0.68, yaw: PI, ink: ink(R.id + ':steers', 'markrower3') }, { x: 0, y: FLOOR, z: R.L * 0.66, yaw: PI, ink: ink(R.id + ':looks', 'markrower2') });
       if (R.kind === 'great') { q.lamp = { zone: 'mark', x: 0, y: 0, z: 0, r: 0.7, glow: true, reach: 24, color: [1, 0.62, 0.3], dim: 1 }; GLOWS.push(q.lamp); }
-      this.list.push(q); yield;
+      q.n = this.list.length; q.all = this.list; this.list.push(q); yield;
     }
     this.oars = new THREE.InstancedMesh(oar().geometry(), mat, this.list.reduce((n, q) => n + q.seats.length, 0)); this.oars.name = 'mark:ships:oars'; this.oars.frustumCulled = false; this.oars.castShadow = false; this.oars.receiveShadow = true; g.add(this.oars); yield;
     /* the fishing boats: one hull and one sail, drawn three times */
@@ -105,7 +109,8 @@ export const About = {
       const way = clamp(Math.abs(q.v) / 2.4, 0, 1), f = q.phase = ((q.phase || 0) + dt * 2 * PI / STROKE * (q.v < 0 ? -1 : 1) * way) % (2 * PI), out = q.oars, sw = 0.5 * Math.sin(f) * way * out, dip = -0.42 + 0.17 * Math.max(-0.35, Math.cos(f)) * way + 0.3 * (1 - way);
       for (const e of q.seats) { const a = (1 - out) * 1.52 + sw, roll = dip * out; _e.set(0, e.s > 0 ? -a : PI + a, roll); _q.setFromEuler(_e); _p.set(e.x - e.s * (1 - out) * 0.55, e.y - (1 - out) * 0.35, e.z - (1 - out) * 1.2); this.oars.setMatrixAt(n++, _m.compose(_p, _q, _s).premultiply(q.deck.m)); }
       if (you < NEAR.heard && out > 0.6 && way > 0.3 && Math.sin(f) < 0 && q.was >= 0) { const at_ = _w.set(X, 0.4, Z); say('ship_slap', at_, 0.16 * (1 - you / NEAR.heard)); if (Math.random() < 0.5) say('rope_creak', at_, 0.3 * (1 - you / NEAR.heard)); } q.was = Math.sin(f);
-      if (d < NEAR.folk + q.L) for (const m of q.men) this.put(q, m, m.sit ? 0.13 * Math.cos(f) * way * out : 0);
+      /* her crew sleep ashore, and come and go when nobody is by to see it */
+      const crew = !home || (hour > 4.8 && hour < 21); if (q.crew === undefined || !home || you > 45) q.crew = crew; if (q.crew && d < NEAR.folk + q.L) for (const m of q.men) this.put(q, m, m.sit ? 0.13 * Math.cos(f) * way * out : 0);
       if (q.lamp) { q.deck.world(0, 5.7, 0, _p); q.lamp.x = _p.x; q.lamp.y = _p.y; q.lamp.z = _p.z; q.lamp.dim = U.uNight.value; }
       if (d < best && !home) { best = d; wake = q; }
     }
@@ -120,7 +125,7 @@ export const About = {
     for (const m of [this.boathull, this.boatsail]) { m.visible = seen; m.instanceMatrix.needsUpdate = true; }
     this.far.end(); this.folk = this.far.n; this.oars.visible = this.list.some((q) => q.root.visible);
   },
-  put(q, m, lean) { q.deck.world(m.x, m.y - (m.sit ? 0.02 : 0), m.z + lean, _p); this.far.put(_p.x, _p.y, _p.z, q.deck.yaw + m.yaw, 0, 0, m.ink, m.sit); },
+  put(q, m, lean) { q.deck.world(m.x, m.y + (m.sit ? 0.42 * q.k : 0), m.z + lean, _p); this.far.put(_p.x, _p.y, _p.z, q.deck.yaw + m.yaw, 0, 0, m.ink, m.sit); },
 };
 G.MarkShips = About;   /* `off` clears the water of them, for a check */
 
@@ -132,10 +137,9 @@ export const GOING = {
   jumps(kit) {
     const setup = () => { kit.glider(200); };
     return {
-      'mark-ships-out': { name: 'The Mark: a ship puts out', what: 'on a jetty under the great arches of the snowy city’s harbour, in the morning, beside a long ship about to leave. She backs out by her oars, turns, and goes to sea', hour: 8.64, zone: 'mark', say: 'She leaves in a few seconds. You can go aboard by the plank first: she will carry you.', at: face(28, -113, 40, -60), y: 2.62, setup },
-      'mark-ships-dusk': { name: 'The Mark: the great ship comes in', what: 'on the snowy city’s harbour deck at dusk, over the strait. The horn is about to be blown on the top street, and the great black ship is coming in from the sea', hour: 18.42, zone: 'mark', say: 'Wait for the horn, and watch the mouth of the strait, on the left.', at: face(34, -90.5, 200, -10), y: 38.14, setup },
+      'mark-ships-out': { name: 'The Mark: a ship puts out', what: 'on a jetty under the great arches of the snowy city’s harbour, in the morning, beside a long ship about to leave. She backs out by her oars, turns, and goes to sea', hour: 8.14, zone: 'mark', say: 'She leaves in a few seconds. You can go aboard by the plank first: she will carry you.', at: face(28, -113, 40, -60), y: 2.62, setup },
+      'mark-ships-dusk': { name: 'The Mark: the great ship comes in', what: 'on the bank below the snowy city’s wall at dusk, by the strait. The horn is about to be blown on the top street, and the great black ship is coming in from the sea', hour: 18.42, zone: 'mark', say: 'Wait for the horn, and watch the mouth of the strait.', at: face(118, -83.2, 330, -14), y: 6.2, setup },
       'mark-ships-boats': { name: 'The Mark: the fishing boats', what: 'on the black beach by the pirates’ town, on a fair morning, with small boats fishing off it', hour: 9.7, zone: 'mark', say: 'Two boats work the bay, and another is further along the shore.', at: [540, 800, Math.atan2(40, -136)], y: 2.27, setup },
     };
   },
 };
-void HOUR; void FACE;

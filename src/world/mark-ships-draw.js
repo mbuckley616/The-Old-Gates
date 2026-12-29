@@ -1,8 +1,7 @@
-/* global THREE */
 /* What the Mark's ships that go about look like (Session 4049): the harbour's own long ship (`hull`, world/mark-harbour-ships.js) with what moves on her drawn by itself: a square sail on its yard, the same rolled up,
    and her oars; and a small open boat for the fishermen, which is that hull again without its pride. */
 import { IRON, TIMBER, cutout, BEASTS, HEAD } from './mark-street-draw.js';
-import { M, lerp, face, loose } from './mark-harbour-plan.js';
+import { M, face, loose } from './mark-harbour-plan.js';
 import { gun, hull, plank, roll, wide } from './mark-harbour-ships.js';
 
 export const FLOOR = 0.52, YARD = 10.6, TUCK = 0.36;   /* her floor and her yard, in metres of her own; and how small a fishing boat is beside her */
@@ -39,5 +38,4 @@ export function solid(body, L, W, k = 1) {
   for (const e of [-1, 1]) body.box(0, e * L * 0.9 * k, 0.7 * k, 1.1 * k, 0, -1 * k, 4.4 * k); body.circle(0, 0.2 * k, 0.24 * k, 0, 11 * k);
   return (x, z) => { const t = Math.abs(z / k) / L; return t < 1 ? Math.abs(x) - side(t) * k : Math.max(Math.abs(x), 0) + (t - 1) * L * k; };
 }
-export { gun, wide, lerp };
-void THREE;
+export { gun, wide };
