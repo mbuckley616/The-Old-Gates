@@ -34,7 +34,7 @@ import { BRIDGE as DROICHEAD_BRIDGE } from '../world/droichead.js';   /* (Sessio
 import { lodger } from '../world/lodgings.js';   /* what the two rooms to rent are tried with (Session 3603), on a line of its own */
 import { bedRoom } from '../world/beds.js';   /* the towns' beds (Session 3502), on a line of its own */
 import { KILN, kilnLook } from '../world/kiln.js';
-import { COURT, courtAt, courtY, roofY } from '../world/duelcourt.js';   /* the sword court (Session 4049), on a line of its own */
+import { COURT, courtAt, courtY, roofY } from '../world/duelcourt.js';   /* the sword court (Session 4056), on a line of its own */
 import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), on a line of its own */
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
@@ -1328,7 +1328,7 @@ export const JUMPS = {
   kiln: { name: 'The old kiln, by night', what: 'The Deepwood’s road between Hearthwick and the river, a clear night. A hundred metres to the west, across the open fields, an old lime kiln is burning, and the ground round it is burnt black. A fire elemental stands on it: a skeleton of black stone three metres tall, wrapped in flame. It used to be the last fight of the lesser gate. Leave it alone and it leaves you alone. It is a good deal harder here than it was there. You have Bram’s sword, a shield and a bow.', hour: 22.5, zone: 'deepwood',
     say: 'Walk to the light in the fields, or walk on.',
     at: kilnLook(KILN.from), setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 40, true); } },
-  /* the sword court (Session 4049; world/duelcourt.js), in the far north wood: at its gate, on the walk's roof before the gap, and in the tower's loft by the chest */
+  /* the sword court (Session 4056; world/duelcourt.js), in the far north wood: at its gate, on the walk's roof before the gap, and in the tower's loft by the chest */
   duelcourt: { name: 'The sword court', what: 'A new place in the close old wood at the far north of the Deepwood: a walled court of grey stone that was a school of the sword once. In its middle a round of flags with a circle cut into it, a ring and the lines across it, worn pale; along the north wall a walk under a roof of stone slabs on columns, for those who wait their turn; rusted blades in racks along the west wall, a hacked post, benches inside the gate. Nobody holds it yet. The way up: in the north-east corner the walk’s roof has come down into a slope of rubble. Walk up it onto the roof, go west along it, take the fallen stretch at a run, and go in at the door high in the corner tower to the chest in its loft. Jump short and you drop into the walk, unhurt.', hour: 10.5, zone: 'deepwood',
     at: facing(...courtAt(...COURT.from), ...courtAt(0, 0)), setup() { blooded(); } },
   'duelcourt-roof': { name: 'The sword court, on the walk’s roof', what: 'On the stone roof of the walk along the sword court’s north wall, four metres up, looking west. Ahead the roof and the wall behind it have fallen in over three metres: a running jump clears it, a walking one drops you into the walk. Past it, the door high in the corner tower, and the chest in its loft.', hour: 10.5, zone: 'deepwood',

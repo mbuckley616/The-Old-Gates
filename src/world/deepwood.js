@@ -23,7 +23,7 @@ import { rideCourse } from './ridecourse.js';   /* a rail and a log to jump on t
 import { standingStones } from './circle.js';   /* the Standing Stones, deep in the close wood (Session 3483), on a line of its own */
 import { thorngate } from './thorngate.js';   /* Thorngate, the walled post where the road goes into the old wood (Session 3482), on a line of its own */
 import { limeKiln } from './kiln.js';
-import { duelCourt } from './duelcourt.js';   /* the sword court in the far north wood (Session 4049), on a line of its own */
+import { duelCourt } from './duelcourt.js';   /* the sword court in the far north wood (Session 4056), on a line of its own */
 import { lesserGate } from './gate2ruin.js';   /* the lesser gate in the Greenmeadow (Session 3437), on a line of its own */
 import { hearthwick } from './hearthwick.js';   /* Hearthwick, the town (Session 3480), on a line of its own */
 import { wickStable } from './wickstable.js';   /* the horses in Hearthwick's stable (Session 3503), on a line of its own */
@@ -612,4 +612,4 @@ hearthwick(DEEPWOOD);   /* Hearthwick: the town, the ground under it, its fields
 townMusic(DEEPWOOD);   /* in the town the music is the town's own, by the hour and by whether you are in its inn (game/townmusic.js; Session 3523) */
 wickStable(DEEPWOOD);   /* seven horses in the inn's nine stalls and one at the rail (world/wickstable.js; Session 3503); after Hearthwick, whose stalls they stand in */
 porteGrise(DEEPWOOD);   /* La Porte Grise: the post, the ground levelled under it, its yard and its name (world/portegrise.js; Session 3484) */
-duelCourt(DEEPWOOD);   /* the sword court: a walled court of the sword in the far north wood, its round, its walk, its tower and the chest in its loft (world/duelcourt.js; Session 4049) */
+duelCourt(DEEPWOOD);   /* the sword court: a walled court of the sword in the far north wood, its round, its walk, its tower and the chest in its loft (world/duelcourt.js; Session 4056) */

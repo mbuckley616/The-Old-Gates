@@ -1,5 +1,5 @@
 /* global THREE */
-// The duelling court (Session 4049; backlog 1.14, owed to places since Session 3925). Michael, 28 Dec 2026, on the outlaws'
+// The duelling court (Session 4056; backlog 1.14, owed to places since Session 3925). Michael, 28 Dec 2026, on the outlaws'
 // bouts at the vale's tiltyard: "Maybe somewhere else in the game we can repeat this but with 3 duelists." This is that place,
 // in the close old wood at the Deepwood's north, at (−220, −915), where nothing stood within eighty metres: a walled court of
 // grey stone that was a school of the sword once, roofless now but for a walk along its north wall. Its middle is a round of
