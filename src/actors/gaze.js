@@ -160,6 +160,11 @@ function thinkFolk(g, s) {
   /* back from a look away */
   if (g.kind === 'away' && t < g.until && !(pOk && !g.seen && pd < TUNE.stop)) { g.next = g.until; return; }
   const was = g.kind === 'away' ? g.back : g.kind;
+  /* one who has been told whom to attend to (`owner.heeds`: at the ship's table, world/crew-table.js; Session 4054): them, whoever speaks, with a look away now and then */
+  if (o && o.heeds && headOf(o.heeds)) {
+    const to = headOf(o.heeds); if (was === 'heed' && g.kind !== 'away' && g.bone === to && t > g.breakAt) { const secs = span(g, 0.5, 1.1); g.breakAt = t + secs + span(g, 3.5, 7); return away(g, secs); }
+    if (was !== 'heed' || g.bone !== to) g.breakAt = t + span(g, 3, 6); toActor(g, 'heed', o.heeds); g.next = t + 0.2; return;
+  }
   /* spoken to: steadily at your face, and away now and then */
   if (G.talking && TALK && TALK.id && o && TALK.npc === o && pOk) {
     if (was === 'speak' && g.kind !== 'away' && t > g.breakAt) { const secs = span(g, 0.9, 2.2); g.breakAt = t + secs + span(g, 2, 4.5); return away(g, secs); }   /* (about two thirds of a talk is spent on your face) */

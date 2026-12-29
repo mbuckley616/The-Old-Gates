@@ -298,6 +298,7 @@ async function boot() {
     People.faces(dt);   /* the new bodies' eyes and what each looks at, after every animation has run (actors/gaze.js; Session 3617) */
     if (G.diving) G.diving.frame(run ? dt : 0, real);   /* under the water: how it looks and is heard, on its test links (game/diving.js; Session 3614) */
     if (FAR.here) FAR.all.RoomWorks.update(run ? dt : 0);   /* hammers and bellows within doors (world/ironhaven-rooms-heard.js; Session 3621) */
+    if (run && LATE.here) LATE.all.GiantMusic.update();   /* the giant's music by the parts of his fight, and out of the way of his hands (game/giantmusic.js; Session 4050) */
     if (LATE.here) LATE.all.Throats.update(real);   /* the recorded voices of who is near, fetched before they are wanted (core/voicelist.js; Session 3935) */
     Voices.update(real);   /* the voices of a room and a street (game/voices.js; Session 3621) */
     if (G.sound) { G.sound.listener(camera.position.x, camera.position.y, camera.position.z, G.cam.yaw); G.sound.update(real); }

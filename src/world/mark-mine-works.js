@@ -20,7 +20,7 @@ import { bar, rock, adamant, bedrock } from './mark-mine-hall.js';
 import { leaf, runHole } from './mark-mine-hole.js';
 import './mark-mine-sounds.js';
 
-const { ID, CAGE, FOOT, SHELF, SPUR, DONE } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { x, y, z }, v);
+const { ID, CAGE, FOOT, SHELF, SPUR, DONE } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { at: { x, y, z }, vol: v });
 export const FALL = { warn: 1.5, from: 25, g: 26, r: 1.75, hurt: 0.24, near: [11, 17], rain: [1.7, 2.6] }, RAIN = 22;
 
 /* ---------------- leave */
@@ -101,7 +101,7 @@ function runFalls(p, dt) {
     const f = F.on[i]; f.t += dt; f.puff -= dt; if (f.puff <= 0 && G.fx) { f.puff = 0.06; const y = f.y + 0.5 + Math.random() * 7; G.fx.soft.emit(f.x + R3(1.4), y, f.z + R3(1.4), 0, -3.5, 0, 0.8, 0.09, 0.62, 0.6, 0.58, 0.55, 0, 0.6, 0.5); if (f.t < FALL.warn + 0.4) G.fx.soft.emit(f.x + R3(1.8), f.y + 0.1, f.z + R3(1.8), R3(1), 0.3, R3(1), 0.7, 0.14, 0.5, 0.48, 0.46, 0.4, 0, 1, 0.9); }
     if (f.t < FALL.warn) continue; if (!f.h) f.h = f.top; f.v += FALL.g * dt; f.h -= f.v * dt; f.m.visible = true; f.m.position.set(f.x, f.h + 0.7, f.z); f.m.rotation.set(f.t * f.spin[0], 0, f.t * f.spin[1]);
     if (f.h > f.y) continue; f.m.visible = false; F.on.splice(i, 1); heard('mm_fall', f.x, f.y, f.z); dust(f.x, f.y, f.z, 16, 2.4); const d = Math.hypot(p.pos.x - f.x, p.pos.z - f.z); G.cam.shake(clamp(0.5 - d * 0.03, 0, 0.45));
-    if (d < FALL.r && Math.abs(p.pos.y - f.y) < 2 && !p.dead && !p.iframe) { F.hits++; p.hp -= p.hpMax * FALL.hurt * theirs(); G.emit('playerHurt'); G.sound && G.sound.play('hurt', p.pos); if (p.hp <= 0) p.onDie(p, 0, 0); }
+    if (d < FALL.r && Math.abs(p.pos.y - f.y) < 2 && !p.dead && !p.iframe) { F.hits++; p.hp -= p.hpMax * FALL.hurt * theirs(); G.emit('playerHurt'); G.sound && G.sound.play('hurt', { at: p.pos }); if (p.hp <= 0) p.onDie(p, 0, 0); }
     for (const e of G.foes) if (e.zone === ID && !e.dead && Math.hypot(e.pos.x - f.x, e.pos.z - f.z) < FALL.r && Math.abs(e.pos.y - f.y) < 2) e.hp = Math.max(1, e.hp - e.hpMax * 0.4);
   }
 }
