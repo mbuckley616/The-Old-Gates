@@ -31,10 +31,22 @@ export const LEE = { from: 40, to: 130, wind: 0.2, lee: 0.8 };
 export const STILL = { x: 16.8, z: 22.4, from: 118, to: 290, clear: 78, deep: 112 };
 /* the light it carries: where the lamp is and the way its beam lies; and how strong, 0 when it is dark or day (fx/beacon.js; drawn on the water by render/water.js) */
 export const LAMP_U = { uLamp: { value: new THREE.Vector4(0, 0, 1, 0) }, uLampK: { value: 0 } };
-export const SWELL_U = { uLee: { value: new THREE.Vector4(1e6, 1e6, LEE.from, LEE.to) }, uStill: { value: new THREE.Vector2(1e6, 1e6) }, uLeeK: { value: new THREE.Vector2(LEE.wind, LEE.lee) }, uWave: { value: WAVES.map((w) => new THREE.Vector4(w.x, w.z, 0, 0)) }, uSwell: { value: new THREE.Vector2(0, 0) } };   /* a wave: its way, its phase at the middle, its height; and `k` with the wind */
-export const SWELL = /* glsl */`uniform vec4 uWave[${N}]; uniform vec2 uSwell; uniform vec4 uLee; uniform vec2 uLeeK; uniform vec2 uStill;
+/* A maw (Session 4014; world/mark-shore-whirl.js): one round place where the sea's own surface goes down, steeper toward its throat. The third sum that is said twice, here and in the
+   shader; none anywhere (`deep` 0) until the place that has one lays it, and then in that region's water alone. `r`: its rim, level with the sea; `bed`: how far out it stops falling; `deep`: how far down that is */
+export const MAW = { x: 0, z: 0, r: 0, bed: 0, deep: 0 };
+export const MAW_U = { uMaw: { value: new THREE.Vector4(0, 0, 1, 0) }, uMawD: { value: 0 } };
+export const layMaw = (o) => { Object.assign(MAW, o || { deep: 0 }); MAW_U.uMaw.value.set(MAW.x, MAW.z, MAW.r || 1, MAW.bed); MAW_U.uMawD.value = MAW.deep; };
+/* how far down it is at a place: 0 at the rim and past it, 1 at the throat; and the sea's height there */
+export const mawIn = (x, z) => (MAW.deep ? clamp((MAW.r - Math.hypot(x - MAW.x, z - MAW.z)) / (MAW.r - MAW.bed), 0, 1) : 0);
+export const mawAt = (x, z) => { const t = mawIn(x, z); return t ? -MAW.deep * t * t : 0; };
+export const MAW_GL = /* glsl */`uniform vec4 uMaw; uniform float uMawD;
+float mawIn(vec2 p){ return uMawD <= 0.0 ? 0.0 : clamp((uMaw.z - distance(p, uMaw.xy)) / (uMaw.z - uMaw.w), 0.0, 1.0); }
+float mawAt(vec2 p){ float t = mawIn(p); return -uMawD * t * t; }
+`;
+export const SWELL_U = { ...MAW_U, uLee: { value: new THREE.Vector4(1e6, 1e6, LEE.from, LEE.to) }, uStill: { value: new THREE.Vector2(1e6, 1e6) }, uLeeK: { value: new THREE.Vector2(LEE.wind, LEE.lee) }, uWave: { value: WAVES.map((w) => new THREE.Vector4(w.x, w.z, 0, 0)) }, uSwell: { value: new THREE.Vector2(0, 0) } };   /* a wave: its way, its phase at the middle, its height; and `k` with the wind */
+export const SWELL = MAW_GL + /* glsl */`uniform vec4 uWave[${N}]; uniform vec2 uSwell; uniform vec4 uLee; uniform vec2 uLeeK; uniform vec2 uStill;
 float leeAt(vec2 p){ float s = smoothstep(${STILL.from.toFixed(1)}, ${STILL.to.toFixed(1)}, distance(p, uStill)); if (s < 1.0) return s; vec2 d = p - uLee.xy; float l = length(d); if (l > uLee.w) return 1.0; return 1.0 - (1.0 - smoothstep(uLee.z, uLee.w, l)) * mix(uLeeK.x, uLeeK.y, smoothstep(-0.2, 0.6, dot(d, vec2(0.8, 0.6)) / max(l, 0.01))); }
-float swellAt(vec2 p){ if (uSwell.x <= 0.0) return 0.0; float h = 0.0; for (int i = 0; i < ${N}; i++) { vec4 w = uWave[i]; h += w.w * (exp(sin(dot(w.xy, p) - w.z) - 1.0) - ${MID}) * ${UP.toFixed(5)}; } return h * leeAt(p); }`;
+float swellAt(vec2 p){ if (uSwell.x <= 0.0) return mawAt(p); float h = 0.0; for (int i = 0; i < ${N}; i++) { vec4 w = uWave[i]; h += w.w * (exp(sin(dot(w.xy, p) - w.z) - 1.0) - ${MID}) * ${UP.toFixed(5)}; } return mawAt(p) + h * leeAt(p); }`;
 
 const hash = (n) => { const s = Math.sin(n * 127.1 + 31.7) * 43758.5453; return s - Math.floor(s); };
 /* the wind at sea, 0 (a fair one) to 1 (stiff): it turns over some hours, and rain and cloud bring more of it */
@@ -72,5 +84,7 @@ export const Swell = {
     WAVES.forEach((w, i) => { w.h = w.a * (w.chop ? chop : long); let p = (w.w * G.t - w.x * o[0] - w.z * o[1]) % TAU; if (p < 0) p += TAU; w.p = p; SWELL_U.uWave.value[i].set(w.x, w.z, p, w.h); });
   },
   /* the sea's height at a place in the loaded numbers */
-  at(x, z) { if (Swell.k <= 0) return 0; let h = 0; for (let i = 0; i < N; i++) { const w = WAVES[i]; h += w.h * (Math.exp(Math.sin(w.x * x + w.z * z - w.p) - 1) - MID) * UP; } return h * leeAt(x, z); },
+  at(x, z) { const m = mawAt(x, z); if (Swell.k <= 0) return m; let h = 0; for (let i = 0; i < N; i++) { const w = WAVES[i]; h += w.h * (Math.exp(Math.sin(w.x * x + w.z * z - w.p) - 1) - MID) * UP; } return m + h * leeAt(x, z); },
+  /* whether the sea has any height of its own about a place, that a ship should ride it */
+  stirs(x, z, wide = 0) { return Swell.k > 0 || (MAW.deep > 0 && Math.hypot(x - MAW.x, z - MAW.z) < MAW.r + wide); },
 };
