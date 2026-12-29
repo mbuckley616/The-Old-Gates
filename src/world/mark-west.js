@@ -29,9 +29,8 @@ function sunk(x, z, h) {
   const b = into - k * CITY.deep, y = level(k);
   /* the ravine's banks go straight down behind its walls, not leaning out through them */
   if (e < 15.6) return Math.min(h, -6 + Math.max(0, into - 3) * 0.36);
-  if (e < 22) return Math.min(h, y - 0.36);
   for (const u of [2, 5]) if (s > 516 && ((k === u && b > 24) || (k === u + 1 && b < 3.6))) return Math.min(h, level(u) - 0.36);   /* (under the two roads' banks) */
-  return b < 9 && h <= y + 0.6 ? Math.min(h, y - 0.36) : h;
+  return h;
 }
 
 function* build(g, zone) {
@@ -50,7 +49,7 @@ function* build(g, zone) {
   }
   yield;
   for (const side of [-1, 1]) { open.push({ k: 0, side, z0: 112.6, z1: 117.4 }); Ravine.ramp(V, side, 112.8, 117.2); }
-  Ravine.fronts(V, (k) => (k > 1 ? (bare ? CITY.street : EDGE) : CITY.harbour[1]), END);
+  Ravine.corners(V, END);
   Ravine.sides(V, open); yield; Ravine.bridges(V); yield; Ravine.beck(V, 108, 326); Ravine.head(V, 326, 368); yield;
 
   /* ---- the way up through it ---- */
@@ -95,8 +94,7 @@ function* build(g, zone) {
 
 export const WEST = {
   id: 'west', order: 4, replaces: ['west'], build,
-  /* the land lies a hand and a half lower under the paving where it leans: the front of each terrace, and the third one's back at the end where the hill comes down. A body with the land within
-     0.3 m under its feet is on the land, whatever floor it stands on, and slid along the terraces' edges as down a cliff (`steepAt`, actors/actor.js); what holds one there is `Ravine.fronts` */
+  /* the ravine's banks cut straight down behind its walls, and the banks of the two roads that leave the city kept out of the terraces under them; what holds a body there is the ravine's floors and `Ravine.corners` */
   land: [{ box: BOX, y: sunk }],
   /* the ravine's floor is snow and stone, not the city's paving */
   paint(T) { T.g.globalCompositeOperation = 'source-over'; T.fill([on(S - 12.4, -76), on(S + 12.4, -76), on(S + 12.4, -372), on(S - 12.4, -372)], '#4c3c00'); },

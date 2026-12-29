@@ -24,7 +24,7 @@ export function begin() {
 export function sides({ K, b, r }, open) {
   for (let k = 0; k < CITY.n; k++) for (const e of [-1, 1]) {
     const y = deckOf(k), z0 = zOf(k), n = 4; K.at(0, 0, 0); const at = (a, c) => (e < 0 ? [-c, -a] : [a, c]);
-    { const [x0, x1] = at(LIP - 0.4, LIP + 11); K.hold(x0, x1, z0, z0 + CITY.deep, y); }
+    { const [x0, x1] = at(LIP - 0.4, LIP + 6); K.hold(x0, x1, z0, z0 + CITY.deep, y); }
     for (let i = 0; i < n; i++) { const a = z0 + CITY.deep * i / n, c = z0 + CITY.deep * (i + 1) / n, lo = Math.min(bed(a), bed(c)) - 1.2; if (y - lo < 1.4) continue; const [x0, x1] = at(LIP - 0.4, LIP + 0.6); b.ink(r() < 0.5 ? STONE : STONE2, M.block, 0.03); 
       /* its foot stands out a little, the more the deeper */
       const deep = y - lo, foot = deep > 9 ? lo + deep * 0.4 : lo; if (foot > lo) { const [f0, f1] = at(LIP - 1.1, LIP + 0.6); b.box(f0, f1, lo, foot, a, c, ALL, 0.62); K.hard(f0, f1, lo, foot, a, c); b.ink(SNOW, M.snow, 0); const [g0, g1] = at(LIP - 1.08, LIP - 0.4); b.box(g0, g1, foot, foot + 0.12, a, c, ALL, 0.95).ink(STONE, M.block, 0.03); }
@@ -35,11 +35,8 @@ export function sides({ K, b, r }, open) {
   }
 }
 
-/* a floor of its own over the front of each terrace, from the ravine's lip out to `from(k)` and `to`, and over the third terrace's back at its west end: the land under the paving lies lower
-   there than the paving can be found over (`land`, world/mark-west.js, which says why) */
-export function fronts({ K }, from, to) {
-  K.at(0, 0, 0); for (let k = 0; k < CITY.n; k++) { const z = zOf(k), y = deckOf(k); K.hold(from(k) - S, -LIP, z, z + 11, y); K.hold(LIP, to - S, z, z + 11, y); if (k === 2 || k === 5) K.hold(515 - S, to - S, z + 22, z + CITY.deep, y); }
-}
+/* a floor at the back of the two terraces whose west end lies under a road's bank, where the land is taken down (`sunk`, world/mark-west.js) */
+export function corners({ K }, to) { K.at(0, 0, 0); for (const k of [2, 5]) K.hold(515 - S, to - S, zOf(k) + 22, zOf(k) + CITY.deep, deckOf(k)); }
 
 /* the three bridges. One round arch from wall to wall, its springing lower the deeper the ravine is there; the highest has a second arch under it, thinner, as if the first
    builders had not trusted it. They stand a little proud of the plan's measures, and their crown is half a metre up */
