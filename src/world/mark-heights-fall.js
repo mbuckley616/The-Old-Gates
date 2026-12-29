@@ -85,7 +85,7 @@ export const jumps = (kit) => {
   const leap = () => { kit.seasoned(); kit.S.c.leap = true; kit.S.c.bonus.mp = 60; }, spot = (X, D, X2, D2) => [...at(X, D), FALL.face(X, D, X2, D2)];
   return {
     'mark-fall': { name: 'The Mark: the frozen fall', what: 'at the foot of a frozen waterfall ninety metres high, by a fire, with the great jump yours. Its ice stands in shelves, each a jump above the last. Halfway up there is a cave behind it. All of it is new', hour: 10.2, zone: 'mark', say: 'Hold jump, then let go, to reach the first shelf. The cave is behind the fourth.', at: spot(-9, -8, 0, 8), y: F.foot + 0.1, pitch: -0.34, setup: leap },
-    'mark-fall-cave': { name: 'The Mark: behind the ice', what: 'on the fourth shelf of the same waterfall, beside the gap that leads round behind the ice to a small cave', hour: 10.2, zone: 'mark', say: 'Go round behind the ice.', at: spot(9.2, 5.2, 0, 13.4), y: Y + 0.02, setup: leap },
+    'mark-fall-cave': { name: 'The Mark: behind the ice', what: 'on the fourth shelf of the same waterfall, beside the gap that leads round behind the ice to a small cave', hour: 10.2, zone: 'mark', say: 'Go round behind the ice.', at: spot(7.4, 5, 3.5, 13), y: Y + 0.02, setup: leap },
     'mark-fall-top': { name: 'The Mark: the top of the frozen fall', what: 'at the top of the same waterfall, with no powers at all, before a chute of ice that runs down beside it to the bottom. A path cut in the cliff comes back up', hour: 10.2, zone: 'mark', say: 'Slide down the ice beside the fall. The path at the bottom comes back up.', at: spot(25, 52, 25, 30), y: 95, setup: kit.seasoned },
   };
 };
