@@ -47,13 +47,13 @@ const SPRING = { secs: 1.6, near: 0.9, far: 8.5 };
 const pickOf = (r, L) => { let t = 0; for (const [, w] of L) t += w; let q = r() * t; for (const [v, w] of L) if ((q -= w) <= 0) return v; return L[0][0]; };
 
 /* ---------------- how they look ---------------- */
-const LOOK = { armour: undefined, trousers: 0x3a342c, boots: 0x3b2e22, leather: 0x4a3423, trim: 0x8a6d44, bracer: 0x4a3423, limb: 1.08 };
+const LOOK = { eyes: 0x5d7690, armour: undefined, trousers: 0x3a342c, boots: 0x3b2e22, leather: 0x4a3423, trim: 0x8a6d44, bracer: 0x4a3423, limb: 1.04, brawn: 1, neck: 1.24, headScale: 1.23, mass: 0.68, span: 1.09, shoulders: 1.1 };
 export const LOOKS = [
-  { ...LOOK, skin: 0xc89a78, hair: 0x9a5a2c, hairStyle: 'long', beard: 0x9a5a2c, beardFull: true, tunic: 0x4d5a66, sleeve: 0x414d58, bulk: 1.18, shoulders: 1.12 },
-  { ...LOOK, skin: 0xd2a886, hair: 0xc7a468, hairStyle: 'tail', tunic: 0x6e3a2a, sleeve: 0x5d3226, bulk: 1.02, shoulders: 1.05 },
+  { ...LOOK, skin: 0xd6a88c, hair: 0x9a5a2c, hairStyle: 'long', beard: 0x9a5a2c, beardFull: true, tunic: 0x4d5a66, sleeve: 0x414d58, bulk: 1.18, shoulders: 1.12 },
+  { ...LOOK, skin: 0xdcb498, hair: 0xc7a468, hairStyle: 'tail', tunic: 0x6e3a2a, sleeve: 0x5d3226, bulk: 1.02, shoulders: 1.05 },
   { ...LOOK, skin: 0xb98a68, hair: 0x3c2a1e, hairStyle: 'short', beard: 0x3c2a1e, beardFull: true, tunic: 0x5e5340, sleeve: 0x4f4636, helm: 'nasal', helmC: 0x6a6e72, bulk: 1.2, shoulders: 1.14 },
-  { ...LOOK, skin: 0xcaa084, hair: 0x7a4a2a, hairStyle: 'bun', tunic: 0x3f4f4a, sleeve: 0x36443f, bulk: 1.04, shoulders: 1.06 },
-  { ...LOOK, skin: 0xc49272, hair: 0xb98a50, hairStyle: 'long', beard: 0xb98a50, beardFull: true, tunic: 0x71603f, sleeve: 0x625336, bulk: 1.14, shoulders: 1.1 },
+  { ...LOOK, skin: 0xdab094, hair: 0xb3a386, hairStyle: 'bun', tunic: 0x3f4f4a, sleeve: 0x36443f, bulk: 1.04, shoulders: 1.06 },
+  { ...LOOK, skin: 0xd4a688, hair: 0xb98a50, hairStyle: 'long', beard: 0xb98a50, beardFull: true, tunic: 0x71603f, sleeve: 0x625336, bulk: 1.14, shoulders: 1.1 },
 ];
 const CAPTAIN = { ...LOOK, eyes: 0x7f93a3, skin: 0xcda084, hair: 0x5a2f1c, hairStyle: 'tail', beard: 0x6a3a22, beardFull: true, tunic: 0x7a2c22, sleeve: 0x4a2a22, armour: 0x4b3a2b, bracer: 0x3a2c20, gauntlet: 0x3a2c20, trousers: 0x2e2a26, bulk: 1.34, shoulders: 1.3, limb: 1.16, brawn: 1, mass: 1.1, neck: 1.28, headScale: 1.24 };
 /* a hide worn over the shoulders, hair out: for each a colour of its own. One made shape a colour, hung on the chest */
@@ -92,7 +92,7 @@ export class Ring {
     this.x = at[0]; this.z = at[1]; this.face = face; this.st = 'wait'; this.t = 0; this.r = RING.r; this.near = false; this.beatT = 1; this.hitT = -9; this.shut = 0; this.men = []; this.pushT = -9;
     const R = rng('mw:ring:' + seed), step = TAU / RING.men;
     for (let i = 0; i < RING.men; i++) {
-      const o = { n: i, base: (i + 0.5) * step, look: LOOKS[i % LOOKS.length], sc: 1 + R() * 0.08, ph: R() * 6, hide: i % 3, x: 0, z: 0, yaw: 0, vx: 0, vz: 0 }; o.a = this.angle(o, 0); this.men.push(o);
+      const o = { n: i, base: (i + 0.5) * step, look: LOOKS[i % LOOKS.length], sc: 1.09 + R() * 0.06, ph: R() * 6, hide: i % 3, x: 0, z: 0, yaw: 0, vx: 0, vz: 0 }; o.a = this.angle(o, 0); this.men.push(o);
     }
     this.place(0, true);
   }

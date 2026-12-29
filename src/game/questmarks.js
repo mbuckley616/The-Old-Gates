@@ -120,6 +120,7 @@ function here(key) {
     const f = w.on === P ? whoAt(at, z) : null; return out({ x: at.x, z: at.z, y: at.y, on: at.on || w.on, words: at.words || w.words, r: w.on === A ? e.r : 0, step: at.on === W, ...(f ? { x: f.pos.x, z: f.pos.z, y: f.pos.y, body: f } : null) });
   }
   if (key === 'gate' && z === 'gate') return null;   /* (those to be put down are all round you) */
+  if (z === 'sea' && e.zone !== 'sea' && G.crossing && G.crossing.on) { const w = G.crossing.wayTo(e.zone); return w && out({ ...w, on: W, step: true }); }   /* (at sea: Session 4096) */
   if (to === false) return null;
   if (!open(z)) { const w = wayOut(z); return out({ ...w, on: D, words: 'The way out', step: true }); }
   const from = regionOf(z);
