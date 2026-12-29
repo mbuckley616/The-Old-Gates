@@ -511,6 +511,80 @@ Object.assign(HELD, {
     mark(M, -0.302, 0.012, 0.045); M.hoop(0.044, 0.0068, [0, 0, -0.302], 'x', m, 14, 5).hoop(0.044, 0.0052, [0, 0, -0.302], 'y', m, 14, 5); crossed(M, (F, again) => { for (let i = 0; i < 9; i++) { if (again && i === 4) continue; const a = (i - 4) * 0.56, l = i % 2 ? 0.066 : 0.085, P = (r, b) => [Math.sin(a + b) * r, -0.302 - Math.cos(a + b) * r]; F.plate([P(0.046, -0.17), P(l, 0), P(0.046, 0.17)], P(0.054, 0), 0.0062, SUNGOLD, SUN_EDGE, 0.55); } }); return { len: 0.37, wand: true };
   },
 });
+/* ADAMANT (Session 4015; his A of 28 Dec 2026, "one new metal with each island"). No fire softens it, so it is not forged but knapped, as flint is: broken to shape a flake at a time.
+   So nothing of it is smooth or even. Every edge is a row of great teeth, each a flake lapping the last, its two sides never match, and where another metal would have a guard or a boss it has
+   splinters. OG-019's dark green, pale where it is thin; whatever holds it together is black hide */
+const ADAM = [0x2f6650, 0x8fd0ae, 0x1c4235], ADAM_MID = 0x43806a, PALE = 0xb6e8cc, TAR = 0x1f1b19, PINE = 0x2a211c;
+/* one side of a knapped edge from z0 to z1: `n` flakes, each broad at its root and drawn in toward the point, then a step out to the next. `w(k)` how far out it stands, k 0 to 1; `from` a share of a flake it begins late by */
+const flakes = (z0, z1, n, w, deep, from = 0) => { const P = [], l = (z1 - z0) / n; for (let i = from ? -1 : 0; i < n; i++) { const a = Math.max(0, i + from), b = Math.min(n, i + 1 + from); if (b <= a) continue; const cut = 1 - (a - (i + from)); P.push([z0 + l * a - 0.0015, w(a / n) - deep * (1 - cut)], [z0 + l * b, w(b / n) - deep]); } return P; };
+/* what lies between two such sides: a stone lens, its ridge wandering, each flake's face a tone of its own */
+function knapped(M, up, down, t, tip) {
+  const end = [tip, 0], U = [...up, end], D = [...down, end], at = (L, z) => { for (let i = 1; i < L.length; i++) if (z >= L[i][0] || i === L.length - 1) { const a = L[i - 1], b = L[i], k = Math.min(1, Math.max(0, (a[0] - z) / (a[0] - b[0] || 1))); return a[1] + (b[1] - a[1]) * k; } };
+  const Z = [...new Set([...U, ...D].map((q) => q[0]))].sort((a, b) => b - a), zt = Z[Z.length - 1], R = Z.map((z, i) => { const u = at(U, z), d = at(D, z), k = i % 3 === 1 ? 0.16 : i % 3 === 2 ? -0.13 : 0.04; return { z, u, d, y: (u - d) / 2 + (u + d) * 0.5 * k, x: Math.max(0.001, t * Math.min(1, (z - zt) / (Math.abs(zt) * 0.35) + 0.12) * (i % 2 ? 0.86 : 1.08)) }; });
+  for (let i = 1; i < R.length; i++) {
+    const a = R[i - 1], b = R[i], o = [0, (a.y + b.y) / 2, (a.z + b.z) / 2], hue = [ADAM[0], ADAM_MID, ADAM[0], ADAM[2]][(i * 7) % 4];
+    for (const s of [1, -1]) for (const [h, g] of [['u', 1], ['d', -1]]) { const E = (q, k) => [s * (q.x * (1 - k) + 0.0008 * k), q.y + (g * q[h] - q.y) * k, q.z]; M.quad(E(a, 0), E(b, 0), E(b, 0.66), E(a, 0.66), g > 0 ? hue : ADAM[2], o); M.quad(E(a, 0.66), E(b, 0.66), E(b, 1), E(a, 1), g > 0 ? ADAM[1] : ADAM_MID, o); }
+  }
+  const a = R[0]; for (const [p, q] of [[[a.x, a.y, a.z], [0, a.u, a.z]], [[0, a.u, a.z], [-a.x, a.y, a.z]], [[-a.x, a.y, a.z], [0, -a.d, a.z]], [[0, -a.d, a.z], [a.x, a.y, a.z]]]) M.tri([0, a.y, a.z], p, q, ADAM[2], [0, a.y, a.z - 0.1]);
+}
+/* a splinter from one place to another, thickest a quarter of the way along, four faces of four tones */
+function splinter(M, a, b, r, flat = 1) {
+  const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), l = d.length(), n = d.clone().normalize(), u = Math.abs(n.x) > 0.9 ? new THREE.Vector3(0, 1, 0) : new THREE.Vector3(1, 0, 0), v = n.clone().cross(u).normalize(); u.copy(v).cross(n);
+  const ring = [[0, 0.62], [0.26, 1], [1, 0.02]].map(([k, w]) => [[1, 0], [0.15, 1], [-1, 0.1], [-0.1, -1]].map(([p, q]) => A.clone().addScaledVector(n, l * k).addScaledVector(u, p * w * r * flat).addScaledVector(v, q * w * r).toArray()));
+  for (let j = 1; j < 3; j++) { const o = A.clone().addScaledVector(n, l * (j === 1 ? 0.13 : 0.6)).toArray(); for (let i = 0; i < 4; i++) { const k = (i + 1) % 4; M.quad(ring[j - 1][i], ring[j - 1][k], ring[j][k], ring[j][i], j === 2 && i % 2 ? PALE : [ADAM[1], ADAM[0], ADAM_MID, ADAM[2]][i], o); } } const o = A.clone().addScaledVector(n, l * 0.1).toArray(); M.quad(...ring[0], ADAM[2], o);
+}
+/* an unworked lump of it, bound where it is held */
+const lump = (M, r, at, k = 1, seed = 0) => { const g = new THREE.IcosahedronGeometry(r, 0), P = g.attributes.position; for (let i = 0; i < P.count; i++) { const x = P.getX(i), y = P.getY(i), z = P.getZ(i), q = 0.82 + 0.34 * Math.abs(Math.sin(Math.round(x / r * 9) * 3.1 + Math.round(y / r * 9) * 5.7 + Math.round(z / r * 9) * 9.3 + seed)); P.setXYZ(i, x * q, y * q, z * q * k); } for (let i = 0; i < P.count; i += 3) { const c = [0, 1, 2].map((j) => [P.getX(i + j) + at[0], P.getY(i + j) + at[1], P.getZ(i + j) + at[2]]); M.tri(...c, [ADAM[0], ADAM_MID, ADAM[1], ADAM[2], ADAM[0]][(i / 3) % 5], at); } };
+Object.assign(HELD, {
+  adamantsword(M) {
+    knapped(M, flakes(-0.095, -0.93, 5, (k) => 0.052 - 0.009 * k, 0.025), flakes(-0.095, -0.93, 5, (k) => 0.046 - 0.006 * k, 0.022, 0.5), 0.0105, -1.12);
+    splinter(M, [0, 0.012, -0.082], [0, 0.128, -0.132], 0.0175); splinter(M, [0, -0.012, -0.082], [0, -0.104, -0.066], 0.0165); splinter(M, [0, -0.014, -0.09], [0, -0.066, -0.142], 0.0125); M.box(0.034, 0.052, 0.034, 0, 0, -0.084, TAR); grip(M, -0.068, 0.08, 0.0155, TAR, ADAM_MID); lump(M, 0.0245, [0, 0, 0.1], 1.3); return { len: 1.12 };
+  },
+  adamantdagger(M) {
+    knapped(M, flakes(-0.08, -0.36, 3, (k) => 0.039 - 0.008 * k, 0.018), flakes(-0.08, -0.36, 3, (k) => 0.034 - 0.006 * k, 0.016, 0.5), 0.0085, -0.46);
+    splinter(M, [0, 0.01, -0.07], [0, 0.074, -0.1], 0.0125); splinter(M, [0, -0.01, -0.07], [0, -0.058, -0.056], 0.0115); M.box(0.028, 0.042, 0.026, 0, 0, -0.07, TAR); grip(M, -0.058, 0.05, 0.0145, TAR, ADAM_MID); lump(M, 0.019, [0, 0, 0.064], 1.2, 2); return { len: 0.46 };
+  },
+  /* one flake the breadth of two hands, its bit a row of teeth, lashed through a split haft, and the spall it came off behind it */
+  adamantaxe(M) {
+    M.bar([[0.09, 0.02, 0.025], [0.0, 0.0155, 0.02], [-0.5, 0.0145, 0.0185], [-0.8, 0.0165, 0.021]], PINE, 6); grip(M, -0.07, 0.075, 0.0178, TAR, ADAM_MID); lump(M, 0.0215, [0, 0, 0.102], 1, 1);
+    const c = [-0.13, -0.69], L = [[0.035, -0.655], [0.035, -0.735]], N = 5; for (let i = 0; i < N; i++) { const p = (k) => { const a = -1.12 + 2.24 * k, r = 0.158 + 0.03 * Math.cos(k * 5 + 1); return [a, r]; }, [a, r] = p(i / N), [b, q] = p((i + 1) / N); L.push([c[0] + 0.02 - Math.cos(a) * r, c[1] + Math.sin(a) * r], [c[0] + 0.02 - Math.cos(b - 0.02) * (q - 0.042), c[1] + Math.sin(b - 0.02) * (q - 0.042)]); }
+    /* (the outline runs up the far side: the teeth from the point's end to the hand's) */
+    M.plate(L, [-0.1, -0.69], 0.017, ADAM[0], ADAM[1], 0.58); for (const s of [1, -1]) for (const [y, z, w] of [[-0.1, -0.655, 0.026], [-0.12, -0.72, 0.022], [-0.075, -0.69, 0.018]]) M.tri([s * 0.0175, y, z - w], [s * 0.0175, y - w, z + w * 0.6], [s * 0.0195, y + w, z + w * 0.4], w > 0.024 ? ADAM_MID : ADAM[2], [0, y, z]);
+    splinter(M, [0, 0.02, -0.68], [0, 0.135, -0.725], 0.0225); splinter(M, [0, 0.02, -0.7], [0, 0.082, -0.79], 0.0145); M.box(0.044, 0.056, 0.088, 0, 0, -0.692, TAR); for (const z of [-0.66, -0.69, -0.722]) M.box(0.049, 0.061, 0.009, 0, 0, z, 0x3a332c); return { len: 0.8 };
+  },
+  /* the core that all the rest was struck from, great corners and all */
+  adamantmace(M) {
+    M.bar([[0.08, 0.0165], [-0.4, 0.016], [-0.6, 0.019]], PINE, 7); grip(M, -0.08, 0.062, 0.0175, TAR, ADAM_MID); lump(M, 0.0215, [0, 0, 0.086], 1, 3); lump(M, 0.092, [0, 0, -0.655], 1.05, 1.4);
+    for (const [a, z, l, r, dz] of [[0.4, -0.64, 0.182, 0.037, -0.05], [2.2, -0.675, 0.158, 0.034, 0.03], [3.7, -0.63, 0.172, 0.036, -0.03], [5.2, -0.68, 0.162, 0.034, -0.045]]) splinter(M, [Math.cos(a) * 0.04, Math.sin(a) * 0.04, z], [Math.cos(a) * l, Math.sin(a) * l, z + dz], r); splinter(M, [0.01, 0, -0.69], [0.012, -0.01, -0.79], 0.032); M.bar([[-0.53, 0.024], [-0.56, 0.032], [-0.6, 0.026]], TAR, 7); return { len: 0.74 };
+  },
+  adamantgreat(M) {
+    knapped(M, flakes(-0.105, -1.27, 6, (k) => 0.069 - 0.009 * k, 0.032), flakes(-0.105, -1.27, 6, (k) => 0.062 - 0.007 * k, 0.029, 0.5), 0.0125, -1.5);
+    splinter(M, [0, 0.014, -0.092], [0, 0.21, -0.168], 0.025); splinter(M, [0, -0.014, -0.092], [0, -0.176, -0.07], 0.0235); splinter(M, [0, -0.02, -0.1], [0, -0.11, -0.19], 0.0165); splinter(M, [0, 0.02, -0.09], [0, 0.1, -0.055], 0.0145); M.box(0.044, 0.07, 0.044, 0, 0, -0.094, TAR);
+    grip(M, -0.072, 0.1, 0.0178, TAR, ADAM_MID); M.box(0.04, 0.046, 0.02, 0, 0, 0.113, 0x3a332c); grip(M, 0.124, 0.305, 0.0168, TAR, ADAM_MID); lump(M, 0.038, [0, 0, 0.336], 1.25, 2); return { len: 1.5, great: true };
+  },
+  /* black horn, with a row of teeth set along the back of each limb and a splinter past each nock */
+  adamantbow(M) {
+    stave(M, { tip: 0.66, back: 0.2, top: 0.76, curl: 0.06, outer: PINE, belly: TAR, nock: ADAM[2], stout: 1.25 }); const at = (y) => 0.2 * (y / 0.66) ** 2; M.box(0.044, 0.13, 0.05, 0, 0, 0, TAR);
+    for (const s of [1, -1]) { for (const [y, l, r] of [[0.13, 0.115, 0.0215], [0.26, 0.105, 0.02], [0.38, 0.092, 0.018], [0.5, 0.08, 0.016], [0.61, 0.066, 0.014]]) { splinter(M, [0, s * (y - 0.02), at(y) + 0.004], [0, s * (y + l * 0.82), at(y) - l * 0.72], r, 0.8); M.box(0.04, 0.02, 0.044, 0, s * y, at(y), TAR); } splinter(M, [0, s * 0.73, 0.18], [0, s * 0.9, 0.085], 0.019); }
+    return { len: 0, bow: true, tip: 0.66, back: 0.2 };
+  },
+  /* the head split in four, and a splinter wedged in each: no two of a length */
+  adamantstaff(M) {
+    M.bar([[0.92, 0.016], [0.3, 0.0185], [-0.55, 0.0185], [-0.62, 0.025]], PINE, 7); splinter(M, [0, 0, 0.88], [0, 0, 1.03], 0.0235); grip(M, -0.1, 0.1, 0.0205, TAR, ADAM_MID); M.bar([[-0.61, 0.019], [-0.64, 0.027], [-0.72, 0.027], [-0.745, 0.018]], WALNUT, 8); mark(M, -0.68, 0.0265, 0.075);
+    for (const [a, l, o, r] of [[0.2, 0.98, 0.052, 0.022], [1.75, 0.87, 0.085, 0.02], [3.3, 0.92, 0.07, 0.021], [4.85, 0.8, 0.105, 0.019]]) { const c = Math.cos(a), n = Math.sin(a); splinter(M, [c * 0.022, n * 0.022, -0.53], [c * o * 0.98, n * o * 0.98, -0.665], r); splinter(M, [c * o * 0.82, n * o * 0.82, -0.62], [c * o, n * o, -l], r * 1.1); }
+    for (const z of [-0.5, -0.545, -0.585]) M.bar([[z + 0.012, 0.029], [z - 0.012, 0.031]], TAR, 8); return { len: 0.75, staff: true };
+  },
+  adamantwand(M) {
+    M.bar([[0.05, 0.0125], [-0.1, 0.012], [-0.24, 0.0105], [-0.335, 0.0122], [-0.355, 0.008]], PINE, 7); grip(M, -0.06, 0.05, 0.0142, TAR, ADAM_MID); lump(M, 0.0155, [0, 0, 0.066], 1.2, 1); mark(M, -0.302, 0.012, 0.045);
+    for (const [a, l, o] of [[0.3, 0.435, 0.03], [2.4, 0.385, 0.046], [4.5, 0.405, 0.038]]) { const c = Math.cos(a), n = Math.sin(a); splinter(M, [c * 0.01, n * 0.01, -0.222], [c * o, n * o, -0.31], 0.0105); splinter(M, [c * o * 0.8, n * o * 0.8, -0.275], [c * o, n * o, -l], 0.0125); } for (const z of [-0.21, -0.235]) M.bar([[z + 0.007, 0.0165], [z - 0.007, 0.0175]], TAR, 7); return { len: 0.37, wand: true };
+  },
+  /* one flake as tall as an arm, struck off whole: its rim is the breaks, and its face the ripples that ran out from the blow */
+  adamantshield(M) {
+    const O = [[0.5, -0.05], [0.4, 0.075], [0.41, 0.17], [0.27, 0.2], [0.235, 0.3], [0.06, 0.27], [0.0, 0.335], [-0.14, 0.245], [-0.2, 0.275], [-0.31, 0.15], [-0.4, 0.165], [-0.56, 0.01], [-0.38, -0.075], [-0.36, -0.17], [-0.19, -0.18], [-0.13, -0.285], [0.02, -0.255], [0.09, -0.33], [0.24, -0.225], [0.31, -0.25], [0.37, -0.13]].map((q) => q.map((v) => v * 0.9)), n = O.length, c = [0.06, 0.03], P = (i, k, x) => [x, c[0] + (O[i % n][0] - c[0]) * k, c[1] + (O[i % n][1] - c[1]) * k], T = [ADAM[0], ADAM_MID, ADAM[2], ADAM[0], ADAM_MID];
+    for (let i = 0; i < n; i++) { const w = (j, k) => k * (1 + 0.13 * Math.sin(j % n * 2.3)), o = [-9, 0, 0]; M.tri([0.1, ...c], P(i, w(i, 0.34), 0.088), P(i + 1, w(i + 1, 0.34), 0.088), T[(i + 1) % 5], o); M.quad(P(i, w(i, 0.34), 0.088), P(i + 1, w(i + 1, 0.34), 0.088), P(i + 1, w(i + 1, 0.76), 0.058), P(i, w(i, 0.76), 0.058), T[i % 5], o); M.quad(P(i, w(i, 0.76), 0.058), P(i + 1, w(i + 1, 0.76), 0.058), P(i + 1, 1, 0.012), P(i, 1, 0.012), i % 2 ? ADAM[1] : ADAM_MID, o); M.tri([0, ...c], P(i, 1, 0.01), P(i + 1, 1, 0.01), TAR, [9, 0, 0]); }
+    M.box(0.022, 0.13, 0.03, -0.014, 0, 0, TAR); return { len: 0 };
+  },
+});
 /* a held thing of this file's: its shape, its reach and what rig.js marks it with (`bow`, `great`, `staff`, `wand`), or
    nothing for a kind that is not here */
 export const GEAR_HELD = Object.keys(HELD);
