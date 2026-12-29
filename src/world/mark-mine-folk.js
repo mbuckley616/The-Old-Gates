@@ -63,13 +63,8 @@ export function* folk(g) { for (const o of WHO) { crew.push(new Miner(o, g)); yi
 export const PRICE = { sword: [3, 1800], greatsword: [4, 2600], axe: [3, 1800], mace: [3, 1800], dagger: [2, 1200], bow: [2, 1800], staff: [2, 1800], wand: [2, 1200], shield: [3, 2000], plate: [4, 2800], helm: [2, 1600], gauntlets: [2, 1200], greaves: [2, 1400] };
 const SHARD = 'adamant_shard', word = (n) => ['no', 'one', 'two', 'three', 'four'][n];
 let last = null;
-<<<<<<< HEAD
 export function make(kind) { const [n, gold] = PRICE[kind]; if (S.c.level < LEVEL || count(SHARD) < n || S.c.gold < gold) return false; take(SHARD, n); pay(gold); give('adamant_' + kind); G.sound && G.sound.play('mm_flake', { at: G.player.pos }); last = kind; return true; }
-const row = (kind) => [ITEMS['adamant_' + kind].name.replace('Adamant ', '') + `: ${word(PRICE[kind][0])} shards, ${PRICE[kind][1]} gold.`, () => { if (count(SHARD) < PRICE[kind][0]) return 'few'; if (S.c.gold < PRICE[kind][1]) return 'poor'; make(kind); return 'made'; }];
-=======
-export function make(kind) { const [n, gold] = PRICE[kind]; if (S.c.level < LEVEL || count(SHARD) < n || S.c.gold < gold) return false; take(SHARD, n); pay(gold); give('adamant_' + kind); G.sound && G.sound.play('mm_flake', G.player.pos); last = kind; return true; }
 const row = (kind) => [ITEMS['adamant_' + kind].name.replace('Adamant ', '') + `: ${word(PRICE[kind][0])} shards, ${PRICE[kind][1].toLocaleString('en-GB')} gold.`, () => { if (count(SHARD) < PRICE[kind][0]) return 'few'; if (S.c.gold < PRICE[kind][1]) return 'poor'; make(kind); return 'made'; }];
->>>>>>> origin/main
 const back = ['Something else.', 'choose'], bye = ['That’s all.', null];
 TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => (S.c.met.mark_breaker ? 'hub' : 'first'), nodes: {
   first: ['Mind your feet. Green ones cut through a boot.\n\nYou’re not from the mine, so I’ll say it once. When it knocks three times, move. Whoever’s knocking, they mean it kindly.', [['What is that out there?', 'blade'], ['What do you make here?', 'work'], ['I’ll mind my feet.', null]]],
