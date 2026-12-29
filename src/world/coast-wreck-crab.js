@@ -638,7 +638,7 @@ function shove(f, p) {
 }
 /* what each part cares for a blow: planks and shell nothing, so that it is seen and heard to be nothing (game/combat.js) */
 const cares = (f, far) => { const e = f.wk, k = e.partT === G.t ? e.part : open(f) ? 'soft' : 'shell'; return k === 'shell' ? 0.02 : k === 'limb' ? 0.3 : (k === 'soft' || k === 'face' && open(f)) && far ? 2.2 /* what is shot or cast goes in deep, and from outside there are fewer of them */ : 1; };
-WEAK.hulk = (f) => { const e = f.wk, near = cares(f, false), far = cares(f, true); return { edge: near, weight: near, point: far, word: !open(f) && ['face', 'claw'].some((k) => e.partT === G.t && e.part.startsWith(k)) ? far * 1.7 /* a dart is a small thing beside an arrow */ : far, as: 'beast' }; };   /* its own row of the table (game/weakness.js) */
+WEAK.hulk = (f) => { const e = f.wk, near = cares(f, false), far = cares(f, true); return { edge: near, hew: near * 1.25 /* an axe goes through shell (Session 4078) */, weight: near, point: far, word: !open(f) && ['face', 'claw'].some((k) => e.partT === G.t && e.part.startsWith(k)) ? far * 1.7 /* a dart is a small thing beside an arrow */ : far, as: 'beast' }; };   /* its own row of the table (game/weakness.js) */
 
 /* the same body with nobody in it to fight: asleep as every ordinary day finds it, or as it was left when it was killed */
 export function* stillBody(dead) {

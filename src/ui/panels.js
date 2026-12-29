@@ -124,11 +124,11 @@ function menuKey(e, items) {
 
 // what a weapon's family is in the hand, in a line (game/moves.js, HANDS). The axe's line was written for both and is
 // shown for a mace, and so for Bram's hammer (his A of 11 Dec 2026)
-const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard', great: 'a two-hander: slowest, longest, widest' };
+const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard', great: 'a two-hander: slowest, longest, widest', greataxe: 'a two-handed axe: held, it goes all the way round you', maul: 'a two-handed hammer: slowest of all, and held, it throws them down' };
 FAMILY.mace = FAMILY.axe;
 // the kind of harm a weapon does (game/combat.js, harmKind), as the pack names it: the kind alone, and not what any
 // foe makes of it (his A of 11 Dec 2026, the words as he passed them)
-const HARM = { edge: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
+const HARM = { edge: 'an edge', hew: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};

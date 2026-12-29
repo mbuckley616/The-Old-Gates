@@ -513,17 +513,164 @@ export const AXED = { f_lunge: { ...MOVES.f_lunge, keys: [
 /* HELD: what a held shot is worth beside a quick one, the bow's full draw and the staff's or the wand's gathered cast
    alike. It was 2.2; his A of 16 Dec 2026 (card `held-shot`) is 1.7 */
 export const HELD = 1.7;
+/* THE GREAT AXE AND THE MAUL (Session 4078; Michael, 29 Dec 2026: "we should have 2-handed axes and hammers/mauls."). Both take both hands, as the great blade does, and neither is the great
+   blade with another head on it.
+     the great axe never stops. It is let go round: a cut from the right, then the head carried on behind the back and over the shoulder and round to the same side again, then split straight down;
+     held, a whole turn on the heels (`spin`: from when to when the body goes round, once; actors/anim.js), and whoever stands about you is in the way of it. It is shorter than the great
+     blade and does its work on more than one (`fat`: how much wider than it is drawn a blow is felt, in metres)
+     the maul goes up and comes down. A blow from either shoulder, then one from over the head, and held, the ground is what is struck (`thump`: when the head is down, `r` how far off
+     it is felt, and `bowl`, whether it takes them off their feet; game/thump.js). It is the slowest thing there is, and what it lands on stays there
+   All of it is a first guess */
+Object.assign(K, {
+  /* from low behind the right hip, level round at the waist, to well behind the left */
+  reave: [
+    [0.00, 0.30, 0.98, -0.26, 0.10, 0.72, -0.68, 0.00, 0.00, 0.03],
+    [0.24, 0.48, 1.06, 0.30, 0.72, 0.10, 0.68, -1.08, 0.06, 0.14],
+    [0.34, 0.54, 1.10, -0.16, 0.93, 0.02, -0.18, -0.62, 0.10, 0.15],
+    [0.41, 0.24, 1.12, -0.58, 0.22, 0.00, -0.98, 0.10, 0.16, 0.15],
+    [0.48, -0.26, 1.12, -0.46, -0.84, 0.02, -0.54, 0.74, 0.16, 0.14],
+    [0.56, -0.44, 1.14, -0.08, -0.90, 0.08, 0.42, 1.12, 0.12, 0.12],
+    [0.74, -0.42, 1.20, 0.02, -0.72, 0.24, 0.64, 1.06, 0.06, 0.08], end(1.0)],
+  /* and on: over the left shoulder, round behind the head, and in again from the right and down across */
+  whirl: [
+    [0.00, -0.42, 1.20, 0.02, -0.72, 0.24, 0.64, 1.06, 0.06, 0.08],
+    [0.14, -0.20, 1.66, 0.12, -0.52, 0.34, 0.78, 0.60, -0.04, 0.04],
+    [0.26, 0.26, 1.74, 0.20, 0.42, 0.32, 0.85, -0.40, -0.08, 0.04],
+    [0.36, 0.52, 1.50, -0.06, 0.94, 0.20, 0.22, -0.90, 0.02, 0.08],
+    [0.43, 0.40, 1.30, -0.44, 0.58, 0.02, -0.81, -0.30, 0.14, 0.12],
+    [0.50, -0.04, 1.10, -0.60, -0.40, -0.18, -0.90, 0.40, 0.22, 0.16],
+    [0.58, -0.40, 0.98, -0.28, -0.90, -0.16, -0.10, 0.98, 0.18, 0.15],
+    [0.76, -0.38, 0.98, -0.14, -0.84, 0.00, 0.30, 0.88, 0.08, 0.08], end(1.04)],
+  /* the third: hands slid together at the foot of the haft, the head at the length of both arms, and down through whatever it is */
+  sunder: [
+    [0.00, -0.38, 0.98, -0.14, -0.84, 0.00, 0.30, 0.88, 0.08, 0.08],
+    [0.18, 0.06, 1.62, 0.16, -0.20, 0.70, 0.68, 0.10, -0.10, 0.02],
+    [0.32, 0.14, 1.90, 0.20, 0.02, 0.36, 0.93, -0.12, -0.18, -0.02],
+    [0.41, 0.12, 1.88, -0.22, 0.00, 0.94, -0.34, 0.00, 0.04, 0.05],
+    [0.48, 0.10, 1.34, -0.66, 0.00, -0.06, -1.00, 0.06, 0.30, 0.17],
+    [0.55, 0.08, 0.80, -0.58, 0.00, -0.60, -0.80, 0.08, 0.42, 0.27],
+    [0.74, 0.08, 0.82, -0.52, 0.00, -0.56, -0.83, 0.06, 0.28, 0.17], end(1.12)],
+  /* held: wound up as far as the back will go, and then the whole of you goes round with it, arms out */
+  gyre: [
+    [0.00, 0.30, 0.98, -0.26, 0.10, 0.72, -0.68, 0.00, 0.00, 0.03],
+    [0.34, 0.46, 1.12, 0.32, 0.70, 0.14, 0.70, -1.16, 0.02, 0.18],
+    [0.44, 0.46, 1.12, 0.33, 0.70, 0.14, 0.70, -1.20, 0.02, 0.20],
+    [0.54, 0.52, 1.14, -0.30, 0.80, 0.02, -0.60, -0.50, 0.08, 0.14],
+    [0.62, 0.40, 1.14, -0.54, 0.46, 0.00, -0.89, -0.12, 0.10, 0.12],
+    [0.92, 0.34, 1.12, -0.56, 0.34, 0.00, -0.94, 0.02, 0.10, 0.13],
+    [1.04, 0.02, 1.06, -0.58, -0.46, -0.06, -0.88, 0.50, 0.14, 0.15],
+    [1.12, -0.34, 1.04, -0.26, -0.90, 0.00, 0.10, 0.96, 0.12, 0.12],
+    [1.26, -0.36, 1.04, -0.12, -0.82, 0.06, 0.36, 0.90, 0.06, 0.07], end(1.48)],
+  /* running: trailed behind, and hauled up and through on the last stride */
+  hale: [
+    [0.00, 0.30, 0.98, -0.26, 0.10, 0.72, -0.68, 0.00, 0.10, 0.04],
+    [0.18, 0.46, 0.86, 0.30, 0.48, -0.36, 0.80, -0.96, 0.18, 0.12],
+    [0.27, 0.54, 0.86, -0.14, 0.88, -0.38, -0.26, -0.56, 0.20, 0.13],
+    [0.34, 0.24, 1.06, -0.58, 0.24, -0.10, -0.97, 0.12, 0.16, 0.10],
+    [0.41, -0.24, 1.34, -0.44, -0.74, 0.40, -0.54, 0.72, 0.08, 0.06],
+    [0.50, -0.38, 1.56, -0.06, -0.60, 0.66, 0.45, 1.00, 0.00, 0.03],
+    [0.64, -0.28, 1.42, -0.02, -0.52, 0.62, 0.58, 0.74, 0.00, 0.03], end(0.92)],
+  /* into one laid open: the butt drives the head up, the axe goes over in one hand's breadth, and comes down where the neck is */
+  lop: [
+    [0.00, 0.30, 1.06, -0.24, 0.10, 0.70, -0.70, 0.00, 0.00, 0.04],
+    [0.12, 0.22, 1.30, -0.44, 0.10, 0.60, 0.79, 0.30, 0.16, 0.08],
+    [0.24, 0.40, 1.74, 0.14, 0.30, 0.46, 0.84, -0.70, -0.10, 0.02],
+    [0.36, 0.44, 1.86, 0.02, 0.44, 0.86, 0.26, -0.66, -0.12, 0.00],
+    [0.44, 0.26, 1.50, -0.54, 0.26, 0.10, -0.96, 0.02, 0.20, 0.12],
+    [0.51, -0.04, 1.00, -0.62, -0.24, -0.46, -0.86, 0.42, 0.42, 0.26],
+    [0.64, -0.10, 0.90, -0.54, -0.32, -0.54, -0.78, 0.48, 0.44, 0.28],
+    [0.82, -0.04, 0.96, -0.40, -0.20, -0.30, -0.93, 0.30, 0.20, 0.14], end(1.12)],
+  // ---- the maul
+  /* up beside the right ear, the knees under it, and down */
+  drub: [
+    [0.00, 0.28, 1.02, -0.26, 0.05, 0.80, -0.60, 0.00, 0.00, 0.03],
+    [0.28, 0.40, 1.60, 0.22, 0.30, 0.56, 0.78, -0.62, -0.12, 0.00],
+    [0.40, 0.38, 1.70, 0.18, 0.26, 0.62, 0.74, -0.66, -0.15, -0.01],
+    [0.49, 0.32, 1.72, -0.22, 0.14, 0.88, -0.46, -0.30, 0.04, 0.05],
+    [0.56, 0.20, 1.26, -0.62, 0.02, -0.08, -1.00, 0.10, 0.28, 0.16],
+    [0.62, 0.14, 0.80, -0.56, -0.04, -0.62, -0.78, 0.22, 0.42, 0.27],
+    [0.80, 0.14, 0.82, -0.52, -0.04, -0.58, -0.81, 0.20, 0.32, 0.20], end(1.16)],
+  /* and heaved up by the left, for the other face of it */
+  drub2: [
+    [0.00, 0.14, 0.82, -0.52, -0.04, -0.58, -0.81, 0.20, 0.32, 0.20],
+    [0.20, -0.22, 1.26, -0.24, -0.66, 0.36, -0.10, 0.62, 0.10, 0.10],
+    [0.36, -0.22, 1.68, 0.16, -0.34, 0.62, 0.71, 0.60, -0.12, 0.00],
+    [0.46, -0.16, 1.74, -0.20, -0.18, 0.88, -0.44, 0.30, 0.04, 0.05],
+    [0.53, -0.02, 1.26, -0.62, -0.04, -0.08, -1.00, -0.06, 0.28, 0.16],
+    [0.59, 0.04, 0.80, -0.56, 0.04, -0.62, -0.78, -0.16, 0.42, 0.27],
+    [0.78, 0.04, 0.82, -0.52, 0.04, -0.58, -0.81, -0.14, 0.32, 0.20], end(1.14)],
+  /* the third, straight up and straight down, off the toes */
+  stave: [
+    [0.00, 0.04, 0.82, -0.52, 0.04, -0.58, -0.81, -0.14, 0.32, 0.20],
+    [0.24, 0.10, 1.50, -0.12, 0.02, 0.96, 0.20, -0.04, -0.02, 0.06],
+    [0.42, 0.14, 1.92, 0.20, 0.00, 0.40, 0.92, -0.06, -0.20, -0.03],
+    [0.51, 0.12, 1.90, -0.24, 0.00, 0.92, -0.40, 0.00, 0.06, 0.05],
+    [0.58, 0.10, 1.32, -0.66, 0.00, -0.06, -1.00, 0.04, 0.32, 0.18],
+    [0.64, 0.08, 0.74, -0.58, 0.00, -0.62, -0.78, 0.06, 0.46, 0.30],
+    [0.86, 0.08, 0.76, -0.54, 0.00, -0.58, -0.81, 0.04, 0.34, 0.22], end(1.26)],
+  /* held: as high as it goes, a breath there, and the ground */
+  quell: [
+    [0.00, 0.28, 1.02, -0.26, 0.05, 0.80, -0.60, 0.00, 0.00, 0.03],
+    [0.36, 0.20, 1.92, 0.22, 0.02, 0.20, 0.98, -0.20, -0.24, -0.03],
+    [0.48, 0.20, 1.95, 0.24, 0.02, 0.10, 0.99, -0.22, -0.27, -0.04],
+    [0.60, 0.16, 1.98, -0.20, 0.00, 0.92, -0.40, -0.04, 0.04, 0.03],
+    [0.68, 0.12, 1.34, -0.68, 0.00, -0.04, -1.00, 0.08, 0.36, 0.20],
+    [0.74, 0.08, 0.62, -0.58, 0.00, -0.54, -0.84, 0.10, 0.54, 0.38],
+    [1.04, 0.08, 0.62, -0.56, 0.00, -0.52, -0.85, 0.10, 0.50, 0.36], end(1.52)],
+  /* running: let hang behind, and swung up under them */
+  heft: [
+    [0.00, 0.28, 0.96, -0.26, 0.05, 0.70, -0.70, 0.00, 0.10, 0.04],
+    [0.20, 0.44, 0.92, 0.26, 0.26, -0.42, 0.87, -0.86, 0.22, 0.12],
+    [0.30, 0.42, 0.74, 0.06, 0.24, -0.86, 0.44, -0.62, 0.30, 0.16],
+    [0.37, 0.30, 0.82, -0.40, 0.12, -0.62, -0.78, -0.12, 0.24, 0.12],
+    [0.44, 0.14, 1.30, -0.60, -0.04, 0.26, -0.97, 0.26, 0.06, 0.06],
+    [0.52, 0.04, 1.70, -0.30, -0.14, 0.92, -0.36, 0.46, -0.08, 0.00],
+    [0.66, 0.06, 1.64, -0.14, -0.12, 0.96, 0.10, 0.40, -0.06, 0.02], end(0.96)],
+  /* into one laid open: the head put in the belly end on, and then on the back of the neck */
+  fell2: [
+    [0.00, 0.30, 1.06, -0.24, 0.05, 0.60, -0.80, 0.00, 0.00, 0.04],
+    [0.10, 0.36, 1.10, 0.06, 0.02, 0.06, -1.00, -0.50, 0.06, 0.10],
+    [0.18, 0.24, 1.14, -0.46, 0.00, 0.04, -1.00, 0.24, 0.22, 0.12],
+    [0.32, 0.26, 1.74, 0.12, 0.10, 0.60, 0.79, -0.30, -0.12, 0.00],
+    [0.42, 0.22, 1.92, -0.16, 0.04, 0.95, -0.30, -0.14, 0.02, 0.03],
+    [0.49, 0.14, 1.24, -0.66, 0.00, -0.16, -0.99, 0.10, 0.36, 0.20],
+    [0.55, 0.10, 0.74, -0.58, 0.00, -0.60, -0.80, 0.14, 0.48, 0.32],
+    [0.78, 0.10, 0.76, -0.54, 0.00, -0.56, -0.83, 0.12, 0.40, 0.26], end(1.16)],
+});
+const TWO = { sfx: 'swing_heavy', two: true, grip: -0.25 };
+Object.assign(MOVES, {
+  reave: { ...TWO, keys: K.reave, dur: 1.0, hit: [0.35, 0.56], chain: 0.6, stam: 18, dmg: 2.0, post: 1.9, lunge: [0.26, 0.46, 1.0], next: 'whirl', stop: 0.08, heavyAt: 0.2, fat: 0.16 },
+  whirl: { ...TWO, keys: K.whirl, dur: 1.04, hit: [0.36, 0.56], chain: 0.62, stam: 18, dmg: 2.0, post: 1.9, lunge: [0.26, 0.46, 1.1], next: 'sunder', stop: 0.08, heavyAt: 0.18, fat: 0.16 },
+  sunder: { ...TWO, keys: K.sunder, dur: 1.12, hit: [0.43, 0.58], chain: 0.74, stam: 24, dmg: 3.3, post: 3.2, lunge: [0.32, 0.5, 1.1], next: 'reave', stop: 0.13, heavyAt: 0.24, big: true },
+  gyre: { ...TWO, keys: K.gyre, dur: 1.48, hit: [0.5, 1.1], chain: 1.08, stam: 34, dmg: 3.4, post: 4.0, lunge: [0.5, 0.86, 1.3], next: 'reave', stop: 0.07, hold: 0.4, fat: 0.16, spin: [0.5, 1.06], big: true },
+  hale: { ...TWO, keys: K.hale, dur: 0.92, hit: [0.27, 0.45], chain: 0.56, stam: 20, dmg: 2.4, post: 2.3, lunge: [0.18, 0.4, 2.6], next: 'whirl', stop: 0.1, fat: 0.16 },
+  lop: { ...TWO, keys: K.lop, low: stoop(K.lop, 0.44, 0.3, 0.2, 0.08, 0.05), dur: 1.12, hit: [0.42, 0.56], chain: 0.76, stam: 0, dmg: 3.2, post: 0, lunge: [0.32, 0.5, 1.2], next: 'reave', stop: 0.2, crit: true, big: true },
+  drub: { ...TWO, keys: K.drub, dur: 1.16, hit: [0.49, 0.65], chain: 0.72, stam: 21, dmg: 2.45, post: 3.0, lunge: [0.38, 0.56, 1.0], next: 'drub2', stop: 0.13, heavyAt: 0.22, thump: { t: 0.625, r: 0 } },
+  drub2: { ...TWO, keys: K.drub2, dur: 1.14, hit: [0.46, 0.62], chain: 0.7, stam: 21, dmg: 2.45, post: 3.0, lunge: [0.35, 0.53, 1.0], next: 'stave', stop: 0.13, heavyAt: 0.2, thump: { t: 0.595, r: 0 } },
+  stave: { ...TWO, keys: K.stave, dur: 1.26, hit: [0.52, 0.67], chain: 0.84, stam: 27, dmg: 3.4, post: 4.6, lunge: [0.4, 0.58, 1.1], next: 'drub', stop: 0.17, heavyAt: 0.26, big: true, thump: { t: 0.645, r: 1.5, dmg: 0.5, post: 1.2 } },
+  quell: { ...TWO, keys: K.quell, dur: 1.52, hit: [0.6, 0.77], chain: 1.02, stam: 36, dmg: 3.7, post: 5.0, lunge: [0.54, 0.7, 1.3], next: 'drub', stop: 0.18, hold: 0.46, big: true, thump: { t: 0.745, r: 2.4, dmg: 0.9, post: 2.0, bowl: true } },
+  heft: { ...TWO, keys: K.heft, dur: 0.96, hit: [0.3, 0.5], chain: 0.6, stam: 22, dmg: 2.6, post: 3.0, lunge: [0.2, 0.43, 2.4], next: 'drub', stop: 0.13 },
+  fell2: { ...TWO, keys: K.fell2, dur: 1.16, hit: [0.42, 0.57], chain: 0.8, stam: 0, dmg: 3.2, post: 0, lunge: [0.3, 0.48, 1.1], next: 'drub', stop: 0.22, crit: true, big: true, thump: { t: 0.555, r: 0 } },
+});
+airBlows('sunder', 'hale', 'gyre'); airBlows('stave', 'heft', 'quell');
+/* off a jump at a run the maul's is its held blow come down from higher: the same ring in the ground, and the same nobody left standing in it */
+MOVES.quell_leap.thump = { ...MOVES.quell.thump, t: MOVES.stave.thump.t };
+
 export const HANDS = {
   /* `near`: how close to a foe's edge a blow's step stops, which is the weapon's length in the hand. A sword's is 1.05.
      `harm`: the kind of harm the weapon does, which some foes care about (game/weakness.js) */
   steel: { quick: 'light1', held: 'heavy', moving: 'thrust', fall: 'light3_fall', leap: 'heavy_leap', answer: 'riposte', guard: 0.8, harm: 'edge' },
   /* the shortest blade asks you in: its step stops closer, its guard turns half a blow, and it is back in hand first */
   /* the weight at the far end: slower to come and worse to meet. A haft turns less of a blow than a blade's flat */
-  axe: { quick: 'chop', held: 'cleave', moving: 'hew', fall: 'fell_fall', leap: 'cleave_leap', answer: 'brain', guard: 0.7, near: 1.0, harm: 'edge' },
+  axe: { quick: 'chop', held: 'cleave', moving: 'hew', fall: 'fell_fall', leap: 'cleave_leap', answer: 'brain', guard: 0.7, near: 1.0, harm: 'hew' },
   /* the axe's weight, pace, guard and reach, swung its own way: round where the axe comes down, and down where the axe goes round */
   mace: { quick: 'clout', held: 'smash', moving: 'batter', fall: 'heave_fall', leap: 'smash_leap', answer: 'upend', guard: 0.7, near: 1.0, harm: 'weight' },
   /* both hands, so nothing is held beside it: the shield is slung and the torch put away */
   great: { quick: 'mow', held: 'reap', moving: 'drive', fall: 'crown_fall', leap: 'reap_leap', answer: 'behead', guard: 0.6, two: true, near: 1.45, harm: 'edge' },
+  /* the great axe and the maul (Session 4078). `through`: how much of what armour turns aside it is still turned by. Steel does not stop a maul as it stops an edge; what is all but proof
+     against any blow (the giant's dark stone) is so against this one too */
+  greataxe: { quick: 'reave', held: 'gyre', moving: 'hale', fall: 'sunder_fall', leap: 'gyre_leap', answer: 'lop', guard: 0.6, two: true, near: 1.3, harm: 'hew' },
+  maul: { quick: 'drub', held: 'quell', moving: 'heft', fall: 'stave_fall', leap: 'quell_leap', answer: 'fell2', guard: 0.6, two: true, near: 1.2, harm: 'weight', through: 0.5 },
   dagger: { quick: 'stab', held: 'pounce', moving: 'dash', fall: 'gut_fall', leap: 'pounce_leap', answer: 'shiv', guard: 0.5, near: 0.62, harm: 'point' },
   bow: { quick: 'snap', held: 'draw', moving: 'snap', answer: 'pointblank', guard: 0.4, two: true, harm: 'point' },
   /* `mage`: a hand that casts (MAGE, above). Its guard is a ward, which stops the whole of a blow for stamina */

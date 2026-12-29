@@ -20,6 +20,8 @@ export const LINES = {
   axe: ['bronze_axe', 'iron_axe', 'steel_axe', 'mithril_axe', 'orichalcum_axe', 'adamant_axe'],
   mace: ['bronze_mace', 'iron_mace', 'steel_mace', 'mithril_mace', 'orichalcum_mace', 'adamant_mace'],
   great: ['bronze_greatsword', 'iron_greatsword', 'steel_greatsword', 'mithril_greatsword', 'orichalcum_greatsword', 'adamant_greatsword'],
+  greataxe: ['bronze_greataxe', 'iron_greataxe', 'steel_greataxe', 'mithril_greataxe', 'orichalcum_greataxe', 'adamant_greataxe'],
+  maul: ['bronze_maul', 'iron_maul', 'steel_maul', 'mithril_maul', 'orichalcum_maul', 'adamant_maul'],
   bow: ['hunting_bow', 'yew_bow', 'war_bow', 'mithril_bow', 'orichalcum_bow', 'adamant_bow'],
   staff: ['old_staff', 'iron_staff', 'steel_staff', 'mithril_staff', 'orichalcum_staff', 'adamant_staff'],
   wand: ['old_wand', 'iron_wand', 'steel_wand', 'mithril_wand', 'orichalcum_wand', 'adamant_wand'],
@@ -49,17 +51,23 @@ export function findAs(id, level, u = 1, luck = 1) {
 // ---- the new things. Names are the metal's and the thing's; every line of words is a plain draft, and every number a first guess
 const W = {   /* kind: [hand, skill, post, what each step does, how much it is worth beside a sword] */
   sword: [undefined, 'blade', undefined, [15, , , 24, 27, 30], 1], dagger: ['dagger', 'blade', undefined, [15, , , 24, 27, 30], 0.85], greatsword: ['great', 'blade', undefined, [15, , , 24, 27, 30], 1.1],
-  axe: ['axe', 'blunt', 1.3, [16, , , 25, 28, 31], 0.95], mace: ['mace', 'blunt', 1.6, [13, , , 22, 25, 28], 0.95], bow: ['bow', 'bow', undefined, [, , , 21, 23, 25], 1],
+  axe: ['axe', 'blunt', 1.3, [16, , , 25, 28, 31], 0.95], mace: ['mace', 'blunt', 1.6, [13, , , 22, 25, 28], 0.95],
+  greataxe: ['greataxe', 'blunt', 1.3, [16, , , 25, 28, 31], 1.1], maul: ['maul', 'blunt', 1.6, [13, , , 22, 25, 28], 1.1],   /* (Session 4078) each stands to the great blade as the axe and the mace do to the sword */
+  bow: ['bow', 'bow', undefined, [, , , 21, 23, 25], 1],
 };
 /* (adamant's is the dearest there is, and what a shop gives for one is under what it costs to have made: PRICE, world/mark-mine-folk.js; Session 4053) */
-const WORTH = [32, , , 460, 700, 2000], PRE = ['bronze', , , 'mithril', 'orichalcum', 'adamant'], NAME = { sword: 'Sword', dagger: 'Dagger', greatsword: 'Greatsword', axe: 'Axe', mace: 'Mace', bow: 'Bow', staff: 'Staff', wand: 'Wand', shield: 'Shield' };
+const WORTH = [32, , , 460, 700, 2000], PRE = ['bronze', , , 'mithril', 'orichalcum', 'adamant'], NAME = { sword: 'Sword', dagger: 'Dagger', greatsword: 'Greatsword', greataxe: 'Great Axe', maul: 'Maul', axe: 'Axe', mace: 'Mace', bow: 'Bow', staff: 'Staff', wand: 'Wand', shield: 'Shield' };
 const SAYS = {
   bronze_sword: 'Cast, not forged. It takes an edge quickly and gives it up as quickly.', bronze_dagger: 'Short, broad and yellow. It has been somebody’s kitchen knife since.', bronze_axe: 'A cast head on an ash haft. It bites, and then it wants sharpening.', bronze_mace: 'A bronze head is as heavy as any other when it lands.', bronze_greatsword: 'More bronze than most villages own. It bends before it breaks.', bronze_shield: 'Thin bronze over board. It rings when it is hit.',
   mithril_sword: 'Blue in the grain when you turn it, and half the weight your hand expects.', mithril_dagger: 'It weighs about what a letter does.', mithril_axe: 'The haft is the heavy end.', mithril_mace: 'Light to lift. Not light to be under.', mithril_greatsword: 'As long as the others, and it stops when you ask it to.', mithril_bow: 'Yew, bound at the grip and the tips in blue steel that does not tire.', mithril_staff: 'Walnut, hooped in blue steel. The mark stands clear of it on every side.', mithril_wand: 'A blue cup, a blue hoop, and the old plain mark between them.', mithril_shield: 'One sheet, blue where the light is low. You forget it is on your arm.',
   orichalcum_sword: 'Red gold, and harder than steel. Nobody living knows how it was poured.', orichalcum_dagger: 'It has not been sharpened, and has not needed to be.', orichalcum_axe: 'A red-gold crescent. It leaves the haft looking temporary.', orichalcum_mace: 'It sounds like a bell, once.', orichalcum_greatsword: 'It was made for somebody larger, or for somebody painted larger.', orichalcum_bow: 'The metal bends as the yew does. Smiths have been shown it, and gone home quiet.', orichalcum_staff: 'Walnut in three hoops of red gold. The mark is the same plain mark.', orichalcum_wand: 'The hoop is red gold and older than the wood.', orichalcum_shield: 'There is not a dent on it, and it has been in use.',
   adamant_sword: 'No fire would soften it, so it was broken to shape, a tooth at a time.', adamant_dagger: 'It was struck off in one blow. The three before it were not.', adamant_axe: 'You could split a millstone with it. Somebody did, to see.', adamant_mace: 'What was left when everything useful had been struck off.', adamant_greatsword: 'A year’s work for one woman with a hammer, and she only had to be wrong once.', adamant_bow: 'Horn and sinew, and green stone where the horn would have cracked.', adamant_staff: 'Black pine, split to take four splinters. The mark sits down among them.', adamant_wand: 'Three splinters and a bit of pine. They are very sharp, and she did say so.', adamant_shield: 'One flake, as it came off. Nobody has found a way to make the edge even.',
+  bronze_greataxe: 'A fan of bronze as wide as a shield, and a ball behind it so that it will come round again.', bronze_maul: 'Cast in one piece by somebody who made bells. It is a poor bell.',
+  mithril_greataxe: 'Most of it is the space between. It goes round so easily that you should look behind you first.', mithril_maul: 'You can see through the head of it. What it lands on is no better off.',
+  orichalcum_greataxe: 'The horns all but meet. Whoever carried it had to be painted from the side.', orichalcum_maul: 'There is a sun on either face, and one of them is a little flatter.',
+  adamant_greataxe: 'It took nine tries. The other eight are in the wall of her house.', adamant_maul: 'Everything else was struck off this. It is the one piece that was never hit by anything harder.',
 };
-const MESH = { sword: 'sword', dagger: 'dagger', greatsword: 'great', axe: 'axe', mace: 'mace', bow: 'bow', staff: 'staff', wand: 'wand', shield: 'shield' };
+const MESH = { sword: 'sword', dagger: 'dagger', greatsword: 'great', greataxe: 'greataxe', maul: 'maul', axe: 'axe', mace: 'mace', bow: 'bow', staff: 'staff', wand: 'wand', shield: 'shield' };
 export const METAL_ITEMS = {};
 const put = (id, row) => { METAL_ITEMS[id] = row; };
 for (const i of [0, 3, 4, 5]) for (const kind in W) {

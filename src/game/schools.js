@@ -47,7 +47,7 @@ export const HUE = { tine: [3.0, 1.05, 0.22], uisce: [0.55, 1.5, 2.5], cloch: [1
 /* ---- the numbers, all of them first guesses */
 /* the magicka a lit weapon spends on a blow, on a strong one, and on a quick dart */
 export const HIT = 6, STRONG = 10, DART = 3;
-export const TINE = { reach: { dagger: 5.5, great: 7.5, any: 6.5 }, strong: 1.15, line: 1.35, near: 2.1, width: 0.42, part: 0.55, burn: 3, tick: 2, burst: 2.2, patch: 2.2, patchT: 5, leap: 7,
+export const TINE = { reach: { dagger: 5.5, great: 7.5, greataxe: 7, maul: 7, any: 6.5 }, strong: 1.15, line: 1.35, near: 2.1, width: 0.42, part: 0.55, burn: 3, tick: 2, burst: 2.2, patch: 2.2, patchT: 5, leap: 7,
   fly: { speed: 35, dive: 9, cost: 25, climb: 25, start: 24, keep: 12, hug: 0.9 }, crash: { least: 30, reach: 45, air: 90, r: 3, more: 4, dmg: 1.4, dmgMore: 3.2 } };
 /* `chill` is how much of the way to frozen each kind of blow takes a foe; `slow` how much of its pace is gone at the last of it */
 export const UISCE = { chill: { light: 0.27, heavy: 0.45, dart: 0.15, snap: 0.24, full: 0.42, burst: 0.5, bolt: 0.62, wave: 0.35 }, slow: 0.78, frozen: 2.8, shatter: 2.5, after: 5, keep: 3.5, thaw: 0.16,
@@ -63,7 +63,7 @@ const LIFT_HANG = 0.95;
 
 const CAST = { ...MOVES.cast, fire: undefined }, MOVING = new Set(Object.values(HANDS).map((h) => MOVES[h.moving]).filter((d) => d && !d.shot));
 /* the blows that go across you; every other comes down before you or goes straight ahead (each was measured as it is swung, Session 3602) */
-const ACROSS = new Set(['light1', 'light2', 'heavy', 'mow', 'mowback', 'reap', 'slit', 'hack', 'cleave', 'clout', 'swat']);
+const ACROSS = new Set(['light1', 'light2', 'heavy', 'mow', 'mowback', 'reap', 'slit', 'hack', 'cleave', 'clout', 'swat', 'reave', 'whirl', 'gyre']);
 const right = (p, out) => out.set(Math.cos(p.yaw), 0, -Math.sin(p.yaw));
 const of = (f) => f.sch || (f.sch = { chill: 0, chillT: -9, ice: 0, after: 0, burn: 0, burnT: 0, flung: -9, blind: 0, know: -9, daze: 0, dazedAt: -9, hold: null });
 const heavyKind = (f) => f.boss || (f.mass || 1) >= 3 || f.type === 'bear' || f.type === 'troll' || f.type === 'warden';
