@@ -32,6 +32,8 @@ const mouth = (P, c, k, x, y, z) => { P.rh.x += (0.075 - P.rh.x) * k; P.rh.y += 
 /* 0, then 1 and back, once in `per` seconds, `up` of it on the way, held to `hold` */
 const once = (t, per, a, b, d, e) => { const u = (t / per) % 1; return smooth(a, b, u) * (1 - smooth(d, e, u)); };
 
+/* what counts as speaking with somebody near: two who do it take turns */
+export const TALKS = new Set(['talk', 'chat']);
 export const POSES = {
   /* ---- at a table ---- */
   eat(P, t, c) { const k = once(t + c.ph, 4.6, 0.3, 0.45, 0.58, 0.76); Rt(P, c, 0.12, 0.09, -0.37); mouth(P, c, k, 0, -0.02, 0); P.rd.set(-1, 0.2, -0.1); Lt(P, c, -0.19, 0.055, -0.34); P.lean = 0.13 + 0.06 * (1 - k); P.head = -0.24 + 0.14 * k; c.spoon = 1; },
