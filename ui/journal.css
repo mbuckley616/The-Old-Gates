@@ -60,3 +60,24 @@
 .pn-jdue i{flex:none;font:italic 1em var(--fell);color:var(--ink)}
 /* the place the journal points to, on the map */
 .pn-mark.pn-jaim b{color:var(--rubric);font-size:calc(var(--ms)*.046)}
+/* who sails with you (src/ui/crewpage.js; Session 4055): your ship at the head, a face to each bunk, and one of them large on the page across */
+.pn-cship{padding:.1em .6em .7em}
+.pn-cship b{display:block;font:1.5em/1.2 var(--display);font-weight:400;color:var(--rubric);letter-spacing:.02em}
+.pn-cship span{font:italic 1em/1.35 var(--fell);color:var(--ink-soft)}
+.pn-jrow.pn-cbunk{grid-template-columns:auto auto minmax(0,1fr);align-items:center;padding:.45em .5em .45em .6em}
+.pn-cbunk .pn-nm{font-size:1.12em}
+.pn-cbunk.is-empty .pn-nm{color:var(--ink-soft);font-style:italic}
+.pn-cface{display:block;border:1px solid var(--pn-line);border-radius:3px;background:rgba(90,65,40,.13)}
+.pn-cface.is-small{width:3.3em;height:3.3em}
+.pn-cface.is-large{width:11em;height:11em;margin:.2em auto .8em}
+.pn-cface.is-none{border-style:dashed;background:rgba(90,65,40,.05)}
+.pn-cwhat{text-align:center;font:1.15em/1.2 var(--display);color:var(--ink);margin:0 0 .5em}
+.pn-cdoes{font:1.12em/1.4 var(--fell);color:var(--ink);text-wrap:pretty;margin:0 0 .9em}
+.pn-cline{display:grid;grid-template-columns:4.6em minmax(0,1fr);gap:.8em;align-items:baseline;padding:.4em .3em;border-top:1px solid rgba(90,65,40,.16)}
+.pn-cline b{font:1em/1.2 var(--display);font-weight:400;color:var(--rubric)}
+.pn-cnote{font:italic .95em/1.35 var(--fell);color:var(--ink-soft);padding:.8em .6em 0;margin:0}
+/* and the word at the wheel, while bunks are empty */
+.pn-cgaps{display:flex;flex-direction:column;gap:.55em;margin:.4em 0 1.1em;text-align:left}
+.pn-cgap{display:grid;grid-template-columns:8em minmax(0,1fr);gap:1em;align-items:baseline}
+.pn-cgap b{font:1.2em/1.2 var(--display);font-weight:400;color:#e3c98d}
+.pn-cgap span{font:1.12em/1.35 var(--fell);color:#d9ceb4;text-shadow:0 1px 2px #000}
