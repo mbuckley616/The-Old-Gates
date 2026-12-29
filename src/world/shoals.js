@@ -14,7 +14,7 @@ import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
 const TAU = Math.PI * 2, CELL = 3, HALF = 90, N = HALF * 2 / CELL;
 /* how she lies on one: her middle this far under where she floats, her bow down, and over to her right. And how the sand lies under her for it */
-export const LIES = { low: 2.0, pitch: -0.07, roll: -0.1, over: -0.26 /* and off Portclare, where the town is to see it */ };
+export const LIES = { low: 2.0, pitch: -0.07, roll: -0.1, port: { low: 2.7, pitch: -0.1, roll: -0.26 } /* and off Portclare, where the town is to see what she is */ };
 const KEEL = -3.95;
 /* `dry`: the parts that stand out of the water, [x, z, half long, half wide, turn, how high] */
 export const SHOALS = [

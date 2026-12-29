@@ -16,7 +16,7 @@ function face(b) {
   const paint = () => {
     let s = b.id.length * 7919; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; g.globalAlpha = 1; g.fillStyle = b.ink[0]; g.fillRect(0, 0, W, H); g.strokeStyle = b.ink[2]; g.lineWidth = H * 0.028; g.strokeRect(H * 0.06, H * 0.06, W - H * 0.12, H * 0.88);
     g.textAlign = 'center'; g.textBaseline = 'middle'; const put = (t, y, px, c) => { g.fillStyle = c; g.font = px + 'px "IM Fell English SC", Georgia, serif'; const w = g.measureText(t).width; if (w > W * 0.88) g.font = Math.floor(px * W * 0.88 / w) + 'px "IM Fell English SC", Georgia, serif'; g.fillText(t, W / 2, y); };
-    put(b.big, H * 0.39, H * 0.46, b.ink[1]); put(b.small, H * 0.76, H * 0.25, b.ink[2]);
+    put(b.big, H * 0.39, H * 0.46, b.ink[1]); put(b.small, H * 0.76, H * 0.29, b.ink[2]);
     for (let i = 0; i < 420; i++) { g.fillStyle = r() < 0.5 ? 'rgba(20,16,10,0.10)' : 'rgba(190,170,130,0.08)'; g.fillRect(r() * W, r() * H, 10 + r() * 90, 1 + r() * 2); } tx.needsUpdate = true;
   };
   paint(); if (document.fonts) document.fonts.load('100px "IM Fell English SC"').then(paint).catch(() => null); return tx;

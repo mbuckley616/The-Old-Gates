@@ -73,7 +73,7 @@ export const Sinking = {
   /* one who stayed goes where she goes: a dark, and she lies on the bank with them on her stern */
   carry() {
     if (this.busy) return; this.busy = true; G.control = false; const w = S.w; fadeTo(1, 1.1, () => Loading.during('coast', () => {
-      this.busy = false; if (S.w !== w) return; const C = G.crossing, s = G.sail, p = G.player; if (!this.wreck) this.lose(); const q = shoal(S.w.wreck.at); S.w.wreck.home = true; this.ferry = 'quay'; C.ease = 0; C.seen = null; C.m = 0; if (G.zone !== 'coast') { for (const _ of raiseAhead('coast')); C.swap('coast'); C.ease = 0; C.held = null; } s.v = s.set = s.spin = s.rud = s.off = 0; C.just = 'coast';
+      this.busy = false; if (S.w !== w) return; const C = G.crossing, s = G.sail, p = G.player; if (!this.wreck) this.lose(); const q = shoal(S.w.wreck.at); S.w.wreck.home = true; this.ferry = 'wreck'; C.ease = 0; C.seen = null; C.m = 0; if (G.zone !== 'coast') { for (const _ of raiseAhead('coast')); C.swap('coast'); C.ease = 0; C.held = null; } s.v = s.set = s.spin = s.rud = s.off = 0; C.just = 'coast';
       this.hold(); s.sway(0); s.place(true); C.seat(); this.stand(p); this.boat = null; G.sky.hour = (G.sky.hour + 1) % 24; if (G.crewmates) G.crewmates.settle();
       after(1.2, () => G.emit('note', 'The sea has carried her to ' + q.name + ', and set her down.')); if (this.cargo) after(6, () => G.emit('note', 'What you were trading lies on the sand beside her.')); if (G.Diving) G.Diving.sync(); G.emit('ashore'); G.emit('save'); fadeTo(0, 1.6, () => { G.control = true; });
     }));
@@ -100,7 +100,7 @@ export const Sinking = {
   },
   /* she lies on the shallows and you are ashore: the boat is at the quay with its man by it, or by her while you are out there (world/wreckboat.js) */
   moored(m) {
-    const p = G.player, d = G.sail.ship.deck, far = Math.hypot(p.pos.x - G.sail.x, p.pos.z - G.sail.z); if (this.ferry === 'wreck' && far > 55) this.ferry = 'quay'; const out = this.ferry === 'wreck', her = d.world(-7.2, 0, 6.5, _a), [x, z, yaw] = out ? [her.x, her.z, G.sail.yaw] : FERRY, y = -0.06 + 0.04 * Math.sin(G.t * 1.3);
+    const p = G.player, d = G.sail.ship.deck, far = Math.hypot(p.pos.x - G.sail.x, p.pos.z - G.sail.z); if (this.ferry === 'wreck') { if (far > 55) this.ferry = 'quay'; } else if (far < 32 && !this.busy) { d.world(-7.2, 0, 6.5, _a); G.camera.getWorldDirection(_b); const c = G.camera.position; if (_b.x * (_a.x - c.x) + _b.z * (_a.z - c.z) < 0) this.ferry = 'wreck'; } /* (he comes out for one who swam, while you are not looking) */ const out = this.ferry === 'wreck', her = d.world(-7.2, 0, 6.5, _a), [x, z, yaw] = out ? [her.x, her.z, G.sail.yaw] : FERRY, y = -0.06 + 0.04 * Math.sin(G.t * 1.3);
     const b = this.boat = { x, y, z, yaw, ferry: true }; m.visible = true; m.position.set(x, y, z); m.rotation.set(0.02 * Math.sin(G.t * 1.1), yaw, 0.03 * Math.sin(G.t * 0.9 + 1), 'YXZ'); const c = Math.cos(yaw), n = Math.sin(yaw), q = this.man, at = 0.2; q.x = x + at * n; q.z = z + at * c; q.y = y + BOAT.floor + 0.03; q.yaw = yaw; return b;
   },
   ferry: 'quay', man: { zone: 'coast', x: 0, z: 0, y: 0, yaw: 0, seat: 0.38, rest: 'chair', does: 'back', turns: false, there: true },
@@ -148,7 +148,7 @@ export const Sinking = {
   /* another save's ship, or none: dry again, and her boat and casks put away */
   clear() { this.w = null; this.drift = this.boat = null; this.who = []; this.busy = false; for (const m of [this.mesh, this.pile]) if (m) m.visible = false; if (this.wrecked && G.sail && G.sail.ship) this.show(false); },
   /* how she lies, over what the swell does with her */
-  lay(s) { const k = this.k, w = this.wreck && !this.drift; if (w) { s.y = -LIES.low; s.pitch = LIES.pitch; s.roll = LIES.over; return; } s.roll = lerp(s.roll - Hull.list, LIES.roll + s.roll * 0.4, k); s.pitch = lerp(s.pitch, LIES.pitch + s.pitch * 0.4, k); s.y -= lerp(Hull.low, LIES.low, k); },
+  lay(s) { const k = this.k, w = this.wreck && !this.drift; if (w) { const q = LIES.port; s.y = -q.low; s.pitch = q.pitch; s.roll = q.roll; return; } s.roll = lerp(s.roll - Hull.list, LIES.roll + s.roll * 0.4, k); s.pitch = lerp(s.pitch, LIES.pitch + s.pitch * 0.4, k); s.y -= lerp(Hull.low, LIES.low, k); },
   foam(dt, s, k) { if (!dt || G.noDraw || !G.fx) return; this.spit = (this.spit || 0) + dt * 60 * k; while (this.spit >= 1) { this.spit--; const z = Math.random() * 24 - 13, e = Math.random() < 0.62 ? 1 : -1; s.ship.deck.world(e * 3.9, 0, z, _b); const y = Swell.at(_b.x, _b.z); G.fx.soft.emit(_b.x, y + 0.05, _b.z, (Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 0.7, 0.8, 0.09 + Math.random() * 0.12, 0.85, 0.9, 0.92, 0.4, 5, 0.4, 0.5); } },
   /* a wreck or a ship: the sea comes into her or it does not, her lower deck is shut, and under the water she is seen as what lies under it is */
   show(on) {
