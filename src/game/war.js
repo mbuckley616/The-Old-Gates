@@ -2,6 +2,7 @@
 // encounter ... Open to ideas on what makes sense & where"). The five pieces are core/battle-scores.js; this is the
 // rule, and it is a proposal he has not yet heard:
 //
+//   giant     the giant who holds up the mountain (Session 4050): his own, that grows by the parts of his fight (game/giantmusic.js, which also takes it away for the blows)
 //   dread     the boss a dungeon ends in is awake: the Warden, the Clearing Light, the fire in the lesser gate
 //   battle    a fight inside a gate (its halls), or `many` enemies or more on you at once anywhere
 //   beast     one of the great creatures is in it: the bear, the troll, the night hunter, a gargoyle, a mimic
@@ -21,11 +22,12 @@ import { G } from './ctx.js';
 
 export const WAR = {
   dread: ['warden', 'sentinel', 'colossus', 'ember', 'leviathan'], duel: ['duelist'], beast: ['bear', 'troll', 'stalker', 'gargoyle', 'mimic'],
-  halls: ['gate', 'gate2'], many: 4, near: 30, lift: 0.3, hold: 1.5,
-  rank: { skirmish: 1, duel: 2, beast: 3, battle: 4, dread: 5 },
+  halls: ['gate', 'gate2'], many: 4, giant: ['titan'], near: 30, lift: 0.3, hold: 1.5,
+  rank: { skirmish: 1, duel: 2, beast: 3, battle: 4, dread: 5, giant: 6 },
 };
 /* the piece for a fight: the kinds of the enemies in it, the zone it is in, and the kind of the boss awake, if any */
 export function pieceFor(kinds, zone, boss) {
+  if (WAR.giant.includes(boss) || kinds.some((k) => WAR.giant.includes(k))) return 'giant';
   if (boss && WAR.dread.includes(boss)) return 'dread';
   if (kinds.some((k) => WAR.dread.includes(k))) return 'dread';
   if (WAR.halls.includes(zone) || kinds.length >= WAR.many) return 'battle';
@@ -48,6 +50,8 @@ export function warMood(old) {
   const r = G.raid && G.raid.music(); if (r) { state.piece = 'chase'; state.lift = r.up; state.lastT = G.t; if (G.sound && G.sound.heldBack) { G.sound.heldBack(r.far); G.sound.lift(r.up); } return 'chase'; }
   if (state.piece === 'chase') { state.piece = null; if (G.sound && G.sound.heldBack) G.sound.heldBack(false); }
   const boss = G.boss && !G.boss.dead && G.boss.zone === G.zone ? G.boss : null;
+  /* it is over with the giant, though he is there yet: his piece until he has come down, and then none, for what comes after has its own quiet (Session 4050) */
+  const ti = G.titanFight && G.titanFight.Fight.e; if (ti && ti.over && G.foes.some((f) => f.ti === ti && f.zone === G.zone)) { if (state.piece === 'giant' && ti.act && ti.act.name === 'last' && ti.act.t < 1.4) return 'giant'; state.piece = null; state.lift = false; if (G.sound && G.sound.lift) G.sound.lift(false); return 'none'; }
   const inIt = G.foes.filter((f) => !f.dead && f.zone === G.zone && ((f.ai === 'fight' && f.dist(p) < WAR.near) || f === boss));
   if (!inIt.length) {
     if (state.piece && G.t - state.lastT < WAR.hold) return state.piece;
