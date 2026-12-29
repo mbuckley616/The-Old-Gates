@@ -966,7 +966,27 @@ export function shape(spec, Q) {
   const pull = ax * (1 - SHW);
   for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
   if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */
+  if (s.mass) massed(M, s);
   return { M, s, defs, ax };
+}
+/* A heavy body (`mass`, 0 to 1 and a little over; Session 4063): the whole surface, once it is made, moved out by one rule of where it stands, so that a belt, a fur, a bib or a braid
+   goes with what is under it and nothing has to be drawn twice. The bones stay where they are. The trunk goes nearly straight down, as wide at the belt as at the ribs, with a belly
+   before it; thighs and calves are half as thick again and stand a little apart; the arms and the hands are thick about their own middle line. `m`: a Mesh or a Builder; both name their
+   bones in one order. What is worn is made apart from the body and is asked in the same way (`worn`, world/ironhaven-folk-body.js) */
+const FM = curve([[0, 0, 0, 0], [0.9, 0.26, 0.3, 0.02], [0.98, 0.3, 0.32, 0.034], [1.06, 0.4, 0.42, 0.062], [1.12, 0.45, 0.46, 0.07], [1.2, 0.33, 0.37, 0.056], [1.28, 0.18, 0.24, 0.028], [1.36, 0.09, 0.15, 0.01], [1.44, 0.03, 0.09, 0.002], [1.52, 0, 0, 0], [2.4, 0, 0, 0]]);
+const LM = curve([[-0.1, 0.12, 0.05], [0.07, 0.12, 0.05], [0.13, 0.24, 0.2], [0.3, 0.42, 0.4], [0.5, 0.34, 0.32], [0.7, 0.42, 0.38], [0.86, 0.4, 0.34], [0.95, 0.4, 0.34], [2.4, 0.4, 0.34]]);
+export function massed(m, s) {
+  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1), P = m.pos, idx = m.idx, arm = {}, hand = {}, lx = 0.095; for (const S of ['R', 'L']) { for (const b of ['arm', 'fore', 'hand']) arm[idx[b + S]] = 1; hand[idx['hand' + S]] = 1; }
+  for (const k in idx) if (/^(fin|thumb)/.test(k)) arm[idx[k]] = hand[idx[k]] = 1;
+  for (let i = 0, j = 0; i < P.length; i += 3, j += 4) {
+    let a = 0, h = 0; for (let k = 0; k < 4; k++) { const w = m.sw[j + k]; if (w) { if (arm[m.si[j + k]]) a += w; if (hand[m.si[j + k]]) h += w; } }
+    const x = P[i], y = P[i + 1], z = P[i + 2], sx = x < 0 ? -1 : 1, X = Math.abs(x), t = FM(y), l = LM(y);
+    let bx = X * (1 + q * (t[1] + wo * (0.09 * gs(y - 1.12, 0.08) - 0.05))), bz = z * (1 + q * t[2]) - (z < 0 ? q * t[3] * Math.max(0, 1 - X * X / 0.045) : 0);
+    if (y < 0.98) { const f = sm(0.98, 0.86, y), o = lx * (1 + 0.24 * q); bx = lerp(bx, Math.max(Math.min(X, 0.004), o + (X - lx) * (1 + q * l[1])), f); bz = lerp(bz, z * (1 + q * l[2]), f); }
+    if (a > 0) { const g = 1 + q * (0.17 * sm(1.42, 1.26, y) + 0.03 * h), up = sm(1.36, 1.46, y); bx = lerp(bx, ax + (X - ax) * g, a * (1 - 0.4 * up)); bz = lerp(bz, z * g, a * (1 - 0.4 * up)); }
+    P[i] = sx * bx; P[i + 2] = bz;
+  }
+  return m;
 }
 /* a look's shape alone, for people of one look to share: hand it back as `o.geo` (and the far body's, made at level
    'far', as `o.farGeo`) and buildFigure makes only the bones */

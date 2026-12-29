@@ -42,10 +42,10 @@ import { Moment } from '../fx/awaken.js';
 export const OLD = { swift: 'gaoth:sprint', leap: 'cloch:jump', glide: 'gaoth:air' };
 const OF = Object.fromEntries(Object.entries(OLD).map(([k, m]) => [m, k]));
 /* what is said, once, as each is given: its name, and the key it is on. Plain drafts */
-const KEY = { sprint: ['Shift', 'L3'], jump: ['Space', 'A'], dodge: ['Q', 'B'], air: ['Space', 'A'], guard: ['the right mouse button', 'LB'] };
+const KEY = { sprint: ['Shift', 'L3'], jump: ['Space', 'A'], dodge: ['Q', 'B'], air: ['Space', 'A'], guard: ['the right mouse button', 'LB'], rise: ['the right mouse button and press Space', 'LB and press A'], blow: ['the left mouse button', 'RB'] };
 const SAY = {
   'uisce:sprint': ['Skating', 'Hold # to skate, over water too'], 'cloch:sprint': ['The Charge', 'Hold # to charge'], 'gaoth:sprint': ['The Wind’s Run', 'Hold # to run on the wind'],
-  'cloch:guard': ['The Wall', 'Hold # and stone comes up before you'],
+  'cloch:guard': ['The Wall', 'Hold # and stone comes up before you'], 'cloch:rise': ['The Pillar', 'Hold #: stone comes up under you'], 'cloch:blow': ['The Crack', 'Hold #, then let go: the ground opens before you'],
   'uisce:jump': ['The Water Spout', 'Hold # and water carries you up'], 'cloch:jump': ['The Great Jump', 'Hold #, then let go'], 'scath:jump': ['Left Behind', 'Hold # to go up unseen'], 'solas:jump': ['Daybreak', 'Hold # and light goes off under you'],
   'tine:dodge': ['The Burst', 'Press # to be thrown through fire'], 'uisce:dodge': ['Turning to Water', 'Press # and blows go through you'], 'gaoth:dodge': ['Blown Apart', 'Press # and the wind throws you clear'], 'scath:dodge': ['The Step', 'Press # to step through the dark'],
   'tine:air': ['Flight', 'Hold # in the air to fly'], 'gaoth:air': ['The Glide', 'Hold # in the air to glide'], 'solas:air': ['The Pane', 'Press # in the air to stand on light'],
@@ -76,7 +76,7 @@ G.on('learnt', (k) => { if (!OLD[k] || !S.c.moves.length || S.c.schools) return;
 // ---- the stones
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
 const stones = [], _a = new THREE.Vector3();
-const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands', guard: 'hands' };
+const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands', guard: 'hands', rise: 'feet', blow: 'hands' };
 export function earnStone(o) {
   const m = OLD[o.move] || o.move; if (!real(m)) throw new Error('earnStone: no such move, ' + o.move);
   const [id, a] = m.split(':'), y = o.y ?? Zones[o.zone].groundAt(o.x, o.z, 1e9), had = () => hasMove(id, a), awake = () => had() || !o.when || !!o.when(), magic = o.magic || (m === OLD.leap ? 'wind' : MAGIC[id]);

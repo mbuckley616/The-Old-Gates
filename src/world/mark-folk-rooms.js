@@ -26,10 +26,10 @@ export function doorOf(id) { const [x, z, yaw, y = 0] = G.rooms[id].row.stand, Z
 /* how high what they sit or lie on is: the floor laid on it */
 export const seatOf = (id, q) => { const h = Zones[id].groundAt(q.x, q.z, q.y + 0.75) - q.y; return h > 0.25 && h < 0.8 ? h : 0.46; };
 const room = (row, does, people, talk) => {
-  const id = row.id, by = {}; for (const q of row.keep) by[q.id] = q; for (const k in does) if (!by[k]) throw new Error(`mark rooms: ${id} has no place ${k}`); let places = null, door = null; Voices.PLACE[id] = talk;
+  const id = row.id, by = {}; for (const q of row.keep) by[q.id] = q; for (const k in does) if (!by[k]) throw new Error(`mark rooms: ${id} has no place ${k}`); let places = null, door = null; const sits = (q) => q.does === 'sit' || does[q.id] === 'mend';   /* (who mends has a stool or a bench to do it on: the weavers stood in theirs; Session 4063) */ Voices.PLACE[id] = talk;
   CAST[id] = { talk, get door() { return door || (door = doorOf(id)); },
-    get places() { if (places) return places; places = {}; for (const k in does) { const q = by[k], sit = q.does === 'sit', lie = q.does === 'lie', wet = sit && q.y < 0, y = lie ? Math.max(0, q.y - 0.55) : wet ? q.y - 0.3 : q.y;   /* (a seat in the water is given by its own top) */ places[k] = [q.x, q.z, q.yaw, does[k], { ...(y ? { y } : {}), ...(sit ? { h: wet ? 0.3 : seatOf(id, q), on: 'chair' } : lie ? { h: q.y - y, on: 'lie' } : {}) }]; } return places; },
-    people: people.map(([look, day, o]) => [named(look, day.some((d) => d.slice(2).flat().some((q) => by[q] && by[q].does === 'sit')), !!(o && o.bath)), day, o || {}]) };
+    get places() { if (places) return places; places = {}; for (const k in does) { const q = by[k], sit = sits(q), lie = q.does === 'lie', wet = sit && q.y < 0, y = lie ? Math.max(0, q.y - 0.55) : wet ? q.y - 0.3 : q.y;   /* (a seat in the water is given by its own top) */ places[k] = [q.x, q.z, q.yaw, does[k], { ...(y ? { y } : {}), ...(sit ? { h: wet ? 0.3 : seatOf(id, q), on: 'chair' } : lie ? { h: q.y - y, on: 'lie' } : {}) }]; } return places; },
+    people: people.map(([look, day, o]) => [named(look, day.some((d) => d.slice(2).flat().some((q) => by[q] && sits(by[q]))), !!(o && o.bath)), day, o || {}]) };
 };
 const CREW = ['hand1', 'handw1', 'hand2', 'hand3', 'handw4', 'hand4', 'hand5', 'handw2', 'hand6', 'handw3', 'fine2', 'haul1', 'fine1', 'haul3', 'rope1', 'smith4'];
 const long = (ids, a, b, n = 0) => ids.map((id, i) => [CREW[(i * 3 + n) % CREW.length], [[a + (i % 4) * 0.25, b - (i % 3) * 0.3, id]]]);
