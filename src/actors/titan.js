@@ -81,7 +81,9 @@ const stone = () => lambert({ side: THREE.DoubleSide }, {
       if (lz > 6.0 && lp.y > 66.0 && lp.y < 80.0 && length(lp.xz) < 23.0) { /* a crown's row of rays over the eyes, highest in the middle and falling away at the sides, each its own height, with the brow's cracks through it: from below, as he lies, a level band curls up at its ends and is a mouth full of teeth */
         float cx = lx / 1.15, id = floor(cx + 0.5), fx = abs(cx - id), n1 = texture2D(noiseTex, vec2(id * 0.173 + 0.31, 0.4)).r, base = 75.6 - 0.125 * lx * lx, ht = (2.9 - 0.2 * abs(lx)) * (0.62 + 0.75 * n1), v = (lp.y - base) / ht, w = 0.25 * (1.0 - 0.62 * v), px = fwidth(cx) * 0.7 + 0.01, crack = smoothstep(0.035, 0.09, abs(texture2D(noiseTex, vec2(lx * 0.045 + 0.2, lp.y * 0.03 + 0.1)).g - 0.5));
         float ray = (1.0 - smoothstep(w, w + px, fx)) * step(0.0, v) * step(v, 1.0) * step(abs(lx), 6.4) * step(0.5, abs(mod(id, 5.0) - 3.0) + 0.0); kGlow += gold * ray * crack * 2.3 * uBrow[fi]; vec3 e = vec3(abs(lx) - 3.64, lp.y - 70.55, lz - 13.46); float r2 = length(e); kGlow += gold * uEye[fi] * smoothstep(2.3, 2.15, r2) * smoothstep(1.2, 1.9, e.z) * (0.5 + 1.6 * smoothstep(1.0, 0.2, length(e.xy))); } }
-    diffuseColor.rgb = m * vK.x;
+    /* where he tore loose: what had lain against his knees in the dark is out in the light, and is rock newly broken */
+    float torn = uBreak * smoothstep(30.0, 22.0, lp.y + 6.0 * (cloud - 0.5)) * step(9.0, lp.y); m = mix(m, mix(vec3(0.2, 0.205, 0.22), vec3(0.44, 0.44, 0.43), clamp(grain * 0.7 + 0.5 * (cloud - 0.3), 0.0, 1.0)), torn * 0.8); kUp += torn * 0.5 * grain;
+    diffuseColor.rgb = m * mix(vK.x, max(vK.x, 0.8), torn);
   }`,
   fnormal: /* glsl */`{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(kUp) * r1 + dFdy(kUp) * r2); normal = normalize(abs(det) * normal - clamp(length(g), 0.0, abs(det) * 0.9) * (length(g) > 1e-9 ? normalize(g) : vec3(0.0))); }`,
   flight: 'outgoingLight += kGlow;',

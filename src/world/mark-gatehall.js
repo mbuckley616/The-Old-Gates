@@ -8,6 +8,7 @@
      mark-gatehall-second.js   the second, BALANCE IT
      mark-gatehall-third.js    the third, LET GO OF IT
      mark-gatehall-fight.js    the giant's fight in it, and how he is found after it (Session 4036)
+     mark-gatehall-seal.js     the gate's seal under the north wall, and what is done at it (Session 4036)
      mark-gatehall-live.js     the trolls, the gargoyles, the fire, the chest
    He is the giant of actors/titan.js, told on the way in which hall he is in (`Him.stand`). What this hall tells whoever wants to know: `G.emit('titan-weight', n)` as the n-th weight comes to rest, and one
    of his three faces is awake for each; and `G.emit('titan-free')` as the mountain stands clear of his hands after the third. THERE PIECE 10 BEGINS. A hall come into again after that is `free()`: his load is at LOAD.at[3], nothing of
@@ -22,6 +23,7 @@ import { Second, FLAG2 } from './mark-gatehall-second.js';
 import { Third, FLAG3 } from './mark-gatehall-third.js';
 import { Lean } from './mark-gatehall-push.js';
 import { left, fightJumps } from './mark-gatehall-fight.js';
+import { seat } from './mark-gatehall-seal.js';
 import { who, CHEST, FIRE, SPOT, WOKEN, giveRest, rested, plinths } from './mark-gatehall-live.js';
 import { FIRE_IN } from './mark-loch-stone.js';
 import { Him, HERE as HIS, bring } from '../actors/titan.js';
@@ -34,7 +36,7 @@ export const free = () => !!flag(FLAG3);
 const H = { group: null, foot: null, first: null, weights: [], bars: null, t: 0, warned: false };
 function* build(g, zone) {
   const fires = yield* shell(g, zone); fires.forEach((f, i) => { if (i < 15) FIRE_IN.uFires.value[i].set(f.x, f.y + 1, f.z, 13 + f.r * 14); });
-  bring(); H.group = g; H.foot = new Foot(g, zone); yield* H.foot.build(); yield;
+  bring(); H.group = g; seat(g); H.foot = new Foot(g, zone); yield* H.foot.build(); yield;
   H.weights = []; for (const r of WEIGHTS) { const w = new Weight(r, g, zone); yield; yield* w.build(); w.deck.lay(); w.hang(H.foot.y); H.weights.push(w); yield; }
   H.load = new Load(H.foot, H.weights); H.bars = [new Bars(STAIR, g, zone), new Bars(STAIR2, g, zone)]; H.first = new First(H.weights[0], H.load, H.bars[0], g); H.first.build(); yield; H.second = new Second(H.weights[1], H.load, H.bars[1], g); H.second.build(); yield; H.third = new Third(H.weights[2], H.load, g, zone); H.third.build(); yield; plinths(g, zone); yield;
   /* and every time the hall is shown again it is asked afresh how it was left (the room's own `raise` does nothing the second time) */

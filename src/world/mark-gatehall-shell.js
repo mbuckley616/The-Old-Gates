@@ -112,7 +112,7 @@ function fires(g, zone) {
   return out;
 }
 /* what has come down in a thousand years: at the feet of the walls, outside what his hands reach. Each heap's place, how much of it, and how big its biggest */
-const FALLEN = [[74, 118, 9, 3.4], [-60, 121, 8, 2.8], [-87, 34, 5, 2.4], [36, 124, 6, 2.4], [-24, 125, 5, 1.8], [84, 60, 5, 2], [72, -88, 9, 3.6], [-86, -90, 7, 3], [4, -91, 6, 2], [84, -48, 5, 2.2], [-85, -52, 6, 2.5]];
+const FALLEN = [[74, 118, 9, 3.4], [-60, 121, 8, 2.8], [-87, 34, 5, 2.4], [36, 124, 6, 2.4], [-24, 125, 5, 1.8], [84, 60, 5, 2], [72, -88, 9, 3.6], [-86, -90, 7, 3], [-15, -92, 6, 2] /* (clear of the seal, which is at 0; Session 4036) */, [84, -48, 5, 2.2], [-85, -52, 6, 2.5]];
 function* fallen(g, zone) {
   const S = stones(); for (const [x, z, n, r] of FALLEN) { for (let i = 0; i < n; i++) { const a = S.rnd() * 6.28, far = Math.sqrt(S.rnd()) * r * 2.6 * (i ? 1 : 0), q = r * (i ? 0.2 + 0.5 * S.rnd() : 1), px = min(X - 2, max(-X + 2, x + Math.cos(a) * far)), pz = min(Z1 - 2, max(Z0 + 2, z + Math.sin(a) * far * 0.7)); if (Math.hypot(px, pz) < 88 + q) continue; const from = S.p.length; S.ink([INK.pier, INK.back, INK.band][i % 3], KINDS.rock); S.lump(px, q * 0.42, pz, q * 1.15, q * 0.75, q * (0.7 + 0.4 * S.rnd()), 0.24, 9); if (q > 0.5) S.hug(zone, from, max(0.5, q * 0.4), 1); }
     /* and one stone of a pier that is still a stone, on its side */
