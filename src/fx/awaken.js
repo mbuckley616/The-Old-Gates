@@ -15,6 +15,7 @@
 import { G, say } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { U } from '../render/shared.js';
+import { Looks } from './schoolfx.js';
 import { SIGNS, kinOf } from '../world/oldstone.js';
 import { Hush } from './hush.js';
 import { Palm } from './palm.js';
@@ -151,9 +152,11 @@ export const Moment = {
   },
   /* the element: drawn in until it arrives, and let go */
   air(t, dt, gift, B) {
-    const st = this.st, F = G.fx, K = kinOf(st.magic).light, size = this.size, [hx, hy, hz] = st.heart, y = st.floor, wind = st.magic !== 'water', k = ramp(t, 0.2, 1.2) * (t < B ? 1 : 0), out = t > B ? Math.exp(-(t - B) * 2.6) : 0; U.uPull.value.set(hx, hz, 26, wind ? 1.5 * k - 2.2 * out : 0.35 * k - 0.9 * out); if (!F || !dt) return;
+    const st = this.st, F = G.fx, K = kinOf(st.magic).light, size = this.size, [hx, hy, hz] = st.heart, y = st.floor, rock = st.magic === 'stone', wind = st.magic !== 'water' && !rock, k = ramp(t, 0.2, 1.2) * (t < B ? 1 : 0), out = t > B ? Math.exp(-(t - B) * 2.6) : 0; U.uPull.value.set(hx, hz, 26, wind ? 1.5 * k - 2.2 * out : 0.35 * k - 0.9 * out); if (!F || !dt) return;
     if (k > 0 && wind) for (let i = Math.round(dt * 260 * k); i-- > 0;) { const a = Math.random() * 6.283, r = 4 + Math.random() * 11, s = r * (1.2 + Math.random() * 0.7), c = Math.cos(a), n = Math.sin(a), h = 0.1 + Math.random() * 2.2; F.glow.emit(hx + c * r, y + h, hz + n * r, -c * s - n * s * 0.75, (hy - y - h) * 0.7 + 0.4, -n * s + c * s * 0.75, 0.75, 0.035 + Math.random() * 0.03, K[0] * 0.8, K[1] * 0.8, K[2] * 0.8, 0.8, 0, 0.3); if (!(i % 4)) F.soft.emit(hx + c * r, y + 0.08, hz + n * r, -c * s * 0.6 - n * s * 0.5, 0.5, -n * s * 0.6 + c * s * 0.5, 0.8, 0.1, 0.62, 0.6, 0.55, 0.35, -0.6, 0.6, 0.5); }
-    if (k > 0 && !wind) for (let i = Math.round(dt * 210 * k); i-- > 0;) { const a = Math.random() * 6.283, r = 0.7 + Math.random() ** 0.7 * 9, left = Math.max(0.5, B - t + 0.25); F.glow.emit(hx + Math.cos(a) * r, y + 0.03, hz + Math.sin(a) * r, 0, 0.3 + Math.random() * 1.7, 0, left, 0.03 + Math.random() * 0.045, K[0] * 0.9, K[1] * 0.9, K[2] * 0.9, 1, -0.25, 0.1); }
+    /* stone: small rock lifts off the ground round it, and light with it, straight up */
+    if (k > 0 && rock) { for (let i = Math.round(dt * 26 * k); i-- > 0;) { const a = Math.random() * 6.283, r = 1.2 + Math.random() * 5; Looks.rise(hx + Math.cos(a) * r, y + 0.04, hz + Math.sin(a) * r); } for (let i = Math.round(dt * 150 * k); i-- > 0;) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 7; F.glow.emit(hx + Math.cos(a) * r, y + 0.04, hz + Math.sin(a) * r, 0, 0.8 + Math.random() * 1.6, 0, 1.1, 0.035 + Math.random() * 0.03, K[0] * 0.8, K[1] * 0.8, K[2] * 0.8, 0.9, 0, 0.4); } if (!this.quakeT || t - this.quakeT > 0.35 || t < this.quakeT) { this.quakeT = t; G.cam?.shake(0.05 + 0.1 * k); } }
+    if (k > 0 && !wind && !rock) for (let i = Math.round(dt * 210 * k); i-- > 0;) { const a = Math.random() * 6.283, r = 0.7 + Math.random() ** 0.7 * 9, left = Math.max(0.5, B - t + 0.25); F.glow.emit(hx + Math.cos(a) * r, y + 0.03, hz + Math.sin(a) * r, 0, 0.3 + Math.random() * 1.7, 0, left, 0.03 + Math.random() * 0.045, K[0] * 0.9, K[1] * 0.9, K[2] * 0.9, 1, -0.25, 0.1); }
     /* what runs through you, from the stone to where it is to live */
     if (gift && t > 1.55 && t < B) for (let i = Math.round(dt * 320); i-- > 0;) { const to = LIMB[i % 2], L = 0.28 + Math.random() * 0.16; _v.set(hx + rnd(0.25), hy + rnd(0.25), hz + rnd(0.25)); F.glow.emit(_v.x, _v.y, _v.z, (to.x - _v.x) / L, (to.y - _v.y) / L + L * 1.2, (to.z - _v.z) / L, L, 0.07, K[0] * 1.6, K[1] * 1.6, K[2] * 1.6, 1, 2.4, 0); }
     if (gift && t > B) for (const q of LIMB) if (Math.random() < dt * 40 * (1 - ramp(t, B, 3.7))) F.glow.emit(q.x + rnd(0.1), q.y + rnd(0.1), q.z + rnd(0.1), rnd(0.3), 0.3 + Math.random() * 0.5, rnd(0.3), 0.6, 0.05, K[0] * 1.3, K[1] * 1.3, K[2] * 1.3, 1, -0.3, 1);
@@ -164,7 +167,8 @@ export const Moment = {
   },
   /* the arrival */
   arrive(gift) {
-    const st = this.st, F = G.fx, K = kinOf(st.magic).light, [hx, hy, hz] = st.heart, y = st.floor, wind = st.magic !== 'water', p = G.player;
+    const st = this.st, F = G.fx, K = kinOf(st.magic).light, [hx, hy, hz] = st.heart, y = st.floor, rock = st.magic === 'stone', wind = st.magic !== 'water', p = G.player;
+    if (rock) { Looks.landed(hx, y, hz, Math.min(4, this.size)); G.cam?.shake(0.45); }
     if (F) {
       const c = gift ? p.pos : _w.set(hx, y, hz), n = 90; for (let i = 0; i < n; i++) { const a = i / n * 6.283 + rnd(0.05), s = 7 + Math.random() * 6; F.glow.emit(c.x, c.y + 0.08, c.z, Math.cos(a) * s, 0.2 + Math.random() * 0.6, Math.sin(a) * s, 0.6 + Math.random() * 0.4, 0.04, K[0], K[1], K[2], 1, 0.3, 1.3); if (!(i % 3)) F.soft.emit(c.x + Math.cos(a) * 0.6, c.y + 0.06, c.z + Math.sin(a) * 0.6, Math.cos(a) * s * 0.7, 0.4, Math.sin(a) * s * 0.7, 0.8, 0.07, 0.6, 0.58, 0.54, 0.3, 0, 1.6, 0.5); }
       if (!wind) for (let i = 0; i < 160; i++) { const a = Math.random() * 6.283, r = 0.8 + Math.random() * 8, h = 0.5 + Math.random() * 3; F.soft.emit(hx + Math.cos(a) * r, y + h, hz + Math.sin(a) * r, 0, -0.5, 0, Math.sqrt(h / 4.9) + 0.05, 0.035, 0.7, 0.88, 0.85, 0.85, 9.8, 0); }

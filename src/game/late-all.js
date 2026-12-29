@@ -42,6 +42,7 @@ import '../world/shipfolk.js';   /* Renaud, Gervase and Thibault */
 import '../world/quayraid.js';   /* and the night raiders come for her at the quay (Session 3954) */
 import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import '../world/crew-mends.js';   /* what her carpenter does when she is holed, */
+import './firstday.js';   /* the first day out with all of them aboard, */
 import '../ui/crewpage.js';   /* the page of who sails with you, and the word at the wheel while bunks are empty (Session 4055) */
 import { Roadside } from '../world/roadside.js';   /* small things on the long roads (Session 3870), a file a region */
 import '../world/roadside-farm.js';
@@ -91,6 +92,7 @@ import { gateCastSounds } from '../core/gatecastsounds.js';
 import { schoolSounds } from '../core/schoolsounds.js';
 import { sealSounds } from '../core/sealsounds.js';
 import { stoneSounds } from '../core/stonesounds.js';
+import { GiantMusic } from './giantmusic.js';   /* the giant's music, by the parts of his fight (Session 4050) */
 import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
 import { waterSounds } from '../core/watersounds.js';
 
@@ -113,4 +115,4 @@ Object.defineProperty(SEA, 'foes', { get: () => (S.w.flags.icebound ? [iceboundR
 /* once, when the world is built and these are here (main.js) */
 export function wire(scene, ui) { wireVarek(); Schools.init(scene, ui); }
 
-export { JUMPS, isFar, runJump, Blown, Burned, ColdLand, Diving, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Titan, Treasures };
+export { JUMPS, isFar, runJump, Blown, Burned, ColdLand, Diving, GiantMusic, Opening, Ride, Roadside, Sail, Sealing, Struck, Throats, Titan, Treasures };

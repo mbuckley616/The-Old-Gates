@@ -10,6 +10,7 @@
 //   mark-day     the city and the port by day: E minor, 84. A stroke of the oars to a bar (the pull on one, the reach on three) under a tune that begins low.
 //   mark-night   the same by night, round the fires: G, three in a bar, 88. The figure is the first bar of a tune to hum: a fiddle has it, then a cello.
 //   mark-keep    the captains' keep: E minor, 50. The figure at the bottom of the orchestra; brass over it, that ends on a chord which will not settle.
+//   mark-hum     the hall of the gate of stone: E minor, 40. The figure as a hum, in the basses; a voice more for each of the giant's faces that is awake (Session 4050).
 
 import { parse } from './battle-scores.js';
 
@@ -119,7 +120,23 @@ const keep = {
   ],
 };
 
-export const MARKS = { 'mark-snow': snow, 'mark-day': day, 'mark-night': night, 'mark-keep': keep };
+/* ---------------- the hall of the gate of stone ---------------- 40, four in a bar, 32 bars, 3:12 (Session 4050). His call, as if the mountain hummed it: the same four notes by everybody, each at a pace of its
+   own, so that they cross and never quite meet. The basses always; and one voice more for each of his faces that is awake (`from`: Wood.grow, world/mark-sounds-in.js). Not a tune, and nothing to fight to */
+const hum = {
+  name: 'The gate of stone', where: 'The hall behind the great doors, where the giant holds up the mountain. The basses hum his call; each face that wakes adds a voice.', key: 'E minor', bpm: 40, bar: 4, gain: 1.25, beats: 128, cycle: 1, big: true, marks: [0, 32, 64, 96],
+  staves: [
+    ['cb', 0.4, seq('e1:14 -:2 b1:14 -:2 d2:14 -:2 b1:14 -:2', 'e1:14 -:2 g1:14 -:2 a1:14 -:2 e1:12 -:4'), { a: 2.2, r: 2.4 }],
+    ['bd', 0.24, seq('e2:64 e2:64')],
+    /* the one that looks at the doors */
+    ['vc', 0.34, seq(10, 'e2:7 -:1 b2:7 -:1 d3:7 -:1 b2:7 -:1', 14, 'g2:7 -:1 b2:7 -:1 a2:7 -:1 e2:7 -:1', 40), { from: 1, a: 1.6, r: 1.8 }],
+    /* the worn one */
+    ['va', 0.32, seq(22, 'e3:5 -:1 b3:5 -:1 d4:5 -:1 b3:5 -:1', 26, 'e3:5 -:1 g3:5 -:1 b3:5 -:1 a3:5 -:1', 32), { from: 2, a: 1.3, r: 1.5 }],
+    /* and the blind one, who has it nearly at the pace the great horn has */
+    ['hn', 0.3, seq(38, 'e3:3 b3:3 d4:3 b3:5', 34, 'e3:3 b3:3 d4:3 b3:3 a3:6', 24), { from: 3, a: 0.5, r: 1.2, solo: true }],
+  ],
+};
+
+export const MARKS = { 'mark-snow': snow, 'mark-day': day, 'mark-night': night, 'mark-keep': keep, 'mark-hum': hum };
 export const MARK_KEYS = Object.keys(MARKS);
 
 /* what is wrong with the scores as written, if anything (as coast-scores.js asks of its own) */

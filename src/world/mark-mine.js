@@ -11,6 +11,7 @@ import { folk, askSpot, guardSpot, stopped } from './mark-mine-folk.js';
 import { holeDoors } from './mark-mine-hole.js';
 import { yard, turnYard } from './mark-mine-yard.js';
 import { under } from './under.js';
+import * as Tunnel from './mark-stones-tunnel.js';   /* piece 15: the way through the fall, for the charge (Session 4046) */
 
 const { ID, HEAD, HILL, CAGE, FOOT, SHELF, GALLERY, OLD, WINCH } = P, NAME = 'The Iron Mine';
 const LIGHT = { amb: [0.62, 0.58, 0.56], ambI: 0.95, gnd: [0.26, 0.22, 0.2], fog: [0.018, 0.018, 0.021], fogD: 0.0075, key: [1, 0.76, 0.5], keyI: 0.75, dir: [0.2, 0.9, 0.35], rim: [0.1, 0.12, 0.12], fill: 0.75 };
@@ -20,11 +21,12 @@ export const down = (play) => { cageFrom(true); play.enterZone(ID, inTop); };
 
 const ROOM = {
   id: ID, name: NAME, within: 'Within the iron mine', door: { x: HEAD.x, z: HEAD.z, y: P.YARD.y, yaw: HEAD.yaw }, stand: [3.4, 16, 0, 0], wake: [3.4, 16, 0, 0], light: { day: LIGHT, night: LIGHT }, air: 0.35, step: 'stone',
-  plan: [[-36, -26, 36, 26], [P.ROOM.x0, P.ROOM.z0, P.ROOM.x1, P.ROOM.z1], [OLD.end, OLD.z0, OLD.x0, OLD.z1]],
+  plan: [[-36, -26, 36, 26], [P.ROOM.x0, P.ROOM.z0, P.ROOM.x1, P.ROOM.z1], [OLD.end, OLD.z0, OLD.x0, OLD.z1], [P.TUN.x1, P.TUN.z - P.TUN.h, P.TUN.x0, P.TUN.z + P.TUN.h], [P.SHUT.x0, P.SHUT.z0, P.SHUT.x1, P.SHUT.z1]],
   zone(Z) { Z.ground = P.ground; Z.land = true; Z.solid = P.ROCK; }, roof: P.roof,
-  *build(g, zone) { const o = yield* hall(g, zone); yield; yield* works(g, zone); yield* folk(g); lights(); o.spots.push(askSpot(), guardSpot()); under({ id: 'mark:mine', zone: ID, kind: 'cave', size: 60, box: [-41, 37, -50, 28], at: () => ({ k: 1 }) }); return o; },
-  tick(p, dt) { run(p, dt); },
+  *build(g, zone) { const o = yield* hall(g, zone); yield; yield* works(g, zone); yield* folk(g); yield* Tunnel.build(g, zone, o); lights(); o.spots.push(askSpot(), guardSpot()); under({ id: 'mark:mine', zone: ID, kind: 'cave', size: 60, box: [-107, 37, -50, 28], at: () => ({ k: 1 }) }); return o; },
+  tick(p, dt) { run(p, dt); Tunnel.tick(p, dt); },
   doors: () => [
+    ...Tunnel.doors((play, at, name) => out(play, at, name), NAME),
     { id: ID + ':in', zone: 'mark', x: P.YARD.x, z: P.YARD.z + 1.6, y: P.YARD.y, r: 2.6, label: 'Get in the cage, and go down', door: true, act: (q, play) => down(play) },
     { id: ID + ':out', zone: ID, x: CAGE.x, z: CAGE.z, y: 0, r: 1.5, label: 'Go up in the cage', door: true, when: () => Cage.y === 0 && !Cage.up, act: (q, play) => { Cage.to = CAGE.top; Cage.up = () => { cageFrom(false); out(play, HEAD, 'The Mark'); }; } },
     { id: ID + ':old-in', zone: 'mark', x: HILL.x, z: HILL.z - 0.6, y: HILL.y, r: 1.9, label: 'Go in: an old stone door', door: true, act: (q, play) => { cageFrom(false); play.enterZone(ID, inOld); } },
