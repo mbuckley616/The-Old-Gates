@@ -181,6 +181,7 @@ function via(a, b, e) {
   if (!e || !e.id || (e.posted && e.ai === 'fight') || G.region !== 'vale') return null;
   const P = PLACES[e.seat /* one of another sort who stands with a place's own (world/fieldkeep.js; Session 3925) */ || e.id.slice(0, e.id.indexOf(':'))]; if (!P || (P.shot && !G.player.shoots)) return null;
   if (Math.hypot(a.x - P.x, a.z - P.z) > P.r && Math.hypot(b.x - P.x, b.z - P.z) > P.r) return null;
+  if (P.aim) b = P.aim(b, e) || b;   /* a mark none of them can come at is followed as far as they can (world/fieldkeep.js, the unfinished keep; Session 4038) */
   const o = e.way4 || (e.way4 = { t: -9, x: 0, z: 0, on: false });
   if (G.t - o.t < WAY.every && G.t >= o.t && !(o.on && Math.hypot(a.x - o.x, a.z - o.z) < 0.35)) return o.on ? o : null;
   o.t = G.t; o.on = false; o.run = e.ai === 'fight' && Math.hypot(a.x - b.x, a.z - b.z) > 6;

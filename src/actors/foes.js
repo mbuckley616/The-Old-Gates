@@ -31,7 +31,7 @@ import { spiderAhead } from './spider-body.js';
 import { COMING } from '../core/idle.js';
 import { SPIDER, SPIDER_AT, attachSpider } from './spider.js';   /* the giant spider, whole in files of its own (Session 3449) */
 import { GOAT_KIND, attachGoat, goatRows } from './goat.js';   /* the old road's goats, whole in a file of their own (Session 3452) */
-import { MOVES } from '../game/moves.js';
+import { MOVES, AXED } from '../game/moves.js';
 import { blast } from '../game/combat.js';
 import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
@@ -55,7 +55,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
-import { crannogFoes, barnFoes, denFoes, boutFoes, mineFoes, fileFoes } from '../world/fieldkeep.js';   /* who is at the old mine head and at the rockfall, on a line of its own (Session 3742) */
+import { crannogFoes, barnFoes, denFoes, boutFoes, mineFoes, fileFoes, scaffoldFoes, holdFoes } from '../world/fieldkeep.js';   /* who is at the old mine head and at the rockfall, on a line of its own (Session 3742) */
 import { stageFoes, caravanFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
@@ -470,7 +470,7 @@ export class Foe extends Actor {
     this.nose = k.nose || 0;
     this.sinks = !!o.sinks; this.row = o; this.k = k; this.type = o.kind; this.name = o.name ? o.name /* (a row may name its own: world/gate2.js; Session 3934) */ : o.route && o.kind === 'alpha' ? KINDS.wolf.name : k.name /* an alpha that leads a roaming pack is a wolf, not the Greywood's own (Session 3394) */; this.home = { x: o.x, z: o.z, yaw: o.yaw || 0 }; this.homeY = o.y; /* the height it was set at, where its row says one: under a floor (Session 3565) */ this.tier = tierAt(o.zone || 'vale', o.x, o.z);
     this.sight = o.sight ?? k.sight; /* (a row may say how far its own sees: world/chapelkeep.js) */ this.leash = k.leash; this.turn = k.turn; this.keep = k.keep * this.scale;
-    this.moves = k.moves.map((m) => (typeof m === 'string' ? MOVES[m] : m));
+    this.moves = k.moves.map((m) => (typeof m === 'string' ? (o.weapon === 'axe' && AXED[m]) || MOVES[m] : m));
     /* its turns: when it first looks up, which way it circles and for how long, where it wanders. One stream a foe and a
        day, so the same fight begun the same way goes the same way (the measuring run repeats, and a host could send it) */
     const T = this.turns = rng('turn:' + o.id + ':' + S.w.day);
@@ -1059,6 +1059,7 @@ function table() {
   /* and after them the crannog's outlaws, the tithe barn's five and the bear under the hunting lodge (the same file; Session 3841) */
   T.push(...crannogFoes(), ...barnFoes(), ...denFoes());
   T.push(...boutFoes());   /* and after them the three who hold bouts at the old tiltyard (the same file; Session 3875) */
+  T.push(...scaffoldFoes(), ...holdFoes());   /* and after them the unfinished keep's outlaws and the cliff stair's (the same file; Session 4038) */
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by

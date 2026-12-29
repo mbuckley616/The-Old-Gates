@@ -346,7 +346,7 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="late" href="src/actors/sitting.js">
 <link rel="late" href="src/actors/stonefield.js">
 <link rel="late" href="src/actors/treasure-shapes.js">
-<link rel="late" href="src/actors/varek-art.js">
+<link rel="late" href="src/actors/varek-cloth.js">
 <link rel="late" href="src/actors/varek.js">
 <link rel="late" href="src/actors/warden-body.js">
 <link rel="late" href="src/actors/warden-fall.js">
@@ -897,18 +897,59 @@ if (/[?&](sounds|voices|stones)\b/.test(location.search)) { /* on its way to a p
 <link rel="later" href="src/world/ways.js">
 <!-- /preload -->
 <script>
+/* A new build, and a browser that holds files of the one before it (Session 4009). The site tells a browser to keep each file ten minutes, and on a busy evening a build
+   lands every five: the files kept of one and fetched of the next do not always fit, and the start stopped, or ran the old game under the new number. So the page asks once
+   which build is live, beside the start's own files and with nothing waiting for it. Where that is not the page's, or not the one whose files this browser was last known to hold
+   (`og2.build`), every file of the game is asked for again (one that has not changed is only confirmed) and the page loads itself again: once for a build in a tab, and
+   never once there is a title or a game to be taken from. If the question is not answered, the start is what it always was */
+var Build = {
+  busy: false, held: null, page: 0,
+  of: function (html) { var m = /build s(\d+)<\/span>/.exec(html); return m ? +m[1] : 0; },
+  read: function () { Build.page = Build.of(document.getElementById('build').outerHTML); try { Build.held = +localStorage.getItem('og2.build') || null; } catch (e) { /* no store */ } },
+  ask: function () { Build.read(); return fetch('index.html', { cache: 'no-cache', priority: 'low' }).then(function (r) { if (!r.ok) throw new Error(r.status); return r.text(); }).then(function (t) { return { n: Math.max(Build.of(t), Build.page), html: t }; }); },
+  begun: function () { return !!(window.G && (G.started || G.opening || G.Panels)); },
+  keep: function (n) { try { localStorage.setItem('og2.build', Build.held = n); } catch (e) { /* as above: it only asks */ } },
+  /* may this tab load itself again for build `n`? (No store to remember it in is a no) */
+  once: function (n) { try { if (sessionStorage.getItem('og2.renewed') === String(n)) return false; sessionStorage.setItem('og2.renewed', n); return sessionStorage.getItem('og2.renewed') === String(n); } catch (e) { return false; } },
+  start: function () {
+    Build.ask().then(function (now) {
+      if (now.n === Build.page && (!Build.held || Build.held === now.n)) { if (!Build.held) Build.keep(now.n); return; }
+      if (!Build.busy && !Build.begun() && Build.once(now.n)) Build.renew(now);
+    }).catch(function () { /* nobody answered: the game goes on as it is */ });
+  },
+  /* every file the page names, and every one those name, each asked for anew */
+  renew: function (now) {
+    Build.busy = true; tell('A new version has just arrived. Loading it…', 'Try again', 12000); if (window.stop) window.stop(); if (window.landBy) landBy.end();
+    var seen = {}, all = [];
+    function get(u) { if (seen[u]) return; seen[u] = 1; all.push(fetch(u, { cache: 'no-cache' }).then(function (r) { if (!r.ok) { if (r.status === 404) return ''; throw new Error(r.status); } return r.text(); }).then(function (t) { if (!/\/src\//.test(u)) return; var re = /['"`](\.{1,2}\/[^'"`?\s]+\.js)['"`?]/g, m; while ((m = re.exec(t))) get(new URL(m[1], u).href); })); }
+    var re = /(?:href|src)="([^"]+\.(?:js|css))"/g, m; while ((m = re.exec(now.html))) get(new URL(m[1], document.baseURI).href);
+    ['vale,0', 'vale,1', 'coast,0', 'coast,1', 'coast,2'].forEach(function (q) { get(new URL('src/world/landworker.js?' + q, document.baseURI).href); });   /* (`beginLand`'s names for it) */
+    (function rest(n) { return Promise.all(all).then(function () { return all.length > n ? rest(all.length) : 0; }); })(0).then(function () { Build.keep(now.n); location.reload(); }, function () { Build.busy = false; tell(LOST, 'Try again'); });
+  }
+};
 /* What a start waits for that never comes: the player is told, and not left in the dark (Session 3669). In the page itself, since
-   it is the game's own files that are missing */
-function notArrived() {
-  if (document.getElementById('lost')) return;
-  var d = document.createElement('div'), b = document.createElement('button'); d.id = 'lost'; d.setAttribute('role', 'alert');
+   it is the game's own files that are missing. The button asks for every file anew */
+var LOST = 'Part of the game did not arrive. Check your connection and try again. Your saves are safe.';
+function tell(words, press, after) {
+  var d = document.getElementById('lost') || document.createElement('div'), b = document.createElement('button'); d.id = 'lost'; d.setAttribute('role', 'alert'); d.textContent = '';
   d.style.cssText = 'position:fixed;inset:0;z-index:998;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:22px;background:#0b0a08;color:#e9e2d0;font:20px/1.5 Georgia,serif;text-align:center;padding:24px';
-  d.appendChild(document.createElement('p')).textContent = 'Part of the game did not arrive. Check your connection and try again. Your saves are safe.';
-  b.textContent = 'Try again'; b.style.cssText = 'font:inherit;color:inherit;background:none;border:1px solid #8a744a;padding:8px 26px;cursor:pointer'; b.onclick = function () { location.reload(); };
-  d.appendChild(b); if (document.exitPointerLock) document.exitPointerLock(); document.body.appendChild(d); b.focus();
+  d.appendChild(document.createElement('p')).textContent = words;
+  b.textContent = press; b.style.cssText = 'font:inherit;color:inherit;background:none;border:1px solid #8a744a;padding:8px 26px;cursor:pointer';
+  b.onclick = function () { if (Build.busy) { location.reload(); return; } b.disabled = true; Build.ask().then(Build.renew).catch(function () { location.reload(); }); };
+  if (after) { b.style.visibility = 'hidden'; setTimeout(function () { b.style.visibility = ''; }, after); }   /* (kept back while it is seeing to it by itself) */
+  d.appendChild(b); if (document.exitPointerLock) document.exitPointerLock(); (document.body || document.documentElement).appendChild(d); if (!after) b.focus();
 }
-/* (three.js or any file the start names: a script that fails says so to the page as it goes by) */
-addEventListener('error', function (e) { if (e.target && e.target.tagName === 'SCRIPT') notArrived(); }, true);
+function notArrived() {
+  if (Build.busy || document.getElementById('lost') || notArrived.asked) return; notArrived.asked = true;
+  /* is it a new build, or the line? If nobody says within six seconds, it is the line */
+  var late = new Promise(function (ok, no) { setTimeout(no, 6000); });
+  Promise.race([Build.ask(), late]).then(function (now) {
+    if (Build.busy) return; var other = now.n !== Build.page || (Build.held && Build.held !== now.n);
+    if (other && !Build.begun() && Build.once(now.n)) Build.renew(now); else if (other) tell('A new version of the game has arrived, and this page is still part of the old one. Your saves are safe.', 'Load it'); else tell(LOST, 'Try again');
+  }, function () { if (!Build.busy) tell(LOST, 'Try again'); });
+}
+/* (three.js or any file the start names: a script that fails says so to the page as it goes by. And two files that do not fit each other: the game was black, without a word) */
+addEventListener('error', function (e) { if ((e.target && e.target.tagName === 'SCRIPT') || (!window.G && /SyntaxError/.test(e.message || ''))) notArrived(); }, true);
 /* the files for after the start (`rel="later"`, above) asked for all at once: now, for a link that opens among them. (Each is told what
    it is where it stands. Put in anew one by one, near three hundred of them held the page for half a second. A link into
    one of the two late regions is not among them: its start asks for them itself as it begins, so that the rest of the game is here first
@@ -922,8 +963,9 @@ if (/[?&](jumps\b|perf(=|=short)?(&|$)|jump=(&|$|aldred|people-town|horse-town))
 <body>
 <canvas id="view"></canvas>
 <div id="ui"></div>
-<span id="build" hidden>build s3248</span>
+<span id="build" hidden>build s3267</span>
 <script src="vendor/three.r170.min.js"></script>
 <script type="module" src="src/main.js"></script>
+<script>Build.start();   /* (not beside the number: the stamp changes that line at every landing) */</script>
 </body>
 </html>

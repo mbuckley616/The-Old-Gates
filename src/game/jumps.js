@@ -38,7 +38,7 @@ import { GATE2 } from '../world/gate2.js';   /* the lesser gate (Session 3437), 
 import { AT as WICK_AT } from '../world/hearthwick.js';   /* Hearthwick (Session 3480), on a line of its own */
 import { GRISE_AT } from '../world/portegrise.js';
 import { PLAN } from '../world/ironhaven.js';   /* Ironhaven's land (Session 3530), on a line of its own */   /* La Porte Grise (Session 3484), on a line of its own */
-import { isNear } from '../world/regions.js';
+import { isNear, bring } from '../world/regions.js';
 import { FAR, whenFar } from '../world/far.js';   /* Ironhaven's pieces, whose jump-ins are laid in below when they have come (Session 3669) */
 import { RUIN_AT } from '../world/gate2ruin.js';
 import { CAMPS } from '../world/woodcamps.js';
@@ -55,6 +55,7 @@ import { saveJumps } from './savejumps.js';   /* the saves' page and the challen
 import { stoneJumps } from '../world/oldstones-jumps.js';   /* the old stones (Session 3826), on a line of its own */
 import { actJumps } from './actjumps.js';   /* the first act joined, end to end (Session 3700), on a line of its own */
 import { anew } from './act-one.js';
+import { titanJumps } from '../actors/titan.js';   /* the giant of 130 metres (Session 3981), on a line of its own */
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
 import { markJumps } from './markjumps.js';   /* the marks in the world (Session 3977), on a line of its own */
@@ -566,9 +567,9 @@ export const JUMPS = {
   'ride-wood': { name: 'Riding: the edge of the old wood', what: 'A clearing at the edge of the old wood, a clear morning, with the same saddled horse beside you and the thick wood sixty metres ahead. Ride into it: among the trees the horse will only trot, then only walk, and it stops at ground too steep for it. This is where a horse is the wrong tool, and you get down and go on foot.', hour: 8.4, zone: 'deepwood',
     say: 'Get up and ride at the trees ahead.',
     at: RIDE_WOOD, setup() { blooded(); setFlag('ride', 'wood'); } },
-  hare: { name: 'A giant hare to ride', what: 'A test: a clear morning in the walled field south-west of the village, and a hare as big as a horse stands before you, saddled. Walk up to her and climb on. She is off the mark at once, turns short at any speed, and leaps twice as high as a horse: over the field’s wall, over the old fold beyond it, which is taller than you are, and over the brook after that. Sprint is her bound. Her wind is short.', hour: 10,
+  hare: { name: 'A giant hare to ride', what: 'A test: a clear morning in the walled field south-west of the village, and a hare as big as a horse stands before you, saddled. Walk up to her and climb on. She is off the mark at once, turns short at any speed, and leaps twice as high as a horse: over the field’s wall, over the old fold beyond it, which is taller than you are, and over the brook after that. Sprint is her bound, and she can keep it up for a kilometre.', hour: 10,
     say: 'Climb on and ride west: a wall, a taller wall, a brook, a hill.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare'); } },
-  'hare-horse': { name: 'The giant hare beside a horse', what: 'A test: the same field, with a saddled horse standing beside the hare. Ride one and then the other, over the same ground. The hare is quicker away, turns shorter and leaps far higher; the horse can gallop for twice as long, and passes her on any long road.', hour: 10,
+  'hare-horse': { name: 'The giant hare beside a horse', what: 'A test: the same field, with a saddled horse standing beside the hare. Ride one and then the other, over the same ground. The hare is quicker away, nearly twice as fast, lasts longer, turns shorter and leaps far higher.', hour: 10,
     say: 'Ride one, then the other.', at: HARE_AT, setup() { blooded(); S.w.day = 1; setFlag('ride', 'hare-horse'); } },
   'hare-chase': { name: 'Catch the giant hare', what: 'A test: the old ring fort under the west cliffs, made into a maze: the farmers’ woven fences, and older walls of carved stone that light as she goes by. A giant hare is loose in it, and while she runs she is made of white light. You cannot outrun her. Shut gates, turn the stones, and leave her nowhere to go but the great stone in the middle. Follow the light she leaves. There is no hurry and no way to lose.', hour: 10,
     say: 'She outruns you. Shut gates on her, and corner her at the old stone.', at: CHASE_AT, setup() { hunting('chase'); } },
@@ -892,19 +893,25 @@ export const JUMPS = {
      gallery's gap; and in the watchers' hut on the ledge by the chest. The glide is yours in all three, for the way down */
   cliffstair: { name: 'The cliff stair', what: 'A new place in the far wood of the vale’s north-east, under the north wall: an old stair of timber pinned to the cliff, six flights back and forth up the rock to a long ledge fifty metres over the trees, where somebody once kept a watch. Its lowest flight has lost its treads over a stretch, and only the stringer by the rock is left to walk; at the fourth turn a gallery runs on along the face and has lost its planks over a gap you jump at a run. At the top, a drystone hut, a cold beacon and a hoist whose rope hangs broken down the face. The chest is in the hut.', hour: 10,
     at: facing(...CLIFFSTAIR.from, 842, -418), setup() { seasoned(); S.c.glide = true; } },
-  'cliffstair-gap': { name: 'The cliff stair, at the gallery', what: 'On the fourth landing of the cliff stair, thirty-six metres over the wood. The gallery runs on west along the face before you, and a few metres on its planks are gone: a running jump carries you over; a walking one does not.', hour: 10,
+  'cliffstair-gap': { name: 'The cliff stair, at the gallery', what: 'On the fourth landing of the cliff stair, thirty-six metres over the wood. The gallery runs on west along the face before you, and a few metres on its planks are gone: a running jump carries you over; a walking one does not. An outlaw with a shield is at the head of the flight beyond, and comes down once you are over.', hour: 10,
     at: facing(832.8, -421.0, 818, -421.0), get y() { return stairPlan().gallery.y; } /* asked as the jump-in opens, when the vale's land is the one loaded */, setup() { seasoned(); S.c.glide = true; } },
+  'cliffstair-held': { name: 'The cliff stair, held', what: 'On the first landing of the cliff stair, nine metres up. An outlaw with an axe holds the next landing, at the top of the flight before you, and comes down when you start up it. Beyond him: the gallery’s jump, a man with a shield who comes down once you have landed, and two more on the ledge, one with a bow. The rails on the outer side stop a fall where they still stand.', hour: 10,
+    at: facing(851.2, -413.5, 834, -414.6), get y() { return stairPlan().landings[0].y; }, setup() { seasoned(); S.c.glide = true; } },
   'cliffstair-top': { name: 'The cliff stair, in the watchers’ hut', what: 'In the drystone hut on the ledge at the top of the cliff stair, the chest in front of you. Out of its door: the beacon at the lip, the hoist, and the whole far wood and the bay below. Glide off the edge for the way down.', hour: 10,
-    at: facing(830.2, -446.4, 831.15, -448.65), setup() { seasoned(); S.c.glide = true; } },
+    at: facing(830.2, -446.4, 831.15, -448.65), setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 4; i++) S.w.dead['cliffstair:' + i] = true; /* whoever held it has been beaten (Session 4038) */ } },
   /* the unfinished keep (Session 3889; world/keepworks.js): on the grass south of the scaffold's foot, looking up at it; on the
      west face's walkway before the boards that are gone; and on the working floor at the top by the chest. The glide is
      yours in the last, for the way down */
   keepworks: { name: 'The unfinished keep', what: 'A new place on the high ground in the vale’s far west: a castle somebody began here and never finished. Its keep stands at four heights, the north wall thirteen metres, the south barely over the door; the builders’ scaffold still rings it, poles and boards climbing round three of its faces; and on top, on a floor of joists, the treadwheel crane that lifted every stone, its rope broken. Round it the bailey that was only ever footings, the masons’ lodge fallen in, stacks of cut stone. The way up is the scaffold’s walkway, from the grass by the west face; where its boards are gone before the corner, a running jump; then up the north face and the east, along the east wall’s top and up its stepped courses to the crane and the chest.', hour: 10,
     at: facing(...keepAt(...KEEPWORKS.from), ...keepAt(0, 0)), setup() { seasoned(); } },
   'keepworks-gap': { name: 'The unfinished keep, at the gap', what: 'On the scaffold’s walkway along the west face of the unfinished keep, three and a half metres up. A few steps on, its boards are gone: a running jump carries you over to the corner; a walking one drops you on the grass.', hour: 10,
-    at: facing(...keepAt(-7.1, -2.75), ...keepAt(-7.1, -8)), get y() { return keepBase() + KEEPWORKS.walk.l1; } /* asked as the jump-in opens, when the vale's land is the one loaded */, setup() { seasoned(); } },
+    at: facing(...keepAt(-7.1, -2.75), ...keepAt(-7.1, -8)), get y() { return keepBase() + KEEPWORKS.walk.l1; } /* asked as the jump-in opens, when the vale's land is the one loaded */, setup() { seasoned(); for (let i = 0; i < 3; i++) S.w.dead['keepworks:' + i] = true; /* the jump by itself: `keepworks-chase` is with them behind you (Session 4038) */ } },
+  'keepworks-chase': { name: 'The unfinished keep, chased up it', what: 'At the foot of the scaffold on the unfinished keep. Three outlaws are camped among the cut stone behind you on the left, and see whoever is on the boards: two come up after you and one shoots from the grass. They cannot jump. Run up and take the gap at a run to be rid of them, or turn and fight on the boards.', hour: 10,
+    at: facing(...keepAt(-7.1, 11.6), ...keepAt(-7.1, 0)), setup() { seasoned(); } },
+  'keepworks-crane': { name: 'The unfinished keep, the man at the crane', what: 'On the east wall’s top, eleven metres up, the stepped courses before you and the crane beyond them. The best of the outlaws is on the working floor with the chest, and comes at you when you step up to it. There is a drop on both sides of the wall, for him as for you.', hour: 10,
+    at: facing(...keepAt(4.9, 4.4), ...keepAt(4.9, -4)), get y() { return keepBase() + KEEPWORKS.keep.top.e; }, setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 3; i++) S.w.dead['keepworks:' + i] = true; } },
   'keepworks-top': { name: 'The unfinished keep, at the crane', what: 'On the working floor at the top of the unfinished keep, thirteen metres up, the chest before you and the treadwheel crane beside it. Over the north wall, the crane’s jib and its broken rope; below, the bailey, the stacks of stone and the whole far west of the vale. Glide off for the way down.', hour: 10,
-    at: facing(...keepAt(KEEPWORKS.chest[0] + 1.9, KEEPWORKS.chest[1]), ...keepAt(...KEEPWORKS.chest)), get y() { return keepBase() + KEEPWORKS.keep.top.n; } /* on the working floor */, setup() { seasoned(); S.c.glide = true; } },
+    at: facing(...keepAt(KEEPWORKS.chest[0] + 1.9, KEEPWORKS.chest[1]), ...keepAt(...KEEPWORKS.chest)), get y() { return keepBase() + KEEPWORKS.keep.top.n; } /* on the working floor */, setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 4; i++) S.w.dead['keepworks:' + i] = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -1143,7 +1150,7 @@ export const JUMPS = {
     say: 'Walk ahead. What you put down gets up again while the light is there.',
     at: FIELD_AT, setup() { seasoned(); }, open() { const w = S.w; import('../actors/gate-wisps.js').then((m) => S.w === w && m.dead(FIELD_AT)).catch(lost); } },
   /* the Sky Leviathan (Session 3671; actors/leviathan.js), the Wind gate's keeper, on these three links alone: on the apron before the keeper's ground, the hall's dead put down */
-  leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, railed, with the whole hall open round it. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
+  leviathan: { name: 'The Sky Leviathan', what: 'The stone apron at the far end of the Old Gate’s great hall, with the whole hall open round it and a railing that its wind tears off. Something sixteen metres long swims in the air there: a pale skull, open ribs with a cold light in them, six torn sails. It comes in along a line, past you or through you. Its bones hardly feel a blade; its sails tear. Break two and it falls, and lies with its skull and its light laid bare. Three falls or so is the whole fight. You have a sword, a shield, a bow with sixty arrows, the flask, and the three powers: off the edge the air rises, so one who leaps out and glides comes back up. Its name is a draft.', zone: 'gate',
     say: 'Strike its sails as it goes by, or shoot them. Two broken bring it down.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); give('hunting_bow', 1, true); give('arrow', 120, true); S.c.skills.bow = [30, 0]; S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 40; } },
   'leviathan-hunted': { name: 'The Sky Leviathan, hunting you', what: 'The bottom of the Old Gate’s great hall, forty-six metres under its platform, as if you had been knocked off and had come down alive. It is already after you. You have the bow, the sword and the three powers, and the rising air beside you goes up to the bridges: fight it on the floor, on any stair or bridge, in the air, or go back up to its platform.', zone: 'gate',
@@ -1155,6 +1162,9 @@ export const JUMPS = {
   'leviathan-foot': { name: 'The Sky Leviathan, with a sword alone', what: 'The same thing in the same place, with a sword, a shield and the flask, no bow and no powers. Everything it does brings its sails past you at a sword’s height. Its wind carries you off the stone unless you sprint against it; fall, and the air lifts you back for a part of your health.', zone: 'gate',
     say: 'Strike its sails as it goes by. When it hangs still and the dust runs, sprint against the wind.',
     at: [0, -189, Math.PI], y: 0, setup() { leviathans(); } },
+  'leviathan-last': { name: 'The Sky Leviathan, the last of its wind', what: 'The same fight near its end, with a sword and no powers. It has fallen twice and has two sails left, and its wind has already torn away most of the railing: broken stumps with a light along them, and beyond them nothing. The first thing it does, after a pass or two, is to breathe in and blow. Sprint against the wind and you hold your ground. Stand still and you go over the edge, and the air sets you back for a part of your health.', zone: 'gate',
+    say: 'When it hangs still and the dust runs, sprint against the wind. A length of railing that still stands will hold you.',
+    at: [0, -189, Math.PI], y: 0, setup() { leviathans(); }, open() { const f = G.foes.find((x) => x.id === 'leviathan:0'); if (f) f.lv.late(); } },
   'gate-drawbridge': { name: 'The Old Gate: the bridge let down', what: 'On the apron before the keeper’s ground, at the rolled bridge on its edge, the hall cleared. Let it down and watch it run out along the old line to the ledge you came in by: the short way, for next time.', zone: 'gate',
     say: 'Let the bridge down, and walk back over it to the way in.',
     at: [1.2, OLDGATE.short.z0 - 1.6, Math.PI * 0.94], setup() { seasoned(); setFlag('been_inside'); for (let i = 0; i < 7; i++) S.w.dead['hall:' + i] = true; S.w.dead['wraith:0'] = S.w.dead['wraith:1'] = true; } },   /* (Session 3534) */
@@ -1336,6 +1346,7 @@ export const JUMPS = {
   ...bookJumps({ after, facing }),
   ...stoneJumps({ runner, setFlag, S }),   /* the old stones, asleep, waking and ready to touch (Session 3826) */
   ...actJumps({ before, facing, arrived, seasoned, wake: WAKING, carry, hand, met, grise: GRISE_AT.road, smallGate: RUIN_AT.path }),   /* the first act joined (Session 3700): written in game/actjumps.js */
+  ...titanJumps({ blooded, glide() { S.c.glide = true; S.c.bonus.mp = 60; } }),   /* a giant of 130 metres, a trial (Session 3981): written in actors/titan.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
   ...markJumps({ facing, arrived, met }),   /* the marks in the world (Session 3977) */
@@ -1440,6 +1451,7 @@ G.on('far', (all) => {
   const rows = Object.entries(JUMPS), put = (key, after, more) => rows.splice(rows.findIndex(([k]) => k === key) + (after ? 1 : 0), 0, ...Object.entries(more));
   put('ironhaven-cliff', true, all.ironJumps({ facing, leaper, glider, runner, blooded, seasoned, S }));
   put('wood-map', false, all.chaseJumps({ again: () => runJump('ironhaven-chase'), findDay, S, fade: (v, secs) => chaseFade(v, secs) }));
+  if (all.markJumps) put('pass', true, all.markJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Mark's (world/mark-parts.js; Session 4008) */
   put('pass', true, all.coastJumps({ facing, leaper, glider, runner, blooded, seasoned, findDay, S, G }));   /* the Gilded Coast's, its pieces' own (world/coast-parts.js; Session 3697) */
   for (const k in JUMPS) delete JUMPS[k]; for (const [k, j] of rows) { JUMPS[k] = j; j.id = k; }
 });
@@ -1462,7 +1474,7 @@ export function runJump(id) {
   id = here(id);
   if (G.Panels && (G.Panels.current === 'inventory' || G.Panels.current === 'book' /* (the day-book's: Session 3922) */ || G.Panels.current === 'map' /* (the chart's: Session 3858) */)) G.Panels.close();   /* nor the pack, which `items-all` opens: the journal's own line is in play.js (Session 3622) */
   if (isFar(id)) { chaseFade(1, 0.2); whenFar(() => { if (!runJump(id)) chaseFade(0, 0.6); }); return true; }
-  const j = JUMPS[id]; if (!j) return false;
+  const j = JUMPS[id]; if (!j) return false; bring(j.zone);
   // from here to the next page load this telling keeps rows of its own
   /* One that `lives` (the long links of the first act; Session 3761) is played over hours: its rows are its own and are kept, so the link
      opened again goes on from its last save. `&fresh=1` on it begins it over, once: it leaves the address, or a reload would begin it over again.

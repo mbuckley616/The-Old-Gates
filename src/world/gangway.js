@@ -79,13 +79,13 @@ export const Gangway = {
   },
   /* what the wheel is offered. Looked for a few times a second and only by a quay */
   offer(s) {
-    if (!s || !s.cross || !s.ship || !s.on || this.tied || s.set || Math.abs(s.v) > TIE.pace || G.zone !== s.zone || G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return (this.seen = null);
+    if (!s || !(s.cross || s.apart) || !s.ship || !s.on || this.tied || s.set || Math.abs(s.v) > TIE.pace || G.zone !== s.zone || G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return (this.seen = null);
     if (G.t - this.seenT < TIE.every && G.t >= this.seenT) return this.seen; this.seenT = G.t; this.seen = null;
     for (const q of PLACES) { if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const b = q.b.foot; if (Math.hypot(b[0] - s.x, b[2] - s.z) > 36) continue; const r = this.fits(s, q); if (r) return (this.seen = r); } return null;
   },
   /* the nearest place she could be tied up at, for one who has the wheel, or null: where she would lie there (along the stone from where she is now), how far off, and whether *Tie up* is offered now (Session 3987) */
   near(s) {
-    if (!s || !s.cross || !s.ship || !s.on || !s.helm || this.tied || G.zone !== s.zone || G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return null; let best = null;
+    if (!s || !(s.cross || s.apart) || !s.ship || !s.on || !s.helm || this.tied || G.zone !== s.zone || G.fogHeld || G.tradeHeld || (G.raid && G.raid.on)) return null; let best = null;
     for (const q of PLACES) {
       if (q.b.region !== s.zone || !there(q) || q.b.slack) continue; const f = frame(q.b), l = into(f, s.x, s.z, s.yaw), a = clamp(l.a, f.a + q.run[0], f.a + q.run[1]), d = Math.hypot(l.a - a, l.o - f.o); if (d > TIE.seen || (best && d > best.d)) continue;
       const [x, z] = from(f, { a, o: f.o, q: 0 }); best = { id: q.id, q, x, z, d };
@@ -117,8 +117,8 @@ export const Gangway = {
 
   /* asked by the ship before she moves: true, and she has been moved here */
   tie(s, dt) {
-    if (!s.cross || !s.ship || G.zone !== s.zone) { if (this.at) this.off(); this.tied = this.from = null; return false; }
-    const [X, Z] = G.crossing.at(); if (this.w !== S.w || !this.last || Math.hypot(X - this.last[0], Z - this.last[1]) > 4) { this.w = S.w; this.tied = this.from = null; this.fresh = 2; } this.last = [X, Z];
+    if (!(s.cross || s.apart) || !s.ship || G.zone !== s.zone) { if (this.at) this.off(); this.tied = this.from = null; return false; }
+    const [X, Z] = s.cross ? G.crossing.at() : [s.x, s.z]; if (this.w !== S.w || !this.last || Math.hypot(X - this.last[0], Z - this.last[1]) > 4) { this.w = S.w; this.tied = this.from = null; this.fresh = 2; } this.last = [X, Z];
     if (this.fresh > 0) { this.fresh -= dt; if (this.tied || s.set || Math.abs(s.v) > 0.4) this.fresh = 0; else if (this.adopt(s)) this.fresh = 0; else if (this.fresh <= 0 && flag('tied')) setFlag('tied', false); }
     const k = this.tied; if (!k) return this.from ? this.cast(s, dt) : false; const b = k.q.b;
     if (s.set) { const f = frame(b); this.from = { q: k.q, o: into(f, s.x, s.z, s.yaw).o, t: 0, u: 0 }; this.free(); say('fog_rope', _a.set(s.x, 3, s.z), 0.5); return this.cast(s, dt); }

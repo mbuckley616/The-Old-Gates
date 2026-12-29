@@ -16,7 +16,7 @@ const NAMES = [...STABLED.filter((q) => q[2]).map((q) => q[2]), ...FIELDED.map((
 export const LAMPS = [], hour = () => G.sky.hour, dark = () => hour() >= 17.6 || hour() < 6.8;
 let made = null, glow = null;
 /* nine of the sills there are, the inn's four, and one at each house along the road */
-function pick() {
+export function pick() {
   const by = {}; for (const s of SILLS) (by[s.house] ||= []).push(s); const out = [];
   out.push(...by.inn || []); for (let r = 0; out.length < 9 && r < 6; r++) for (const k in by) if (k !== 'inn' && by[k][r] && out.length < 9) out.push(by[k][r]);
   return out;
@@ -31,8 +31,8 @@ function make() {
 }
 function tick() {
   if (!G.started || G.zone !== 'deepwood' || !G.builtOf || !G.builtOf.deepwood || !SILLS.length || (!made && town() !== 'keep')) return;
-  if (!made) make(); const on = town() === 'keep', lit = on && dark(), held = !!(G.hild && G.hild.T.holds); made.visible = on;
-  for (let i = 0; i < LAMPS.length; i++) { const L = LAMPS[i], here = !(i === 8 && held); L.m.visible = here; L.f.visible = lit; L.halo.zone = lit && here ? 'deepwood' : ''; }
+  if (!made) make(); const on = town() === 'keep', street = G.wickstreet, by = (i) => on && (street && street.knows(i) ? street.lit(i) : dark()) /* (by whoever goes round with the light, once they are about: world/wickstreet-crowd.js; Session 3980) */, held = !!(G.hild && G.hild.T.holds); made.visible = on;
+  for (let i = 0; i < LAMPS.length; i++) { const L = LAMPS[i], here = !(i === 8 && held), lit = by(i); L.m.visible = here; L.f.visible = lit; L.halo.zone = lit && here ? 'deepwood' : ''; }
 }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };
 /* the low ones may be read from the road */

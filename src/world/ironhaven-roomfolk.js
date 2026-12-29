@@ -10,6 +10,7 @@
    through after a moment, so nobody can shut you in.
    Loaded by `ironhaven-rooms.js` after the page is up, because a person is an actor and the land's modules are read before the actors'.
    `G.roomfolk` is the controller; `.on = false` puts everyone away, for a check */
+import { IRON, onTop } from '../actors/hotiron.js';
 import { G } from '../game/ctx.js';
 import { Zones } from './collide.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
@@ -226,7 +227,7 @@ export class RoomFolk {
 
   draw(c, dt, p) {
     const s = c.st, S = c.path ? null : c.at, d = Math.hypot(c.pos.x - p.pos.x, c.pos.z - p.pos.z), level = Math.abs(p.pos.y - c.pos.y) < 2; let look = null, does = S ? S.does : null;
-    if (does === 'chat' && !c.with) does = 'stand'; if (does === 'talk' && !c.with) does = 'drink'; if (does === 'serve' && c.here < 0) does = 'tray';
+    if (!does && c.path && c.props.iron && c.at && c.to && WORKS.has(c.at.does) && WORKS.has(c.to.does)) does = 'bring'; if (does === 'chat' && !c.with) does = 'stand'; if (does === 'talk' && !c.with) does = 'drink'; if (does === 'serve' && c.here < 0) does = 'tray';
     const src = S && S.on ? S : c.path && c.k > 0 ? (c.seg === 0 && c.at && c.at.on ? c.at : c.to) : null;
     /* the seat, in this body's own measure: it is drawn `sc` times its size */
     let rest = null; if (src && c.k > 0) { rest = c.rest; rest.kind = src.on === 'lie' ? 'lie' : 'sit'; rest.k = c.k; rest.h = src.h; rest.feet = src.on === 'lie' ? 0.72 : 0; rest.pose = src.on === 'lie' ? null : (P, A, e, h, hy) => { const y = REST[src.on](P, A, e, h, hy); c.dy = y - 0.98; if (e > 0.35 && c.doing && !c.wear) (POSES[c.doing] || POSES.none)(P, A.t, c); return y; }; }
@@ -241,7 +242,7 @@ export class RoomFolk {
     c.doing = does || (c.load ? 'box' : c.carry === 'tray' ? 'tray' : null);
     const tool = does === 'hammer', drill = does === 'drill', walk = !!c.path, vx = c.fresh ? 0 : (walk ? c.vx : 0) + (c.sx || 0), vz = c.fresh ? 0 : (walk ? c.vz : 0) + (c.sz || 0), v = Math.hypot(vx, vz), k = v > 2 ? 2 / v : 1, live = rest && c.k > 0.35;
     s.x = c.pos.x; s.y = c.pos.y; s.z = c.pos.z; s.yaw = c.yaw; s.vx = live ? 0 : vx * k; s.vz = live ? 0 : vz * k; s.armed = post || tool || drill; s.look = look; s.rest = rest;
-    s.mark = tool && S && S.mark || null; s.gesture = c.pointing && !post ? c.pointing : post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
+    s.mark = tool && S && S.mark ? onTop(S.mark, S.top, c.sc) : null; s.iron = tool ? IRON.thick : 0; s.gesture = c.pointing && !post ? c.pointing : post ? bearing(c) : live ? null : tool ? (c.anim.draw < 1 ? null : 'hammer') : POSES[c.doing] && !(tool && c.anim.draw < 1) ? c.hands : null;
     /* the first frame of one set down in their place: settled at once, not seen easing into it */
     if (c.fresh) { c.fresh = false; if (s.armed) c.anim.draw = 1; for (let i = 0; i < 5; i++) c.anim.update(0.12, s); }
     c.anim.update(dt, s); hold(c);
@@ -253,4 +254,5 @@ export class RoomFolk {
     a.k = damp(a.k, this.open ? 1 : 0, this.open ? 6 : 3.5, dt); a.g.visible = a.k > 0.02; if (!a.g.visible) return; const t = a.k * 1.45, d = this.row.door; a.leaf.scale.set(d.w, d.h, 1); a.leaf.rotation.y = -t; a.dark.material.color.setRGB(DAY.col.x * 0.42 * DAY.k + 0.01, DAY.col.y * 0.42 * DAY.k + 0.009, DAY.col.z * 0.42 * DAY.k + 0.012);
   }
 }
+const WORKS = new Set(['hammer', 'fire']);   /* between these a smith carries the iron (actors/hotiron.js) */
 G.roomfolk = new RoomFolk(); G.actors.push(G.roomfolk);

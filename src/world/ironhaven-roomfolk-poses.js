@@ -4,9 +4,11 @@
    Hands are given in the body's own frame as `actors/anim.js` has it (x right, y up from the soles, forward is −z), standing. One who
    sits has the same hands lowered by `c.dy`, how far the hips have come down; what is laid on a table is given from its top, `c.T`.
    A thing held is drawn at the fist after the arms are solved (`after`), upright whatever the wrist does, so it never leaves the hand */
+import { HotIron, atFire, bringing } from '../actors/hotiron.js'; import { ANVIL } from '../actors/hammering.js';
 import { lambert, RIM } from '../render/shared.js';
 import { G } from '../game/ctx.js';
 import { clamp, sat, smooth } from '../core/util.js';
+import { folded } from '../actors/anim.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const PINE = 0x7a5a36, DARK = 0x4a3422, CLAY = 0x7d5a40, IRON = 0x4a4d52, PAPER = 0xcfc3a2;
@@ -51,7 +53,7 @@ export const POSES = {
   harp(P, t, c) { const a = Math.sin(t * 3.1), b = Math.sin(t * 2.3 + 1); R(P, c, 0.1, 1.42 + 0.06 * a, -0.44 - 0.04 * b); L(P, c, -0.1, 1.4 + 0.08 * b, -0.5 + 0.04 * a); P.rd.set(-1, 0.3, 0); P.lean = 0.14; P.head = -0.12; },
   mend(P, t, c) { const k = Math.sin(t * 1.6) * 0.5 + 0.5; R(P, c, 0.06 + 0.14 * k, 1.24 + 0.1 * k, -0.3); L(P, c, -0.08, 1.22, -0.3); P.rd.set(-1, 0.3, 0); P.lean = 0.14; P.head = -0.4; c.work = 1; },
   /* ---- on the feet ---- */
-  stand(P, t, c) { P.head = Math.sin(t * 0.3 + c.ph) * 0.04; if (c.i % 2) { R(P, c, -0.1, 1.2, -0.2); L(P, c, 0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); } else { R(P, c, 0.06, 1.0, -0.2); L(P, c, -0.05, 1.02, -0.215); P.rd.set(-0.8, -0.3, -0.5); } },
+  stand(P, t, c) { P.head = Math.sin(t * 0.3 + c.ph) * 0.04; if (c.i % 2) { folded(P); } else { R(P, c, 0.06, 1.0, -0.2); L(P, c, -0.05, 1.02, -0.215); P.rd.set(-0.8, -0.3, -0.5); } },
   back(P) { P.rw = P.lw = 1; P.rh.set(0.07, 0.98, 0.2); P.lh.set(-0.07, 0.96, 0.21); P.rd.set(-0.8, -0.4, 0.3); },
   chat(P, t, c) { const on = Math.sin(G.t * 0.37 + (c.pair || 0)) * (c.turn || 1) > -0.2; if (!on) { POSES.stand(P, t, c); return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; R(P, c, 0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05, 0.8); P.rd.set(0, 0.3, -1); P.twist = Math.sin(t * 0.7) * 0.06; },
   rail(P, t, c) { Rt(P, c, 0.2, 0.06, -0.33); Lt(P, c, -0.2, 0.06, -0.33); P.rd.set(-1, 0, 0); P.lean = 0.2; P.head = -0.12 + Math.sin(t * 0.27) * 0.06; },
@@ -66,6 +68,7 @@ export const POSES = {
   dip(P, t, c) { const u = (t / 8) % 1, k = smooth(0.1, 0.3, u) * (1 - smooth(0.42, 0.66, u)), y = 1.32 - 0.24 * k; P.rw = P.lw = 1; P.rh.set(0.24, y, -0.42); P.lh.set(-0.24, y, -0.42); P.rd.set(0, 1, 0); P.lean = 0.1 + 0.08 * k; P.head = -0.34; c.rod = 1; },
   grind(P, t) { const k = Math.sin(t * 1.5) * 0.09; P.rw = P.lw = 1; P.rh.set(0.24 + k, 1.03, -0.42); P.lh.set(-0.24 + k, 1.03, -0.44); P.rd.set(0, 0, -1); P.lean = 0.2; P.head = -0.36; },
   oil(P, t, c) { const k = Math.sin(t * 1.7); Lt(P, c, -0.24, 0.07, -0.34); Rt(P, c, 0.08 + 0.17 * k, 0.09, -0.36); P.rd.set(-1, 0, 0); P.lean = 0.2; P.head = -0.4; c.rag = 1; },
+  fire: atFire, bring: bringing,   /* a smith's iron in the coals, and carried (Session 4019) */
   tongs(P, t) { P.rw = P.lw = 1; const k = Math.sin(t * 0.6) * 0.03; P.rh.set(0.14, 1.02 + k, -0.4); P.lh.set(-0.1, 1.05 + k, -0.44); P.rd.set(0, 0, -1); P.lean = 0.16; P.head = -0.28; },
   /* the one held stroke at a man of straw, and back to guard */
   drill(P, t, c) { const u = (t / 2.6 + c.ph) % 1, up = smooth(0.3, 0.52, u) * (1 - smooth(0.56, 0.66, u)), hit = smooth(0.58, 0.67, u) * (1 - smooth(0.78, 0.96, u)); P.rw = 1; P.lw = 0.8; P.rh.set(0.2 - 0.14 * hit, 1.15 + 0.5 * up - 0.02 * hit, -0.34 + 0.2 * up - 0.18 * hit); P.rd.set(-0.15 - 0.25 * hit, 0.75 + 0.5 * up - 0.75 * hit, -0.7 + 0.9 * up - 0.4 * hit); P.lh.set(-0.2, 1.12, -0.24); P.lean = 0.08 - 0.06 * up + 0.16 * hit; P.twist = -0.22 * up + 0.24 * hit; P.crouch = 0.05 + 0.04 * hit; },
@@ -122,13 +125,14 @@ const MAKE = {
 };
 let HOT = null, FLAME = null;
 export function prop(kind) {
+  if (kind === 'iron') { const m = new HotIron(); m.visible = false; return m; }   /* a smith's, in his tongs (actors/hotiron.js; Session 4019) */
   const g = made[kind] || (made[kind] = MAKE[kind]());
   const m = new THREE.Mesh(g, kind === 'hot' ? HOT || (HOT = new THREE.MeshBasicMaterial({ color: new THREE.Color(2.4, 0.62, 0.12) })) : mat()); m.castShadow = kind !== 'hot' && kind !== 'spoon' && kind !== 'quill'; m.visible = false; m.userData.kind = kind;
   if (kind === 'taper') { const f = new THREE.Mesh(made.flame || (made.flame = new THREE.OctahedronGeometry(0.016, 0).scale(1, 1.9, 1)), FLAME || (FLAME = new THREE.MeshBasicMaterial({ color: new THREE.Color(4, 2.1, 0.6) }))); f.position.set(0, 0.02, -0.42); m.add(f); }
   return m;
 }
 /* the things each kind of work is done with, made with the body */
-export const NEEDS = { eat: ['bowl', 'spoon'], drink: ['mug'], talk: ['mug'], write: ['quill'], copy: ['quill', 'open'], read: ['open'], tally: ['ledger', 'quill'], wipe: ['rag'], oil: ['rag', 'blade'], shelve: ['book'], sweep: ['broom'], stir: ['ladle'], taper: ['taper'], dip: ['rod'], grind: ['blade'], tongs: ['bar', 'hot'], heave: ['crate'], serve: ['tray'], mend: ['work'], sleep: ['blanket'], hammer: ['hot', 'bar'] };
+export const NEEDS = { eat: ['bowl', 'spoon'], drink: ['mug'], talk: ['mug'], write: ['quill'], copy: ['quill', 'open'], read: ['open'], tally: ['ledger', 'quill'], wipe: ['rag'], oil: ['rag', 'blade'], shelve: ['book'], sweep: ['broom'], stir: ['ladle'], taper: ['taper'], dip: ['rod'], grind: ['blade'], tongs: ['bar', 'hot'], heave: ['crate'], serve: ['tray'], mend: ['work'], sleep: ['blanket'], hammer: ['iron'], fire: ['iron'], bring: ['iron'] };
 
 /* the fist's middle, in the body's frame */
 function fist(c, side, out) { const h = side > 0 ? c.rig.bones.handR : c.rig.bones.handL; out.set(0, -0.075, -0.005).applyMatrix4(h.matrixWorld); return c.rig.root.worldToLocal(out); }
@@ -143,13 +147,14 @@ const LAY = {
   book(c, m) { fist(c, -1, _a); m.position.set(_a.x + 0.03, _a.y - 0.02, _a.z - 0.02); }, broom: pole, ladle: pole,
   taper(c, m) { fist(c, 1, _a); m.position.copy(_a); m.quaternion.setFromUnitVectors(_b.set(0, 0, -1), _a.set(0, 0.62, -0.78).normalize()); },
   rod(c, m) { fist(c, 1, _a); fist(c, -1, _b); m.position.copy(_a).add(_b).multiplyScalar(0.5); }, blade(c, m) { if (c.doing === 'oil') { m.position.set(-0.02, c.T + 0.03, -0.42); return; } fist(c, 1, _a); fist(c, -1, _b); m.position.copy(_a).add(_b).multiplyScalar(0.5); },
-  bar(c, m) { if (c.doing !== 'hammer') { pole(c, m); return; } fist(c, -1, _a); m.position.copy(_a); m.quaternion.setFromUnitVectors(_b.set(0, 0, -1), _a.set(-_a.x, c.T + 0.02 - _a.y, -0.62 - _a.z).normalize()); m.position.y += 0; }, hot(c, m) { if (c.doing === 'hammer') { m.position.set(0, c.T + 0.02, -0.68); return; } fist(c, 1, _a); fist(c, -1, _b); _b.sub(_a).normalize(); m.position.copy(_a).addScaledVector(_b, 0.58); m.quaternion.setFromUnitVectors(_a.set(0, 0, -1), _b); },
+  iron(c, m) { m.lay(c.anim, c.doing === 'hammer' ? 'strike' : c.doing === 'bring' ? 'bring' : c.at && c.at.id === 'quench' ? 'dip' : 'fire', c.st.mark || ANVIL); },
+  bar: pole, hot(c, m) { fist(c, 1, _a); fist(c, -1, _b); _b.sub(_a).normalize(); m.position.copy(_a).addScaledVector(_b, 0.58); m.quaternion.setFromUnitVectors(_a.set(0, 0, -1), _b); },
   crate(c, m) { fist(c, 1, _a); fist(c, -1, _b); m.position.copy(_a).add(_b).multiplyScalar(0.5); m.position.z -= 0.06; m.rotation.set(0, 0, 0); }, tray(c, m) { fist(c, -1, _b); m.position.set(0, _b.y + 0.03, _b.z - 0.09); }, blanket(c, m) { m.position.set(0, c.st.rest ? c.st.rest.h / c.sc + 0.02 : 0, 0); },
 };
 /* the things drawn in the hands this frame: what this work needs, and whatever is carried between two pieces of it */
 export function hold(c) {
   const need = NEEDS[c.doing]; for (const k in c.props) {
-    const m = c.props[k]; m.visible = k === 'crate' ? !!c.load : k === 'tray' ? c.carry === 'tray' || c.doing === 'serve' || c.doing === 'tray' : k === 'hot' || k === 'bar' || k === 'blanket' ? c.doing !== null && !!need && need.includes(k) && c.settled > 0.5 : (!!need && need.includes(k) && c.settled > 0.5) || c.carry === k;
+    const m = c.props[k]; m.visible = k === 'iron' ? !!need && need[0] === 'iron' : k === 'crate' ? !!c.load : k === 'tray' ? c.carry === 'tray' || c.doing === 'serve' || c.doing === 'tray' : k === 'hot' || k === 'bar' || k === 'blanket' ? c.doing !== null && !!need && need.includes(k) && c.settled > 0.5 : (!!need && need.includes(k) && c.settled > 0.5) || c.carry === k;
     if (m.visible) LAY[k](c, m);
   }
 }

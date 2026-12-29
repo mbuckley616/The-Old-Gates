@@ -1,6 +1,6 @@
 // Where does the ground come through what is built on it? (Session 3885)
 //
-//   node tools/poke.mjs                        the four regions, worst first
+//   node tools/poke.mjs                        every region, worst first
 //   node tools/poke.mjs coast --top=40         one of them, and how many lines of each kind
 //   node tools/poke.mjs vale --only=barn       only the things whose name holds this
 //   node tools/poke.mjs vale --at=-63,215,20   only what stands within 20 m of a place
@@ -21,7 +21,7 @@ import path from 'node:path';
 import { open } from '../tests/lib/kit.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const JUMP = { vale: 'hamlet', deepwood: 'deepwood', ironhaven: 'ironhaven', coast: 'coast' };
+const JUMP = { vale: 'hamlet', deepwood: 'deepwood', ironhaven: 'ironhaven', coast: 'coast', mark: 'mark' /* (its grey blocks only, till its pieces are built; Session 4008) */ };
 const want = process.argv.slice(2).filter((s) => !s.startsWith('--')), list = want.length ? want : Object.keys(JUMP);
 const top = Number(arg('top', 20)), pics = Number(arg('pics', 0)), kinds = arg('kinds', 'floor,wall,foot,twin,grass').split(','), out = arg('out', 'tests/out/poke'), at = arg('at', '');
 const game = await open({ width: 640, height: 400 }), page = game.page, all = {}; page.setDefaultTimeout(0);

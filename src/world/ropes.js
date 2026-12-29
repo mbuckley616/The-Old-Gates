@@ -25,10 +25,10 @@ import { clamp, lerp, smooth } from '../core/util.js';
 export const HANG = { most: 0.3, air: 0.008, drag: 0.5, hand: 0.1, hold: 0.3, bend: 0.05, off: 0.3, grip: 1.25, draw: 0.62, round: 1.75, secs: 1.15, take: 0.35 };
 const N = 14, mv = [0, 0];
 export class Rope {
-  constructor({ zone, foot, top, out, mesh = null, r = 0.06, solid = true }) {
+  constructor({ zone, foot, top, out, mesh = null, r = 0.06, solid = true, thick = 0.026 }) {
     this.foot = foot; this.top = top; this.L = top[1] - foot[1]; this.a = [0, 0]; this.w = [0, 0]; this.q = [0, 0]; this.v = [0, 0]; this.g = foot[1] + this.L * 0.35; this.load = null; this.k = 0; this.seed = foot[0] * 1.7 + foot[2]; this.zone = zone;
     this.p = Array.from({ length: N + 1 }, (_, i) => [0, 1, 2].map((j) => lerp(foot[j], top[j], i / N))); const l = Math.hypot(...out) || 1; this.o0 = [out[0] / l, out[1] / l];
-    this.way = wayOf({ kind: 'rope', p: this.p, hi: top[1], out, step: 0.12 }); this.way.rope = this; this.mesh = mesh; this.base = mesh ? mesh.geometry.attributes.position.array.slice() : null; if (mesh) mesh.frustumCulled = false; this.pt = [0, 0];
+    this.way = wayOf({ kind: 'rope', p: this.p, hi: top[1], out, step: 0.12, r: thick /* how thick it is to a hand: half through, in metres */ }); this.way.rope = this; this.mesh = mesh; this.base = mesh ? mesh.geometry.attributes.position.array.slice() : null; if (mesh) mesh.frustumCulled = false; this.pt = [0, 0];
     this.post = solid ? Zones[zone].circle((foot[0] + top[0]) / 2, (foot[2] + top[2]) / 2, r + Math.hypot(top[0] - foot[0], top[2] - foot[2]) / 2, foot[1] - 0.6, top[1]) : null;
   }
   shut(on) { if (this.post) this.post.dead = !on; }

@@ -197,13 +197,10 @@ as drawn are about 550,000 triangles (A and B) and 1.4 million (C), for close pi
 - **Stone's moves** exist as test powers (`src/game/stoneway.js`): charge, slab, pillar, ridge, heave. The gate's own cast is
   the Ring (`docs/design/gate-casts.md`). A move is given by `earnStone` at a broken stone, seen from the first day and asleep
   until the gate is done.
-- **The giant** was the largest single risk, and has been tried in grey at its size (Session 3981, pull request #3558; `?jump=titan` once that lands). It can be
-  climbed and stood on while it moves, by rules of its own (`src/actors/titan.js`), since the stone giant's do not reach that
-  size. What it taught is told in that pull request. Still owed: its own body in place of the grey one, bending where it
-  moves (these are carved in one pose), a fight, and ledges to rest on in a climb of two or three minutes.
-  - A must get up from one knee, and his beard must break from the floor. His back is the ground of the fight.
-  - B's plaits are two ropes to climb, floor to shoulder; her robe is the hard part, since cloth must open to let her step.
-  - C has no behind, so there is no safe side. It climbs out of the floor before it can stand. Three legs, six arms: the most work.
+- **The giant** is C, the three faces (Michael, 28 Dec 2026), and is built as a body on test links (Session 3981, pull request #3558;
+  `?jump=titan`). It lets go with one hand after another and takes hold again, turns the nearest face to you, and can be climbed, stood on
+  and ridden while it moves, by rules of its own (`src/actors/titan.js`; its shape is carved by `tools/carve-titan.mjs`). Still owed: a
+  fight, letting go for good when a weight is let down, and lying where it fell.
 - **The weights** are three small places, each one lesson of weight: load it, balance it, let go of it. The way down between
   them has trolls on the floor and gargoyles in the niches, both built.
 - **Taken or mended** is a world flag. The mountain's top is a mesh with two shapes, so that it can be seen from the sea.
@@ -227,7 +224,7 @@ as drawn are about 550,000 triangles (A and B) and 1.4 million (C), for close pi
 | 10 | The giant's fight in his hall, the seal, both endings | 9 |
 | 11 | The farm, the frozen fall and the avalanche slope | 0 |
 | 12 | The whirlpool, the whale's hall, the black sand | 0 |
-| 13 | The iron mine | 0 |
+| 13 | The iron mine, and adamant in it: the one new metal the Mark brings (his A on #3557, 28 Dec 2026) | 0 |
 | 14 | Bears in pairs; snow on the trolls; the ring of shields | 0 |
 | 15 | Stone's five places and its moves | 10 to 13 |
 | 16 | Rooms behind doors | 3 to 7 |

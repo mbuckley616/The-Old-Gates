@@ -194,6 +194,7 @@ function gloves(M, o) {
     /* three lames over the back of the hand, each lapping the next */
     if (o.plate) { for (let i = 0; i < 3; i++) M.sheet((u, v) => { const a = (u - 0.5) * PI * 0.92, h = 0.0 + i * 0.075 + v * 0.088, [w, , d] = along(row, mix(0.5, 0.86, (h + 0.02) / 0.27)); return ring(a, 0, h, 0, w + 0.012 - v * 0.006, d + 0.022 - v * 0.014); }, 16, 3); M.sheet((u, v) => at(u, 0.02 + v * 0.05, 0.012), 26, 1); }
     else { M.ink(o.dark, { jit: 0.1 }); for (const x of [-0.075, 0, 0.07]) M.tube([[x * 1.05, 0.15, 0.062], [x * 0.9, 0.08, 0.074], [x * 0.75, 0.02, 0.079]], 0.006, { seg: 5 }); }
+    if (o.knap) for (let i = 0; i < 3; i++) { const p = at(0.0, 0.04 + i * 0.14, -0.01); splint(M, o.knap, p, [p[0] + 0.07, p[1] - 0.15, p[2] + 0.02], 0.036 - i * 0.004); }
     if (o.fold) M.ink(o.fold, { jit: 0.06, tint: (c, x, y, z) => c.multiplyScalar(0.84 + 0.26 * noise(x * 14, y * 14, z * 14)) }).sheet((u, v) => { const p = at(u, v * 0.19, 0.022 + 0.012 * Math.sin(v * PI)); p[1] -= 0.012 * Math.sin(u * TAU * 3); return p; }, 30, 5).sheet((u, v) => at(u, 0.19, 0.022 * (1 - v)), 30, 1).sheet((u, v) => { const p = at(u, 0, 0.022 * (1 - v)); p[1] -= 0.012 * Math.sin(u * TAU * 3) * (1 - v); return p; }, 30, 1);
     if (o.strap) { M.ink(o.strap, { gloss: 0.2 }).sheet((u, v) => at(u, 0.38 + v * 0.055, 0.012), 24, 1); M.metal(o.steel ? GILT : 0x8a7a58).box(0.05, 0.05, 0.014, [0.02, -0.15, 0.115], 0.005); }
     if (o.studs) { M.metal(o.studs); for (const h of [0.035, 0.15]) for (let i = 0; i < 9; i++) { const p = at((i - 4) / 26, h, 0.012); M.ball(0.011, p, { seg: 6 }); } }
@@ -220,6 +221,7 @@ function boots(M, o) {
       M.ink(o.trim, st); for (const h of [0.12, 0.65]) M.sheet((u, v) => at(0.25 + (u - 0.5) * 0.62, h + v * 0.035, 0.031), 22, 1);
       /* the cop: a cap over the knee, and its rim */
       M.ink(o.cop || o.plate, st).put([0.022, 0.335, 0], [0, 0, 0.06], 1, () => { M.sheet((u, v) => { const a = u * TAU, b = v * PI * 0.5; return [Math.cos(b) * 0.082, Math.cos(a) * Math.sin(b) * 0.115, Math.sin(a) * Math.sin(b) * 0.142]; }, 24, 8); M.ink(o.trim, st).tube(Array.from({ length: 16 }, (_, i) => { const a = i / 16 * TAU; return [0, Math.cos(a) * 0.115, Math.sin(a) * 0.142]; }), 0.011, { shut: 1, seg: 6 }); });
+      if (o.knap) { splint(M, o.knap, [0.07, 0.36, 0], [0.16, 0.6, 0.01], 0.055); splint(M, o.knap, [0.04, 0.2, 0.1], [0.09, 0.42, 0.17], 0.036); }
       M.ink(0x2a1d13, { gloss: 0.2 }); for (const h of [0.26, 0.54]) M.sheet((u, v) => at(0.55 + u * 0.4, h + v * 0.045, 0.01), 14, 1);
     }
     if (o.fold) {
@@ -274,6 +276,7 @@ function cuirass(M, o) {
   for (const s of [-1, 1]) for (let i = 0; i < (o.muscle ? 2 : 3); i++) M.metal(i % 2 ? o.trim : o.hex, st).ball(0.13 * (o.k || 1) - i * 0.006, [s * (0.225 + i * 0.026), 0.31 - i * 0.055, 0], { k: [0.95, 0.6, 1.1], seg: 20 });
   if (o.muscle) for (let i = 0; i < 9; i++) { const x = (i - 4) * 0.062, z = 0.15 * Math.sqrt(Math.max(0.1, 1 - (x / 0.3) ** 2)); M.ink(i % 2 ? o.strip : o.strip2, { gloss: 0.15, jit: 0.04 }).box(0.054, 0.24, 0.018, [x, -0.42, z], 0.005); M.metal(o.hex).ball(0.013, [x, -0.5, z + 0.012], { seg: 7 }); }
   else for (let i = 0; i < 3; i++) for (const lip of [0, 1]) M.metal(lip ? o.trim : o.hex, st).sheet((u, v0) => { const v = lip ? 0.84 + 0.16 * v0 : v0, e = (u * 2 - 1) * 0.98, w = 0.282 + (i + v) * 0.018 - i * 0.01; return [e * w, -0.27 - (i + v) * 0.075, (0.13 + (i + v) * 0.012 - i * 0.008) * Math.sqrt(1 - e * e) + 0.026 + lip * 0.004]; }, 30, 2);
+  if (o.knap) for (const s of [-1, 1]) for (const [x, y, X, Y, z, Z, r] of [[0.25, 0.38, 0.44, 0.62, 0, 0.03, 0.055], [0.2, 0.39, 0.28, 0.58, -0.08, -0.14, 0.045], [0.21, 0.38, 0.3, 0.55, 0.09, 0.15, 0.045]]) splint(M, o.knap, [s * x, y, z], [s * X, Y, Z], r);
   if (o.mark) { M.metal(o.mark, st); for (const s of [-1, 1]) M.sheet((u, v) => { const p = lie(0.5 + s * mix(0.2, 0.0, v), mix(0.86, 0.6, v * v) + u * 0.035, 0.012); p[2] += 0.05 * ease(0.4, 1, v) + 0.022; return p; }, 2, 16); const c = lie(0.5, 0.61, 0.092); M.ball(0.034, c, { k: [0.8, 1.1, 0.5], seg: 12 }); }
 }
 function metalHelm(M, o) {
@@ -286,11 +289,14 @@ function metalHelm(M, o) {
     if (o.crest !== undefined) { const L = [], n = 26, r0 = 0.36, hi = o.great ? 0.055 : 0.2, a0 = o.great ? 0.35 : 0.1, a1 = PI * (o.great ? 0.85 : 1.08); for (let i = 0; i <= n; i++) { const a = mix(a0, a1, i / n), r = r0 + hi * Math.pow(Math.sin(PI * mix(0.12, 0.92, i / n)), 0.6); L.push([Math.cos(a) * r, Math.sin(a) * r]); } for (let i = n; i >= 0; i--) { const a = mix(a0, a1, i / n), r = r0 - 0.03; L.push([Math.cos(a) * r, Math.sin(a) * r]); }
       const cs = o.great ? st : { jit: 0.05, tint: (c, x, y, z) => c.multiplyScalar(0.8 + 0.3 * Math.abs(Math.sin(Math.atan2(y, z) * 34))) }; M.ink(o.crest, cs).plate(L, o.great ? 0.03 : 0.065, [0, 0.0, 0], 0.008, [], [0, -PI / 2, 0]); }
     if (o.wing !== undefined) { M.metal(o.wing, st); for (const s of [-1, 1]) for (let i = 0; i < 4; i++) M.plate([[0, 0], [0.05, -0.015], [0.13, 0.12 - i * 0.02], [0.2 - i * 0.01, 0.36 - i * 0.075], [0.08, 0.2 - i * 0.04], [0.0, 0.07]], 0.014, [s * (0.325 + i * 0.008), 0.0 - i * 0.045, 0], 0.004, [], [0, PI / 2 - s * 0.75, 0]); M.ink(0x2f5fae, { gloss: 0.6 }).ball(0.032, [0, 0.0, 0.335], { k: [0.8, 1.1, 0.5], seg: 12 }); }
+    if (o.knap) for (const [a, L, r] of [[0.75, 0.24, 0.05], [0.2, 0.28, 0.055], [-0.35, 0.22, 0.05], [-0.85, 0.17, 0.042]]) splint(M, o.knap, [0, Math.cos(a) * 0.33, Math.sin(a) * 0.32], [0, Math.cos(a) * 0.33 + Math.cos(a - 0.55) * L, Math.sin(a) * 0.32 + Math.sin(a - 0.55) * L], r);
     if (o.horn !== undefined) { M.metal(o.horn, st); for (const s of [-1, 1]) M.tube([[s * 0.29, 0.1, 0.08], [s * 0.4, 0.15, 0.09], [s * 0.47, 0.28, 0.08], [s * 0.44, 0.44, 0.05]], (t) => 0.05 * Math.pow(1 - t, 0.8) + 0.002, { n: 20, seg: 12 }); M.metal(o.band, st).box(0.05, 0.075, 0.03, [0, 0.01, 0.33], 0.01); }
   });
 }
+/* a splinter of adamant from one place to another (Session 4015) */
+const splint = (M, hex, a, b, r) => { M.metal(hex, { metal: 1, gloss: 0.6, jit: 0.02 }).tube([a, a.map((v, i) => mix(v, b[i], 0.25)), b], (t) => r * (t < 0.25 ? 0.7 + 1.2 * t : Math.max(0.02, (1 - t) / 0.75)), { n: 8, seg: 4 }); };
 /* what each metal is made in here: plate, its lit edge, its trim, and the strap under it */
-const OF = { bronze: [0x94693c, 0xb48c58, 0x5e4428, 0x5a2a1c], steel: [0xa2acb8, 0xc2ccd8, 0x7c8692, 0x3e3a44], mithril: [0x7e98be, 0xaec2de, 0xc2ccd8, 0x26324c], orichalcum: [0xa25a42, 0xd09a7c, 0xc8a05a, 0x3a1a1c] };
+const OF = { bronze: [0x94693c, 0xb48c58, 0x5e4428, 0x5a2a1c], steel: [0xa2acb8, 0xc2ccd8, 0x7c8692, 0x3e3a44], mithril: [0x7e98be, 0xaec2de, 0xc2ccd8, 0x26324c], orichalcum: [0xa25a42, 0xd09a7c, 0xc8a05a, 0x3a1a1c], adamant: [0x346a54, 0x84c4a2, 0x1b3a2e, 0x1c1a18] };
 const metalRows = (m, kin, o) => { const [p, e, t, s] = OF[m], S = m + '_';
   return { ...(kin.includes('body') && { [S + (m === 'bronze' ? 'cuirass' : 'plate')]: { size: 0.9, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) { cuirass(M, { hex: p, trim: t, mark: m === 'bronze' ? 0 : t, ...o.body }); } } }), [S + 'helm']: { size: 0.42, up: 0.12, yaw: -0.5, draw(M) { metalHelm(M, { hex: p, band: t, great: m !== 'bronze', ...o.helm }); } },
     ...(kin.includes('hands') && { [S + 'gauntlets']: { size: 0.42, up: 0.1, yaw: 0.2, sway: 0.7, draw(M) { gloves(M, { hex: p, plate: e, steel: 1, strap: s, studs: t, ...o.hands }); } }, [S + 'greaves']: { size: 0.52, up: 0.16, yaw: -0.35, sway: 0.8, draw(M) { boots(M, { hex: 0x2a221b, steel: 1, plate: p, trim: t, cop: e, ...o.legs }); } } }) }; };
@@ -321,6 +327,7 @@ export const THINGS = {
   /* the metals (Session 3950) */
   ...metalRows('bronze', 'body hands', { body: { muscle: 1, strip: 0x8e2c20, strip2: 0x742218 }, helm: { crest: 0xa82a1c }, hands: { mouth: 0.18 }, legs: { keel: 0.012 } }), ...metalRows('steel', 'body', { body: { k: 1 }, helm: { crest: 0x7c8692 } }),
   ...metalRows('mithril', 'body hands', { body: { k: 1.06 }, helm: { crest: 0xc2ccd8, wing: 0xb6c6da }, hands: { mouth: 0.225 }, legs: { keel: 0.04 } }), ...metalRows('orichalcum', 'body hands', { body: { k: 1.14 }, helm: { crest: 0xc8a05a, horn: 0xc8a05a }, hands: { mouth: 0.25 }, legs: { keel: 0.05 } }),
+  ...metalRows('adamant', 'body hands', { body: { k: 1.1, knap: 0x84c4a2 }, helm: { knap: 0x84c4a2 }, hands: { mouth: 0.21, knap: 0x84c4a2 }, legs: { keel: 0.045, knap: 0x84c4a2 } }),   /* (Session 4015) */
   iron_mail: { size: 0.85, up: 0.08, yaw: 0.25, sway: 0.7, draw(M) {
     const cloth = { metal: 1, gloss: 0.4, jit: 0.22, crease: 0.2, tint: (c, x, y) => c.multiplyScalar(0.7 + 0.4 * Math.abs(Math.sin(y * 40))) };
     shirt(M, { hem: -0.36, flare: 0.04, arm: 0.24, wrist: 0.092, hex: 0x5c626a, sleeve: 0x545a62, cloth, skin: (u, v) => ((Math.round(u * 46) + Math.round(v * 56)) % 2 ? 0.004 : -0.004), grid: [46, 56], armN: 32, armSeg: 26, trim: 0x3a2a1c, trimStuff: { gloss: 0.2, jit: 0.04 }, belt: 0x2a1d13, buckle: 0x7a8089 });
@@ -702,6 +709,7 @@ export const THINGS = {
   /* the ten, tied with twine */
   arrows: { size: 0.75, lean: true, up: 0.08, draw(M) { for (let i = 0; i < 10; i++) { const a = i * 2.4, r = i ? 0.028 + 0.022 * Math.sqrt(i) : 0; M.put([Math.sin(a) * r, (i % 3) * 0.02 - 0.02, Math.cos(a) * r], [Math.cos(a) * 0.05, a * 1.7, -Math.sin(a) * 0.05], 0.98, () => arrow(M, 0.62)); } tie(M, 0.13, 0.108, 4, TWINE, 0.012); tie(M, -0.12, 0.105, 4, TWINE, 0.012); } },
   /* what one of them leaves: a chip of fire with a crust going dark at its foot */
+  adamant_shard: { size: 0.24, up: 0.2, draw(M) { const st = { metal: 1, gloss: 0.6, jit: 0.02 }; for (const [a, b, r, c] of [[[0, -0.4, 0], [0.05, 0.5, 0.02], 0.2, 0x346a54], [[0.08, -0.38, 0.05], [0.3, 0.22, 0.08], 0.13, 0x84c4a2], [[-0.07, -0.38, 0.02], [-0.24, 0.1, 0.06], 0.12, 0x4a8a70]]) M.metal(c, st).tube([a, a.map((v, i) => mix(v, b[i], 0.3)), b], (t) => r * (t < 0.3 ? 0.75 + 0.8 * t : Math.max(0.02, (1 - t) / 0.7)), { n: 5, seg: 5 }); } },   /* (Session 4015) */
   ember: { size: 0.07, up: 0.2, draw(M) {
     M.ink(0xff7a1e, { crease: 0.3, jit: 0.12, tint: (c, x, y, z) => { const k = ease(-0.5, 0.35, y + 0.35 * noise(x * 5, y * 5, z * 5)); c.set(0x2a120c); blend(c, 0xd8340c, ease(0.12, 0.4, k)); blend(c, 0xff9a2c, ease(0.4, 0.75, k)); blend(c, 0xffe08a, ease(0.75, 1.05, k)); return 0.15 + 0.8 * ease(0.15, 0.45, k); } }).rock(0.4, [0, -0.02, 0], { k: [0.72, 1.2, 0.66], cuts: 22, deep: 0.5, wob: (q) => { if (q.y > 0) { const s = 1 - 0.5 * q.y; q.x *= s; q.z *= s; } } });
     M.ink(0xffa63a, { glow: 0.9 }); for (const [x, y, z, r] of [[0.33, 0.3, 0.05, 0.022], [-0.3, 0.42, 0.1, 0.016], [0.24, 0.5, -0.1, 0.013], [-0.36, 0.08, -0.08, 0.014]]) M.rock(r, [x, y, z], { fine: 1, cuts: 6 });
@@ -834,6 +842,24 @@ export const THINGS = {
     for (const a of LEG) { const p = at(a, 0.98), s = Math.sign(p[0]), d = Math.sign(p[1]); M.ink(0x1e1816, fur).ball(0.075, [p[0], p[1], p[2] + 0.015], { k: [1.05, 0.9, 0.5], seg: 12, lump: 0.15 }); for (let i = 0; i < 5; i++) { const u = (i - 2) * 0.03, ox = u * -d * s * 0.7 + s * 0.045, oy = u * 0.7 + d * 0.05; M.ink(0xe9dcba, { gloss: 0.6, jit: 0.02, tint: (c, x, y) => blend(c, 0x6b5234, ease(0.05, 0.0, Math.hypot(x - p[0] - ox, y - p[1] - oy))) }).tube([[p[0] + ox, p[1] + oy, p[2] + 0.025], [p[0] + ox + s * 0.032, p[1] + oy + d * 0.034, p[2] + 0.05], [p[0] + ox + s * 0.058, p[1] + oy + d * 0.07, p[2] + 0.02]], cone(0.0135, 0.002, 0.6), { seg: 6, n: 7 }); } }
     M.put([0, 0.5, 0.0], [0.25, 0, 0], 1, () => { M.ink(0x2a211d, fur).ball(0.135, [0, 0, 0], { k: [1.02, 0.98, 0.62], seg: 18, lump: 0.08 }).ball(0.05, [0.105, 0.1, -0.01], { k: [1, 1, 0.55], seg: 10 }).ball(0.05, [-0.105, 0.1, -0.01], { k: [1, 1, 0.55], seg: 10 }); M.ink(0x6d4e34, fur).ball(0.075, [0, -0.045, 0.075], { k: [0.95, 0.85, 0.8], seg: 14 }); M.ink(0x0c0a0a, { gloss: 0.9 }).ball(0.027, [0, -0.025, 0.135], { k: [1.25, 0.85, 0.7], seg: 10 }).ball(0.014, [0.052, 0.03, 0.082], { seg: 8 }).ball(0.014, [-0.052, 0.03, 0.082], { seg: 8 });
       const L = [], R = M.R; for (let i = 0; i < 260; i++) { const a = R() * TAU, r = 0.12 + 0.02 * R(); L.push([[Math.sin(a) * r, Math.cos(a) * r, -0.01], [Math.sin(a) * (r + 0.05), Math.cos(a) * (r + 0.045) - 0.02, 0.01], 0.012]); } M.ink(0x2a211d, { jit: 0.35 }).points(L); });
+  } },
+  /* the white bear's: longer in the neck, yellowing to its edge, a black nose (Session 4016) */
+  white_pelt: { size: 2.2, up: 0.05, sway: 0.75, draw(M) {
+    const at = hide(M, { hex: 0xe4dfd2, back: 0x2a2624, leg: 0.28, thin: 0.2, neck: 0.16, hair: 3400, long: 0.12, tint: (c, x, y) => { blend(c, 0xb9a883, 0.75 * ease(0.26, 0.5, Math.hypot(x, y)) + 0.3 * sat(noise(x * 5, y * 5, 2))); blend(c, 0xffffff, 0.6 * bump(x, 0.1)); } }), fur = { jit: 0.12, crease: 0.9 };
+    for (const a of LEG) { const p = at(a, 0.98), s = Math.sign(p[0]), d = Math.sign(p[1]); M.ink(0xcfc6b0, fur).ball(0.082, [p[0], p[1], p[2] + 0.015], { k: [1.1, 0.9, 0.5], seg: 12, lump: 0.15 }); for (let i = 0; i < 5; i++) { const u = (i - 2) * 0.03, ox = u * -d * s * 0.7 + s * 0.05, oy = u * 0.7 + d * 0.055; M.ink(0x24211f, { gloss: 0.6, jit: 0.02 }).tube([[p[0] + ox, p[1] + oy, p[2] + 0.025], [p[0] + ox + s * 0.03, p[1] + oy + d * 0.034, p[2] + 0.05], [p[0] + ox + s * 0.05, p[1] + oy + d * 0.064, p[2] + 0.02]], cone(0.0135, 0.002, 0.6), { seg: 6, n: 7 }); } }
+    M.put([0, 0.58, 0.0], [0.25, 0, 0], 1, () => { M.ink(0xe0d9c8, fur).ball(0.12, [0, 0, 0], { k: [0.95, 1.15, 0.6], seg: 18, lump: 0.05 }).ball(0.034, [0.1, 0.06, -0.01], { k: [1, 1, 0.55], seg: 10 }).ball(0.034, [-0.1, 0.06, -0.01], { k: [1, 1, 0.55], seg: 10 }).ball(0.07, [0, 0.09, 0.05], { k: [0.85, 1.35, 0.75], seg: 14 }); M.ink(0x0c0a0a, { gloss: 0.9 }).ball(0.027, [0, 0.185, 0.075], { k: [1.2, 0.8, 0.7], seg: 10 }).ball(0.013, [0.05, 0.045, 0.082], { seg: 8 }).ball(0.013, [-0.05, 0.045, 0.082], { seg: 8 }); });
+  } },
+  /* a snow troll's horn: ridged, curled back on itself, white with rime at the root and along the outside (Session 4016) */
+  rimed_horn: { size: 0.6, up: 0.08, yaw: 0.2, draw(M) {
+    const P = []; for (let i = 0; i < 16; i++) { const t = i / 15, a = -0.6 + t * 4.3, r = 0.42 - t * 0.2; P.push([Math.cos(a) * r - 0.02, Math.sin(a) * r, 0.24 * t * t - 0.08]); }
+    M.ink(0x4b4640, { gloss: 0.3, jit: 0.05, crease: 0.4, tint: (c, x, y, z) => { blend(c, 0x2a2623, 0.7 * sat(noise(x * 14, y * 14, z * 14))); blend(c, 0xdff0fa, 0.95 * ease(0.33, 0.44, Math.hypot(x + 0.02, y) + 0.05 * noise(x * 9, y * 9, z * 9))); } }).tube(P, (t) => mix(0.15, 0.012, Math.pow(t, 0.8)) * (1 + 0.09 * Math.sin(t * 95)), { n: 120, seg: 18 });
+    const [x, y, z] = P[0], R = M.R; M.ink(0x2c2f35, { crease: 0.4, jit: 0.1 }).ball(0.155, [x, y - 0.03, z], { k: [1, 0.4, 1], seg: 14, lump: 0.2 });
+    for (let i = 0; i < 9; i++) { const a = R() * TAU, l = 0.08 + R() * 0.1; M.ink(0xbfe2f5, { gloss: 0.8, jit: 0.04 }).tube([[x + Math.cos(a) * 0.13, y + 0.01, z + Math.sin(a) * 0.13], [x + Math.cos(a) * 0.16, y - l, z + Math.sin(a) * 0.15]], cone(0.022, 0.002, 0.8), { seg: 5, n: 4 }); }
+  } },
+  /* the iron from a round shield's middle, dented, on a splintered end of plank (Session 4016) */
+  ring_boss: { size: 0.4, up: 0.12, yaw: 0.35, draw(M) {
+    M.ink(0x7a2c22, { jit: 0.1, crease: 0.4, tint: (c, x, y, z) => { blend(c, 0x6d5a45, sat(noise(x * 6, y * 22, 3) + 0.1)); } }).put([0, 0, -0.1], [0, 0, 0.12], 1, () => { M.ball(0.4, [0.02, 0.1, 0], { k: [1.05, 0.22, 0.06], seg: 14, fine: 2 }).ball(0.4, [-0.03, -0.08, 0], { k: [0.92, 0.23, 0.06], seg: 14, fine: 2 }); });
+    M.put([0, 0, -0.05], [PI / 2, 0, 0], 1, () => { M.metal(0x6d737b, { jit: 0.08, tint: (c, x, y, z) => { blend(c, 0x3a2e28, 0.6 * sat(noise(x * 9, y * 9, z * 9))); } }).lathe([[0.36, 0], [0.37, 0.015], [0.24, 0.03], [0.225, 0.1], [0.17, 0.19], [0.08, 0.235], [0.001, 0.245]], 30); for (let i = 0; i < 8; i++) M.metal(0xa9afb6).ball(0.022, [Math.sin(i * TAU / 8) * 0.3, 0.03, Math.cos(i * TAU / 8) * 0.3], { seg: 8 }); });
   } },
   /* a cow's horn bound in black iron, on its strap */
   chief_horn: { size: 0.45, up: 0.1, yaw: 0.0, draw(M) {

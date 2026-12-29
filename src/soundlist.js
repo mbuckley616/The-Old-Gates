@@ -11,6 +11,12 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['Places', 4013, 'The Mark: the heights', `
+snow_creak@0.6 Loose snow creaks under your weight
+snow_whumpf The snow slope gives: the warning
+snow_roar The slope comes down
+snow_dig@0.6 You dig yourself out of the snow
+windlass_turn@0.8 A hoist is wound up`],
 ['You', 3988, 'The cold', `
 cold_breath@0.8 A long breath in the cold
 cold_shudder@0.9 You shiver, and your teeth chatter
@@ -22,6 +28,7 @@ air_stop The air stops
 air_go The wind comes back
 spring_rise A spring rises
 spring_sink It sinks away
+water_catch An arrow taken by the standing water
 spring_douse It puts out a fire
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
@@ -29,6 +36,10 @@ hull_burst@0.9 A plank breaks and the sea comes in
 hull_leak@0.6 Water running in below
 hull_pump@0.45 One stroke of the pump
 hull_nail@0.8 A nail driven into wet oak`],
+['The sea and the ship', 4014, 'The whirlpool', `
+*whirl@0.8 The sea going down round a rock
+whirl_take The water pulls you under
+whirl_cask A floating cask broken open`],
 ['The sea and the ship', 3851, 'The crews in the fog', `
 fog_deep@0.7 A great bell far below you
 fog_call@1.1 Three men call as they haul
@@ -154,6 +165,14 @@ gate_touch@0.8 You touch the light
 gate_gift@0.45 It goes into you
 gate_flood The water comes back
 *gatehum The open gate humming (goes on)`],
+['Enemies', 0, 'The Mark: bears, trolls and the ring', `
+mw_creep@0.8 A bear creeping on snow
+mw_snore@0.9 A troll asleep under snow
+mw_heave It gets up
+mw_burst It breaks through the snow
+mw_dig It comes under the snow
+mw_beat@0.9 Shields beaten
+mw_wall Thrown on the shields`],
 ['Enemies', 3921, 'The Warden (the dungeon boss): his wind', `
 ww_draw@0.9 He draws the wind in
 ww_slip He slips away from in front of you
@@ -435,6 +454,8 @@ lv_fill Its sails fill
 lv_gust The wind it throws
 lv_empty It breathes out, before it draws you in
 lv_inhale It draws you in
+lv_rail A length of the railing torn away
+lv_stone A length of the railing shifts, and holds
 um_wind It comes apart
 um_iron The Warden’s armour comes apart
 um_water The ice horse comes apart
@@ -485,6 +506,12 @@ wk_crack@0.8 You hit a leg
 wk_knock You hit the shell
 wk_plank You hit the planks
 wk_soft You hit the soft part
+wk_bunch Its back plates rattle
+wk_slap Its hind body lashes out
+wk_hooks Its hooked legs lift
+wk_raking Its hooked legs rake
+wk_rear A leg rears up
+wk_kick A leg kicks down
 wk_mend It pulls planks over itself
 wk_end It dies`],
 ['Enemies', 0, 'What lives in the drowned dungeon', `
@@ -613,6 +640,15 @@ qt_plunge@0.5 Something falls in
 qt_drain The water drains
 qt_flood The water comes back
 qt_taken It takes you`],
+['Doors, chests and machines', 4015, 'The iron mine', `
+mm_knock Three knocks in the rock: a stone is coming
+mm_fall The stone comes down
+mm_wind The weight is wound up
+mm_strike The weight lands, and the green stone rings
+mm_flake@0.5 A flake struck off
+*mm_pick@0.8 A miner’s hammer
+mm_cage The cage going down
+*mm_cage_down The cage lands`],
 ['Doors, chests and machines', 0, 'The ice cave in the cliff', `
 ice_breath@0.95 A cold breath
 ice_scrape@0.9 Sliding

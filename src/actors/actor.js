@@ -113,7 +113,7 @@ export class Actor {
         /* one who stands on a floor well over the land (a ledge on a cliff's face, a bridge's deck: Session 3393) is not
            held by how the land lies far under the feet, only by land that stands over the knees, as in the air */
         const lim = WALK * d + 0.01, gl = z.ground(ox, oz), g0 = p.y - gl > 0.6 ? p.y + 0.6 - lim : gl;
-        if (z.ground(p.x, p.z) - g0 > lim) {
+        if (z.ground(p.x, p.z) > p.y && z.ground(p.x, p.z) - g0 > lim) { /* (and never by land that is still under the feet: a floor laid over ground that climbs to meet it; Session 4018) */
           if (z.ground(p.x, oz) - g0 <= lim) p.z = oz; else if (z.ground(ox, p.z) - g0 <= lim) p.x = ox; else { p.x = ox; p.z = oz; }
         }
       }
@@ -156,7 +156,7 @@ export class Actor {
     }
     this.wet = (z.open || z.water) && p.y < w ? w - p.y : 0;
     if (this.wet > 1.25) { p.y = w - 1.25; this.wet = 1.25; }
-    const f = this.grounded && z.land && z.solid === undefined && p.y > w + 0.05 ? steepAt(z, p.x, p.z, p.y) : null;
+    const f = this.grounded && z.land && z.solid === undefined && p.y > w + 0.05 && g - z.ground(p.x, p.z) < 0.02 /* (on the land itself: one whose footing is a floor, paving a hand over a bank it may be, is on no slope; Session 4029) */ ? steepAt(z, p.x, p.z, p.y) : null;
     this.steep = !!f; if (f) { const dn = this.downhill || (this.downhill = { x: 0, z: 0 }); dn.x = f.x; dn.z = f.z; }
   }
   onLand() {}
