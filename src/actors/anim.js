@@ -632,7 +632,7 @@ export class HumanAnim {
     // ---- feet
     /* in the wind's run (`s.swift`; SWIFT, actors/player.js) the stride is quicker and the foot is down for less of it:
        at eighteen metres a second a sprint's stride left each foot a metre ahead of the body and a metre behind */
-    const wr = s.swift || 0, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rk), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rk), moving = v > 0.3 && mode !== 'dead', gait = this.fw < 0.99;
+    const wr = s.swift || 0, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rk), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rk), moving = (v > 0.3 || (rk > 0.3 && RN.idle < 0.1)) && mode !== 'dead', gait = this.fw < 0.99;
     if (moving && mode === 'move') this.phase = (this.phase + dt / T) % 1;
     let reach = 1e9;
     /* a scene that says where each foot stands ({ at, yaw, lift, pitch }, in the world), for as long as it holds the body by its pose (world/coast-fountain-turn.js; Session 3828) */
@@ -779,6 +779,8 @@ export class HumanAnim {
       _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w);
     }
     if (C.foldR > 0.002 || C.foldL > 0.002) this._fold(C, sc); else if (this.curls) { this.curls = false; const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F; if (F && F.curl) F.curl.Rx = F.curl.Lx = F.curl.Rt = F.curl.Lt = undefined; }
+    /* an empty hand is half shut in a run (Session 4094) */
+    if (rk > 0.05 || this.fists) { const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F, on = rk > 0.05 && C.foldR < 0.01 && C.foldL < 0.01; if (F && F.curl && (on || this.fists)) { this.fists = on; const R = on && !(this.item && this.inHand && !bow) && C.rw < 0.4, L = on && !this.shield && !this.torch && !(bow && this.inHand) && C.lw < 0.4; F.curl.Rx = R ? 0.62 * rk : undefined; F.curl.Rt = R ? 0.45 * rk : undefined; F.curl.Lx = L ? 0.62 * rk : undefined; F.curl.Lt = L ? 0.45 * rk : undefined; } }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
     if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
@@ -797,7 +799,8 @@ export class HumanAnim {
   _runFoot(RN, i, f, p, duty, T, s, zone, v) {
     const sc = this.scale, q = RN.foot[i]; f.ak = f.rn || f.sw < 0 ? Math.max(RN.k, f.ak) : RN.k;
     let up = p >= duty; if (!up && f.rn && f.sw >= 0 && p > duty * 0.6) up = true;   /* (it was let go of early, and its round has not come about yet) */
-    if (!up && f.sw < 0) { const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), x = f.pos.x - s.x, z = f.pos.z - s.z, lat = (x * cy - z * sy) * f.side; if (p > duty * 0.25 && (lat < -0.2 * sc || x * x + z * z > (0.8 * sc) ** 2)) up = true; }   /* turned off it, or left behind: it does not stay to be crossed */
+    if (!up && f.sw < 0) { const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), x = f.pos.x - s.x, z = f.pos.z - s.z, lat = (x * cy - z * sy) * f.side; if (p > duty * 0.25 && (lat < -0.09 * sc || x * x + z * z > (0.8 * sc) ** 2)) up = true; }   /* turned off it, or left behind: it does not stay to be crossed */
+    if (up && !f.rn && f.sw < 0 && p > 0.78) up = false;   /* too late in its round to be swung in what is left of it: it goes with the next */
     if (up) {
       const p0 = f.rn ? q.left : (q.left = p); const u = sat((p - p0) / (1 - p0));
       if (!f.rn) { f.rn = true; if (f.sw >= 0 || f.ak < 0.5) q.from.copy(f.pos).setY(f.pos.y + ANKLE * sc); else q.from.copy(f.an); q.from.x -= s.x; q.from.y -= s.y; q.from.z -= s.z; f.fromPitch = f.pitch; f.fromYaw = f.yaw; }

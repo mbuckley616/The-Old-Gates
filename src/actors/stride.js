@@ -41,13 +41,14 @@ export class Stride {
     this.df = on ? (-dx * sy - dz * cy) * q : damp(this.df, 0, 10, dt); this.ds = on ? (dx * cy - dz * sy) * q : damp(this.ds, 0, 10, dt);
     /* only forward, or nearly: one who goes sideways or back before an enemy steps as he did */
     const want = on && !s.block ? smooth(FROM[0], FROM[1], v) * smooth(0.45, 0.85, vf / Math.max(v, 0.1)) : 0;
-    this.k = damp(this.k, want, 12, dt); if (this.k < 0.001) this.k = 0;
+    this.idle = v > 0.3 ? 0 : (this.idle || 0) + dt;   /* (one who turns right about is still for a moment, and has not stopped) */
+    this.k = damp(this.k, this.idle > 0 && this.idle < 0.1 ? this.k : want, 12, dt); if (this.k < 0.001) this.k = 0;
     this.full = damp(this.full, smooth(FULL[0], FULL[1], v), 9, dt); const F = this.full, go = sat(this.df / 6);
     this.go = go; this.brake = sat(-this.df / 6); this.stop = on && v < 2 ? this.brake : 0;
     /* a stride's time (the first steps are quicker), how much of it a foot is down for, and how far before the hips it comes down */
     this.T = lerp(0.68, 0.52, F) * W.beat * (1 - 0.32 * wind) * (1 - 0.14 * go); this.land = lerp(0.24, 0.21, F) - 0.13 * go + 0.16 * this.brake;
     this.duty = clamp(lerp(0.88, 0.8, F) * (1 + 0.18 * wind) / (Math.max(v, 2.5) * this.T), 0.13, 0.42);
-    this.lean = (lerp(0.1, 0.13, F) + 0.1 * wind) * W.lean + 0.052 * this.df * (this.df > 0 ? 1 : 0.75); this.bank = clamp(this.ds * 0.058, -0.42, 0.42);
+    this.lean = (lerp(0.13, 0.2, F) + 0.1 * wind) * W.lean + 0.052 * this.df * (this.df > 0 ? 1 : 0.75); this.bank = clamp(this.ds * 0.058, -0.42, 0.42);
     return this.k > 0 || Math.abs(this.bank) > 0.002 || Math.abs(this.df) > 0.02 ? this : null;
   }
   /* a foot on the ground: how far it has come up on its toe, `p` of the way through its time there; and its ankle over it (`out`), where it stands at `f.pos` */
@@ -55,8 +56,8 @@ export class Stride {
   ankle(f, sc, out) { const a = Math.max(0, -f.pitch), c = Math.cos(a), n = Math.sin(a), y = f.yaw, z = TOE - TOE * c + ANKLE * n; return out.set(f.pos.x - Math.sin(y) * z * sc, f.pos.y + (TOE * n + ANKLE * c) * sc, f.pos.z - Math.cos(y) * z * sc); }
   /* where a foot is to come down: `t` seconds from now */
   mark(s, sd, sc, t, out) {
-    const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw), v = Math.hypot(s.vx, s.vz) || 1, L = this.land * sc, side = (0.062 * this.W.wide + (this.bank * sd < 0 ? 0.05 : 0) * Math.min(1, Math.abs(this.bank) * 4)) * sd * sc - Math.sin(this.bank) * 0.5 * sc, lat = Math.max(side * sd, 0.02 * sc) * sd;
-    return out.set(s.x + cy * lat + s.vx * t + s.vx / v * L, 0, s.z - sy * lat + s.vz * t + s.vz / v * L);
+    const sy = Math.sin(s.yaw), cy = Math.cos(s.yaw), L = this.land * sc, side = (0.062 * this.W.wide + (this.bank * sd < 0 ? 0.05 : 0) * Math.min(1, Math.abs(this.bank) * 4)) * sd * sc - Math.sin(this.bank) * 0.5 * sc, lat = Math.max(side * sd, 0.02 * sc) * sd;
+    return out.set(s.x + cy * lat + s.vx * t - sy * L, 0, s.z - sy * lat + s.vz * t - cy * L);
   }
   /* the ankle of a foot in the air, `u` of the way, into `f.run.an`; and the foot's own turn */
   swing(A, i, f, u, s, zone, left) {
