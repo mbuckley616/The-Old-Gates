@@ -13,6 +13,8 @@ export const grown = (s) => !(s.child || s.young || s.kid !== undefined);
 /* what a coat, its sleeves, its skirts and the belt are made from, in a look: none of it is on one in their linen */
 const CLOTHES = ['armour', 'surcoat', 'cuirass', 'under', 'coat', 'metal', 'mantle', 'apron', 'pauldron', 'bracer', 'dress', 'rags', 'skirt', 'oneBoot', 'fire'];
 export function linenOf(s) { if (!s.linen) return s; if (!grown(s)) { delete s.linen; return s; } for (const k of CLOTHES) delete s[k]; s.sleeve = s.tunic = s.trousers = s.skin; if (!s.greaves) s.boots = s.skin; return s; }
+/* One who bathes (`bathe`, Session 4089) is one in their linen with breeches or a shift over it, of the bath's own cloth, and nobody young is that either: they keep the clothes they have */
+export function bathing(s) { if (!s.bathe) return s; if (!grown(s)) { delete s.bathe; if (s.tunic === s.skin) s.tunic = s.sleeve = s.trousers; return s; } s.cloth = s.trousers; s.boots = s.skin; if (s.bathe === 'bare') s.linen = s.cloth; return s; }
 
 const LINEN = 0xc0b190, WAIST = 1.022, HEM = 0.735, BAND = [1.243, 1.405];
 
@@ -25,7 +27,7 @@ const FOOT = [[0.068, 0.008, 0.026, 0], [0.062, 0.02, 0.046, 0], [0.047, 0.029, 
 
 export function bareBody(M, s, Q, K, body) {
   const { sm, lerp, gs, C, mul, worn, sect, curve, wTorso, wArm, wLeg, wmix } = K, { trunk, TK, wo, k, kl, ax: AX, skin } = body;
-  const lin = C(LINEN), far = Q.seg <= 6, near = Q.extras >= 1, man = 1 - wo, seg = far ? 8 : near ? 30 : 16, cloth = (p, t = 1) => mul(worn(lin, p, 0.05), t);
+  const lin = C(s.bathe ? s.cloth : LINEN), far = Q.seg <= 6, near = Q.extras >= 1, man = 1 - wo, seg = far ? 8 : near ? 30 : 16, cloth = (p, t = 1) => mul(worn(lin, p, 0.05), t);
   const flesh = (p, t = 1) => mul(skin, t * (1 + 0.012 * Math.sin(p[1] * 31 + p[0] * 17)));
   const ys = (L, more) => [...new Set(L.concat(more).map((y) => Math.round(y * 1e4) / 1e4))].sort((a, b) => b - a), clamp = (x, a, b) => Math.min(b, Math.max(a, x));
   const AK = curve(ARM), LK = curve(LEG), F = curve(FOOT), LX = 0.095, y0 = 0.002; let NK = null, trapOf = null;

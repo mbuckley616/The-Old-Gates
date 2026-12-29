@@ -113,6 +113,6 @@ export const KEEP_HALL = {
   },
   tick: (p, dt) => tick && tick(p, dt),
   /* for piece 17: [who, x, z, the way they look, what they do, how high] */
-  keep: keepOf(YAW, [...SEATS.map((q, i) => ['captain-' + (i + 1), q.x, q.z, q.yaw + PI, 'sit', 0.3]), ['speaker', 0, -14.4, 0, 'stand', 0.3], ['clerk', 0, -19.6, PI, 'stand', 0.3], ['door-1', -2.9, 21.6, 0, 'stand'], ['door-2', 2.9, 21.6, 0, 'stand'], ['cook', 1.9, -3.2, PI / 2, 'work'], ['cook-boy', -1.9, 5.8, -PI / 2, 'work'],
+  keep: keepOf(YAW, [...SEATS.map((q, i) => ['captain-' + (i + 1), q.x, q.z, q.yaw + PI, 'sit', 0.3]), ['speaker', 0, -14.4, 0, 'stand', 0.3], ['clerk', 1.2, -18.85, PI / 2, 'stand', 0.3] /* (at the table's end: he stood between it and the middle chair; his note, 29 Dec 2026, Session 4063) */, ['door-1', -2.9, 21.6, 0, 'stand'], ['door-2', 2.9, 21.6, 0, 'stand'], ['cook', 1.9, -3.2, PI / 2, 'work'], ['cook-boy', -1.9, 5.8, -PI / 2, 'work'],
     ...[-4.6, 1.0, 6.6].flatMap((z, i) => [-1, 1].flatMap((s) => [['bench-' + i + (s > 0 ? 'e' : 'w') + '-in', s * 4.14, z - 0.7, s > 0 ? -PI / 2 : PI / 2, 'sit'], ['bench-' + i + (s > 0 ? 'e' : 'w') + '-out', s * 5.86, z + 0.7, s > 0 ? PI / 2 : -PI / 2, 'sit']])), ['armourer', 11.6, -14.2, -PI / 2, 'work'], ['leech', -11.4, 4.8, PI / 2, 'stand'], ['asleep', 12.5, -19.4, 0, 'lie', 0.58], ['loft', -10.9, -4, PI / 2 * 3, 'stand', LOFT]]),
 };

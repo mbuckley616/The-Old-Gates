@@ -1,4 +1,4 @@
-// The Mark's music as it is written (Session 4045): four pieces for the snowy island of the raiders. Written by hand, for this game, and taken from
+// The Mark's music as it is written (Session 4045): four pieces for the snowy island of the Markmen. Written by hand, for this game, and taken from
 // nothing; in wood-scores.js's form (a stave is words, a `|` is a bar line and is not read), conducted by core/wood.js and played on the recorded
 // orchestra (core/orchestra.js). Every instrument named here is a recording: none of the three that are made in code (choir, harp, bell) is asked for.
 // Which plays where: world/mark-sounds.js. He has heard it (29 Dec 2026): the open snow and the keep are right, and are not to be changed by a note.
