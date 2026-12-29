@@ -2,8 +2,8 @@
      It is the shore across from the city. A cove with a jetty and a few halls, where old ships are hauled out and broken; a stair of timber hung on the cliff; a walk along the cliff's edge under the ships' carved heads,
    which nobody burns; and at its end the old watch tower, whose fire is fed with the rest of them. It is climbed for what is seen from the top (the whole city, over the water), for a chest, and for the air: what goes up from the fire
    carries a glider, and from over it one comes down in the city without going by the harbour.
-     The tower is mark-landing-tower.js; the landing, the stair and the walk mark-landing-shore.js; the ships' heads and the ship being broken mark-landing-prows.js; the fire and its keeper mark-landing-live.js. The four halls stay the grey
-   stand-in's until the house kit (piece 1) is firm. Names are drafts */
+     The tower is mark-landing-tower.js; the landing, the stair and the walk mark-landing-shore.js; the ships' heads and the ship being broken mark-landing-prows.js; the fire and its keeper mark-landing-live.js. The four halls
+   above the landing are mark-landing-halls.js (Session 4032), of the house kit. Names are drafts */
 import { G } from '../game/ctx.js';
 import { smooth, lerp } from '../core/util.js';
 import * as P from './mark-plan.js';
@@ -11,8 +11,9 @@ import { mapMark } from './mapmarks.js';
 import { shelter } from './shelter.js';
 import { C, S, Build, pol } from './mark-landing-kit.js';
 import { buildTower, towerAt, TOWER, CHEST, NIGHT, DAY, HEARTH, LAMP, lights } from './mark-landing-tower.js';
-import { buildLanding, buildWalk, cliffStair, greyHalls, FIRE, HULK, WALK, UPPER } from './mark-landing-shore.js';
+import { buildLanding, buildWalk, cliffStair, FIRE, HULK, WALK, UPPER } from './mark-landing-shore.js';
 import { planks, BEASTS } from './mark-landing-prows.js';
+import { halls, shelf, WAYS } from './mark-landing-halls.js';
 import { watchFire, Keeper } from './mark-landing-live.js';
 import * as Land from './land.js';
 
@@ -58,21 +59,21 @@ const tow = (a, r) => [T.s + Math.cos(a * Math.PI / 180) * r, T.w - Math.sin(a *
 
 export const LANDING = {
   id: 'landing', order: 19, replaces: ['landing'],
-  land: [{ box: box(AT, 21), y: pad }, { box: box(HK, 18), y: yard }],
-  clear: [{ x: AT[0], z: AT[1], r: 17 }, { x: HK[0], z: HK[1], r: 11 }, ...[...WALK, ...UPPER].flatMap((q, i, L) => { const b = L[i + 1]; if (!b || i === WALK.length - 1) return []; return [0, 0.25, 0.5, 0.75].map((t) => { const p = P.on(lerp(q[0], b[0], t), lerp(q[1], b[1], t)); return { x: p[0], z: p[1], r: 6.5 }; }); }), ...[[424, 104, 24], [402, 112, 12]].map(([s, w, r]) => { const p = P.on(s, w); return { x: p[0], z: p[1], r }; })],
-  paint(T_) { for (const L of [WALK, UPPER]) { T_.stroke(pts(L), 4.6, '#500000', 1.6); T_.stroke(pts(L), 2, '#800000', 0.6); } T_.disc(AT[0], AT[1], 12, '#600000', 3); T_.disc(HK[0], HK[1], 10, '#780000', 3); },
+  land: [{ box: box(AT, 21), y: pad }, { box: box(HK, 18), y: yard }, { box: box(P.on(421, 155), 62), y: shelf }],
+  clear: [{ x: AT[0], z: AT[1], r: 17 }, { x: HK[0], z: HK[1], r: 11 }, ...[...WALK, ...UPPER].flatMap((q, i, L) => { const b = L[i + 1]; if (!b || i === WALK.length - 1) return []; return [0, 0.25, 0.5, 0.75].map((t) => { const p = P.on(lerp(q[0], b[0], t), lerp(q[1], b[1], t)); return { x: p[0], z: p[1], r: 6.5 }; }); }), ...[[424, 104, 24], [402, 112, 12], [401, 132, 14], [448, 127, 13], [449.5, 152, 14.5], [392, 151, 13.5], ...WAYS.flatMap((L) => L.map(([s, w]) => [s, w, 7]))].map(([s, w, r]) => { const p = P.on(s, w); return { x: p[0], z: p[1], r }; })],
+  paint(T_) { for (const L of [WALK, UPPER]) { T_.stroke(pts(L), 4.6, '#500000', 1.6); T_.stroke(pts(L), 2, '#800000', 0.6); } for (const L of WAYS) { T_.stroke(pts(L), 4, '#580000', 1.4); T_.stroke(pts(L), 1.8, '#800000', 0.6); } T_.disc(AT[0], AT[1], 12, '#600000', 3); T_.disc(HK[0], HK[1], 10, '#780000', 3); },
   lifts: [AIR],
   names: [[Math.round(AT[0]), Math.round(AT[1]), 40, 'The Watch Fire'], (([x, z]) => [Math.round(x), Math.round(z), 46, 'The Far Landing'])(P.on(424, 108))],
   *build(g, zone) {
     const { M, R } = buildTower(zone); furnish(M, R); yield; g.add(shadows(yield* M.meshSteps('mark:landing:tower'))); yield;
     const steps = new Build(40173, zone), shore = buildLanding(zone, steps); yield; cliffStair(shore, steps); g.add(shadows(yield* shore.meshSteps('mark:landing:shore')), shadows(yield* steps.meshSteps('mark:landing:stair'))); yield;
-    g.add(shadows(yield* buildWalk(zone).meshSteps('mark:landing:heads'))); yield; g.add(shadows(greyHalls(zone))); yield;
+    g.add(shadows(yield* buildWalk(zone).meshSteps('mark:landing:heads'))); yield; const stuff = new Build(40321, zone), made = yield* halls(g, zone, stuff); yield; g.add(shadows(yield* stuff.meshSteps('mark:landing:yards'))); yield;
     const by = (a, r, y) => { const p = pol(a, r, y), c = Math.cos(P.YAW), s = Math.sin(P.YAW); return [AT[0] + p[0] * c + p[2] * s, T.y + p[1], AT[1] - p[0] * s + p[2] * c]; }, top = by(0, 0, T.fire), h = by(...HEARTH, 0.5), f = P.on(...FIRE), fy = Land.heightAt(...f) + 0.35;
     watchFire(g, ...top);
     const roof = (id, hx, y0, y1, open) => shelter({ id: 'mark:landing:' + id, zone: 'mark', kind: 'wood', x: AT[0], z: AT[1], yaw: P.YAW, hx, hz: hx, top: T.y + y1, floor: T.y + y0, open }); roof('room', 4.6, -1, T.one - 0.2); roof('broken', 4.4, T.one - 0.5, T.two - 0.2, true); roof('store', 4.1, T.two - 0.5, T.top - 0.4);
     if (!keeper) { const spot = (q, to) => { const p = by(...q), t = by(...to); return { x: p[0], y: p[1], z: p[2], yaw: Math.atan2(-(t[0] - p[0]), -(t[2] - p[2])) }; }; keeper = new Keeper(zone, spot(NIGHT, [0, 0, 0]), spot(DAY, [...HEARTH, 0])); G.actors.push(keeper); }
     const c = by(...CHEST);
-    return { fires: [{ x: top[0], y: top[1], z: top[2], r: 1.9 }, { x: h[0], y: h[1], z: h[2], r: 0.7 }, { x: f[0], y: fy, z: f[1], r: 1 }], smokes: [{ x: top[0], y: top[1] + 4.5, z: top[2], k: 1.6, dark: 0.7, tall: 46, wide: 6 }, { x: f[0], y: fy + 1, z: f[1], k: 0.7 }], chests: [{ id: 'mark:landing:watch', x: c[0], y: c[1], z: c[2], yaw: Math.atan2(c[0] - AT[0], c[2] - AT[1]), reach: 2 }] };
+    return { ...made, fires: [...(made.fires || []), { x: top[0], y: top[1], z: top[2], r: 1.9 }, { x: h[0], y: h[1], z: h[2], r: 0.7 }, { x: f[0], y: fy, z: f[1], r: 1 }], smokes: [...(made.smokes || []), { x: top[0], y: top[1] + 4.5, z: top[2], k: 1.6, dark: 0.7, tall: 46, wide: 6 }, { x: f[0], y: fy + 1, z: f[1], k: 0.7 }], chests: [{ id: 'mark:landing:watch', x: c[0], y: c[1], z: c[2], yaw: Math.atan2(c[0] - AT[0], c[2] - AT[1]), reach: 2 }] };
   },
   views: [{ jump: 'mark-watch-top', name: 'The Mark: the city from the watch tower' }],
   jumps(kit) {

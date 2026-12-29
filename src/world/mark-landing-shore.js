@@ -3,7 +3,6 @@
 import { rng, lerp } from '../core/util.js';
 import * as Land from './land.js';
 import * as P from './mark-plan.js';
-import { greyMesh } from './mark-grey.js';
 import { C, S, Build } from './mark-landing-kit.js';
 import { head, hulk, boat, planks, KINDS } from './mark-landing-prows.js';
 
@@ -84,12 +83,4 @@ export function buildLanding(zone, T) {
   for (const [s, w, a] of [[405, 110, 0.25], [406.5, 115.5, 0.2]]) { put(s, w, a); rack(M, R); }
   put(433, 113.5, 1.4); M.ink(C.plank, S.wood); for (const z of [-0.5, 0.5]) { M.beam([-1.6, 0.06, z], [1.5, 0.06, z], 0.09, 0.12); M.beam([1.5, 0.06, z], [2.1, 0.5, z], 0.09, 0.1); } for (const x of [-1.1, 0, 1.1]) M.box(x, 0.22, 0, 0.07, 0.1, 0.62); M.at(M.m.elements[12], M.m.elements[13] + 0.32, M.m.elements[14], P.YAW + 1.4); planks(M, R, 1.7, 0.5, 2);
   return M;
-}
-
-/* the four halls, in grey, until the house kit says its calls are firm (piece 1): the stand-in's own, with what else was in it left out, and solid */
-export function greyHalls(zone) {
-  const q = greyMesh('landing'), G = q.geometry, p = G.attributes.position, keep = [], start = []; let was = null;
-  for (let i = 0; i < p.count; i += 3) { const x = (p.getX(i) + p.getX(i + 1) + p.getX(i + 2)) / 3, z = (p.getZ(i) + p.getZ(i + 1) + p.getZ(i + 2)) / 3, [s, w] = P.off(x, z); if (s < 380 || w < 110) continue; const id = [[398, 128], [448, 122], [446, 142], [396, 148]].findIndex((h) => Math.hypot(h[0] - s, h[1] - w) < 9.9); if (id < 0) continue; if (id !== was && !start[id]) start[id] = i; was = id; keep.push(i, i + 1, i + 2); }
-  for (const i of start) { const a = new THREE.Vector3().fromBufferAttribute(p, i), b = new THREE.Vector3().fromBufferAttribute(p, i + 1), d = new THREE.Vector3().fromBufferAttribute(p, i + 2), yaw = Math.atan2(-(a.z - b.z), a.x - b.x), hx = Math.hypot(a.x - b.x, a.z - b.z) / 2, c = Math.cos(yaw), s = Math.sin(yaw), hz = 4.5; void d; const mx = (a.x + b.x) / 2 + s * hz, mz = (a.z + b.z) / 2 + c * hz; zone.box(mx, mz, hx, hz, yaw, a.y, a.y + 8.5); }
-  const o = new THREE.BufferGeometry(); for (const k in G.attributes) { const A = G.attributes[k], n = A.itemSize, F = new Float32Array(keep.length * n); keep.forEach((v, i) => { for (let j = 0; j < n; j++) F[i * n + j] = A.array[v * n + j]; }); o.setAttribute(k, new THREE.BufferAttribute(F, n)); } o.computeBoundingSphere(); q.geometry = o; q.name = 'mark:landing:grey'; return q;
 }
