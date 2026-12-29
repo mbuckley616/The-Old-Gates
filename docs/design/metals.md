@@ -20,7 +20,7 @@ The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each is
 | Wand (damage always 15) | the old one | reaches further | gathers faster | both | both, more | both, more again |
 | Shield lets through | 70% | 65% | 55% | 48% | 42% | 37% |
 | Body armour | 19.5% | 25% | 29% | 33.5% | 36% | 38.5% |
-| Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 | 9, 8, 9 |
+| Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 | 8.5, 7.5, 8.5 |
 | A sword is worth | 32 | 60 | 180 | 460 | 700 | 950 |
 | Sold | Bram | Bram, Ironhaven | Bram, Ironhaven | nowhere | nowhere | nowhere |
 
