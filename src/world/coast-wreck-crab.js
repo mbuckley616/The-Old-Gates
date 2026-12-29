@@ -79,7 +79,7 @@ export const MOVES = {
   rake: { dur: 2.9, at: 1.2, end: 1.75 },
   buckle: { dur: 3.2 },
   stuck: { dur: 2.7 },
-  tip: { dur: 99, at: 0.95, heave: 1.9 },
+  tip: { dur: 1e9 /* it is `open` that ends it. At 99 seconds a crab with nothing left to rise on lay there with its soft body out, and no blow at it counted (Session 4067) */, at: 0.95, heave: 1.9 },
   right: { dur: 1.9, at: 0.5 },
   rend: { dur: 3.3, at: 1.35 },
   buck: { dur: 1.3, at: 0.55 },
