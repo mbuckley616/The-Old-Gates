@@ -10,6 +10,8 @@
 import { G } from '../game/ctx.js';
 import { clamp, lerp, rng } from '../core/util.js';
 import { Zones } from './collide.js';
+import { rouse } from './sea-dead-chase.js';
+import { Waters } from './sea-dead-way.js';
 
 export const LURE = { stay: 90 /* how long the bell goes on by its own weight. They stay when it has stopped */, toll: 5.5 /* between its strokes */, crowd: 112, calm: 1.4, again: 20, off: 6 /* metres you go before they stand about somewhere else */, near: 2, gap: 1.6 /* between two of them */,
   /* how far out they stand, and how much farther apart the farther out: close in about a roof; and wide about the tower, from the top of which the water at its foot is out of sight, and one who rang the bell is to see them */
@@ -50,6 +52,11 @@ export class Lure {
   /* where this one stands: the nearest to it that nobody has. Null while there is none */
   seat(b) {
     if (!this.seats) return null; let s = this.seats.get(b); if (s) return s; let bd = 1e9, k = -1; this.free.forEach((q, i) => { const d = Math.hypot(q[0] - b.x, q[1] - b.z); if (d < bd) { bd = d; k = i; } }); if (k < 0) return null; [s] = this.free.splice(k, 1); this.seats.set(b, s); return s;
+  }
+  /* they have been here a while already: for a link that opens on it (game/townjumps.js) */
+  settle() {
+    const D = this.dead, p = G.player; D.waters = D.waters || new Waters(D.o.edge); while (!D.waters.ready) D.waters.look(40); while (D.list.length < D.count + this.crowd) D.make(); D.mode = 'gather'; D.peak = 1; this.dryT = LURE.calm; this.lay(D.waters, p.pos.x, p.pos.z, LURE.low);
+    for (const b of D.list) { const s = this.seat(b); if (!s) continue; [b.x, b.z] = s; rouse(b, D, 0); b.deep = 0; b.up = b.hush = 1; b.hunt.from = b.hunt.lie = 0; b.hunt.set = true; b.yaw = Math.atan2(b.x - p.pos.x, b.z - p.pos.z); }
   }
   /* how many have come, and stand */
   get stood() { let n = 0; for (const b of this.dead.list) if (b.hunt && b.hunt.set && !b.dead && b.up > 0.5) n++; return n; }
