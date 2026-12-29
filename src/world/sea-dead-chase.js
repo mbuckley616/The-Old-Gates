@@ -57,7 +57,7 @@ function move(b, h, vx, vz, dt) {
 function draw(b, dt, at, mad) {
   const h = b.hunt, r = b.rig.root; h.lie = damp(h.lie, h.v > 1.6 && b.st === 'wait' || b.st === 'come' && h.v > 3 ? 1 : 0, 4, dt); if (h.lie < 0.02) h.lie = 0; b.lie = h.lie;
   if (h.lie > 0.25) { place(b, true, dt); swim(b, h, dt); b.yaw = dampAngle(b.yaw, h.hd, 7, dt); } else { const w = b.yaw; pose(b, dt, at, mad); if (h.lie > 0.05) b.yaw = w; place(b, true, dt); }
-  if (!r.visible) return; const y = Swell.at(b.x, b.z); r.rotation.order = 'YXZ'; r.rotation.set(-1.42 * h.lie, b.yaw, 0.12 * h.lie * Math.sin(h.ph)); if (h.lie) r.position.y = lerp(b.y, lerp(y - 3.3, y - 0.62 - b.low * 0.6, smooth(0, 1, b.up)) - (b.deep || 0), h.lie);
+  if (!r.visible) return; const y = Swell.at(b.x, b.z); r.rotation.order = 'YXZ'; r.rotation.set(-lerp(b.lean || 0, 1.42, h.lie), b.yaw, 0.12 * h.lie * Math.sin(h.ph)); if (h.lie) r.position.y = lerp(b.y, lerp(y - 3.3, y - 0.62 - b.low * 0.6, smooth(0, 1, b.up)) - (b.deep || 0), h.lie);
   /* its wake: what it is seen by from the side, and from far off */
   if (G.noDraw || !G.fx || b.deep > 0.8 || b.up < 0.4) return; G.cam.c.getWorldPosition(_w); const off = _w.distanceTo(r.position); if (off > 200 || Math.random() > dt * (h.v > 2 ? (off > 40 ? 12 : 16) : off > 25 ? 4 : 2)) return; const e = -1.3 * h.lie, wx = b.x + Math.sin(b.yaw) * e, wz = b.z + Math.cos(b.yaw) * e;
   for (let i = 0; i < 3; i++) G.fx.soft.emit(wx + (Math.random() - 0.5) * 0.8, y + 0.06, wz + (Math.random() - 0.5) * 0.8, (Math.random() - 0.5) * 0.6, i ? 0 : 0.8 * h.lie, (Math.random() - 0.5) * 0.6, off > 40 ? 2.2 : 1.4, off > 40 ? (h.v > 2 ? 0.26 : 0.17) : 0.13, 0.9, 0.96, 0.98, off > 40 ? 0.75 : 0.5, i ? 0 : 5, 1.2, off > 40 ? 0.2 : 0.12);
