@@ -24,7 +24,7 @@ WORE.ruff = (B, hex, { L }) => { const R = rng('mark:ruff:' + hex), k = L.bulk; 
 WORE.rim = (B, hex, { head }) => { const R = rng('mark:rim:' + hex), on = B.xf; B.xf = head; pelt(B, [[1.808, 0.098, 0.116, 0, 0.012], [1.8, 0.122, 0.14, 0, 0.012], [1.765, 0.128, 0.147, 0, 0.012], [1.735, 0.12, 0.139, 0, 0.012], [1.728, 0.098, 0.117, 0, 0.012]], 20, hex, () => ['head', 1], R, 0.06); for (const s of [-1, 1]) B.ellipsoid([s * 0.098, 1.685, 0.022], [0.014, 0.055, 0.034], tint(hex, 0.8), ['head', 1], { ws: 6, hs: 5 }); B.xf = on; };
 
 /* ---------------- what they wear ---------------- */
-const SKINS = [0xd3a583, 0xc9966f, 0xdab091, 0xb88660, 0xcf9c78, 0x8a5d3c, 0xc49470, 0x6e4830, 0xd8a98a], HAIRS = [0x2a1c14, 0x4a3220, 0x8a4a26, 0xa8824c, 0x1e1712, 0x6a4a2c, 0xb08a56, 0x7a3a20], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x4a4238], BOOT = 0x2c2019;
+const SKINS = [0xd3a583, 0xc9966f, 0xdab091, 0xb88660, 0xcf9c78, 0x8a5d3c, 0xc49470, 0x6e4830, 0xd8a98a], HAIRS = [0x1c130e, 0x34231a, 0x4a2416, 0x6e5230, 0x15100d, 0x46301e, 0x7a5e38, 0x3e1f14], HOSE = [0x3a3228, 0x2e2b28, 0x453a2c, 0x4a4238], BOOT = 0x2c2019;
 const SEAL = 0x4a4540, WOLF = 0x7d766c, BEAR = 0x4a3222, FOX = 0x9a5228, HARE = 0xcfc8ba, OTTER = 0x5a3e2a;
 const base = { skins: SKINS, hairs: HAIRS, hose: HOSE, boots: BOOT };
 const W = (o) => ({ woman: true, dress: true, skirt: 'long', hairStyle: 'bun', bulk: 0.96, shoulders: 0.92, h: 0.965, ...base, ...o }), M = (o) => ({ skirt: 'tunic', hairStyle: 'short', bulk: 1.05, ...base, ...o });
@@ -61,6 +61,10 @@ const NEW = {
   girl1: W({ tunic: 0x7a3a2c, child: 8, kid: 2, hairStyle: 'long', hairs: null }), girl2: W({ tunic: 0x5c6468, child: 7, kid: 0, hairStyle: 'tail', hairs: null }), girl3: W({ tunic: 0x6b5a34, child: 10, kid: 2, hairStyle: 'tail', wear: { hood: 0x6e4434 }, hairs: null }),
   watchman: M({ tunic: 0x3a3a34, wear: { hood: 0x2e2b28, fur: WOLF }, beard: true, bulk: 1.08 }),
 };
+/* wool dyed in one's own yard, and worn: the snow's light makes a bright colour twice as bright, so each is taken down towards grey and darker. The dyers' own and what was taken keep more of theirs */
+const worn = (c, bright) => { const q = new THREE.Color(c), g = (q.r + q.g + q.b) / 3, k = bright ? 0.12 : 0.34, f = bright ? 0.66 : 0.62; return q.setRGB((q.r + (g - q.r) * k) * f, (q.g + (g - q.g) * k) * f, (q.b + (g - q.b) * k) * f).getHex(); };
+const BRIGHT = new Set(['fish1', 'dye1', 'dye2', 'dye3', 'dye4', 'fine1', 'fine2', 'fine3', 'raid1', 'raid5']), FURS = new Set(['fur', 'ruff', 'rim']);
+for (const k in NEW) { const o = NEW[k], b = BRIGHT.has(k); o.tunic = worn(o.tunic, b); if (o.trim) o.trim = worn(o.trim, b); for (const w in o.wear) if (typeof o.wear[w] === 'number') o.wear[w] = FURS.has(w) ? tint(o.wear[w], 0.62) : worn(o.wear[w], b); }
 /* one with a fur has a short cape of the same colour under it, so that no shoulder comes through */
 for (const k in NEW) { const w = NEW[k].wear; if (w && w.fur && !w.shawl) w.shawl = tint(w.fur, 0.62); LOOKS['mark:' + k] = NEW[k]; }
 export const lookName = (k) => { if (!NEW[k]) throw new Error('no look ' + k); return 'mark:' + k; };

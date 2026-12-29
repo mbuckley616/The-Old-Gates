@@ -26,7 +26,7 @@ function doors(T, B) {
   for (const id in ANVILS) { const h = by(ANVILS[id]); if (!h) throw new Error('mark folk: no smithy ' + ANVILS[id]); let f = null, fd = 81; for (const q of F) { const d = (q.x - h.x) ** 2 + (q.z - h.z) ** 2; if (d < fd && q.r === 0.5 && Math.abs(q.y - h.F) < 1.6) { fd = d; f = q; } } if (!f) throw new Error('mark folk: no forge in ' + h.id); const c = Math.cos(h.yaw), s = Math.sin(h.yaw), a = -2.19, b = 0.88 + 0.87; Object.assign(PLACES[id], { x: f.x + a * c + b * s, z: f.z - a * s + b * c, y: h.F, yaw: h.yaw, via: [[f.x + a * c + (b + 1.4) * s, f.z - a * s + (b + 1.4) * c]] }); }
   return out;
 }
-const PLAN = { aside: [1.3, -1.3, 2.6, -2.6], most: [10, 22, 40], pre: 'mark', where: 'mark', name: 'mark:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [], rounds: 'mark-', guards: false, doors };
+const PLAN = { aside: [1.3, -1.3, 2.6, -2.6], most: [10, 20, 34], pre: 'mark', where: 'mark', name: 'mark:folk', WAYS, PLACES, PEOPLE: PEOPLE.map(([h, look, ...r]) => [h, lookName(look), ...r]), DECKS: [], rounds: 'mark-', guards: false, doors };
 
 /* what is held in one hand, and what lies along both (the rest is held between them: `body` there) */
 const RIGHT = new Set(['split', 'ale', 'drive']), LEFT = new Set(['supper']), ALONG = new Set(['stir', 'dig']), UP = new THREE.Vector3(0, 1, 0);
@@ -54,7 +54,9 @@ export class Markfolk extends Townsfolk {
   spare(c) { const q = G.quality ?? 2; return q < 2 && !c.o.lantern && !c.o.tool && ((c.i * 7) % 12) >= (q ? 9 : 6); }
   /* how much of a crowd is heard at a place, 0 to 1: two dozen people within forty metres are all of it */
   heard(x, y, z) { if (!this.on || !this.root.visible) return 0; let n = 0; for (const c of this.people) { if (c.hide || Math.abs(c.pos.y - y) > 12) continue; const d = Math.hypot(c.pos.x - x, c.pos.z - z); if (d < 40) n += 1 - d / 40; } return Math.min(1, n / 12); }
-  update(dt) { this.dt = dt; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.finery(); }
+  update(dt) { this.dt = dt; const h = G.sky.hour, Q = G.quality ?? 2; if (Q !== this.was) { this.was = Q; this.hour = -1; } this.leap = this.hour < 0 || Math.abs(((h - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); this.finery(); this.shades(); }
+  /* a person's shadow is a second drawing of them. Eighteen metres off it is a dark smear that the dark under their feet already is (render/feet.js): only those nearer throw one */
+  shades() { this.turn_ = ((this.turn_ || 0) + 1) % 8; for (const c of this.people) if (c.rig && c.want && c.i % 8 === this.turn_) { const on = c.d < (c.shade ? 19 : 17); c.shade = on; c.rig.root.traverse((m) => { if (m.isMesh && m.castShadow !== on) m.castShadow = on; }); } }
   /* the floor under one seen on their way for the first time: the nearest way of the kind they are on says about how high it runs there, and the floor is looked for from that */
   footing(c, x, z, y) {
     if (y !== null) { const h = super.footing(c, x, z, y); return h < y - 0.5 ? this.ground(x, z, y) : h; }
