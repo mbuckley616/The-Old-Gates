@@ -48,7 +48,7 @@ function hand(K, x, y, z, hx, h) { K.sub(x, y, z, 0, () => { const n = 12, m = 5
   K.M.ink(0x15130f, SURF.cloth, 0.02); pad([0, -1.35], [0, -0.85], 0.42, 0.5); pad([0, -0.85], [0, 0.35], 0.5, 0.62); for (const [a, b, c, d, w] of [[-0.48, 0.3, -0.66, 1.35, 0.13], [-0.16, 0.34, -0.2, 1.75, 0.14], [0.17, 0.34, 0.25, 1.65, 0.14], [0.48, 0.28, 0.7, 1.25, 0.12], [0.5, -0.6, 1.2, 0.18, 0.15]]) pad([a, b], [c, d], w, w * 0.75); }); }
 
 function middle(K) {
-  K.rug(0.6, -0.6, 5.3, 2.5, 0x5e2430, 0xa07a34); K.rug(0.6, -0.6, 4.4, 1.7, 0x2d4650, 0x8a6a34, 0.02); const h = great(K, 0.6, -0.6, 3.9, 0.85), Z = -0.6;
+  K.rug(0.6, -0.6, 5.3, 2.5, 0x5e2430, 0xa07a34); K.rug(0.6, -0.6, 4.4, 1.7, 0x2d4650, 0x8a6a34, 0.036); const h = great(K, 0.6, -0.6, 3.9, 0.85), Z = -0.6;
   /* no two alike */
   K.gilded(-2.3, Z - 1.35, 0.05, N.rose); K.tubseat(-0.9, Z - 1.4, 0.1, N.fur); K.chair(0.5, Z - 1.42, 0, { arms: true, ink: 0x2f4a36 }); K.gilded(1.95, Z - 1.35, -0.1, 0x3a5a6a); K.tubseat(3.4, Z - 1.4, -0.1, N.white);
   K.tubseat(-2.2, Z + 1.4, PI + 0.1, N.white); K.gilded(-0.8, Z + 1.38, PI - 0.15, 0x7a6a3a); K.vertebra(0.6, Z + 1.35, 0.4, 1.12); K.chair(2.0, Z + 1.45, PI + 0.1, { arms: true, ink: 0x5c1a17 }); K.gilded(3.5, Z + 1.55, PI + 0.6, N.wine);
@@ -123,5 +123,5 @@ export const CAPTAINS = {
   /* for piece 17: [who, x, z, the way they look, what they do, how high]; the captains by their chairs, none of them at its head */
   keep: keepOf(0, [...[[-2.3, -1.95], [-0.9, -2.0], [0.5, -2.02], [1.95, -1.95], [3.4, -2.0]].map(([x, z], i) => ['captain-' + (i + 1), x, z, PI, 'sit']), ...[[-2.2, 0.8], [-0.8, 0.78], [0.6, 0.75], [2.0, 0.85], [3.5, 0.95]].map(([x, z], i) => ['captain-' + (i + 6), x, z, 0, 'sit']),
     ['cook', -11.2, -6.05, PI, 'work'], ['crew-1', -13.3, 4.72, PI, 'sit'], ['crew-2', -11.6, 4.72, PI, 'sit'], ['crew-3', -12.4, 6.28, 0, 'sit'], ['spit', -13.3, -1.6, PI / 2, 'work'], ['fire-west-1', -15.6, 2.35, 0, 'sit'], ['fire-west-2', -17.6, -0.7, -PI / 2, 'sit'], ['asleep-west', -21.4, -1.15, PI / 2, 'lie', 0.56], ['door-1', P - 2.4, 8.4, PI / 2, 'stand'], ['door-2', P + 2.4, 8.4, -PI / 2, 'stand'], ['waiting-1', 0.8, 6.95, 0, 'sit'], ['waiting-2', 5.0, 6.8, 0, 'sit'],
-    ['fire-east-1', 9.5, -3.2, PI, 'sit'], ['fire-east-2', 7.35, 1.4, -PI * 0.3, 'sit'], ['fire-east-3', 12.3, 1.9, PI * 0.2, 'sit'], ['chart-1', 17.6, -2.05, PI, 'sit', DECK], ['chart-2', 16.3, 0.6, -PI / 2, 'stand', DECK], ['asleep-east', 18.5, -4.6, PI, 'lie', DECK + 0.6]]),
+    ['fire-east-1', 9.5, -3.2, PI, 'sit'], ['fire-east-2', 7.35, 1.4, -PI * 0.3, 'sit'], ['fire-east-3', 12.3, 1.9, PI * 0.2, 'sit'], ['chart-1', 17.6, -2.05, PI, 'sit', DECK], ['chart-2', 16.1, -0.75, -PI / 2, 'stand', DECK], ['asleep-east', 18.5, -4.6, PI, 'lie', DECK + 0.6]]),
 };
