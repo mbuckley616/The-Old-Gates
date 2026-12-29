@@ -26,6 +26,9 @@ import { GREY, NAIL } from './wicktown.js';
 import { MARKS } from './layout.js';
 
 import { Mesher, SURF } from './kit.js';
+import { FOR, buy } from './wickstable.js';
+import { trades } from '../game/trade.js';
+import { fadeTo, after as later } from '../game/play.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 
 const Q = 'till_theyre_back', PI = Math.PI, no = () => false;
@@ -207,4 +210,6 @@ export function tickWat() {
 }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tickWat(); };
 G.on('wicktown', () => { if (T.folk) { T.folk.spot = null; T.folk.settle(); } });
+/* the horses in the stalls are bought of him as well as at them, by the key for trade (Session 4090): the same page, the first of the three marked */
+trades('wat', { word: 'Trade', why: () => (S.c.horse ? 'you have a horse already' : ''), open: () => G.Panels.open('horse', { key: FOR[0], buy: (k) => { Talk.close(); buy(k, { fadeTo, after: later }); } }) });
 G.wat = { T, get folk() { return T.folk; }, HELD, LATER, BED, STOOL, LADDER, HOURS };

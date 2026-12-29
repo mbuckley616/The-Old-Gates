@@ -109,7 +109,7 @@ export const HUD = {
     G.on('quest', () => { this.trackDirty = true; this.quiet = false; }); G.on('inv', () => (this.trackDirty = true));
     addEventListener('keydown', (e) => {
       if (Talk.id && this.talk.classList.contains('on') && e.code === 'KeyG') { if (!e.repeat && !(Talk.view.until > G.t) && G.trade) G.trade.inTalk(); return; }
-      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' ? (this.nOpts === 1 ? 1 : -1) : 0, up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown', side = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
+      if (Talk.id && this.talk.classList.contains('on')) { const n = e.code.startsWith('Digit') ? +e.code.slice(5) : e.code.startsWith('Numpad') ? +e.code.slice(6) : e.code === 'KeyE' || e.code === 'Enter' || e.code === 'NumpadEnter' || e.code === 'Space' ? (this.nOpts === 1 && !this.more() ? 1 : -1) : 0, up = e.code === 'ArrowUp', dn = e.code === 'ArrowDown', side = e.code === 'ArrowRight' ? 1 : e.code === 'ArrowLeft' ? -1 : 0;
         /* the arrows move the light over the answers and Enter takes the lit one, as the pad's cross and A do (Session 3779). A key held down is one press: the one that began the talk, took an answer or ended the writing-out never also takes what it brought */
         if (e.repeat && !up && !dn) { if (n) e.preventDefault(); return; }
         if (up || dn) { e.preventDefault(); this.moveLight(dn ? 1 : -1); return; }
@@ -126,7 +126,9 @@ export const HUD = {
   },
   hideTalk() { this.talk.classList.remove('on'); },
   /* what is always at the foot of a talk with one who trades, apart from the answers (game/trade.js; Session 4090) */
-  footTrade() { const t = G.trade && G.trade.here(), k = t ? (G.Input.pad ? 'Y' : 'G') + '|' + t.word + '|' + t.why : ''; if (this._ft === k) return; this._ft = k; this.talk.classList.toggle('trades', !!t); this.tTrade.classList.toggle('is-off', !!(t && t.why)); this.tTrade.innerHTML = t ? tradeLine(t) : ''; },
+  /* one answer and trade besides: a press while the words arrive brings the rest, as on a page of several answers, and does not end the talk */
+  more() { return !!this._trade && this.typed < this.full.length; },
+  footTrade() { const t = G.trade && G.trade.here(), k = t ? (G.Input.pad ? 'Y' : 'G') + '|' + t.word + '|' + t.why : ''; if (this._trade === k) return; this._trade = k; this.talk.classList.toggle('trades', !!t); this.tTrade.classList.toggle('is-off', !!(t && t.why)); this.tTrade.innerHTML = t ? tradeLine(t) : ''; },
   showTalk(view) {
     txt(this.tName, view.name); txt(this.tTitle, view.title || ''); this.full = view.text || ''; this.typed = 0; this.tText.textContent = ''; this.tText.dataset.rest = this.full; this.tText.scrollTop = 0;
     /* what is told, in italics over what is said (Talk.go); a node that only tells has no room kept for words */
@@ -183,7 +185,7 @@ export const HUD = {
     if (I.pad && I.pressed('trade') && G.frame !== this.shownAt && !(Talk.view.until > G.t) && G.trade && G.trade.here()) { I.eatPad(); G.trade.inTalk(); return; }
     if (!took) return;
     I.eatPad();
-    if (n === 1) { this.pickAt = performance.now(); Talk.pick(0); }
+    if (n === 1 && !this.more()) { this.pickAt = performance.now(); Talk.pick(0); }
     else if (this.typed < this.full.length) this.endWriting();
     else if (this.lit < 0) this.lightTo(0);
     else { this.pickAt = performance.now(); Talk.pick(this.lit); }
