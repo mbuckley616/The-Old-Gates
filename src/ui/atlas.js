@@ -25,7 +25,7 @@ import { LETTERED, mapOf } from '../world/mapmarks.js';
 import { fbm } from '../core/util.js';
 import { Input } from '../core/input.js';
 import { MAPN, penRegion } from './mapink.js';
-import { CHART } from './seachart-ink.js';
+import { CHART, NAMED, isleAt } from './seachart-ink.js';
 import { TOWNS, towns, townAt, drawTown, drawable, placesIn } from './atlas-towns.js';
 import { SIGNS as TOWN_SIGNS, signOf as townSign } from './townmap.js';
 import { gives } from './settle.js';
@@ -33,10 +33,10 @@ import { gives } from './settle.js';
 const SIZE = Land.SIZE, HALF = SIZE / 2, GATE = Land.PLACES.gate, NS = 'http://www.w3.org/2000/svg';
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), ramp = (a, b, v) => { const t = clamp((v - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
 /* how far in each level may be looked at, from its whole sheet; how long the way from one to the next takes, in seconds; and how much of a frame the ink may have, in milliseconds */
-const NEARER = { world: 3, isle: 2.6, region: 5, town: 3 }, GOING = 0.62, SLICE = 9;
-const HOME = { x: -1000, z: CHART.z + CHART.span / 2 - 190 - 3050, span: 6100 };   /* (short of the paper's border) */
+const NEARER = { world: 5, isle: 2.6, region: 5, town: 3 }, GOING = 0.62, SLICE = 9;
+const HOME = { x: -1000, z: -1490, span: 6100 };
 /* the islands' names, on the chart: where, and how each leans. The home island's gives way to its regions' as one comes nearer */
-const ISLES = [['The Gatelands', -900, -880, -2, true], ['The Mark', -3330, -8250, 24], ['Aurenne', 4120, -7650, -11]];
+const ISLES = [['The Gatelands', ...NAMED.home, -2, true], ['The Mark', ...NAMED.mark, 40], ['Aurenne', ...NAMED.aurenne, -11]];
 
 /* ---------------- the vale's own: what is on no other region's sheet ---------------- */
 function valeInk(g, at, k) {
@@ -80,11 +80,11 @@ const SIGN = { ship: "<svg viewBox='-10 -11 20 20' aria-hidden='true'><path clas
 const LANDS = ['home', 'mark', 'aurenne'], OWN = ['vale', 'deepwood', 'ironhaven', 'coast'];
 const SHAPES = { ready: false, isle: {}, region: {}, mid: {}, mean: {}, M: 0, of: () => null };
 function* shape() {
-  const M = 500, d = CHART.span / M, X0 = CHART.x - CHART.span / 2, Z0 = CHART.z - CHART.span / 2, isle = new Uint8Array(M * M), own = new Uint8Array(M * M), h = G.seachart.paper.height;
+  const M = 800, d = CHART.span / M, X0 = CHART.x - CHART.span / 2, Z0 = CHART.z - CHART.span / 2, isle = new Uint8Array(M * M), own = new Uint8Array(M * M), h = G.seachart.paper.height;
   for (let j = 0, o = 0; j < M; j++) { for (let i = 0; i < M; i++, o++) {
-    const x = X0 + (i + 0.5) * d, z = Z0 + (j + 0.5) * d; if (!(h(x, z) > 0)) continue; isle[o] = j < M / 2 ? (i > M * 0.63 ? 3 : i < M * 0.42 ? 2 : 0) : 1;
+    const x = X0 + (i + 0.5) * d, z = Z0 + (j + 0.5) * d; if (!(h(x, z) > 0)) continue; isle[o] = LANDS.indexOf(isleAt(x, z)) + 1;
     if (isle[o] === 1) { let best = 1e9; OWN.forEach((id, n) => { const [ox, oz] = REGIONS[id].origin, e = Math.max(Math.abs(x - ox), Math.abs(z - oz)) - HALF + fbm(x * 0.0016 + n * 13, z * 0.0016, 3, 7 + n) * 190; if (e < best) { best = e; own[o] = n + 1; } }); }
-  } if (j % 6 === 5) yield; }
+  } if (j % 4 === 3) yield; }
   for (let n = 0; n < 3; n++) { SHAPES.isle[LANDS[n]] = outline(isle, M, n + 1, X0, Z0, d); yield; } for (let n = 0; n < 4; n++) { SHAPES.region[OWN[n]] = outline(own, M, n + 1, X0, Z0, d); yield; }
   /* the middle of each: its mean, where its name is written; and where it is pointed at, the place nearest the mean of it that is well inside it (the mean of the Coast lies in the water of its inlet) */
   for (const [F, ids, to] of [[isle, LANDS, 'isle:'], [own, OWN, 'region:']]) ids.forEach((id, n) => { let x = 0, z = 0, c = 0; for (let o = 0; o < M * M; o++) if (F[o] === n + 1) { x += o % M; z += (o / M) | 0; c++; } x /= c; z /= c; SHAPES.mean[to + id] = [X0 + (x + 0.5) * d, Z0 + (z + 0.5) * d];
@@ -134,7 +134,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   const sheets = new Map(), keyOf = (l) => (l.k === 'isle' ? 'world:world' : l.k + ':' + l.id);
   function sheetOf(l) {
     const key = keyOf(l); let s = sheets.get(key); if (s) return s; if (l.k === 'isle') l = W; const box = h('div', 'at-sheet is-' + l.k), names = h('div', 'at-names is-' + l.k), q = square(l);
-    s = { l, q, el: box, names, cvs: [], pins: [], up: 0, came: 0 }; add(tops, names); lays.insertBefore(box, [...lays.children].find((e) => +e.dataset.n > ['world', 'region', 'town'].indexOf(l.k)) || null); box.dataset.n = ['world', 'region', 'town'].indexOf(l.k); sheets.set(key, s);
+    s = { l, q, el: box, names, cvs: [], pins: [], up: 0, came: 0 }; box.hidden = names.hidden = true /* (until lay() has put it where it is: a sheet drawn ahead showed its names in the corner) */; add(tops, names); lays.insertBefore(box, [...lays.children].find((e) => +e.dataset.n > ['world', 'region', 'town'].indexOf(l.k)) || null); box.dataset.n = ['world', 'region', 'town'].indexOf(l.k); sheets.set(key, s);
     if (l.k === 'region') letter(s, l.id); if (l.k === 'town') letter(s, TOWNS[l.id].region, l.id); if (l.k === 'world') for (const [text, x, z, lean, near] of ISLES) { const e = h('span', 'pn-lab at-isle-name', text); e.style.setProperty('--r', lean + 'deg'); add(names, e); s.pins.push([e, x, z, near]); } return s;
   }
   /* a region's names, written over its sheet: the vale's own list, or its builders' marks */
@@ -311,7 +311,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     /* first, at sea, what has been found there: the chart's own places */
     const spots = (id, from) => { const [ox, oz] = id === 'sea' ? [0, 0] : origin(id); for (const q of G.mapSlip.spots(id)) { if (from && !from(q, ox, oz)) continue; const e = h('div', 'pn-spot' + (q.small ? ' is-small' : '')); e.dataset.spot = q.id; pin(e, q.x + ox, q.z + oz); thing('spot:' + q.id, q.x + ox, q.z + oz, { el: e, slip: q.slip }); } };
     if ((l.k === 'world' || l.k === 'isle') && G.seachart.on) spots('sea', (q) => l.k === 'world' || within(I, q.x, q.z));
-    if (l.k === 'world') for (const id of LANDS) into({ k: 'isle', id }, SHAPES.mid['isle:' + id] || (id === 'home' ? [HOME.x, HOME.z] : id === 'mark' ? [-3330, -8250] : [4120, -7650]));
+    if (l.k === 'world') for (const id of LANDS) into({ k: 'isle', id }, SHAPES.mid['isle:' + id] || (id === 'home' ? [HOME.x, HOME.z] : NAMED[id]));
     if (l.k === 'isle') for (const id of OWN) { const mid = SHAPES.mid['region:' + id] || origin(id), mean = SHAPES.mean['region:' + id] || mid; into(R(id), mid); if (been(id)) { const e = h('span', 'pn-lab at-country', nameOf(R(id))); add(marks, e); isleNames.push([e, mean[0], mean[1] - HOME.span * 0.05]); } }
     if (l.k === 'region') for (const id in TOWNS) if (TOWNS[id].region === l.id) { const q = square(T(id)); into(T(id), [q.x, q.z]); }
     /* in a town, every door that opens, with its sign on it (ui/townmap.js) */

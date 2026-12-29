@@ -91,7 +91,7 @@ export function placeOf(day, seed, clear) { if (!days || days.seed !== (seed || 
 function oneOf(day, seed, clear, was) {
   const R = rng(`sea:isle:${seed || 0}:${day}`), O = Object.entries(THINGS).filter(([id]) => id !== 'back'); let best = null;
   for (let i = 0; i < 4000; i++) {
-    const x = Math.round(R.range(-2200, 4400)), z = Math.round(R.range(-8600, 600)), yaw = R.range(-Math.PI, Math.PI), w = wayAt(x, z); if (w < ROOM.near || w > ROOM.far || (was && Math.hypot(x - was.x, z - was.z) < ROOM.anew)) continue;
+    const x = Math.round(R.range(-4600, 6600)), z = Math.round(R.range(-14600, 600)), yaw = R.range(-Math.PI, Math.PI), w = wayAt(x, z); if (w < ROOM.near || w > ROOM.far || (was && Math.hypot(x - was.x, z - was.z) < ROOM.anew)) continue;
     if (O.some(([id, q]) => Math.hypot(q.x - x, q.z - z) < (id === 'ice' ? ROOM.ice : ROOM.thing)) || Object.values(SMALL).some((q) => Math.hypot(q.x - x, q.z - z) < ROOM.small) || Object.values(HARBOURS).some((q) => Math.hypot(q.x - x, q.z - z) < ROOM.port) || !clear(x, z)) continue;
     best = { x, z, yaw: day === 1 ? 0 : yaw, tries: i }; break;
   }

@@ -6,7 +6,7 @@
 //   Over a bank the sea is flat and clear (`Swell.stills`, world/swell.js), as over the drowned town, and what lies under it is drawn by the town's own stuff (`sunk`, world/seatown-live.js).
 import { flag } from '../game/state.js';
 import { Mesher, SURF, makeKitMaterial } from './kit.js';
-import { BED } from './seachart.js';
+import { BED, SMALL } from './seachart.js';
 import * as Land from './land.js';
 import { REGIONS } from './regions.js';
 import { Swell } from './swell.js';
@@ -19,12 +19,12 @@ const KEEL = -3.95;
 /* `dry`: the parts that stand out of the water, [x, z, half long, half wide, turn, how high] */
 export const SHOALS = [
   { id: 'spar', name: 'the bank with the spar', x: 1480, z: -20, berth: [-16, 4, 0.5], dry: [[20, 10, 26, 9, 0.5, 1.5]], put: spar },
-  { id: 'ribs', name: 'the bank with the ribs', x: 2560, z: -2550, berth: [-18, -6, -0.3], dry: [[24, 14, 15, 9, -0.4, 0.9]], put: ribs },
-  { id: 'bones', name: 'the bank with the bones', x: 2120, z: -3750, berth: [17, 2, 0.2], dry: [[-20, 4, 22, 10, 1.2, 1.2]], put: bones },
-  { id: 'teeth', name: 'the bank under the rocks', x: 2150, z: -4640, berth: [14, 8, 1.1], dry: [], put: teeth },
-  { id: 'jars', name: 'the bank with the jars', x: 250, z: -4640, berth: [-15, -8, 0.9], dry: [[22, -4, 13, 8, 0.2, 0.7]], put: jars },
-  { id: 'trees', name: 'the bank with the dead trees', x: -700, z: -6110, berth: [16, -8, 0], dry: [[-18, 14, 12, 7, 0.9, 0.5]], put: trees },
-  { id: 'beacon', name: 'the bank with the fallen beacon', x: 1560, z: -6650, berth: [-17, 6, -0.6], dry: [[20, -8, 14, 11, 0.3, 1.1]], put: beacon },
+  { id: 'ribs', name: 'the bank with the ribs', x: 2660, z: -3000, berth: [-18, -6, -0.3], dry: [[24, 14, 15, 9, -0.4, 0.9]], put: ribs },
+  { id: 'bones', name: 'the bank with the bones', x: 1690, z: -4000, berth: [17, 2, 0.2], dry: [[-20, 4, 22, 10, 1.2, 1.2]], put: bones },
+  { id: 'teeth', name: 'the bank under the rocks', x: SMALL.stacks.x - 70, z: SMALL.stacks.z + 480, berth: [14, 8, 1.1], dry: [], put: teeth },
+  { id: 'jars', name: 'the bank with the jars', x: 700, z: -7300, berth: [-15, -8, 0.9], dry: [[22, -4, 13, 8, 0.2, 0.7]], put: jars },
+  { id: 'trees', name: 'the bank with the dead trees', x: -1400, z: -10600, berth: [16, -8, 0], dry: [[-18, 14, 12, 7, 0.9, 0.5]], put: trees },
+  { id: 'beacon', name: 'the bank with the fallen beacon', x: 2300, z: -11300, berth: [-17, 6, -0.6], dry: [[20, -8, 14, 11, 0.3, 1.1]], put: beacon },
 ];
 /* and where every lost ship is brought: the shallows off Portclare's south arm, in plain sight of its quay and of the way to the harbour office (Session 4059). Its ground is the Coast's own, so nothing is drawn for it */
 export const HOME = { id: 'port', name: 'the shallows off Portclare', region: 'coast', x: 1642, z: -1485, berth: [0, 0, 0.75], dry: [] };

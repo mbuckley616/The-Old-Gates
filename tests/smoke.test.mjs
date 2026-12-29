@@ -229,7 +229,7 @@ try {
     const kit = { weapon: 'iron_sword', shield: 'round_shield', body: 'leather_jerkin', head: 'leather_cap', hands: 'hide_gauntlets', legs: 'leather_greaves', cloak: 'hide_cloak' };
     for (const k in c.equip) c.equip[k] = null; for (const k in kit) { St.give(kit[k], 1, true); c.equip[k] = kit[k]; } c.shed = null; St.recalc(true); const on = JSON.stringify(c.equip), full = p.armor;
     G.Panels.open('inventory'); G.run(2, 1 / 60); const press = (w) => { const b = [...document.querySelectorAll('.pn-allacts .pn-btn')].find((e) => e.textContent === w && e.offsetParent); if (b) b.click(); G.run(2, 1 / 60); return !!b; };
-    out.back0 = press('Put it back on'); out.off = press('Take everything off'); out.left = Object.values(c.equip).filter(Boolean).length; out.armor = [full > 0, p.armor]; out.linen = p.inLinen && p.rig.spec.linen === true; out.foot = St.barefoot(); out.held = p.weapon;
+    out.back0 = press('Put it back on'); out.off = press('Take everything off'); out.left = Object.values(c.equip).filter(Boolean).length; out.armor = [full > 0, p.armor]; out.linen = p.inLinen && p.rig.spec.linen === true; out.foot = St.barefoot(); out.held = p.weapon; const big = () => !!document.querySelector('.pn-spread.is-bare'); out.large = [big()]; document.querySelector('.pn-list .pn-row').click(); G.run(2, 1 / 60); out.large.push(big()); /* the page is the figure's until something is chosen (Session 4111) */
     out.saved = JSON.stringify(JSON.parse(JSON.stringify(c)).shed) === JSON.stringify(c.shed); out.back = press('Put it back on'); out.same = JSON.stringify(c.equip) === on && p.armor === full && !p.inLinen && !St.barefoot(); out.none = St.canReclad();
     St.lay('weapon'); out.one = c.equip.weapon === null && c.equip.body === kit.body; G.Panels.close(); G.run(2, 1 / 60);
     /* one who sold a shed thing gets the rest */
@@ -239,7 +239,7 @@ try {
     c.inv = JSON.parse(inv); Object.assign(c.equip, JSON.parse(was)); c.shed = null; St.recalc(true); G.run(2, 1 / 60); out.errs = G.errs.slice(); return out;
   });
   t.check('everything worn comes off in one press and goes back on in another, no armour is counted between, the feet are bare, and nobody young is drawn without their clothes whatever is asked (Session 4095)',
-    !bare.back0 && bare.off && bare.left === 0 && bare.armor[0] && bare.armor[1] === 0 && bare.linen && bare.foot && !bare.held && bare.saved && bare.back && bare.same && !bare.none && bare.one && bare.rest && bare.young.every(Boolean) && bare.grown && bare.errs.length === 0, JSON.stringify(bare));
+    !bare.back0 && bare.off && bare.left === 0 && bare.armor[0] && bare.armor[1] === 0 && bare.linen && bare.foot && !bare.held && bare.large.join() === 'true,false' && bare.saved && bare.back && bare.same && !bare.none && bare.one && bare.rest && bare.young.every(Boolean) && bare.grown && bare.errs.length === 0, JSON.stringify(bare));
 
   // the thing alone on the shop's card (his C of 14 Dec 2026, the shop's half; ui/figure.js, makeThing): what the hand would
   // hold, by itself, on the card of whichever page it was chosen on; and what is worn, taken off a body of yours that

@@ -3,7 +3,7 @@
 // two who sail the same sea at the same hour meet the same ships. Nothing here is saved.
 //   A way is a line of points in the world (x east, z south), bent off everything that stands in the sea (`KEEP`) and drawn smooth. Its ends lie in the mist of
 // a coast or further out than anybody sees, so nobody is seen to come from nowhere.
-import { GATES, HARBOURS, SMALL, THINGS } from './seachart.js';
+import { GATES, HARBOURS, ICE, SMALL, THINGS } from './seachart.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 
 /* the wind blows this way when nobody says otherwise (render/shared.js, `uWind`) */
@@ -27,7 +27,7 @@ export const paceOf = (kind, yaw, wx = WIND[0], wz = WIND[1], rough = 0) => { co
    goes round a circle of 210 by 130: all of it is kept clear of) */
 const at = (q, r, id) => ({ id, x: q.x, z: q.z, r });
 export const KEEP = [
-  at(THINGS.light, 330, 'light'), at(THINGS.perch, 330, 'perch'), at(THINGS.town, 430, 'town'), at(THINGS.rings, 470, 'rings'), at(THINGS.fog, 640, 'fog'), at(THINGS.back, 390, 'back'), { id: 'ice', x: -950, z: -8250, r: 580 },
+  at(THINGS.light, 330, 'light'), at(THINGS.perch, 330, 'perch'), at(THINGS.town, 430, 'town'), at(THINGS.rings, 470, 'rings'), at(THINGS.fog, 640, 'fog'), at(THINGS.back, 390, 'back'), { id: 'ice', x: ICE[0], z: ICE[1], r: 580 },
   at(SMALL.arch, 120, 'arch'), { id: 'whales', x: SMALL.whales.x + 19, z: SMALL.whales.z - 27, r: 110 }, at(SMALL.stacks, 130, 'stacks'), { id: 'aurenne', x: HARBOURS.aurenne.x + 60, z: HARBOURS.aurenne.z + 60, r: 270 }, { id: 'slige', x: HARBOURS.slige.x - 80, z: HARBOURS.slige.z + 60, r: 270 },
 ];
 /* the squares of the coasts that are countries of their own, to where their mist lies */
@@ -36,22 +36,22 @@ export const outOf = (x, z) => { let d = 1e9; for (const q of SQUARES) d = Math.
 
 /* the ways. The traders go out by one side of the way you sail and home by the other, so that they pass you and do not meet you */
 const PTS = {
-  north: [[2236, -2050], [2450, -2300], [2480, -3300], [2470, -4150], [2425, -4640], [2340, -5000], [2060, -5500], [1880, -6400], [1720, -8200], [1500, -11200]],
-  south: [[1250, -11200], [1440, -8200], [1640, -6400], [1900, -5500], [2050, -4900], [2090, -4400], [2240, -3800], [2285, -3300], [2290, -2700], [2234, -2350]],
-  west: [[2010, -3432], [1880, -3780], [1560, -4460], [1150, -4720], [330, -4880], [-280, -5290], [-800, -5450], [-1500, -5380], [-2100, -5150], [-2900, -4850], [-4900, -4800]],
-  east: [[-4900, -5120], [-2900, -5160], [-1900, -5530], [-1000, -5700], [-250, -5640], [500, -5660], [1100, -5330], [1650, -4600], [1930, -3950], [2110, -3432]],
-  over: [[-150, -11200], [-150, -8700], [-130, -7400], [250, -6480], [1200, -6370], [1950, -6090], [2120, -5500], [2390, -5010], [2850, -4930], [3700, -4960], [5000, -5030], [7900, -5100]],
-  back: [[7900, -3500], [5400, -3560], [4350, -3830], [3500, -4220], [2950, -4240], [2480, -4400], [2100, -4640], [1760, -5150], [1250, -5930], [350, -6170], [-500, -6240], [-420, -7200], [-300, -8600], [-380, -11200]],
+  north: [[2236, -2050], [2500, -2500], [2670, -3700], [3230, -5900], [3860, -7250], [3700, -8800], [3000, -10600], [2350, -12600], [1900, -17200]],
+  south: [[1500, -17200], [1900, -12600], [2500, -10400], [3150, -8700], [3250, -7300], [2880, -5900], [2330, -3700], [2250, -2900], [2234, -2350]],
+  west: [[2010, -3432], [1980, -4000], [1450, -5200], [750, -6750], [-100, -8300], [-1250, -9500], [-2350, -10500], [-3900, -11200], [-6000, -11500], [-9500, -11600]],
+  east: [[-9500, -11000], [-6000, -10900], [-3900, -10500], [-2600, -9800], [-2050, -8900], [-2000, -7900], [-1250, -7200], [-200, -6900], [600, -6350], [1250, -5450], [1800, -4300], [2110, -3432]],
+  over: [[-150, -17500], [-400, -14800], [-200, -13100], [900, -12500], [2400, -11800], [3650, -11150], [4000, -9900], [4900, -9150], [6200, -9200], [8000, -9300], [11500, -9500]],
+  back: [[11500, -8000], [8000, -8100], [6200, -8300], [5000, -8500], [4150, -8950], [3850, -9800], [3300, -10900], [2200, -11600], [800, -12200], [-600, -12650], [-900, -13600], [-700, -14900], [-600, -17500]],
   coastwise: [[1306, 470], [1750, 420], [2150, -20], [2310, -650], [2360, -1400], [2236, -1800]],
   homeward: [[2236, -1500], [2480, -1300], [2470, -400], [2230, 200], [1780, 620], [1306, 640]],
 };
 /* the Crown's round, over its own water: a line that closes. Its outward half lies far out (Session 3874): she was in sight of the ways four hours in ten */
-const BEAT = [[2360, -2000], [2440, -2900], [2560, -3420], [3400, -3560], [4700, -3350], [5500, -2300], [5350, -900], [4200, 100], [2700, 500], [1850, 720], [1470, 640], [1480, 250], [1960, -110], [2290, -900]];
+const BEAT = [[2360, -2000], [2440, -2900], [2620, -4100], [3300, -5500], [4400, -5500], [5300, -4200], [5600, -2500], [5350, -900], [4200, 100], [2700, 500], [1850, 720], [1470, 640], [1480, 250], [1960, -110], [2290, -900]];
 /* the raider's: in from beyond, across the ways, and out again */
 const PROWL = [
-  [[-4900, -4950], [-2900, -5000], [-1900, -5420], [-700, -5580], [150, -5780], [1000, -5560], [1600, -4900], [2320, -4020], [2600, -3300], [3400, -2700], [5200, -2500], [8200, -2600]],
-  [[700, -11200], [1150, -8600], [1350, -6700], [1150, -5700], [1700, -5000], [2420, -4430], [2800, -4160], [3350, -4150], [3600, -3200], [3300, -1700], [4200, -900], [7600, -700]],
-  [[8200, -2000], [4200, -2100], [2950, -2500], [2540, -3300], [2330, -4060], [1650, -4880], [900, -5700], [-250, -5900], [-1100, -5760], [-1950, -5480], [-2900, -5080], [-4900, -5000]],
+  [[-9500, -11300], [-6000, -11200], [-3600, -10800], [-1700, -9950], [200, -9850], [1700, -9300], [2750, -8200], [3450, -6700], [3950, -5500], [5000, -4300], [7500, -3600], [11500, -3500]],
+  [[900, -17500], [1100, -13800], [1000, -11500], [1700, -9600], [2750, -8200], [3300, -6500], [3950, -5600], [4300, -4200], [3700, -2600], [3500, -1500], [4600, -800], [8500, -600]],
+  [[8500, -2000], [4600, -2200], [3100, -2700], [2650, -3700], [2500, -4900], [1900, -6300], [500, -7700], [-300, -8950], [-1400, -9500], [-2600, -10350], [-4200, -10950], [-9500, -11150]],
 ];
 
 /* a line drawn smooth through its points, bent off what must be kept clear of, and laid out by the metre */
@@ -83,7 +83,7 @@ export const way = (id) => made[id] || (made[id] = id === 'beat' ? new Way(BEAT,
 export const WAYS_ALL = [...Object.keys(PTS), 'beat', ...PROWL.map((_, i) => 'prowl' + i)];
 
 /* which leave on a day, each with the hour. `often`: how many of a way's in a day (a part of one is a chance of one) */
-export const OFTEN = { north: 0.9, south: 0.8, west: 0.6, east: 0.6, over: 0.3, back: 0.3, coastwise: 0.7, homeward: 0.7 };
+export const OFTEN = { north: 0.9, south: 0.8, west: 0.6, east: 0.6, over: 0.45, back: 0.45, coastwise: 0.7, homeward: 0.7 };
 function wants(day, seed) {
   const out = []; for (const id in OFTEN) { const r = rng(`sea:run:${seed}:${day}:${id}`), n = Math.floor(OFTEN[id] + r()), off = r(); for (let i = 0; i < n; i++) out.push({ id: `trader:${day}:${id}:${i}`, kind: 'trader', way: id, day, hour: ((i + 0.2 + 0.6 * r() + off) % n) * 24 / n }); }
   { const r = rng(`sea:raider:${seed}:${day}`), hour = 24 * r(), k = Math.floor(r() * PROWL.length); out.push({ id: `raider:${day}`, kind: 'raider', way: 'prowl' + k, day, hour }); }

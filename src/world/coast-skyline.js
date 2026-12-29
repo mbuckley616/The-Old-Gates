@@ -15,7 +15,7 @@ import { region } from './land.js';
 import { TREES } from './coast-plain-plan.js';
 import { U } from '../render/shared.js';
 import { rng, sat, smooth } from '../core/util.js';
-import { ORIGIN, HAMLETS } from './coast-plan.js';
+import { ORIGIN, HAMLETS } from './coast-plan.js'; import { ISLES } from './seachart.js';
 
 const { hypot, floor } = Math;
 /* [the mesh's name, the patch's side in metres] */
@@ -79,13 +79,13 @@ function shades(g) {
 }
 
 /* ---------------- land over the water ----------------
-   Aurenne, by the chart in docs/regions/the-sea.md: five kilometres out to the north-east, a line of hills. Not more than that: what stands on
+   Aurenne, by the sea's own chart (world/seachart.js): nine kilometres out to the north, and low for it, a line of hills. Not more than that: what stands on
    it is not settled. One mesh with no light of its own, the haze's colour and a little darker, whatever the hour */
 let isle = null; const isleC = { value: new THREE.Color() }, isleF = { value: new THREE.Color() };
 function faraway(g) {
-  const p = [], h = [], ix = [], mid = [4125 - ORIGIN[0], -7540 - ORIGIN[1]], to = Math.atan2(mid[1], mid[0]), D = hypot(mid[0], mid[1]) * 0.86, R = rng('coast:aurenne'), ph = Array.from({ length: 6 }, () => R() * 6.283);
+  const p = [], h = [], ix = [], A = ISLES.find((q) => q.id === 'aurenne').pts, mid = [0, 1].map((k) => A.reduce((s, q) => s + q[k], 0) / A.length - ORIGIN[k]), to = Math.atan2(mid[1], mid[0]), D = hypot(mid[0], mid[1]) * 0.86, off = 5340 / D /* (what it was drawn for, over what it is) */, R = rng('coast:aurenne'), ph = Array.from({ length: 6 }, () => R() * 6.283);
   for (const [back, tall, wide, seed] of [[1, 1, 0.33, 0], [0.9, 0.5, 0.26, 2.4]]) { const o = p.length / 3, n = 90;
-    for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, a = to + u * wide + (back < 1 ? 0.1 : 0), end = Math.pow(Math.max(0, 1 - u * u), 0.55), y = end * tall * (150 + 95 * Math.sin(u * 3.1 + ph[0] + seed) + 60 * Math.sin(u * 7.3 + ph[1] + seed) + 26 * Math.sin(u * 17 + ph[2]) + 11 * Math.sin(u * 41 + ph[3]));
+    for (let i = 0; i <= n; i++) { const u = i / n * 2 - 1, a = to + u * wide * off + (back < 1 ? 0.1 * off : 0), end = Math.pow(Math.max(0, 1 - u * u), 0.55), y = end * tall * (150 + 95 * Math.sin(u * 3.1 + ph[0] + seed) + 60 * Math.sin(u * 7.3 + ph[1] + seed) + 26 * Math.sin(u * 17 + ph[2]) + 11 * Math.sin(u * 41 + ph[3]));
       const x = Math.cos(a) * D * back, z = Math.sin(a) * D * back; p.push(x, -4, z, x, Math.max(0, y), z); h.push(back, 0, back, 1); if (i < n) ix.push(o + i * 2, o + i * 2 + 1, o + i * 2 + 2, o + i * 2 + 1, o + i * 2 + 3, o + i * 2 + 2); } }
   const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('aH', new THREE.Float32BufferAttribute(h, 2)); q.setIndex(ix); q.computeBoundingSphere();
   isle = new THREE.Mesh(q, new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { uC: isleC, uF: isleF }, vertexShader: 'attribute vec2 aH; varying vec2 vH; void main(){ vH = aH; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
