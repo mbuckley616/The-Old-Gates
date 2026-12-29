@@ -12,7 +12,7 @@ import { Ride } from '../game/ride.js';
 import { lambert, RIM } from '../render/shared.js';
 import { Mesher, SURF } from './kit.js';
 import { whenFar } from './far.js';
-import { heightAt } from './land.js';
+import { heightAt, region } from './land.js';
 import { LINES, FENCE, STALL } from './wickstreet-plan.js';
 import { POSTS } from './hearthwick.js';
 import { dark } from './wicklanterns.js';
@@ -63,12 +63,14 @@ function make() {
     fill(M, -1.0, 0x9a3a28, 0xa84a30, 14); fill(M, 0.95, 0xb07a3a, 0xc08a48, 13); const N = new Mesher(3982); fill(N, 0.0, 0xd8cdb8, 0x8a4a68, 13); T.more = N.mesh('hearthwick:turnips'); g.add(T.more); }
   g.add(M.mesh('hearthwick:street-things'));
 }
+const broke = (e) => { W.broken = true; console.error('hearthwick street', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); };
 function crowd() {
-  if (W.crowd || W.asked) return; W.asked = true;
-  whenFar(() => import('./wickstreet-crowd.js').then((m) => { if (!G.builtOf.deepwood) { W.asked = false; return; } W.crowd = new m.Streetfolk(G.builtOf.deepwood, G.Zones.deepwood); G.actors.push(W.crowd); }).catch((e) => { console.error('hearthwick street', e); (G.errs || (G.errs = [])).push(String(e && e.stack || e)); }));
+  /* the file may come when whoever was here has gone on into another region, whose roads and heights it would then read: they are made here, on a step taken in the wood */
+  if (W.crowd || W.broken) return; if (W.mod) { try { W.crowd = new W.mod.Streetfolk(G.builtOf.deepwood, G.Zones.deepwood); G.actors.push(W.crowd); } catch (e) { broke(e); } return; }
+  if (W.asked) return; W.asked = true; whenFar(() => import('./wickstreet-crowd.js').then((m) => { W.mod = m; }).catch(broke));
 }
 function tick() {
-  if (!G.started || G.zone !== 'deepwood' || !G.builtOf || !G.builtOf.deepwood || !POSTS.length) return;
+  if (!G.started || G.zone !== 'deepwood' || !G.builtOf || !G.builtOf.deepwood || !POSTS.length || region().id !== 'deepwood') return;
   if (!W.made) make(); crowd(); const T = W.made, t = town(), h = G.sky.hour, C = W.crowd && W.crowd.on ? W.crowd : null, wet = G.weather && G.weather.now.rain > 0.15; let moved = false;
   POSTS.forEach((q, i) => { const on = C && t !== 'keep' ? C.litAt('post' + i) : dark(); if (T.was[i] !== on) { T.was[i] = on; T.flames.setColorAt(i, on ? LIT : OUT); q.lamp.lit = on ? 1 : 0; moved = true; } }); if (moved) T.flames.instanceColor.needsUpdate = true;
   for (const k in T.lines) for (const L of T.lines[k]) L.update(k === t && !wet ? out(h, L.n) : 0);

@@ -17,13 +17,13 @@ import './godric.js';
 
 const HOUR = 100, TOWNS = ['before', 'sell', 'keep'], face = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z)), within = (h, a, b) => h >= a && h < b;
 /* a turn with the coat, in seconds: taken down, held up, hung back, thought about */
-const TRY = 15, coatAt = () => { const u = (G.t % TRY) / TRY; return { u, held: smooth(0.07, 0.2, u) * (1 - smooth(0.6, 0.73, u)), up: smooth(0, 0.07, u) * (1 - smooth(0.73, 0.79, u)) }; };
+const TRY = 15, coatAt = () => { const u = (G.t % TRY) / TRY; return { u, got: smooth(0.07, 0.1, u) * (1 - smooth(0.7, 0.73, u)), held: smooth(0.1, 0.2, u) * (1 - smooth(0.6, 0.7, u)), up: smooth(0, 0.07, u) * (1 - smooth(0.73, 0.79, u)) }; };
 
 /* what the hands do */
 POSE.wick_sell = (P, t, c) => { const k = smooth(-0.1, 0.5, Math.sin(t * 0.31 + c.i)); if (k < 0.02) { POSE.arms(P); return; } const a = 0.12 * Math.sin(t * 1.3); P.rw = P.lw = 1; P.rh.set(0.2 + a, 1.08, -0.42); P.lh.set(-0.16 + a * 0.5, 1.06, -0.4); P.rd.set(0, -0.3, -1); P.lean = 0.1; P.head = -0.24; };
 POSE.wick_rail = (P, t) => { P.rw = P.lw = 1; P.rh.set(-0.07, 1.0, -0.24); P.lh.set(0.07, 1.0, -0.25); P.rd.set(-1, -0.2, 0); P.head = -0.34 + 0.05 * Math.sin(t * 0.3); P.lean = 0.05; };
 POSE.wick_gate = (P, t) => { P.rw = P.lw = 1; const s = 0.05 * Math.sin(G.t * 0.9); P.rh.set(0.14 + s, 1.24, -0.34); P.lh.set(-0.12 + s, 1.24, -0.34); P.rd.set(0, -0.6, -0.8); P.lean = 0.14; P.head = 0.04 * Math.sin(t * 0.7); };
-POSE.wick_coat = (P) => { const { u, held, up } = coatAt(); if (up < 0.02) { POSE.arms(P); P.head = -0.1; return; } P.rw = P.lw = up; const y = 1.66 - 0.24 * held; P.lh.set(-0.62 + 0.42 * held, y, -0.02 - 0.26 * held); P.rh.set(-0.34 + 0.54 * held, y, -0.08 - 0.2 * held); P.rd.set(-0.3, 0.4, -0.8); P.twist = 0.3 * (1 - held) + 0.16 * held * Math.sin(u * 40); P.head = -0.3 * held; };
+POSE.wick_coat = (P) => { const { u, held, up } = coatAt(); if (up < 0.02) { POSE.arms(P); P.head = -0.1; return; } P.rw = P.lw = up; const y = 1.64 - 0.3 * held, arc = Math.sin(held * Math.PI) * 0.12; P.lh.set(-0.6 + 0.41 * held, y, -0.06 - 0.32 * held - arc); P.rh.set(-0.26 + 0.45 * held, y, -0.18 - 0.2 * held - arc); P.rd.set(-1, 0.12, -0.2); P.twist = 0.3 * (1 - held) + 0.3 * held * Math.sin(u * 26); P.head = -0.36 * held; };
 /* the pole up to a lamp in the street; a hand to one on a sill */
 POSE.wick_light = (P) => { P.rw = 1; P.rh.set(0.12, 1.3, -0.36); P.rd.set(0, 0.6, -0.8); P.head = 0.34; };
 POSE.wick_sill = (P) => { P.rw = 1; P.rh.set(0.1, 1.26, -0.46); P.rd.set(0, 0, -1); P.lean = 0.08; };
@@ -52,26 +52,26 @@ function plan() {
 
 /* the old man's dog: behind him as he goes, at his feet where he stops, and before his door when he is in */
 class Dog extends DogBody {
-  constructor(root) { super(root, 'hearthwick:dog', (h) => ({ 0x9a6f45: 0x4c4844, 0xc9a87c: 0x9a9288, 0x4a3526: 0x1e1a18 })[h]); }
+  constructor(root) { super(root, 'hearthwick:dog', 'grey'); }
   update(dt, man, hour, leap, home) {
     const p = G.player.pos; let tx, tz, does; this.m.visible = !(man.hide && (hour > 21 || hour < 6)); if (!this.m.visible) { this.set = false; return; }
     if (man.hide) { tx = home.via[1][0] + 0.9; tz = home.via[1][1] - 0.2; does = 'nap'; }
-    else { const s = Math.sin(man.yaw), c = Math.cos(man.yaw), b = man.there ? -0.15 : 1.15, w = man.there ? 0.85 : 0.35; tx = man.pos.x + s * b + c * w; tz = man.pos.z + c * b - s * w; does = !man.there ? 'go' : man.does === 'sit' ? 'nap' : 'sit'; }
+    else { const s = Math.sin(man.yaw), c = Math.cos(man.yaw), seat = man.there && man.does === 'sit', b = seat ? -0.72 : man.there ? -0.15 : 1.15, w = seat ? 0.78 : man.there ? 0.85 : 0.35;   /* (sitting, clear of the bench's end) */ tx = man.pos.x + s * b + c * w; tz = man.pos.z + c * b - s * w; does = !man.there ? 'go' : man.does === 'sit' ? 'nap' : 'sit'; }
     if (!this.set || leap) { this.set = true; this.x = tx; this.z = tz; this.v = 0; this.y = G.Zones.deepwood.groundAt(tx, tz, heightAt(tx, tz) + 1.4); this.yaw = man.yaw; }
     const dx = tx - this.x, dz = tz - this.z, d = Math.hypot(dx, dz), go = d > (this.v > 0.1 ? 0.15 : 0.55), pd = Math.hypot(p.x - this.x, p.z - this.z), K = this.k; this.v = damp(this.v, go ? Math.min(3.2, 0.3 + d * 1.5) : 0, 5, dt);
     if (go) { this.yaw = dampAngle(this.yaw, face(0, 0, dx, dz), 6, dt); const s = Math.min(d, this.v * dt); _q.x = this.x + dx / d * s; _q.z = this.z + dz / d * s; G.Zones.deepwood.resolve(_q, 0.2, this.y + 0.3, 0.6); this.x = _q.x; this.z = _q.z; }
     this.y = damp(this.y, G.Zones.deepwood.groundAt(this.x, this.z, this.y + 0.3), 12, dt);
-    const near = pd < 2.6 && !G.player.dead, still = !go; K.sit = damp(K.sit, still && (does === 'sit' || near) ? 1 : 0, 4, dt); K.lie = damp(K.lie, still && does === 'nap' && !near ? 1 : 0, 3, dt); K.wag = damp(K.wag, near ? 1 : 0, 4, dt); K.go = damp(K.go, this.v > 0.2 ? 1 : 0, 8, dt); this.ph += this.v * dt * 7.4;
+    const near = pd < 2.6 && !G.player.dead, still = !go; K.sit = damp(K.sit, still && (does === 'sit' || near) ? 1 : 0, 4, dt); K.lie = damp(K.lie, still && does === 'nap' && !near ? 1 : 0, 3, dt); K.wag = damp(K.wag, near ? 1 : 0, 4, dt); K.go = damp(K.go, this.v > 0.2 ? 1 : 0, 8, dt);
     let hy = near ? face(this.x, this.z, p.x, p.z) - this.yaw : Math.sin(G.t * 0.31) * 0.6 * K.sit; hy = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(hy), Math.cos(hy)))); this.look = damp(this.look, hy * (1 - K.lie), 5, dt);
     if (Math.hypot(p.x - this.x, p.z - this.z) < 140) this.draw();
   }
 }
-const _q = { x: 0, z: 0 }, _v = new THREE.Vector3(), _e = new THREE.Quaternion(), _f = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
+const _q = { x: 0, z: 0 }, _v = new THREE.Vector3(), _w = new THREE.Vector3(), _x = new THREE.Vector3(), _e = new THREE.Quaternion(), _f = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0);
 
 export class Streetfolk extends Townsfolk {
   constructor(B, zone) {
     const { plan: P, rounds } = plan(); super(B, zone, P); this.rounds = rounds; this.lights = {}; this.met = new Map(); const by = (tag) => this.people.filter((c) => c.o.tag === tag);
-    for (const c of by('light')) for (const t of c.o.only) this.lights[t] = c; [this.child] = by('child'); [this.trier] = by('coat'); [this.seller] = by('seller'); this.dog = new Dog(this.root);
+    for (const c of by('light')) for (const t of c.o.only) this.lights[t] = c; [this.child] = by('child'); [this.trier] = by('coat'); [this.seller] = by('seller'); this.dog = new Dog(this.root); this.hem = { set: false };
   }
   here(c, t = town()) { return !c.o.only || c.o.only.includes(t); }
   place(c, hour) { const q = super.place(c, hour); if (q && !this.here(c)) q.hide = true; return q; }
@@ -103,12 +103,18 @@ export class Streetfolk extends Townsfolk {
     const leap = this.hour < 0 || Math.abs(((G.sky.hour - this.hour + 36) % 24) - 12) > 0.05; super.update(dt); if (!this.root.visible) return; const h = G.sky.hour, p = G.player.pos;
     if (leap) for (const c of this.people) { c.greet = null; c.shy = 0; }
     for (const [id, hours] of OPEN) if (hours.some(([a, b]) => within(h, a, b))) { const d = this.doors[id].leaf; if (Math.hypot(d.x - p.x, d.z - p.z) < 90) this.openDoor(d, 0.75); }
-    const man = this.lights[town()]; if (man) this.dog.update(dt, man, h, leap, this.doors[man.home]); this.coat();
+    const man = this.lights[town()]; if (man) this.dog.update(dt, man, h, leap, this.doors[man.home]); this.coat(dt);
   }
-  /* the end coat of Godric's rail, in the hands of whoever is trying it */
-  coat() {
-    const c = this.trier, m = G.godric && G.godric.T.last; if (!m) return; const y0 = heightAt(RAIL.x, RAIL.z) + RAIL.up, on = c.there && !c.hide && c.near && c.rig && c.scared <= 0, k = on ? coatAt().held : 0;
-    m.position.set(RAIL.x, y0, RAIL.z); m.rotation.set(0, RAIL.yaw, 0); if (k <= 0) return; const s = Math.sin(c.yaw), co = Math.cos(c.yaw), h = c.look.h, C = c.anim.cur, hx = (C.rh.x + C.lh.x) / 2 * h, hy = Math.max(C.rh.y, C.lh.y) * h, hz = (C.rh.z + C.lh.z) / 2 * h - 0.05;
-    _v.set(c.pos.x + hx * co + hz * s, c.pos.y + hy - 0.04, c.pos.z - hx * s + hz * co); m.position.lerp(_v, k); _e.setFromAxisAngle(UP, RAIL.yaw); _f.setFromAxisAngle(UP, c.yaw + Math.PI / 2); m.quaternion.copy(_e.slerp(_f, k));
+  /* the end coat of Godric's rail (world/hungcoat.js), in the hands of whoever is trying it: hung from the two fists where they are, its hem coming after them */
+  coat(dt) {
+    const c = this.trier, T = G.godric && G.godric.T, m = T && T.last; if (!m) return; const y0 = heightAt(RAIL.x, RAIL.z) + RAIL.up - 0.03, on = c.there && !c.hide && c.near && c.rig && c.scared <= 0, u = on ? coatAt() : null, k = u ? u.got : 0, W = this.hem;
+    { const F = c.rig && c.rig.person && c.rig.person.fig && c.rig.person.fig.F; if (F && F.curl) F.curl.Rx = F.curl.Lx = u && u.up > 0.7 ? 1 : undefined; }   /* (his fists shut on it) */
+    m.position.set(RAIL.x, y0, RAIL.z); m.rotation.set(0, RAIL.yaw, 0); if (k <= 0) { W.set = false; T.end.hang({}); return; }
+    const hand = (n, v) => { const b = c.rig.bones['hand' + n]; b.updateWorldMatrix(true, false); return v.set(0, -0.085, -0.012).applyMatrix4(b.matrixWorld); }; hand('L', _v); hand('R', _w); const dx = _w.x - _v.x, dy = _w.y - _v.y, dz = _w.z - _v.z, wide = Math.hypot(dx, dz) || 0.3;
+    _f.setFromAxisAngle(UP, Math.atan2(dx, dz)); _v.add(_w).multiplyScalar(0.5); _v.y += 0.012; m.position.lerp(_v, k); _e.setFromAxisAngle(UP, RAIL.yaw); m.quaternion.copy(_e.slerp(_f, k));
+    /* the hem: a weight on the end of a string */
+    const p = m.position; if (!W.set || dt > 0.3) { W.set = true; W.x = p.x; W.z = p.z; W.vx = W.vz = 0; } for (let i = 0; i < 3; i++) { const h = Math.min(dt, 0.06) / 3; W.vx += ((p.x - W.x) * 26 - W.vx * 2.6) * h; W.vz += ((p.z - W.z) * 26 - W.vz * 2.6) * h; W.x += W.vx * h; W.z += W.vz * h; }
+    let ox = W.x - p.x, oz = W.z - p.z; const o = Math.hypot(ox, oz); if (o > 0.34) { ox *= 0.34 / o; oz *= 0.34 / o; W.x = p.x + ox; W.z = p.z + oz; } _x.set(ox, 0, oz).applyQuaternion(_e.copy(m.quaternion).invert());
+    T.end.hang({ held: k, wide: Math.max(0.1, Math.min(0.24, wide / 2)), tip: Math.max(-0.6, Math.min(0.6, dy / wide)) * k, sx: _x.x, sz: _x.z });
   }
 }

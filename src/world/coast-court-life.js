@@ -78,7 +78,7 @@ class Flock {
 const day = [[6, 9.6, 'nap', PLANES[8][0] + 2.9, PLANES[8][1] - 1.5], [9.6, 10.9, 'roam'], [10.9, 13.1, 'beg', STAND.x + 1.75, STAND.z - 0.75], [13.1, 15.4, 'nap', PLANES[3][0] - 2.7, PLANES[3][1] - 1.2], [15.4, 17.5, 'play'], [17.5, 21.5, 'sit', RING.x + 3.9, RING.z + 2.2], [21.5, 6, 'nap', BRAZIER.x - 0.35, BRAZIER.z - 1.15]];
 const HAUNTS = [[STAND.x + 1.75, STAND.z - 0.8, 'beg'], [437.6, 46.4, 'nap'], [STALLS[3][0] + 2.3, STALLS[3][1] + 0.4, 'beg'], [420.6, 52.2, 'nap']];
 class Dog extends DogBody {
-  constructor(root) { super(root, 'coast:court:dog'); this.y = Y; }
+  constructor(root) { super(root, 'coast:court:dog', 'tan', 0.92); this.y = Y; }
   want(h) {
     const L = day.find(([a, b]) => within(h, a, b)), t = G.t; if (L[2] === 'roam') { const q = HAUNTS[Math.floor(t / 26) % HAUNTS.length]; return [q[2], q[0], q[1]]; }
     if (L[2] === 'play') { const a = chase(t - 2.1); return ['run', CHASE.x + Math.cos(a) * 3.3, CHASE.z + Math.sin(a) * 3.3]; }
@@ -88,7 +88,7 @@ class Dog extends DogBody {
     this.m.visible = on; if (!on) { this.set = false; return; } const p = G.player.pos, [does, tx, tz] = this.want(hour); if (!this.set || leap) { this.set = true; this.x = tx; this.z = tz; this.v = 0; }
     const dx = tx - this.x, dz = tz - this.z, d = Math.hypot(dx, dz), pd = Math.hypot(p.x - this.x, p.z - this.z), go = d > (this.v > 0.1 ? 0.12 : 0.5), max = does === 'run' ? 3.6 : 1.7; this.v = damp(this.v || 0, go ? Math.min(max, 0.4 + d * 1.6) : 0, 5, dt); const K = this.k;
     if (go && d > 0.01) { this.yaw = dampAngle(this.yaw, look(0, 0, dx, dz), 6, dt); const s = Math.min(d, this.v * dt); this.x += dx / d * s; this.z += dz / d * s; _q.x = this.x; _q.z = this.z; if (G.Zones.coast.resolve(_q, 0.22, Y, 0.6)) { this.x = _q.x; this.z = _q.z; } } else if (does === 'beg') this.yaw = dampAngle(this.yaw, look(this.x, this.z, STAND.x, STAND.z - 0.8), 3, dt); else if (does === 'sit') this.yaw = dampAngle(this.yaw, look(this.x, this.z, RING.x, RING.z), 3, dt);
-    const still = !go, close = pd < 2.6 && !G.player.dead; K.sit = damp(K.sit, still && (does === 'sit' || does === 'beg' || does === 'nap' && close) ? 1 : 0, 4, dt); K.lie = damp(K.lie, still && does === 'nap' && !close ? 1 : 0, 3, dt); K.wag = damp(K.wag, close || does === 'beg' || does === 'run' ? 1 : does === 'sit' ? 0.4 : 0, 4, dt); K.go = damp(K.go, this.v > 0.2 ? 1 : 0, 8, dt); this.ph += this.v * dt * 7.4;
+    const still = !go, close = pd < 2.6 && !G.player.dead; K.sit = damp(K.sit, still && (does === 'sit' || does === 'beg' || does === 'nap' && close) ? 1 : 0, 4, dt); K.lie = damp(K.lie, still && does === 'nap' && !close ? 1 : 0, 3, dt); K.wag = damp(K.wag, close || does === 'beg' || does === 'run' ? 1 : does === 'sit' ? 0.4 : 0, 4, dt); K.go = damp(K.go, this.v > 0.2 ? 1 : 0, 8, dt);
     if (does === 'run' && (this.bark = (this.bark ?? 3) - dt) < 0 && pd < 40) { this.bark = 5 + hash2(Math.floor(G.t), 3, 1) * 12; say('court_dog', _p.set(this.x, Y + 0.4, this.z), 0.8); }
     let hy = close ? look(this.x, this.z, p.x, p.z) - this.yaw : Math.sin(G.t * 0.31) * 0.6 * K.sit; hy = Math.max(-1.1, Math.min(1.1, Math.atan2(Math.sin(hy), Math.cos(hy)))); this.look = damp(this.look, hy * (1 - K.lie), 5, dt); this.draw(p);
   }

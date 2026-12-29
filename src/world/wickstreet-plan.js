@@ -25,7 +25,7 @@ export const WAYS = [
 const lane = at(2.3, -2.2);
 export const PLACES = {
   stall: { ...at(-0.2, -0.12), yaw: STALL.yaw, ground: true, clear: 3, via: [pt(at(1.9, -0.1)), pt(lane)] }, buy: { ...at(-0.55, -2.0), yaw: STALL.yaw + Math.PI },
-  coat: { ...at(2.12, 0.42), yaw: STALL.yaw - 0.25, clear: 1.4, via: [pt(lane)] },
+  coat: { ...at(1.86, 0.62), yaw: STALL.yaw - 0.25, clear: 1.4, via: [pt(lane)] },
   well: { x: 353.6, z: 361.2, to: [355.5, 361.5] }, counter: { x: 333.7, z: 396.2, to: [333.9, 398] },
   mill: { x: 304.4, z: 422.2, to: [302, 424], via: [[305.5, 418]] }, millback: { x: 305.6, z: 419.5, yaw: 0.6 },
   bridge: { x: 299.6, z: 370.62, yaw: 0, y: 'deck' }, line: { x: 280.6, z: 360.9, to: [280.2, 359.5] }, line2: { x: 261, z: 353.9, to: [261.5, 352.6] },
