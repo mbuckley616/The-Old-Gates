@@ -16,7 +16,7 @@ const V3 = THREE.Vector3, W = Walk.W, _a = new V3(), _b = new V3(), _c = new V3(
 export const TE = {
   x: 3.64, y: 70.5, z: 15.5, half: [2.1, 1.5] /* an eye, in a face's own frame */, stung: [3, 3, 2] /* blows a face takes before his hand comes */, near: 13 /* nearer than this one strikes with all one has */, shuts: { after: 4, secs: 2.6 } /* struck from afar */,
   scoop: { every: 1, tell: 1.7, slide: 0.5, reach: 17, take: 5.6, lies: 3.2 }, look: 9, first: 15, warn: 1.3, lift: [1.5, 3.2, 21],
-  smack: [{ tell: 1.85, lock: 0.8 /* how long before it falls it stops following: a roll, a leap, or a run along his arm */, fall: 0.2, self: 1, r: 4.8 }, { tell: 1.7, lock: 0.72, fall: 0.18, self: 1.45, r: 4.3, again: 1.15 }, { tell: 2.7, feel: 1.15, lock: 0.8, fall: 0.2, self: 1, r: 4.8 }], self: 265, hang: 7.5, nod: 0.5, idle: 12,
+  smack: [{ tell: 1.85, lock: 0.8 /* how long before it falls it stops following: a roll, a leap, or a run along his arm */, fall: 0.2, self: 1, r: 4.8 }, { tell: 1.7, lock: 0.72, fall: 0.18, self: 1.45, r: 4.3, again: 1.15 }, { tell: 2.7, feel: 1.15, lock: 0.8, fall: 0.2, self: 1, r: 4.8 }], self: 370, hang: 7.5, nod: 0.5, idle: 12,
 };
 export function eyes(K) {
   const { HANDS, heads, chest, send, turned, hear, world, place, on, boom, next, wound, shed, browAt, browNear, inHand, floorOf, leanTo, need, wristAt, upright, mark } = K, done = (...a) => K.done(...a);
@@ -40,7 +40,7 @@ export function eyes(K) {
     begin() { Object.assign(this, { glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [-99, -99, -99], lifts: 0, since: 0, dark: 0, sinceT: 0, hold: 0 }); this.thin(); this.build(); this.wipe(); },
     end() { this.shade(0); this.glow = null; if (G.cam) G.cam.wide = 0; if (this.mesh) this.mesh.visible = false; if (this.chips) this.chips.visible = false; },
     /* can it be struck now */
-    can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 0.8 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
+    can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 1.05 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
     /* the one thing that glows */
     pick(e, P) {
       if (!e.awake || e.over) return this.glow = null; for (let i = 0; i < 3; i++) if (e.brow[i]) return this.glow = { what: 'brow', i }; const i = e.face, ok = this.can(e, i); local(i, 0, TE.y, TE.z, _a); const d = _a.distanceTo(P);

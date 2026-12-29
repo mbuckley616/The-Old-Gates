@@ -25,4 +25,16 @@ export function gateCastSounds(def, { tone, hiss }) {
   def('spring_sink', 1.4, 0.2, (v, t, p) => { hiss(v, t, { buf: 'pink', f: 1100 * p, to: 260 * p, q: 0.8, dur: 1.0, a: 0.1, hump: 1, vol: 0.7 }); for (let i = 0; i < 7; i++) { const f = (520 - i * 42) * p * j(); tone(v, t + 0.1 + i * 0.11, { f, to: f * 0.6, dur: 0.09, vol: 0.16 }); } });
   /* fire going out under it */
   def('spring_douse', 1.9, 0.2, (v, t, p) => { hiss(v, t, { ft: 'highpass', f: 2200 * p, q: 0.6, dur: 1.5, a: 0.02, vol: 0.75 }); hiss(v, t, { buf: 'pink', f: 900 * p, to: 300, q: 0.7, dur: 0.8, a: 0.02, vol: 0.7 }); for (let i = 0; i < 8; i++) hiss(v, t + 0.2 + Math.random() * 1.1, { f: 2600 * j(), q: 4, dur: 0.02, vol: 0.3 }); });
+  /* stone: a ring of stones forced up all round, one after another, and the last of them home with a knock; one shot stopped by it; the ring let down; and thrown down */
+  def('ring_rise', 2, 0.25, (v, t, p) => {
+    hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 330 * p, to: 180, dur: 0.75, a: 0.03, vol: 1.1 }); tone(v, t, { f: 62 * p, to: 38, dur: 0.8, a: 0.02, vol: 0.7 });
+    for (let i = 0; i < 9; i++) { const at = t + 0.03 + i * 0.042 * j(); hiss(v, at, { buf: 'pink', f: (380 + Math.random() * 700) * p, q: 1.6, dur: 0.09, vol: 0.5 }); tone(v, at, { f: (84 + Math.random() * 40) * p, to: 46, dur: 0.12, vol: 0.3 }); }
+    tone(v, t + 0.44, { f: 110 * p, to: 52, dur: 0.4, a: 0.003, vol: 0.8 }); [220, 331].forEach((f) => tone(v, t + 0.46, { f: f * p, dur: 1.2, a: 0.02, vol: 0.05 }));
+  });
+  def('ring_hit', 0.5, 0.1, (v, t, p) => { tone(v, t, { f: 640 * p * j(), to: 380, dur: 0.07, vol: 0.2 }); hiss(v, t, { buf: 'pink', f: 1700 * p * j(), to: 700, q: 1.2, dur: 0.09, a: 0.002, vol: 0.8 }); });
+  def('ring_sink', 1.5, 0.2, (v, t, p) => { hiss(v, t, { buf: 'brown', ft: 'lowpass', f: 260 * p, to: 120, dur: 0.9, a: 0.1, hump: 1, vol: 0.9 }); for (let i = 0; i < 6; i++) hiss(v, t + 0.1 + Math.random() * 0.8, { buf: 'pink', f: (400 + Math.random() * 600) * p, q: 3, dur: 0.04, vol: 0.3 }); });
+  def('ring_fall', 2.2, 0.2, (v, t, p) => {
+    hiss(v, t, { buf: 'pink', f: 300 * p, to: 700 * p, q: 0.8, dur: 0.32, a: 0.2, vol: 0.6 });
+    for (let i = 0; i < 7; i++) { const at = t + 0.3 + i * 0.028 * j(); tone(v, at, { f: (96 + Math.random() * 30) * p, to: 34, dur: 0.4, a: 0.003, vol: 0.5 }); hiss(v, at, { buf: 'brown', ft: 'lowpass', f: 700, to: 160, dur: 0.35, a: 0.003, vol: 0.7 }); } for (let i = 0; i < 10; i++) hiss(v, t + 0.5 + Math.random() * 1.2, { buf: 'pink', f: (500 + Math.random() * 1100) * p, q: 4, dur: 0.03, vol: 0.25 });
+  });
 }
