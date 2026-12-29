@@ -12,7 +12,9 @@ const SELF = [
   () => import('./fx/unmake-sounds.js'),
   () => import('./fx/head-sounds.js'),
   () => import('./actors/leviathan-sounds.js'), () => import('./actors/spider-sounds.js'), () => import('./actors/wisp-sounds.js'),
-  () => import('./world/coast-fountain-sounds.js'), () => import('./world/coast-mages-sounds.js'), () => import('./world/coast-quarry-sounds.js'), () => import('./world/coast-scarp-sounds.js'), () => import('./world/coast-wreck-sounds.js'), () => import('./world/mark-wild-sounds.js'),
+  () => import('./world/mark-heights-sounds.js'),
+  () => import('./world/mark-wild-sounds.js'),
+  () => import('./world/coast-fountain-sounds.js'), () => import('./world/coast-mages-sounds.js'), () => import('./world/coast-quarry-sounds.js'), () => import('./world/coast-scarp-sounds.js'), () => import('./world/coast-wreck-sounds.js'),
 ];
 /* and these are asked to: [the file, its function, whether it takes only the kit] */
 const ASKED = [
