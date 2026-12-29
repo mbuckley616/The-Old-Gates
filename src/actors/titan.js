@@ -16,7 +16,7 @@ import { TIERS } from '../world/layout.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { lambert } from '../render/shared.js';
 import { Input } from '../core/input.js';
-import { clamp, lerp, smooth, sat, TAU } from '../core/util.js';
+import { angDelta, clamp, damp, lerp, smooth, sat, TAU } from '../core/util.js';
 import { paceOf, wayOf } from './climb.js';
 import './colossus-sounds.js';
 
@@ -236,8 +236,9 @@ export const along = (a, b, pole, out) => { _x.subVectors(b, a).normalize(); _z.
 export const ARMS = ORDER.map(([i, s]) => { const Y = new M4().makeRotationY(i * A3), at = (v) => new V3(v[0] * s, v[1], v[2]).applyMatrix4(Y), sh = at(ARM.sh), el = at(ARM.el), wr = at(ARM.wr), line = wr.clone().sub(sh).normalize(), pole = el.clone().sub(sh); pole.addScaledVector(line, -pole.dot(line)).normalize(); return { i, s, n: i + (s > 0 ? 'R' : 'L'), Y, Yi: Y.clone().invert(), sh, el, wr, palm: at(ARM.palm), pole, l1: sh.distanceTo(el), l2: el.distanceTo(wr), up: along(sh, el, pole, new M4()).clone().invert(), fo: along(el, wr, pole, new M4()).clone().invert() }; });
 export const Him = {
   body: null, t: 0, rate: 1, waves: [], look: 0, over: 0, mind: null /* the fight, while there is one (actors/titan-fight.js): it poses him in the clock's place */, up: 0 /* how far the rock over him has gone up */,
+  /* which of his faces are awake (`wake`, `sleep`). One that sleeps does not turn, its eyes are dark, and its two arms never let go of the rock; asleep in all three he is a statue */
+  awake: [true, true, true], shine: [0, 0, 0],
   build(g) {
-    if (!BYTES) { console.error('the giant’s shape is fetched for a link of his own: ?jump=titan'); return; }
     const n0 = new DataView(BYTES).getUint32(0, true), H = JSON.parse(new TextDecoder().decode(new Uint8Array(BYTES, 4, n0))); let o = 4 + n0; const idx = new Uint16Array(BYTES, o, H.index); o += H.index * 2; const q = new Int16Array(BYTES.slice(o, o + H.verts * 6)); o += H.verts * 6; const nor = new Int8Array(BYTES, o, H.verts * 3); o += H.verts * 3; const k3 = new Uint8Array(BYTES, o, H.verts * 3);
     const pos = Float32Array.from(q, (v) => v * H.scale), si = new Uint8Array(H.verts * 4), sw = new Uint8Array(H.verts * 4), B = this.body = new Body(); B.bones = []; B.stones = []; let v = 0, at = 0;
     H.parts.forEach((r, s) => {
@@ -251,7 +252,7 @@ export const Him = {
   },
   /* told where he is: the zone he is in, the group he is drawn in, the height of its floor at his feet, and his load over that. Called again, he is taken from the one hall to the other */
   stand({ zone = ZONE, group, floor = 0, load = TITAN.load }) {
-    const was = this.body; if (was && zone !== HERE.zone) { Grip.on = false; was.lift(); was.zone = zone; } Object.assign(HERE, { zone, floor, load }); if (!was) { this.build(group); return; } if (group && this.mesh.parent !== group) group.add(this.mesh);
+    const was = this.body; if (was && zone !== HERE.zone) { Grip.on = false; was.lift(); was.zone = zone; } Object.assign(HERE, { zone, floor, load }); if (!was) { if (!BYTES) { this.waits = { zone, group, floor, load }; bring(); } else this.build(group); return; } if (group && this.mesh.parent !== group) group.add(this.mesh);
     this.at.makeRotationY(TITAN.yaw).setPosition(TITAN.x, floor, TITAN.z); this.inv.copy(this.at).invert(); this.pose(this.t); this.keep();
   },
   keep() { for (let i = 0; i < this.old.length; i++) this.old[i].copy(this.body.bones[i].matrixWorld); },
@@ -277,7 +278,14 @@ export const Him = {
   put(name, at, yaw) { const q = this.spot(name, ...at), p = G.player; if (!q) return false; Grip.on = false; p.hung = null; p.mode = 'move'; p.act = null; p.pos.copy(q); p.vel.set(0, 0, 0); p.grounded = true; p.stone = this.no[name]; if (yaw !== undefined) { p.yaw = yaw; G.cam.yaw = yaw; } G.cam.init = false; this.body.gather(p.pos); return true; },
   go(t) { this.t = t; this.facing(0, true); this.pose(t); this.keep(); this.did = P.does; this.waves.length = 0; if (G.player) this.body.gather(G.player.pos); },
   /* the face that is nearest turns to whoever is there, at the pace of a millstone; not while they stand on his heads */
-  facing(dt, now) { const p = G.player; if (!p) return; _a.copy(p.pos).applyMatrix4(this.inv); if (this.body && this.body.stones[p.stone] && p.stone === this.no.head) { this.turn = 0; return; } const want = Math.atan2(_a.x, _a.z), off = ((want - this.look) % A3 + A3 * 1.5) % A3 - A3 / 2; if (now) { this.look += off; this.turn = 0; return; } const to = clamp(off * 0.35, -0.13, 0.13) * (Math.abs(off) < 0.05 ? 0 : 1); this.turn = (this.turn || 0) + clamp(to - (this.turn || 0), -0.06 * dt, 0.06 * dt); this.look += this.turn * dt; },
+  /* how far his heads must turn for the nearest face that is awake to look that way */
+  nearest(want) { let b = 9; for (let i = 0; i < 3; i++) if (this.awake[i]) { const d = angDelta(this.look + i * A3, want); if (Math.abs(d) < Math.abs(b)) b = d; } return b === 9 ? 0 : b; },
+  sleep() { this.awake.fill(false); this.shine.fill(0); this.turn = 0; const u = ((this.t % TURN) + TURN) % TURN; if (u < WHEN.lowers) { this.t -= u + 0.5; this.did = 'holds'; } },
+  /* a face wakes: its eyes light, slowly, and from then on it looks for whoever is there. `quiet`: with no sound */
+  wake(i, quiet) { if (this.awake[i] && this.shine[i]) return; this.awake[i] = true; this.shine[i] = 1; if (!quiet && this.body) { const a = i * A3 + this.look; _a.set(Math.sin(a) * 15, 71, Math.cos(a) * 15).applyMatrix4(this.at); say('giant_wake', _a.x, _a.y, _a.z, 1.4, 0.42 + 0.07 * i); say('giant_hum', _a.x, _a.y, _a.z, 0.8, 0.4); G.cam.shake(0.25); } },
+  /* his round, but for the arms of a face that sleeps: those are passed over, and with none awake he keeps his hold */
+  clock(dt) { const was = Math.floor(this.t / TURN), u = this.t - was * TURN; let to = this.t + dt; if (u >= WHEN.holds || Math.floor(to / TURN) > was) { let k = was + 1, n = 0; while (n < 6 && !this.awake[ORDER[((k % 6) + 6) % 6][0]]) { k++; n++; } if (n === 6) to = Math.min(to, was * TURN + TURN - 0.1); else if (Math.floor(to / TURN) > was) to = k * TURN; } this.t = to; for (let i = 0; i < 3; i++) LIT.uEye.value[i] = damp(LIT.uEye.value[i], this.shine[i], 0.9, dt); },
+  facing(dt, now) { const p = G.player; if (!p) return; _a.copy(p.pos).applyMatrix4(this.inv); if (this.body && this.body.stones[p.stone] && p.stone === this.no.head) { this.turn = 0; return; } const want = Math.atan2(_a.x, _a.z), off = this.nearest(want); if (now) { this.look += off; this.turn = 0; return; } const to = clamp(off * 0.35, -0.13, 0.13) * (Math.abs(off) < 0.05 ? 0 : 1); this.turn = (this.turn || 0) + clamp(to - (this.turn || 0), -0.06 * dt, 0.06 * dt); this.look += this.turn * dt; },
   /* a thing he does, felt: dust from the rock overhead, a ring over the floor from where a hand has come down, the ground's shake */
   felt(k, x, y, z, shake) { const p = G.player, on = p.stone >= 0 && (p.deck === this.body || Grip.on), d = on ? 30 : Math.hypot(p.pos.x - x, p.pos.y - y, p.pos.z - z); G.cam.shake(clamp(shake * (1 - d / 160), 0, 0.9)); if (G.fx && !G.noDraw) for (let i = 0; i < 60 * k; i++) { const a = Math.random() * TAU, r = Math.random() * 7; G.fx.soft.emit(x + Math.cos(a) * r, y + Math.random(), z + Math.sin(a) * r, Math.cos(a) * 3, -1 - Math.random() * 3, Math.sin(a) * 3, 3 + Math.random() * 2, 1.4, 0.3, 0.3, 0.32, 0.13, 0.25, 1.3, 1.2); } },
   event(what) {
@@ -291,7 +299,7 @@ export const Him = {
   update(dt) {
     const B = this.body; if (!B || G.zone !== HERE.zone) { if (Grip.on) { Grip.on = false; if (G.player) G.player.hung = null; } return; } if (!(dt > 0)) return; B.lay();
     const p = G.player, who = []; for (const a of new Set([p, ...G.actors])) { if (!a || !a.pos || !a.vel) continue; const h = B.bearing(a); if (h) who.push([a, h]); else if (a.deck === B) { a.deck = null; a.deckK = 0; } }
-    this.keep(); this.t += dt * this.rate; if (this.mind) this.mind.step(dt); else { this.facing(dt * this.rate); this.pose(this.t); }
+    this.keep(); if (this.mind) { this.t += dt * this.rate; this.mind.step(dt); } else { this.clock(dt * this.rate); this.facing(dt * this.rate); this.pose(this.t); }
     if (B.carry) for (const [a, h] of who) {
       B.d.multiplyMatrices(B.bones[h.s].matrixWorld, _m.copy(this.old[h.s]).invert()); const e = B.d.elements; B.turn = Math.atan2(e[8], e[10]); B.dq.setFromRotationMatrix(B.d); a.deck = B; a.deckK = h.k;
       if (a === p) { const c = G.cam; if (Grip.on) Grip.carried(B.d); if (c.init) B.at3(c.piv, h.k); if (c.out) { B.at3(c.out.pos, h.k); B.at3(c.out.at, h.k); } }
@@ -331,10 +339,13 @@ for (const [x, z, a, b] of [[0, HALL.z + 1, HALL.x + 4, 1], [0, -HALL.z - 1, HAL
 const rock = zone.box(0, 0, LOAD, LOAD, 0, TITAN.load, HALL.top);
 const group = new THREE.Group(); group.visible = false; group.name = 'titan-room';
 (G.rooms || (G.rooms = {}))[ZONE] = { group, light: LIGHT, wake: [0, 112, 0], fill: 1, raise() { if (!this.up) { this.up = true; hall(group); G.scene.add(group); } Him.stand({ group }); }, tick() {} };
-G.titan = { Him, Grip, WHEN, ROUND, poseAt, HOLDS };
+G.titan = { Him, Grip, bring: () => bring(), WHEN, ROUND, poseAt, HOLDS };
 
-/* his shape: fetched for a link of his own, the list of links and a browser a script drives, and for nobody else */
-const BYTES = navigator.webdriver || /[?&](jump=titan|jumps\b)/.test(location.search) ? await fetch(new URL('./titan.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null) : null;
+/* his shape, 1.1 MB: fetched the first time it is asked for, `bring()`, and once. A place he stands in calls it while one is on the way there. What starts with him (his own links, the list of links, a script's browser) has it before the first
+   frame; `stand` called before it has come remembers what it was told, and he is there when it is */
+let BYTES = null, coming = null;
+export const bring = () => coming || (coming = fetch(new URL('./titan.bin', import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null).then((b) => { if (!b) { coming = null; return false; } BYTES = b; const w = Him.waits; Him.waits = null; if (w && !Him.body) Him.stand(w); return true; }));
+if (navigator.webdriver && !/[?&]far=late\b/.test(location.search) || /[?&](jump=titan|jumps\b)/.test(location.search)) await bring();
 
 /* his links: a named place, an hour of his round, and where one stands: up on him, where he will have carried you a second and a half in */
 const kit = ({ blooded, glide }) => { blooded(); glide(); };

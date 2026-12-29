@@ -17,7 +17,7 @@ import { strike } from '../game/combat.js';
 import { throwDown } from './clearing.js';
 import { Input } from '../core/input.js';
 import { give, setFlag } from '../game/state.js';
-import { A3, ARM, ARMS, Grip, Him, LIT, TITAN, ZONE, along } from './titan.js';
+import { A3, ARM, ARMS, Grip, HERE, Him, LIT, ZONE, along } from './titan.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util.js';
 
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q = THREE.Quaternion;
@@ -25,7 +25,7 @@ const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(),
 export const TF = {
   hp: 2250, dropped: 0.3 /* what a fall off him takes, of a whole health */, gap: [0.9, 1.6], wrist: 0.35, unheard: -0.9 /* a listening hand struck by one it had not heard: near three times as much */, fold: 130, harder: 45 /* what a wrist takes before the arm folds, and how much more each time */, rock: 62 /* how far the rock has gone up */,
   palm: { up: 21, follow: 11, tell: 2.5, lock: 0.72, lead: 0.42 /* it hangs so far ahead of one who only runs, in seconds of their run */, fall: 0.26, lies: 5.2 }, caught: { after: 1.7, up: 4.2, look: 5.6, warn: 1.3 }, sweep: { tell: 1.9, secs: 1.15, half: 0.62, r: [62, 78] },
-  fists: { up: 1.5, first: 2.2, second: 3.7, lock: 0.62, fall: 0.24, stuck: 6.6, v: 17, far: 34 }, feel: { lay: 1.7, wait: 15, fold: 70 /* a hand that listens folds sooner: one gets a blow or two in at a time */, run: 2.7, heard: 0.5, quick: 0.95, creep: 3.2 }, slap: { after: 6.5, tell: 1.7, lock: 0.5, fall: 0.2, self: 150 }, shrug: { tell: 1.15 }, stone: { at: 84, tell: 1.6, fly: 1.7, r: 3.4 },
+  fists: { up: 1.5, first: 2.2, second: 3.7, lock: 0.62, fall: 0.24, stuck: 6.6, v: 17, far: 34 }, feel: { lay: 1.7, wait: 15, fold: 70 /* a hand that listens folds sooner: one gets a blow or two in at a time */, run: 2.7, heard: 0.5, warn: 2, quick: 0.95, creep: 3.2 }, slap: { after: 6.5, tell: 1.7, lock: 0.5, fall: 0.2, self: 150 }, shrug: { tell: 1.15 }, stone: { at: 84, tell: 1.6, fly: 1.7, r: 3.4 },
   down: { fall: 1.15, lies: 12, up: 3 },
 };
 export const TITAN_KIND = { hp: TF.hp, power: 26, posture: 1e9, armor: 0.8, poise: 1, radius: 1, height: 3, mass: 1e4, walk: 0, run: 0, fight: 0, turn: 0, sight: 200, leash: 1e9, keep: 4, gap: [1, 1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'giant_fall', bloodless: true, metal: true, name: 'The Three', unique: true, loot: [], gold: [0, 0], think: mind };
@@ -39,7 +39,7 @@ const hear = (n, v, vol, pitch) => G.sound && G.sound.play(n, { at: { x: v.x, y:
 const place = (o, out) => out.copy(o.pos).applyMatrix4(Him.inv), world = (v, out) => out.copy(v).applyMatrix4(Him.at), bear = (v) => Math.atan2(v.x, v.z), polar = (r, b, y, out) => out.set(Math.sin(b) * r, y, Math.cos(b) * r);
 const nameOf = (i) => (i >= 0 && Him.body.stones[i] ? Him.body.stones[i].name : ''), OF = (k) => ARMS[k].i;
 /* the stone of his that someone is on, or '' (the floor he broke is the floor) */
-const on = (p) => { if (p !== G.player || p.zone !== ZONE) return ''; const n = Grip.on ? nameOf(Grip.s) : (p.grounded || p.airT < 0.5) && p.deck === Him.body ? nameOf(p.stone) : ''; return n === 'floor' ? '' : n; };
+const on = (p) => { if (p !== G.player || p.zone !== HERE.zone) return ''; const n = Grip.on ? nameOf(Grip.s) : (p.grounded || p.airT < 0.5) && p.deck === Him.body ? nameOf(p.stone) : ''; return n === 'floor' ? '' : n; };
 /* the hand's own frame: P its palm's middle, f the way its fingers point, u the way its palm looks */
 const turned = (f, u, out) => { _z.copy(f).normalize(); _y.copy(u).addScaledVector(_z, -u.dot(_z)).normalize(); _x.crossVectors(_y, _z); return out.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)); };
 const DOWN = new V3(0, -1, 0), UP = new V3(0, 1, 0), WRIST = [1, -1].map((s) => new V3((ARM.wr[0] - ARM.palm[0]) * s, ARM.wr[1] - ARM.palm[1], ARM.wr[2] - ARM.palm[2]));
@@ -107,13 +107,13 @@ function shed(f, p, out, share) {
 const inHand = (k, q, out) => out.copy(q).sub(HANDS[k].now.P).applyQuaternion(_q.copy(HANDS[k].now.q).invert());
 /* a hand has come down on the floor: whoever is under it */
 function under(f, k, def, fist) {
-  const p = G.player, h = HANDS[k]; if (p.zone !== ZONE || p.dead || on(p)) return false; place(p, _d); const y = _d.y; inHand(k, _d, _e); const hit = fist ? Math.hypot(_e.x, _e.z - 1) < 5 : Math.abs(_e.x) < 4.5 && _e.z > -5.4 && _e.z < 9.6; if (!hit || y > h.now.P.y + 1.2) return false;
+  const p = G.player, h = HANDS[k]; if (p.zone !== HERE.zone || p.dead || on(p)) return false; place(p, _d); const y = _d.y; inHand(k, _d, _e); const hit = fist ? Math.hypot(_e.x, _e.z - 1) < 5 : Math.abs(_e.x) < 4.5 && _e.z > -5.4 && _e.z < 9.6; if (!hit || y > h.now.P.y + 1.2) return false;
   /* out from under it by the nearer side */
   const s = _e.x < 0 ? -1 : 1, way = new V3(s, 0, 0).applyQuaternion(h.now.q); way.y = 0; way.normalize(); const how = lands(f, p, def, KNOCK, way.x, way.z, h.now.P); const by = Math.max(0, (fist ? 6.2 : 5.3) - Math.abs(_e.x)); p.pos.x += way.x * by; p.pos.z += way.z * by; return how === 'hit';
 }
 const ringFrom = (f, P, far = TF.fists.far) => f.ti.rings.push({ x: P.x, y: P.y, z: P.z, r: 5, far, hit: false });
 /* the floor's height where someone stands, as a hand would find it */
-const floorOf = (p) => (p.grounded ? place(p, _d).y : Math.max(0, Him.body.ground(p.pos.x, p.pos.z, p.pos.y, 0)));
+const floorOf = (p) => (p.grounded ? place(p, _d).y : Math.max(0, Him.body.ground(p.pos.x, p.pos.z, p.pos.y, HERE.floor) - HERE.floor));
 
 // ---- his blows. Each is a list of what is done when: `at(T)` is true on the one step that passes T
 const ACTS = {
@@ -140,7 +140,7 @@ const ACTS = {
     if (at(1.25)) { boom(h.now.P, 0.45); hear('giant_drag', world(h.now.P, _a), 1.4, 0.4); }
     if (a.t > T.tell && a.t < T.tell + T.secs) { const u = (a.t - T.tell) / T.secs, v = u * u * (3 - 2 * u), w = put(v); h.t = h.dur; h.from.P.copy(w.P); h.to.P.copy(w.P); turned(w.f, DOWN, h.to.q); leanTo(need(k, wristAt(k, w.P, h.to.q, new V3())), 6);
       if (!a.hit) { const p = G.player; if (!on(p) && !p.dead && !p.down) { place(p, _d); const y = _d.y; inHand(k, _d, _e); const vel = Math.max(1, Math.abs(a.r * T.half * 2 / T.secs) * dt); if (Math.abs(_e.x) < 4.4 + vel / 2 && _e.z > -6 && _e.z < 9.9 && y < a.y + 1.6) { a.hit = true; const d = -a.s; lands(f, p, SWEEP, KNOCK, Math.cos(a.b) * d + Math.sin(a.b) * 0.3, -Math.sin(a.b) * d + Math.cos(a.b) * 0.3, h.now.P); } } }
-      if (G.fx && !G.noDraw) for (let i = 0; i < 6; i++) { world(h.now.P, _a); G.fx.soft.emit(_a.x + (Math.random() - 0.5) * 12, 0.5 + Math.random() * 2, _a.z + (Math.random() - 0.5) * 12, 0, 2 + Math.random() * 4, 0, 1.6, 1.3, 0.34, 0.34, 0.35, 0.3, 0.4, 1.4, 1.6); } }
+      if (G.fx && !G.noDraw) for (let i = 0; i < 6; i++) { world(h.now.P, _a); G.fx.soft.emit(_a.x + (Math.random() - 0.5) * 12, HERE.floor + 0.5 + Math.random() * 2, _a.z + (Math.random() - 0.5) * 12, 0, 2 + Math.random() * 4, 0, 1.6, 1.3, 0.34, 0.34, 0.35, 0.3, 0.4, 1.4, 1.6); } }
     if (at(T.tell)) hear('giant_drag', world(h.now.P, _a), 1.8, 0.5); if (at(T.tell + T.secs)) { boom(h.now.P, 0.5); h.lit = 1; h.weight = true; } if (a.t > T.tell + T.secs + 1.5) return done(f, e, k);
   },
   fists(f, e, a, dt, at, P, r, b) {
@@ -159,6 +159,9 @@ const ACTS = {
     if (a.t < T.lay) return; if (!a.pat) {
       /* its fingers stir at what it hears */
       h.to.curl = 0.05 + 0.5 * sat(e.noise / T.heard) * (0.6 + 0.4 * Math.sin(a.t * 17)); h.from.curl = h.to.curl; if (e.noise > 0.15 && Math.random() < dt * 5) hear('step_stone', world(h.now.P, _a), 0.8, 0.5);
+      /* the first time, it does no more than show that it has: its fingers close on nothing, its head comes round to where the step was, and it goes quiet again */
+      if (!e.taught && (e.noise > T.heard || h.took > a.took0 + 1)) { e.taught = true; a.warn = a.t; a.warnB = bear(e.heardAt.lengthSq() ? e.heardAt : P); hear('giant_hum', world(_a.set(Math.sin(a.warnB) * 15, 70, Math.cos(a.warnB) * 15), _b), 1.4, 0.6); hear('giant_drag', world(h.now.P, _b), 1, 0.7); G.cam.shake(0.2); }
+      if (a.warn !== undefined && a.t - a.warn < T.warn) { const u = a.t - a.warn; h.to.curl = h.from.curl = u < 0.5 ? 1.3 * sat(u / 0.18) : 1.3 * sat((1.1 - u) / 0.6); Him.look += angDelta(Him.look, clamp(angDelta(2 * A3, a.warnB), -0.6, 0.6)) * (1 - Math.exp(-3.5 * dt)); e.noise = 0; a.took0 = h.took; return; }
       /* and it creeps toward the last of it */
       if (e.noise > 0.05) { _a.subVectors(e.heardAt, a.P).setY(0); const l = _a.length(); if (l > 5) { a.P.addScaledVector(_a, Math.min(T.creep * dt, l) / l); h.to.P.copy(a.P); h.from.P.copy(a.P); leanTo(need(k, wristAt(k, a.P, h.to.q, new V3())), 2); } }
       if (h.took > a.took0 + 1) { e.heardAt.copy(P); e.noise = 9; } if (e.noise > T.heard) { a.pat = a.t; e.pats = (e.pats || 0) + 1; h.lit = 0; h.weight = false; const w = a.W = e.heardAt.clone(), R0 = Math.hypot(w.x, w.z); if (R0 > 84) w.multiplyScalar(84 / R0); a.g = floorOf(G.player); send(k, _b.set(lerp(a.P.x, w.x, 0.8), a.g + 12, lerp(a.P.z, w.z, 0.8)), polar(1, bear(w), 0, new V3()), DOWN, T.quick - 0.2, { curl: 0 }); hear('giant_drag', world(h.now.P, _a), 1.3, 0.6); leanTo(need(k, wristAt(k, _d.set(w.x, a.g + 2.1, w.z), h.to.q, new V3())), 4.5); }
@@ -194,11 +197,11 @@ const ACTS = {
   dark(f, e, a, dt, at) {
     const i = a.face; if (at(0)) { e.out[i] = true; e.brow[i] = 0; upright(1.3); heads.want = 0; hear('giant_wake', world(browAt(i, 0, _p), _a), 1.6, 0.4); hear('giant_crack', _a, 1.8, 0.3); G.cam.shake(0.8); }
     e.shiver = a.t < 3 ? 0.7 * (1 - a.t / 3) : 0; LIT.uAlive.value[i] = lerp(1, 0.02, sat(a.t / 2.5)); if (at(1.2)) for (let k = 0; k < 6; k++) if (OF(k) === i) { const h = HANDS[k]; h.dead = true; h.free = false; h.lit = 0; h.from.P.copy(h.now.P); h.from.q.copy(h.now.q); h.from.curl = h.now.curl; h.t = 0; h.dur = 1.5; h.hard = true; h.arc = 0; } if (at(2.7)) for (let k = 0; k < 6; k++) if (OF(k) === i) boom(HANDS[k].now.P, 0.9);
-    if (at(4)) { for (let k = 0; k < 6; k++) if (OF(k) !== i) { const A = ARMS[k]; send(k, A.palm.clone(), new V3(0, 0, 1).applyMatrix4(_m2.copy(A.Y)), UP, 4, { curl: 0, arc: 6 }); } } if (a.t > 4) Him.lift(lerp(TF.rock, 0, smooth(4, 8.4, a.t))); if (at(8.4)) { boom(_p.set(0, TITAN.load, 0), 1.3, 2); e.over = true; f.ai = 'idle'; if (G.boss === f) G.boss = null; for (let j = 0; j < 3; j++) e.brow[j] = 0; } if (a.t > 9) return done(f, e, -1);
+    if (at(4)) { for (let k = 0; k < 6; k++) if (OF(k) !== i) { const A = ARMS[k]; send(k, A.palm.clone(), new V3(0, 0, 1).applyMatrix4(_m2.copy(A.Y)), UP, 4, { curl: 0, arc: 6 }); } } if (a.t > 4) Him.lift(lerp(TF.rock, 0, smooth(4, 8.4, a.t))); if (at(8.4)) { boom(_p.set(0, HERE.load, 0), 1.3, 2); e.over = true; f.ai = 'idle'; if (G.boss === f) G.boss = null; for (let j = 0; j < 3; j++) e.brow[j] = 0; } if (a.t > 9) return done(f, e, -1);
   },
 };
 /* how far he goes over in a gap to come down on his chin with his face to whoever is before him, and his brow two metres over the broken floor: his neck is 38 m from the ball of his waist, a brow 18.6 up from it and 17.8 out */
-function lying(b) { const B = Him.body, floor = (r) => { world(polar(r, b, 13, _a), _b); B.gather(_b); return Math.max(0, B.ground(_b.x, _b.z, _b.y, 0)); }; let best = null, bd = 1e9; for (let a = 1.5; a < 1.9; a += 0.02) for (let q = 0.95; q < 1.25; q += 0.05) { const r = 38 * Math.sin(a) + 18.6 * Math.sin(q) + 17.8 * Math.cos(q), y = 20 + 38 * Math.cos(a) + 18.6 * Math.cos(q) - 17.8 * Math.sin(q), g = floor(r + 2.5), d = Math.abs(y - g - 2.1) + Math.abs(q - 1.05) * 2; if (d < bd) { bd = d; best = { a, nod: q - G2 * a }; } } B.gather(G.player.pos); return best; }
+function lying(b) { const B = Him.body, floor = (r) => { world(polar(r, b, 13, _a), _b); B.gather(_b); return Math.max(0, B.ground(_b.x, _b.z, _b.y, HERE.floor) - HERE.floor); }; let best = null, bd = 1e9; for (let a = 1.5; a < 1.9; a += 0.02) for (let q = 0.95; q < 1.25; q += 0.05) { const r = 38 * Math.sin(a) + 18.6 * Math.sin(q) + 17.8 * Math.cos(q), y = 20 + 38 * Math.cos(a) + 18.6 * Math.cos(q) - 17.8 * Math.sin(q), g = floor(r + 2.5), d = Math.abs(y - g - 2.1) + Math.abs(q - 1.05) * 2; if (d < bd) { bd = d; best = { a, nod: q - G2 * a }; } } B.gather(G.player.pos); return best; }
 /* the middle of the gap between two knees that an arm's shoulder is over */
 const gapOf = (k) => { const A = ARMS[k]; return A.i * A3 + A.s * A3 / 2; };
 const next = (e, name, o) => { e.act = { name, t: -1e-6, ...o }; e.n++; e.shake = -1; e.hot = 0; return true; };
@@ -221,7 +224,7 @@ export const Fight = {
     const sp = Math.hypot(p.vel.x, p.vel.z), loud = !on(p) && p.grounded && !p.sneak && sp > TF.feel.run || p.mode === 'roll' || !!p.act; if (loud && r < 100) { e.noise = Math.min(1, e.noise + dt * (p.mode === 'roll' || p.act ? 1.6 : 0.9)); e.heardAt.copy(P); } else e.noise = Math.max(0, e.noise - dt * 0.5);
     if (e.awake && !p.dead) {
       /* whose side you are on: a little past the line before it changes, and never to one that is out */
-      if (!e.act) { let best = 1e9, bi = e.face; for (let i = 0; i < 3; i++) if (!e.out[i]) { const d = Math.abs(angDelta(i * A3, b)) - (i === e.face ? 0.16 : 0); if (d < best) { best = d; bi = i; } } e.face = bi; }
+      if (!e.act) { let best = 1e9, bi = e.face; for (let i = 0; i < 3; i++) if (!e.out[i] && Him.awake[i]) { const d = Math.abs(angDelta(i * A3, b)) - (i === e.face ? 0.16 : 0); if (d < best) { best = d; bi = i; } } e.face = bi; }
       const n = on(p); e.onT = n && n !== 'hips' ? e.onT + dt : n && G.t - e.struckHim < 4 ? e.onT + dt * 0.7 : Math.max(0, e.onT - dt * 2);
       /* who is in the air off him, or down, or has only just come to the ground, is waited for: a blow that has not yet been let go hangs, and none is begun */
       const mercy = e.off && !n || p.down || G.t - (e.landT ?? -9) < 1.3, H = { palm: 1.7, fists: 1.7, sweep: 1.3, stone: 0.85 };
@@ -229,9 +232,9 @@ export const Fight = {
       else if (!e.over && !mercy && (e.cool -= dt) <= 0) this.choose(f, e, P, r, b, n);
       if (!e.over && (!e.act || e.act.name !== 'dark')) if (f.hp <= f.hpMax * 2 / 3 + 0.5) { /* a third of him is gone: the face that has lost the most goes out */ for (let k = 0; k < 6; k++) HANDS[k].weight = false; next(e, 'dark', { face: e.got.indexOf(Math.max(...e.got)) }); }
       /* the face that has you turns after you, as far as its neck goes */
-      if (!e.act || e.act.name !== 'down' && e.act.name !== 'caught') { const want = clamp(angDelta(e.face * A3, b), -0.6, 0.6) * (n === 'head' || e.over ? 0 : 1); Him.look += clamp((want - Him.look) * 0.9, -0.32, 0.32) * dt; }
+      if (!e.act || e.act.name !== 'down' && e.act.name !== 'caught' && !(e.act.warn && e.act.t - e.act.warn < TF.feel.warn)) { const want = clamp(angDelta(e.face * A3, b), -0.6, 0.6) * (n === 'head' || e.over ? 0 : 1); Him.look += clamp((want - Him.look) * 0.9, -0.32, 0.32) * dt; }
     }
-    pose(dt); for (let i = 0; i < 3; i++) { LIT.uEye.value[i] = damp(LIT.uEye.value[i], e.awake && !e.over && !e.out[i] ? (i === e.face ? 1 + 0.8 * (e.hot || 0) : 0.18) : 0, 3, dt); LIT.uBrow.value[i] = damp(LIT.uBrow.value[i], e.brow[i], 6, dt); } for (let k = 0; k < 6; k++) LIT.uWrist.value[k] = damp(LIT.uWrist.value[k], HANDS[k].lit, 6, dt);
+    pose(dt); for (let i = 0; i < 3; i++) { LIT.uEye.value[i] = damp(LIT.uEye.value[i], e.awake && !e.over && !e.out[i] && Him.awake[i] ? (i === e.face ? 1 + 0.8 * (e.hot || 0) : 0.18) : 0, 3, dt); LIT.uBrow.value[i] = damp(LIT.uBrow.value[i], e.brow[i], 6, dt); } for (let k = 0; k < 6; k++) LIT.uWrist.value[k] = damp(LIT.uWrist.value[k], HANDS[k].lit, 6, dt);
   },
   choose(f, e, P, r, b, n) {
     const i = e.face, ok = (k) => !HANDS[k].dead, near = (q, l) => l.filter(ok).sort((x, y) => HANDS[x].now.P.distanceTo(q) - HANDS[y].now.P.distanceTo(q)), pair = [i, i + 3], a = (k) => Math.abs(angDelta(shB[k], b)), byB = pair.slice().sort((x, y) => a(x) - a(y)), q = R(e, f, 'which')();
@@ -242,16 +245,16 @@ export const Fight = {
   },
   after(dt) {
     const e = this.e, f = this.f, p = G.player; if (!f) return; const y = on(p) ? 99 : place(p, _d).y;
-    for (let i = e.rings.length - 1; i >= 0; i--) { const w = e.rings[i], was = w.r; w.r += TF.fists.v * dt; if (!w.hit && !p.dead && p.zone === ZONE && y < 90) { place(p, _d); const d = Math.hypot(_d.x - w.x, _d.z - w.z); if (d > was - 0.5 && d < w.r + 0.3 && p.grounded) { w.hit = true; lands(f, p, RING, LIGHT, _d.x - w.x, _d.z - w.z, _e.set(w.x, 0, w.z)); } }
-      if (G.fx && !G.noDraw) for (let j = 0; j < 26; j++) { const a = Math.random() * TAU; world(_b.set(w.x + Math.cos(a) * w.r, 0, w.z + Math.sin(a) * w.r), _a); G.fx.soft.emit(_a.x, w.y > 5 ? w.y - 2 : 0.3, _a.z, Math.cos(a) * 5, 3.4 + Math.random() * 1.5, Math.sin(a) * 5, 0.7, 0.75, 0.42, 0.42, 0.43, 0.55, 3, 1, 1); } if (w.r > w.far) e.rings.splice(i, 1); }
+    for (let i = e.rings.length - 1; i >= 0; i--) { const w = e.rings[i], was = w.r; w.r += TF.fists.v * dt; if (!w.hit && !p.dead && p.zone === HERE.zone && y < 90) { place(p, _d); const d = Math.hypot(_d.x - w.x, _d.z - w.z); if (d > was - 0.5 && d < w.r + 0.3 && p.grounded) { w.hit = true; lands(f, p, RING, LIGHT, _d.x - w.x, _d.z - w.z, _e.set(w.x, 0, w.z)); } }
+      if (G.fx && !G.noDraw) for (let j = 0; j < 26; j++) { const a = Math.random() * TAU; world(_b.set(w.x + Math.cos(a) * w.r, 0, w.z + Math.sin(a) * w.r), _a); G.fx.soft.emit(_a.x, HERE.floor + (w.y > 5 ? w.y - 2 : 0.3), _a.z, Math.cos(a) * 5, 3.4 + Math.random() * 1.5, Math.sin(a) * 5, 0.7, 0.75, 0.42, 0.42, 0.43, 0.55, 3, 1, 1); } if (w.r > w.far) e.rings.splice(i, 1); }
     for (let i = e.stones.length - 1; i >= 0; i--) { const s = e.stones[i]; s.t += dt; const u = sat(s.t / TF.stone.fly), q = _p.lerpVectors(s.from, s.to, u); q.y += 26 * 4 * u * (1 - u) * 0.5; if (s.m) { world(q, s.m.position); s.m.rotation.set(s.t * 4, s.t * 2, 0); } if (u < 1) continue; if (s.m) { s.m.parent?.remove(s.m); s.m.geometry.dispose(); } e.stones.splice(i, 1); boom(s.to, 0.7, 0.6); place(p, _d); if (!on(p) && Math.hypot(_d.x - s.to.x, _d.z - s.to.z) < TF.stone.r) lands(f, p, STONE, KNOCK, _d.x - s.to.x, _d.z - s.to.z, s.to); }
     /* one who strikes from the hand he holds up does not step off it with their own blow */
-    { const k = e.act && e.act.name === 'caught' ? e.act.k : -1, n = k < 0 ? '' : on(p); if (k >= 0 && !n && e.keep && (p.mode === 'move' || p.mode === 'attack') && !p.gliding && !(p.vel.y > 0.5) && !p.down) { /* a step taken between his hand and his face finds the hand; a jump, a glide or a hold does not */ _a.copy(e.keep).applyQuaternion(HANDS[k].now.q).add(HANDS[k].now.P); place(p, _d); if (_d.y > _a.y - 3 && Math.hypot(_d.x, _d.z) < Math.hypot(_a.x, _a.z) + 0.4) { world(_a, p.pos); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; p.stone = Him.no['ha' + ARMS[k].n]; } else e.keep = null; } else if (!n.startsWith('ha')) { if (!p.act) e.keep = null; } if (k >= 0 && p.act && e.keep && p.pos.y > 40) { _a.copy(e.keep).applyQuaternion(HANDS[k].now.q).add(HANDS[k].now.P); world(_a, _b); p.pos.x = _b.x; p.pos.z = _b.z; } else if (n.startsWith('ha')) e.keep = inHand(k, place(p, _d), new V3()); }
+    { const k = e.act && e.act.name === 'caught' ? e.act.k : -1, n = k < 0 ? '' : on(p); if (k >= 0 && !n && e.keep && (p.mode === 'move' || p.mode === 'attack') && !p.gliding && !(p.vel.y > 0.5) && !p.down) { /* a step taken between his hand and his face finds the hand; a jump, a glide or a hold does not */ _a.copy(e.keep).applyQuaternion(HANDS[k].now.q).add(HANDS[k].now.P); place(p, _d); if (_d.y > _a.y - 3 && Math.hypot(_d.x, _d.z) < Math.hypot(_a.x, _a.z) + 0.4) { world(_a, p.pos); p.vel.set(0, 0, 0); p.grounded = true; p.airT = 0; p.stone = Him.no['ha' + ARMS[k].n]; } else e.keep = null; } else if (!n.startsWith('ha')) { if (!p.act) e.keep = null; } if (k >= 0 && p.act && e.keep && p.pos.y > HERE.floor + 40) { _a.copy(e.keep).applyQuaternion(HANDS[k].now.q).add(HANDS[k].now.P); world(_a, _b); p.pos.x = _b.x; p.pos.z = _b.z; } else if (n.startsWith('ha')) e.keep = inHand(k, place(p, _d), new V3()); }
     this.stab(dt, p, f, e);
   },
   /* struck while one hangs on to him: a blade driven in at the writing, a brow's or a lit wrist's, one-handed */
   stab(dt, p, f, e) {
-    this.wait = Math.max(0, (this.wait || 0) - dt); if (!Grip.on || Grip.leap || p.zone !== ZONE || p.dead) return; if (!(this.wait <= 0) || !Input.buffered('attack', 0.2)) return; this.wait = 0.95; if (p.stam < 12) return; p.stam -= 12; p.stamT = G.t; place(p, _d); _d.y += 1.3; let got = -1; for (let i = 0; i < 3; i++) if (!e.out[i] && browNear(i, _d, _e) < 3.2) { got = i; break; }
+    this.wait = Math.max(0, (this.wait || 0) - dt); if (!Grip.on || Grip.leap || p.zone !== HERE.zone || p.dead) return; if (!(this.wait <= 0) || !Input.buffered('attack', 0.2)) return; this.wait = 0.95; if (p.stam < 12) return; p.stam -= 12; p.stamT = G.t; place(p, _d); _d.y += 1.3; let got = -1; for (let i = 0; i < 3; i++) if (!e.out[i] && browNear(i, _d, _e) < 3.2) { got = i; break; }
     world(got < 0 ? _d : _e, _a); let part = got < 0 ? 'stone' : 'brow'; if (got < 0) { const q = touch(e, _a.x, _a.y, _a.z, 0.8); if (q && q[0] === 'wrist') { part = 'wrist'; got = q[1]; } } this.touched(part, got, _a); strike(p, f, { name: 'ti_stab', dmg: 1.5, post: 1, stop: 0.09, big: true }, { n: ++p.swingN, charge: 1 }, _a.clone()); say2('swing', p.pos);
   },
   touched(part, i, w) { const e = this.e; e.part = part; e.partI = i; e.partT = G.t; e.hx = w.x; e.hy = w.y; e.hz = w.z; },
@@ -282,7 +285,7 @@ export function attachTitan(f) {
   f.ti = fresh();
 }
 /* where he is marked: what is lit, else the foot of him nearest you; and his own place goes with it, so that he is never far */
-function follow(f, p) { const e = f.ti; place(p, _d); let best = 1e9; const P = _d.clone(), m = _s.set(0, 0, 0); for (let k = 0; k < 6; k++) if (HANDS[k].lit && HANDS[k].band.distanceTo(P) < best) { best = HANDS[k].band.distanceTo(P); m.copy(HANDS[k].band); m.y = Math.max(1.4, m.y - 3.4); } for (let i = 0; i < 3; i++) if (e.brow[i]) { const d = browNear(i, P, _e); if (d < best + 30) { best = d; m.copy(_e); } } if (best > 1e8) { browAt(e.face, 0, _e); const l = Math.hypot(P.x, P.z) || 1; m.set(P.x / l * 20, Math.min(_e.y, 60), P.z / l * 20); } world(m, _b); f.aimAt.lerp(_b, f.aimAt.distanceTo(_b) > 60 ? 1 : 0.12); const l = Math.hypot(P.x, P.z) || 1, r = Math.min(46, l); world(_a.set(P.x / l * r, 0, P.z / l * r), f.pos); f.pos.y = 0; f.home.x = f.pos.x; f.home.z = f.pos.z; f.vel.set(0, 0, 0); }
+function follow(f, p) { const e = f.ti; place(p, _d); let best = 1e9; const P = _d.clone(), m = _s.set(0, 0, 0); for (let k = 0; k < 6; k++) if (HANDS[k].lit && HANDS[k].band.distanceTo(P) < best) { best = HANDS[k].band.distanceTo(P); m.copy(HANDS[k].band); m.y = Math.max(1.4, m.y - 3.4); } for (let i = 0; i < 3; i++) if (e.brow[i]) { const d = browNear(i, P, _e); if (d < best + 30) { best = d; m.copy(_e); } } if (best > 1e8) { browAt(e.face, 0, _e); const l = Math.hypot(P.x, P.z) || 1; m.set(P.x / l * 20, Math.min(_e.y, 60), P.z / l * 20); } world(m, _b); f.aimAt.lerp(_b, f.aimAt.distanceTo(_b) > 60 ? 1 : 0.12); const l = Math.hypot(P.x, P.z) || 1, r = Math.min(46, l); world(_a.set(P.x / l * r, 0, P.z / l * r), f.pos); f.pos.y = HERE.floor; f.home.x = f.pos.x; f.home.z = f.pos.z; f.vel.set(0, 0, 0); }
 function mind(f, dt, tg) { const e = f.ti; if (e.over) return true; if (!e.awake && tg && f.zone === G.zone && G.control) { e.awake = true; f.ai = 'fight'; f.aiT = 0; f.woke = true; G.boss = f; hear('giant_wake', _a.set(0, 60, 0), 1.6, 0.4); G.cam.shake(0.5); } f.mode = 'move'; f.act = null; return true; }
 
 // ---- his links
