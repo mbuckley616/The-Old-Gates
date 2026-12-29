@@ -88,7 +88,7 @@ export const Stone = {
   /* ---- every step of the game */
   tick(dt) {
     const p = G.player, S = this.S, z = Zones[p.zone]; this.shake = damp(this.shake || 0, 0, 14, dt);
-    const want = this.walls && p.block && p.grounded && p.mode === 'move' && G.t - this.slabT > CLOCH.slab.again && (S.free || p.mp >= CLOCH.slab.stop) ? 1 : 0; if (want && this.up < 0.05) { G.sound?.play('rock_rise', { vol: 0.7, pitch: 1.35, at: p.pos }); Looks.dustAt(p.pos.x + p.fx, p.pos.y, p.pos.z + p.fz, 9, 1.4); } this.up = clamp(this.up + dt / (want ? 0.16 : -0.22), 0, 1);
+    const want = this.walls && p.block && (this.on || G.t - p.parryT > PARRY_WINDOW + (p.parryBonus || 0)) /* (earned, a tap of guard is the parry and no more: the wall comes of holding; Session 4046) */ && p.grounded && p.mode === 'move' && G.t - this.slabT > CLOCH.slab.again && (S.free || p.mp >= CLOCH.slab.stop) ? 1 : 0; if (want && this.up < 0.05) { G.sound?.play('rock_rise', { vol: 0.7, pitch: 1.35, at: p.pos }); Looks.dustAt(p.pos.x + p.fx, p.pos.y, p.pos.z + p.fz, 9, 1.4); } this.up = clamp(this.up + dt / (want ? 0.16 : -0.22), 0, 1);
     this.charge(p, dt);
     for (let i = this.thrown.length - 1; i >= 0; i--) {
       const q = this.thrown[i], C = CLOCH.slab; q.d += C.speed * dt; q.x += q.dx * C.speed * dt; q.z += q.dz * C.speed * dt; const g = z.groundAt(q.x, q.z, q.y + 0.9), wall = z.blocked(q.x, q.y + 0.9, q.z, 0.3) || g > q.y + 0.9; q.y = damp(q.y, g, 20, dt); if (Math.random() < dt * 40) Looks.dustAt(q.x, g, q.z, 2, 1.2);
