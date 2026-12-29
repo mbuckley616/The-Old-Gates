@@ -503,6 +503,11 @@ def('step_stone', 0.1, 0.1, (v, t, p) => {
   hiss(v, t, { ft: 'highpass', f: 3600, dur: 0.012, vol: 0.12 });
   tone(v, t, { f: 165 * p, to: 110, dur: 0.045, vol: 0.14 });
 });
+/* a bare foot on stone or on boards: the slap of it, soft, and nothing hard in it (Session 4095) */
+def('step_bare', 0.1, 0.05, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 900 * p * j(), to: 280, q: 0.6, dur: 0.05, vol: 0.6 });
+  hiss(v, t + 0.006, { f: 1250 * p * j(), q: 0.9, dur: 0.03, vol: 0.14 });
+});
 def('step_wood', 0.14, 0.06, (v, t, p) => {
   tone(v, t, { f: 195 * p * j(), to: 128, dur: 0.08, vol: 0.22 });
   hiss(v, t, { f: 820 * j(), q: 3, dur: 0.04, vol: 0.5 });

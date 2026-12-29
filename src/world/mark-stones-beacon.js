@@ -8,7 +8,8 @@
    FOR GOOD   `mark:stones:pillar:<i>`: a pillar raised on a stump stays, and the treads between it and the one before slide out of the rock again, so nobody climbs any of it twice. `mark:stones:beacon`: it burns */
 import { G, say } from '../game/ctx.js';
 import { S as Save, flag, setFlag } from '../game/state.js';
-import { earnStone } from '../game/earned.js';
+import { Stone } from '../game/stoneway.js';
+import { earnStone, hasMove } from '../game/earned.js';
 import { addSpot } from '../game/play.js';
 import { lambert } from '../render/shared.js';
 import { pillarGeo, pillarMat, pillarTurn } from '../fx/stonefx.js';
@@ -20,6 +21,7 @@ import { LINES } from './mark-plan.js';
 import { watchFire } from './mark-landing-live.js';
 import { bar } from './mark-mine-hall.js';
 import { awake } from './mark-stones-plan.js';
+import { Hint, Lit } from './mark-stones-hint.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(1, 1, 1), UP = new V3(0, 1, 0), D = Math.PI / 180;
 /* `r`: the middle of the stair, out from the middle of the tooth; `turn`: from one stump to the next, degrees; `rise`: how much higher it is; `lift`: a pillar's height; `half`: a stump's half breadth */
@@ -41,7 +43,7 @@ const COLUMNS = (() => {
   } return L;
 })();
 
-let piles = [], treads = null, T_ = [], flame = null, stone = null, fire = null, smoke = null; const W = { who: null, grow: [], said: 0, snow: 0, k: 0, x: 0.8, z: 0.6 };
+let lits = [], piles = [], treads = null, T_ = [], flame = null, stone = null, fire = null, smoke = null; const W = { who: null, grow: [], said: 0, snow: 0, k: 0, x: 0.8, z: 0.6 };
 export const Beacon = { W, stump, isUp, gust: () => W.k, get stone() { return stone; } };
 /* the treads of the stair as it was: each flight from the pillar before it (the first from the ground) to its own */
 function flights() {
@@ -71,8 +73,10 @@ export function* build(g, zone) {
   /* the pillars that stand for good, and the treads */
   piles = []; for (let i = 0; i < B.n; i++) { const q = stump(i), m = new THREE.Mesh(pillarGeo(), pillarMat()), y = q.y + B.lift; m.position.set(q.x, y, q.z); m.rotation.y = pillarTurn(q); m.scale.y = (B.lift + 0.25) / 6.4; m.name = 'mark:stones:pillar'; m.castShadow = m.receiveShadow = true; g.add(m); const f = zone.floor(q.x, q.z, 1.2, 1.2, 0, y); f.in = (a, b) => isUp(i) && a * a + b * b < 1.44; const s = zone.circle(q.x, q.z, B.wide, q.y - 0.6, y - 0.32); piles.push({ m, s, y }); }
   { const b = new Mesher(4191); b.ink(0xffffff, SURF.stone, 0.05).box(0, -0.15, 0, 1.72, 0.15, 0.5); for (let i = 0; i < 6; i++) b.box(-1.5 + i * 0.6, -0.34, 0, 0.26, 0.08, 0.3); const geo = b.mesh('t').geometry, ink = new THREE.Color(); treads = new THREE.InstancedMesh(geo, lambert({ color: 0xffffff, vertexColors: true }, { key: 'mark:tread' }), T_.length); treads.name = 'mark:stones:treads'; treads.castShadow = treads.receiveShadow = true; treads.frustumCulled = false; T_.forEach((t, i) => { treads.setColorAt(i, ink.set(OLD[(t.i * 3 + t.k) % 4])); const f = zone.floor(B.x + Math.cos(t.a) * B.r, B.z + Math.sin(t.a) * B.r, 1.7, Math.tan(t.half) * 8 + 0.12, -t.a, t.y); f.in = () => t.on === 1; }); g.add(treads); }
-  yield; flame = watchFire(g, B.x, TOP + 1.9, B.z); flame.f.name = 'mark:stones:flame'; flame.o.name = 'mark:stones:glow'; flame.f.scale.setScalar(0.8);
-  { const q = [B.x + 4.4, B.z - 10.6]; stone = earnStone({ id: 'mark:stones:rise', zone: 'mark', x: q[0], z: q[1], y: G.Land.heightAt(...q) - 0.05, yaw: Math.PI, move: 'cloch:rise', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => G.emit('note', 'Stand on the lowest stump of the old stair') }); }
+  lits = []; yield; flame = watchFire(g, B.x, TOP + 1.9, B.z); flame.f.name = 'mark:stones:flame'; flame.o.name = 'mark:stones:glow'; flame.f.scale.setScalar(0.8);
+  { const q = [B.x + 4.4, B.z - 10.6]; stone = earnStone({ id: 'mark:stones:rise', zone: 'mark', x: q[0], z: q[1], y: G.Land.heightAt(...q) - 0.05, yaw: Math.PI, move: 'cloch:rise', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => {} }); }
+  /* round each stump, a line that is lit where the next pillar is wanted (Session 4098); and the basket's, once there is a way up to it */
+  for (let i = 0; i < B.n; i++) { const q = stump(i), l = new Lit(); l.ring(q.x, q.z, () => q.y + 0.03, 1.02, 0.17, 0.34).ring(q.x, q.z, () => q.y + 0.03, 1.24, 0.03); lits.push(l.mesh('mark:stones:lit', g)); } { const l = new Lit(); l.ring(B.x, B.z, () => TOP + 0.03, 1.5, 0.17, 0.34); lits.push(l.mesh('mark:stones:lit', g)); }
   addSpot({ id: 'mark:stones:beacon', zone: 'mark', x: B.x, z: B.z, y: TOP, r: 2.7, label: 'Light the beacon', when: () => !flag(LIT), act: light }); if (!W.wired) { W.wired = true; G.on('pillar', takes); } const was = zone.air; zone.air = (p, dt) => wind(p) || (was ? was(p, dt) : null); put(); return res;
 }
 /* the basket: iron, on a foot of old masonry, with the last of its wood grey in it */
@@ -98,13 +102,22 @@ function raised(i) {
   setFlag(UPF(i)); piles[i].m.visible = true; piles[i].s.dead = false; Looks.landed(stump(i).x, stump(i).y, stump(i).z, 1.6); let n = 0; for (const j of [i, i + 1]) if (j < B.n && whole(j)) T_.forEach((t, m) => { if (t.i === j && !t.on && !t.t) { t.t = 1e-6; t.wait = 0.45 + 0.16 * n++; W.grow.push(m); } });
   if (!W.said) { W.said = 1; G.emit('note', 'It stands, and the old treads come back to it'); } G.emit('save');
 }
+/* what is asked, and where: the next stump is lit, and the key is said until two pillars stand */
+function guide(dt, p, d) {
+  const next = [...Array(B.n).keys()].findIndex((i) => !isUp(i)), can = awake() && hasMove('cloch', 'rise'), lit = flag(LIT); W.wait = can && !lit && d < 30 ? (W.wait || 0) + dt : 0; if (next !== W.next) { W.next = next; W.wait = 0; }
+  lits.forEach((l, i) => { const q = i < B.n ? stump(i) : { x: B.x, z: B.z, y: TOP }; l.call(can && !lit && i === (next < 0 ? B.n : next), Math.hypot(p.pos.x - q.x, p.pos.z - q.z, p.pos.y - q.y), dt, W.wait); });
+  if (!can || lit || d > 16 || next < 0 || !p.grounded || Stone.pillars.some((k) => k.up)) return; const q = stump(next), at = Math.hypot(p.pos.x - q.x, p.pos.z - q.z) < B.half * 1.5 && Math.abs(p.pos.y - q.y) < 0.5, up = next && Math.hypot(p.pos.x - stump(next - 1).x, p.pos.z - stump(next - 1).z) < 1.5 && p.pos.y > stump(next - 1).y + B.lift - 0.4;
+  if (at) { if (next < 2) Hint.ask('Hold right click and press Space', 'Hold LB and press A', 'Stone comes up under you'); else if (W.wait > 8) Hint.ask('Hold right click and press Space', 'Hold LB and press A', ''); }
+  else if (!next && p.pos.y < q.y + 2.5) Hint.ask('', '', 'Stand on the lit stump of the old stair');
+  else if (up && next < 4) Hint.ask('Space', 'A', 'Jump to the next one. Wait for the wind to drop');
+}
 /* the wind off the range: still, a moment's warning, and a gust. It takes only one who is off their feet */
 export const WIND = { still: 2.9, warn: 0.75, blow: 1.5, push: 3.3 }; const OFF = { x: 0, z: 0 }, near = (p) => p.zone === 'mark' && Math.hypot(p.pos.x - B.x, p.pos.z - B.z) < 13 && p.pos.y > B.y - 1 && p.pos.y < TOP + 9;
 function wind(p) { if (!W.k || p.grounded || p.dead || !near(p) || p.pos.y < B.y + 2) return null; OFF.x = W.x * WIND.push * W.k; OFF.z = W.z * WIND.push * W.k; return OFF; }
 export function tick(dt, p) {
   if (!piles.length || G.zone !== 'mark') return; if (W.who !== Save.w) put();
   if (W.grow.length) { for (const m of [...W.grow]) { const t = T_[m]; if ((t.wait -= dt) > 0) continue; if (!t.t || t.t < 1e-5) { G.sound?.play('rock_rise', { vol: 0.35, pitch: 1.3 + 0.05 * t.k, at: _a.set(B.x + Math.cos(t.a) * 6, t.y, B.z + Math.sin(t.a) * 6) }); Looks.dustAt(_a.x, t.y - 0.3, _a.z, 3, 0.8); } t.t = Math.min(1, t.t + dt / 0.42); pose(m, t, 1 - (1 - t.t) ** 3); if (t.t >= 1) { t.on = 1; W.grow.splice(W.grow.indexOf(m), 1); } } treads.instanceMatrix.needsUpdate = true; }
-  const d = Math.hypot(p.pos.x - B.x, p.pos.z - B.z); W.k = 0; if (d > 60) return; const c = G.t % (WIND.still + WIND.warn + WIND.blow), w = c - WIND.still, on = near(p) && p.pos.y > B.y + 2; W.k = w > WIND.warn ? smooth(0, 0.2, w - WIND.warn) * smooth(WIND.blow, WIND.blow - 0.35, w - WIND.warn) : 0;
+  const d = Math.hypot(p.pos.x - B.x, p.pos.z - B.z); W.k = 0; if (d < 160) guide(dt, p, d); if (d > 60) return; const c = G.t % (WIND.still + WIND.warn + WIND.blow), w = c - WIND.still, on = near(p) && p.pos.y > B.y + 2; W.k = w > WIND.warn ? smooth(0, 0.2, w - WIND.warn) * smooth(WIND.blow, WIND.blow - 0.35, w - WIND.warn) : 0;
   if (w > 0 && W.last <= 0 && on) say('gust_big', p.pos, 0.5); W.last = w; if (w > 0) for (let i = Math.ceil(dt * (w > WIND.warn ? 240 : 80)); i > 0; i--) { const s = (Math.random() - 0.5) * 18, y = Math.random() * (TOP - B.y + 3), v = 11 + Math.random() * 6; G.fx?.soft.emit(B.x - W.x * 11 - W.z * s, B.y + y, B.z - W.z * 11 + W.x * s, W.x * v, -0.4, W.z * v, 1.3, 0.09, 0.93, 0.96, 1, 0.5, 0, 0.1, 0.3); }
   /* one who falls from it falls in what the wind has heaped there */
   if (d < 16 && d > 3 && !p.grounded && !p.dead && p.pos.y > B.y - 6 && p.vel.y < -9) { p.softFall = true; W.snow = p.vel.y; } else if (W.snow && p.grounded) { if (p.pos.y < B.y + 1.6) { for (let i = 0; i < 40; i++) { const a = Math.random() * 6.28, v = 1 + Math.random() * 3; G.fx?.soft.emit(p.pos.x + Math.cos(a) * 0.4, p.pos.y + 0.2, p.pos.z + Math.sin(a) * 0.4, Math.cos(a) * v, 1.5 + Math.random() * 3.4, Math.sin(a) * v, 0.8 + Math.random() * 0.5, 0.3, 0.94, 0.96, 1, 0.55, 5, 0.5, 1); } say('body_land', p.pos, 0.7); } W.snow = 0; }

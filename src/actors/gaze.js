@@ -34,6 +34,7 @@ export const FACE = 12, HEAD = 30;
 /* how far an eye turns in its socket (radians): outward and inward the same, less up than down */
 export const REACH = { yaw: 0.52, up: 0.3, down: 0.36 };
 export const TUNE = {
+  linen: 12,          /* how far off one in their linen is looked at, once (Session 4095) */
   near: 0.35,          /* nothing is looked at nearer than this (metres): the eyes would cross */
   jump: [0.05, 0.1],   /* how long a jump of the eyes takes, the smallest and the largest */
   headAt: 0.26,        /* the head stirs when the eyes would be turned further than this */
@@ -177,6 +178,9 @@ function thinkFolk(g, s) {
   const f = CENSUS.fight; if (f && Math.hypot(f.pos.x - g.px, f.pos.z - g.pz) < TUNE.noise && before(g, f.pos.x, f.pos.z, 1.5)) { if (was === 'fight' && g.kind !== 'away' && t > g.breakAt) { g.breakAt = t + span(g, 2, 5); return away(g, span(g, 0.3, 0.7)); } if (was !== 'fight') g.breakAt = t + span(g, 1.5, 4); toActor(g, 'fight', f); g.next = t + 0.4; return; }
   /* someone else is being spoken to close by: watch the two of them, now one and now the other */
   if (G.talking && TALK && TALK.id && TALK.npc && TALK.npc !== o && pOk && pd < TUNE.you && before(g, p.pos.x, p.pos.z, 1.5)) { if (t >= g.until || (was !== 'listen')) { const n = headOf(TALK.npc); if (n && rnd(g) < 0.55) toBone(g, 'listen', n, 0.115, true); else toActor(g, 'listen', p); g.kind = 'listen'; g.until = t + span(g, 1.2, 3.2); } g.next = g.until; return; }
+  /* one who goes by in their linen, where nobody else is: a look from each, once, and no more is made of it (Session 4095) */
+  if (p && !p.inLinen) g.linen = 0;
+  else if (pOk && !g.linen && !(g.rig.spec && g.rig.spec.linen) && pd < TUNE.linen && before(g, p.pos.x, p.pos.z, 1.7)) { g.linen = 1; g.seen = true; g.wide = 1; toActor(g, 'you', p); g.until = t + span(g, 1.4, 2.6); g.youAt = g.until + span(g, 4, 8); g.next = Math.min(g.until, t + 0.4); return; }
   /* you. One whose owner turns to you (s.look) looks at you most of the time; anyone else glances as you come by, looks
      longer when you stop close, and only so many of a crowd at once */
   const wish = !!s.look, seenNow = pOk && (wish || (pd < TUNE.you && before(g, p.pos.x, p.pos.z, 1.75)));

@@ -10,7 +10,7 @@ import { HumanAnim, GREAT_BACK, STRAP_BACK } from './anim.js';
 import { LAST, goUp, tall } from './climb.js';   /* a whole way up, at a climber's pace (Session 3955) */
 import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
-import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688 } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
+import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688, barefoot } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
 import { MOVES, HANDS, MAGE, HELD, AIR, END, LONGER, ends } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
@@ -158,7 +158,7 @@ export class Player extends Actor {
     if (this.rig) this.dispose();
     this.rig = bodyFor(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
-    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { say(this.wet > 0.1 ? 'step_water' : this.surface(), p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.footDust(p, 3); } };
+    this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { this.tread(p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.footDust(p, 3); } };
     G.scene.add(this.rig.root);
     /* a cloak is a thing worn (actors/cloaks.js; Session 3640): with none on, `this.cape` is null */
     if (this.cape) this.cape.dispose();
@@ -171,6 +171,8 @@ export class Player extends Actor {
     const f = (o) => { if (!(o.isMesh || o.isLine || o.isPoints || o.isSprite)) return; if (on) { o.onBeforeRender = holdBack; o.onAfterRender = giveBack; } else { delete o.onBeforeRender; delete o.onAfterRender; } };
     this.rig.root.traverse(f); if (this.cape) f(this.cape.mesh);
   }
+  /* a foot set down. A bare one (Session 4095) is a soft slap on what is hard, and half as loud as a shoe on what gives */
+  tread(p, vol) { const on = this.wet > 0.1 ? 'step_water' : this.surface(), hard = on === 'step_stone' || on === 'step_wood'; if (!barefoot()) say(on, p, vol); else say(hard ? 'step_bare' : on, p, vol * (hard ? 0.8 : 0.5)); }
   surface() { const f = G.surfaceAt; return f ? f(this.pos.x, this.pos.z) : 'step_grass'; }
   inCombat() { return G.t - this.combatT < 6; }
   spend(n) { this.stam = Math.max(0, this.stam - n); this.stamT = G.t; }

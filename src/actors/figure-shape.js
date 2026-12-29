@@ -6,6 +6,7 @@ import { HUMAN_BONES } from './builder.js';
 import '../render/bounds.js';   /* a mesh's normals, on the bare numbers */
 import { kidFace, kidRelief, kidTone, kidSize, kidTrunk, kidSlope, bend, HAND, wideOf, wideBack } from './figure-child.js';   /* a child's head and build, for a look with `child` (Session 3707) */
 import { burnt, bound } from './figure-burnt.js';   /* one who came out of a fire, for a look with `fire` (Session 3983) */
+import { linenOf, bathing, bareBody } from './figure-bare.js';   /* one dressed down to their linen, for a look with `linen` (Session 4095) */
 import { wearing } from './figure-wear.js';   /* everything worn but the first clothes (Session 3611) */
 
 export const LEVELS = {
@@ -85,7 +86,7 @@ function curve(keys) {
 
 // ---- the mesh being made
 class Mesh {
-  constructor(defs) { this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i)); this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = []; this.weld = []; this.tag = null; this.tags = []; }   /* (tag: the slot a corner is made under, 'body', 'head', 'hands' or 'legs', for figurePiece) */
+  constructor(defs) { this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i)); this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = []; this.weld = []; this.lit = null; /* (corner: the way it faces, where a shape knows better than its triangles; figure-bare.js) */ this.tag = null; this.tags = []; }   /* (tag: the slot a corner is made under, 'body', 'head', 'hands' or 'legs', for figurePiece) */
   v(p, c, w) {
     const n = this.pos.length / 3; this.pos.push(p[0], p[1], p[2]); this.col.push(c[0], c[1], c[2]); this.tags.push(this.tag);
     const e = []; for (const k in w) if (w[k] > 0.004) e.push([this.idx[k], w[k]]);
@@ -157,6 +158,7 @@ class Mesh {
     g.setIndex(this.ind); g.computeVertexNormals();
     /* corners that are two for the skeleton's sake and one to the eye are lit as one */
     const n = g.attributes.normal.array; for (let i = 0; i < this.weld.length; i += 2) { const a = this.weld[i] * 3, b = this.weld[i + 1] * 3; let x = n[a] + n[b], y = n[a + 1] + n[b + 1], z = n[a + 2] + n[b + 2]; const l = Math.hypot(x, y, z) || 1; x /= l; y /= l; z /= l; n[a] = n[b] = x; n[a + 1] = n[b + 1] = y; n[a + 2] = n[b + 2] = z; }
+    if (this.lit) for (const [i, q] of this.lit) { let l = 0; const v = [0, 1, 2].map((a) => { const x = n[i * 3 + a] * (1 - q[3]) + q[a] * q[3]; l += x * x; return x; }); l = Math.sqrt(l) || 1; for (let a = 0; a < 3; a++) n[i * 3 + a] = v[a] / l; }
     return g;
   }
 }
@@ -726,10 +728,12 @@ const KIT = { sm, lerp, gs, C, mul, mixc, noise, worn, wmix, sect, curve, wTorso
 
 // ---- the whole figure
 export function shape(spec, Q) {
-  const s = { skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec };
+  const s = linenOf(bathing({ skin: 0xc9966f, hair: 0x3a2618, tunic: 0x41586b, trousers: 0x2c2a27, boots: 0x3d2a1a, leather: 0x5c4024, trim: 0xa88a4a, bulk: 1, shoulders: 1, skirt: 'tunic', hairStyle: 'short', eyes: 0x14100c, ...spec })), lin = s.linen;
   if (s.woman) { s.shoulders *= 0.9; s.bulk *= 0.94; }   /* a woman's build: narrower through the shoulder, lighter in the limb; the waist, hip and breast are the trunk's (below) */
   const k = s.bulk, sh = s.shoulders, span = s.span || 1 /* the shoulder joints set wider than `shoulders` alone puts them (the Outlaw Chief) */, kl = k * (s.limb || (s.child ? 0.94 : 1)), ax = 0.2 * sh * span, defs = figureBones(sh * span), M = new Mesh(defs), sub = Q.sub, seg = Q.seg, wo = s.woman ? 1 : 0;
-  const coat = C(s.surcoat || s.armour || s.tunic), sleeve = C(s.sleeve || s.tunic), trous = C(s.trousers), boots = C(s.greaves || s.boots), leather = C(s.leather), trim = C(s.trim), skin = C(s.skin);
+  const coat = C(s.surcoat || s.armour || s.tunic), sleeve = C(s.bathe ? s.skin : s.sleeve || s.tunic), trous = C(s.bathe ? s.cloth : s.trousers), boots = C(s.greaves || s.boots), leather = C(s.leather), trim = C(s.trim), skin = C(s.skin);
+  /* `bathe` (Session 4089): one who is in a bath. 'bare', a man in linen breeches and nothing over them: one down to their linen (`linen`, figure-bare.js; Session 4095) with these over it; 'shift', in a shift of linen with no sleeves, on the same bare legs and feet. A cord for a belt, and no collar */
+  const bathe = s.bathe || null;
   const metal = !!s.metal, far = Q.seg <= 6, dressC0 = typeof s.dress === 'number' ? C(s.dress) : coat;
 
   /* the trunk, in its coat: the hips, a waist, the chest, and the slope of the shoulders up to the neck */
@@ -742,9 +746,9 @@ export function shape(spec, Q) {
     if (s.child) { const c2 = kidTrunk(y); q[0] *= c2[0]; q[1] = q[1] * lerp(1, c2[0], 0.5) + (sn < 0 ? sn * c2[1] : 0); }
     return [q[0], y, t[4] + q[1] - (sn < 0 ? wo * 0.021 * gs(y - 1.318, 0.04) * gs(Math.abs(q[0]) - 0.07, 0.042) * -sn : 0)];
   };
-  const W = wearing(M, s, Q, KIT, { trunk, k, sh, ax, defs, wo });
+  const W = wearing(M, s, Q, KIT, { trunk, k, sh, ax, defs, wo }), BL = lin || bathe ? bareBody(M, s, Q, KIT, { trunk, TK, wo, k, kl, ax, skin }) : null /* the bare legs and feet */, B = lin ? BL : null /* and all the rest of it */;
   M.tag = 'body';
-  M.loft(TK.span(sub), seg + 2, (y, c, sn, j, i) => {
+  if (B) B.trunk(); else M.loft(TK.span(sub), seg + 2, (y, c, sn, j, i) => {
     let p = trunk(y, c, sn); if (s.skirt && y < 1.04) { const sq = 1 - 0.05 * sm(1.04, 0.99, y); p[0] *= sq; p[2] *= sq; }   /* under a skirt the hips stand clear of its folds (they showed through, dark, at the hip) */
     let col = y < (s.skirt === 'tunic' ? 0.8 : s.skirt ? 0.9 : 1.0) ? trous : s.skirt === 'long' ? dressC0 : coat;
     col = worn(col, p, metal ? 0.03 : 0.08);
@@ -759,6 +763,7 @@ export function shape(spec, Q) {
      an edge from the front; it leans forward as it climbs, and its top is inside the head */
   const nk = s.woman ? 0.9 : s.child ? 0.8 : 1, nd = s.child ? 0.86 : 1, nw = neckOf(s) * nk, NK = curve([[1.488, 0.075 * nw, 0.066 * nd, 0.032], [1.52, 0.064 * nw, 0.062 * nd, 0.027], [1.555, 0.051 * nw, 0.056 * nd, 0.021], [1.59, 0.0465 * nw, 0.053 * nd, 0.014], [1.615, 0.046 * nw, 0.052 * nd, 0.009], [1.642, 0.047 * nw, 0.052 * nd, 0.004]]);   /* (Session 3647: slimmer, his note on the statue's neck holding for the people's; `neck` is a look's own, a bull neck or a thin one) */   /* it leans forward ten degrees, and is as wide under the ear as the jaw is */
   const trapOf = (y, sn) => 0.04 * Math.pow(sm(1.615, 1.5, y), 1.5) * sm(-0.35, 0.45, sn);
+  const n0 = M.pos.length / 3;
   M.loft(NK.span(Math.min(sub, 1)), Math.max(8, seg - 2), (y, c, sn) => {
     const t = NK(y), th = Math.atan2(Math.abs(c), -sn);
     /* the throat (a man's), the band from behind each ear to the pit between the collar bones, that pit, and the slope of the shoulders' muscle from the neck's sides and back */
@@ -767,10 +772,11 @@ export function shape(spec, Q) {
     const trap = trapOf(y, sn);
     /* the jaw's shade lies on it: darkest close under the jaw, before and at the sides */
     const shade = 0.3 * sm(1.56, 1.6, y) * sm(-0.1, -0.75, sn);
-    return { p: [c * (t[1] + sterno + trap), y, t[3] + sn * (t[2] + apple + sterno * 0.6)], c: mul(skin, (0.86 + 0.14 * sm(1.53, 1.5, y)) * (1 - shade)), w: wTorso(y) };
+    return { p: [c * (t[1] + sterno + trap), y, t[3] + sn * (t[2] + apple + sterno * 0.6)], c: mul(skin, (lin ? 1 - 0.14 * sm(1.52, 1.56, y) : 0.86 + 0.14 * sm(1.53, 1.5, y)) * (1 - shade)), w: wTorso(y) };
   });
+  if (B) B.neck(n0, NK, trapOf);
   /* the shirt's collar, standing a finger off the neck */
-  if (Q.extras >= 0) M.loft([1.497, 1.534, 1.537, 1.506], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; const tp = trapOf(y, sn); return { p: [c * (t[1] + o + tp), y - (j === 1 || j === 2 ? dip - (sn > 0 ? 0.02 * sn * sn : 0) /* and it stands higher on the nape (Session 3647) */ : 0), t[3] + sn * (t[2] + (sn > 0 ? (j < 2 ? o * 0.4 : -0.002) : o))], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
+  if (Q.extras >= 0 && !lin && !bathe) M.loft([1.497, 1.534, 1.537, 1.506], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; const tp = trapOf(y, sn); return { p: [c * (t[1] + o + tp), y - (j === 1 || j === 2 ? dip - (sn > 0 ? 0.02 * sn * sn : 0) /* and it stands higher on the nape (Session 3647) */ : 0), t[3] + sn * (t[2] + (sn > 0 ? (j < 2 ? o * 0.4 : -0.002) : o))], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
   /* a worn coat's neck: a rolled edge of its own hide, standing off the shirt's collar */
   if (Q.extras >= 1 && s.armour !== undefined && !metal && (s.cowl === undefined || s.cowl === null)) {
     M.grid(seg + 4, 5, (i, j) => {
@@ -816,10 +822,10 @@ export function shape(spec, Q) {
   const jerkin = Q.extras >= 1 && s.armour !== undefined && !metal;
   /* a tunic or a dress whose sleeves are of another cloth: the body's cloth goes over the point of the shoulder and ends
      on the arm in one ring, as a jerkin does, with a welt on the seam (Session 3611) */
-  const bodyC = s.skirt === 'long' ? dressC0 : coat, capC = jerkin ? coat : Q.extras >= 1 && s.armour === undefined && Math.abs(bodyC[0] - sleeve[0]) + Math.abs(bodyC[1] - sleeve[1]) + Math.abs(bodyC[2] - sleeve[2]) > 0.02 ? bodyC : null;
+  const bodyC = s.skirt === 'long' ? dressC0 : coat, capC = bathe ? null : jerkin ? coat : Q.extras >= 1 && s.armour === undefined && Math.abs(bodyC[0] - sleeve[0]) + Math.abs(bodyC[1] - sleeve[1]) + Math.abs(bodyC[2] - sleeve[2]) > 0.02 ? bodyC : null;
   let ays = AK.span(sub); if (capC) ays = ays.concat([1.352]).sort((a, b) => b - a);
-  if (Q.folds) ays = ays.concat([1.205, 1.178, 1.166, 1.143, 1.131, 1.124]).sort((a, b) => b - a);
-  const crease = (y) => (Q.folds ? 0.045 * Math.sin((y - 1.155) * 260) * gs(y - 1.155, 0.035) + 0.03 * Math.sin(y * 210) * gs(y - 1.125, 0.012) : 0);
+  if (Q.folds && !lin) ays = ays.concat([1.205, 1.178, 1.166, 1.143, 1.131, 1.124]).sort((a, b) => b - a);
+  const crease = (y) => (Q.folds && !lin && !bathe ? 0.045 * Math.sin((y - 1.155) * 260) * gs(y - 1.155, 0.035) + 0.03 * Math.sin(y * 210) * gs(y - 1.125, 0.012) : 0);
   const bracer = s.bracer !== undefined ? C(s.gauntlet || s.bracer) : null;
   /* rags (Session 3635; the rule is at its name in actors/rig.js): each part is the rags' own until a piece is worn over it */
   const ragBody = !!s.rags && s.armour === undefined && !s.surcoat, ragArm = !!s.rags && s.bracer === undefined && !s.gauntlet, ragLeg = !!s.rags && !s.greaves, RAGY = 1.136;
@@ -831,7 +837,7 @@ export function shape(spec, Q) {
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.07 * wo) * (BR ? 1 + BR * (BK(y)[1] - 1) : 1), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
     M.tag = 'body'; const RY = bareAt(S);
-    M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: y < RY ? mul(worn(skin, p, 0.04), 1 - 0.1 * sm(1.0, 1.13, y)) : mul(W.sleeve(worn(capC && y > 1.352 ? capC : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
+    if (B) B.arm(S, sx); else M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: y < RY ? mul(worn(skin, p, 0.04), 1 - 0.1 * sm(1.0, 1.13, y)) : mul(W.sleeve(worn(capC && y > 1.352 ? capC : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
     /* in rags the sleeve ends torn at the elbow, standing a little off the bare arm */
     if (RY) { const ry = [RY + 0.022, RY + 0.018, RY + 0.001, RY - 0.003], ro = [0.001, 0.008, 0.01, 0.002]; M.loft(ry, seg, (y, c, sn, j, i) => { const p = arm(y + (j > 1 ? (ragArm ? 0.008 : 0.013) * Math.sin(i * 2.3 + sx) : 0), sx * c, sn, ro[j]); return { p, c: mul(worn(RY > 1.3 && capC ? capC : sleeve, p, 0.08), j === 3 ? 0.42 : j === 2 ? 0.74 : 0.95), w: wArm(S, y) }; }); }
     /* a jerkin ends on the arm in a short sleeve with a rolled edge */
@@ -857,7 +863,7 @@ export function shape(spec, Q) {
       plate([0.077 * PK, 0.058 * PK, 0.084 * PK], 0, 96, -0.012 * (PK - 1), 1);
       if (Q.extras >= 1) plate([0.081 * PK, 0.076 * PK, 0.088 * PK], 60, 102, 0.008, 0.86);
     }
-    M.tag = s.gauntlet ? 'hands' : null; const n0 = M.pos.length; hand(M, s, Q, sx, ax); M.tag = null;
+    M.tag = s.gauntlet ? 'hands' : null; const n0 = M.pos.length; hand(M, s, Q, sx, ax); if (B) B.wrist(S, sx, n0 / 3); M.tag = null;
     if (s.child) { for (let i = n0; i < M.pos.length; i += 3) { M.pos[i] = sx * ax + (M.pos[i] - sx * ax) * HAND; M.pos[i + 1] = 0.9 + (M.pos[i + 1] - 0.9) * HAND; M.pos[i + 2] *= HAND; } for (const d of defs) if (d[0] === 'thumb' + S || (/^fin/.test(d[0]) && d[0].endsWith(S))) { d[2] = sx * ax + (d[2] - sx * ax) * HAND; d[3] = 0.9 + (d[3] - 0.9) * HAND; d[4] *= HAND; } }
   }
 
@@ -877,10 +883,11 @@ export function shape(spec, Q) {
     const sole = mul(boots, 0.42), grv = s.greaves ? C(s.greaves) : null, grt = s.greaves ? C(s.greavesTrim || s.greaves) : null;
     const bootsOn = boots;
     for (const [S, sx] of [['R', 1], ['L', -1]]) {
+      const nude = BL && !s.greaves;   /* (greaves or a boot over a bare leg: the foot is theirs) */
       const sock = s.oneBoot && s.oneBoot !== S /* one boot on: the other foot is in its sock (Hodge's: world/hodge.js; Session 3830) */, boots = sock ? C(s.sock || 0x8c8068) : bootsOn;
       M.tag = null;
-      const leg = (y, c, sn, grow = 0) => { const t = LK(y), kk = lerp(kl, 1, sm(0.3, 0.12, y)), f = 1 + (y > bt ? lcrease(y) : 0); return [sx * (lx + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
-      if (!W.hidesLegs || (s.fire && s.fire.hem > 0.1)) /* (a gown burned to the knee shows them) */ M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : (s.child || s.fire) && s.skirt === 'long' && y > 0.42 ? -0.024 : 0.002); /* (under a girl's skirt the leg is kept well inside it) */ return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
+      const leg = (y, c, sn, grow = 0) => { const t = LK(y), kk = lerp(kl, 1, sm(0.3, 0.12, y)), f = 1 + (y > bt && !lin ? lcrease(y) : 0); return [sx * (lx + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
+      if (BL) BL.leg(S, sx, lx, nude); else if (!W.hidesLegs || (s.fire && s.fire.hem > 0.1)) /* (a gown burned to the knee shows them) */ M.loft(lys, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, lo && j > 4 ? 0.008 : (s.child || s.fire) && s.skirt === 'long' && y > 0.42 ? -0.024 : 0.002); /* (under a girl's skirt the leg is kept well inside it) */ return { p, c: ragLeg && y < RL + 0.001 ? worn(skin, p, 0.04) : lo && j > 4 ? worn(boots, p, 0.08) : mul(worn(s.skirt === 'tunic' && y > (s.child ? 0.655 : s.coat !== undefined ? 0.61 : 0.765) ? mul(coat, 0.8) : trous, p, 0.09), 1 - 0.3 * Math.abs(lcrease(y)) / 0.035), w: wLeg(S, y) }; }, { capA: true });
       /* the boot's leg */
       const by = [bt - 0.036, bt - 0.032, bt + 0.012, bt + 0.014, bt - 0.03].concat(LK.span(Math.min(sub, 1), 0.095, bt - 0.05).reverse()), bo = sock ? [0.002, 0.006, 0.006, 0.002, 0.003] : [0.008, 0.016, 0.015, 0.007, 0.007];
       const wr = (y) => (Q.folds ? 0.05 * Math.sin(y * 190) * gs(y - 0.17, 0.035) : 0);
@@ -891,7 +898,9 @@ export function shape(spec, Q) {
         const wy = [0.218, 0.214, 0.19, 0.166, 0.142, 0.118, 0.097];
         M.loft(wy, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, j === 0 ? 0.001 : 0.006 + 0.003 * (j % 2)); return { p, c: mul(worn(boots, p, 0.1), j === 0 ? 0.5 : j % 2 ? 1.04 : 0.8), w: wLeg(S, y) }; });
       }
-      if (!lo && !grv && !ragLeg) /* (a greave covers the boot's leg whole) */ M.loft(by, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, (j < 5 ? bo[j] : 0.007) + 0.04 * wr(y)); return { p, c: mul(worn(boots, p, 0.08), (j < 2 ? 1.12 : j === 3 ? 0.5 : 1) * (1 - 2.5 * Math.abs(wr(y)))), w: wLeg(S, Math.min(y, bt)) }; });
+      /* linen breeches, loose, to under the knee */
+      if (bathe) { const hy = [0.86, 0.78, 0.68, 0.6, 0.54, 0.5, 0.46, 0.405, 0.4, 0.42], ho = [0.004, 0.011, 0.017, 0.02, 0.021, 0.022, 0.024, 0.026, 0.02, 0.006]; M.loft(hy, seg + 2, (y, c, sn, j, i) => { const f = 0.0035 * Math.sin(i * 2.4 + sx) * sm(0.8, 0.5, y), p = leg(y, sx * c, sn, ho[j] + f); return { p, c: mul(worn(trous, p, 0.07), (1 + 22 * f) * (j > 7 ? 0.6 : 1)), w: wLeg(S, y) }; }); }
+      if (!lo && !grv && !ragLeg && !BL) /* (a greave covers the boot's leg whole) */ M.loft(by, seg, (y, c, sn, j) => { const p = leg(y, sx * c, sn, (j < 5 ? bo[j] : 0.007) + 0.04 * wr(y)); return { p, c: mul(worn(boots, p, 0.08), (j < 2 ? 1.12 : j === 3 ? 0.5 : 1) * (1 - 2.5 * Math.abs(wr(y)))), w: wLeg(S, Math.min(y, bt)) }; });
       M.tag = grv ? 'legs' : null;
       if (grv) {
         const gy = lo ? [0.49, 0.485, 0.3, 0.125, 0.12] : [0.49, 0.485, 0.42, 0.3, 0.17, 0.125, 0.12], go = lo ? [0.008, 0.018, 0.015, 0.013, 0.008] : [0.008, 0.018, 0.017, 0.015, 0.014, 0.013, 0.008];
@@ -900,6 +909,7 @@ export function shape(spec, Q) {
       }
       W.leg(S, sx, leg);
       /* the foot */
+      if (nude) { BL.foot(S, sx, lx); continue; }
       const wFoot = (z) => wmix({ ['foot' + S]: 1 }, { ['toe' + S]: 1 }, sm(-0.092, -0.148, z));
       const fz = lo ? [0.084, 0.071, 0, -0.1, -0.186, -0.213] : FK.span(Math.min(sub, 2)), fn = lo ? 6 : Math.max(8, seg - 2), y0 = lo ? 0 : 0.015;
       M.loft(fz, fn, (z, c, sn, j) => {
@@ -917,7 +927,12 @@ export function shape(spec, Q) {
   /* what hangs from the belt: the coat's skirt, a long skirt, an apron (actors/figure-wear.js) */
   M.tag = 'body'; const at = [M.pos.length, 0, Infinity]; W.skirts(); at[1] = M.pos.length; if (W.apronAt) at[2] = W.apronAt; M.tag = null;
   /* the belt, on the hips and lower before than behind, with its buckle */
-  if (!s.float && ragBody) {
+  if (lin && !bathe) { if (!s.float) B.waist(); }
+  else if (!s.float && bathe) {
+    /* a cord drawn through a hem */
+    const cy = [1.052, 1.049, 1.034, 1.031], co = [0.002, 0.0055, 0.0055, 0.002], cc = C(0x8f866f); M.loft(cy, seg + 6, (y, c, sn, j) => { const p0 = trunk(y - 0.012 * Math.max(0, -sn), c, sn), l = Math.hypot(p0[0], p0[2]) || 1, o = co[j] + 0.003; return { p: [p0[0] * (1 + o / l), p0[1], p0[2] * (1 + o / l)], c: mul(cc, j === 3 ? 0.5 : 1), w: wTorso(y) }; });
+    const bz = trunk(1.03, 0, -1)[2] - 0.009; for (const [x, l] of [[-0.012, 0.05], [0.014, 0.038]]) M.box([x, 1.03 - l, bz], [0.004, l, 0.003], cc, { hips: 0.85, thighR: 0.075, thighL: 0.075 });
+  } else if (!s.float && ragBody) {
     /* in rags a cord for a belt, knotted at the side, its two ends hanging */
     const cord = C(s.cord || 0x86714c), cy = [1.064, 1.062, 1.044, 1.042], co = [0.002, 0.008, 0.008, 0.002];
     M.loft(cy, seg + 6, (y, c, sn, j) => { const dip = -0.012 * Math.max(0, -sn), p0 = trunk(y + dip, c, sn), l = Math.hypot(p0[0], p0[2]) || 1, o = co[j] + 0.004; return { p: [p0[0] * (1 + o / l), y + dip, p0[2] * (1 + o / l)], c: mul(worn(cord, p0, 0.1), j === 2 ? 0.8 : 1), w: { hips: 0.85, spine: 0.15 } }; });
@@ -942,7 +957,7 @@ export function shape(spec, Q) {
       M.box([-0.03, 0.985, bz + 0.002], [0.011, 0.045, 0.003], mul(leather, 0.9), { hips: 0.7, thighL: 0.3 });
     }
   }
-  if (Q.extras >= 2 && !metal && !s.surcoat) {
+  if (Q.extras >= 2 && !metal && !s.surcoat && !lin && !bathe) {
     /* the coat is laced down the breast */
     for (let n = 0; n < 5; n++) { const y = 1.4 - n * 0.055, z = trunk(y, 0, -1)[2] - 0.003; M.box([0, y, z], [0.017, 0.0035, 0.002], mul(coat, 0.5), wTorso(y), 0); }
   }
@@ -951,6 +966,7 @@ export function shape(spec, Q) {
      this body (people.js's `misfit`), so it is the surface that comes in, most at the shoulder's height and not at all
      by the elbow, the neck or the middle of the chest. What is worn is in the same mesh and comes with it */
   if (s.fire) { const ex = HQ[0] + (EYE.x - HP[0]) * HS, ey = HQ[1] + (EYE.y - HP[1]) * HS; burnt(M, s, KIT, at, [ex, ey]); }
+  if (BL) BL.done();
   const pull = ax * (1 - SHW);
   for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
   if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */

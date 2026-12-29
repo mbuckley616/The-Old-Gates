@@ -84,7 +84,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s Dorcas. I’m Hodge. I ride her for the post, and for anybody who’ll pay. I cut her rope when the inn caught, and we left by different doors."
+     "text": "That’s Dorcas. I’m Hodge. We carry the post. The inn we were at caught fire, so I cut her rope to let her out, and we left by different doors."
     }
    ],
    "does": [],
@@ -132,7 +132,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The post. There’s four in there for Ashenmoor. I know where three of them went."
+     "text": "The post. Four of those letters are for people in Ashenmoor. I know where three of the people went."
     }
    ],
    "does": [],
@@ -207,7 +207,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It wants company. The mages’ guild pays for her oats, so when I’m this way I sit with it. Nine years now. It’s a good one to lean on."
+     "text": "The stone’s supposed to have company. The mages pay for Dorcas’s oats, so when I’m passing I sit with it for them. I’ve done it nine years. It’s a good stone to lean on."
     }
    ],
    "does": [],
@@ -248,7 +248,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I put that in a letter once, to their tower. I’d have been the one bringing the answer. I never brought one."
+     "text": "I wrote to the mages once and asked. I’m the postman, so I’d have brought the answer myself. There never was one."
     }
    ],
    "does": [],
@@ -288,7 +288,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s hers."
+     "text": "That bit’s for Dorcas."
     }
    ],
    "does": [
@@ -317,7 +317,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Don’t run after her. Everybody runs after her. Shut the gates in the field walls; she can jump a gate, but she won’t with the bag on.\n\nThen get her in here, and I’ll stand in the gap."
+     "text": "Don’t run after her. Everybody runs after her. Shut the gates in the field walls; she can jump a gate, but she won’t with the bag on.\n\nThen chase her in here, and I’ll stand in the gap so she can’t get out."
     }
    ],
    "does": [],
@@ -468,7 +468,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Look at you. Look at the state of you. No, not you.\n\nHa! I’d thought she went with the inn. I’d told everybody she was only late.\n\nThank you. Come here. No, she’ll want to be first."
+     "text": "Look at you. Look at the state of you. No, not you.\n\nHa! I thought she’d died in that fire. I kept telling everybody she was only late.\n\nThank you. Come here. No, she’ll want to be first."
     }
    ],
    "does": [],
@@ -612,7 +612,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Cold. Well, it knows me; I’ve eaten my dinner off it for nine years.\n\nSo they do wake. I always tell people they do."
+     "text": "It’s cold for me. Well, it knows me. I’ve eaten my dinner off it for nine years.\n\nSo the stones do wake. I always tell people they do."
     }
    ],
    "does": [],
@@ -655,7 +655,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s one out at sea, on top of a drowned church. Orla has that one. She’s had it thirty years. I wouldn’t go in whistling."
+     "text": "There’s another stone out at sea, on top of a drowned church. A woman called Orla sits with that one. She’s waited thirty years for it to wake. So I wouldn’t turn up looking too pleased."
     }
    ],
    "does": [
@@ -682,7 +682,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Give her this. It’s from her daughter. I put one on the herring boat every quarter, and there’s never been one to bring back."
+     "text": "Give Orla this letter. It’s from her daughter. I put one on the herring boat for her every three months, and she’s never once written back."
     }
    ],
    "does": [
@@ -753,7 +753,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The herring boat took Orla’s oil out. Nobody there. They left it where the fire was. They didn’t know what else you do with it."
+     "text": "The herring boat took Orla’s lamp oil out to her, and there was nobody there. They left it where her fire used to be. They didn’t know what else to do with it."
     }
    ],
    "does": [],
@@ -771,7 +771,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Orla’s written for a chair. A second one. On a hare."
+     "text": "Orla’s written to me for a second chair. I’m to bring it on a hare."
     }
    ],
    "does": [],

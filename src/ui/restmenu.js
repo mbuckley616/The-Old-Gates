@@ -9,7 +9,7 @@ import { G, say } from '../game/ctx.js';
 import { RESTED } from '../game/state.js';
 
 const el = (tag, cls, parent, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; if (parent) parent.appendChild(e); return e; };
-let root = null, box = null, title = null, sub = null, lines = null, list = null, pins = null, foot = null, badge = null, bowl = null, model = null, lit = 0, shown = false, says = false, cb = {};
+let root = null, box = null, title = null, sub = null, lines = null, list = null, pins = null, foot = null, badge = null, bowl = null, steam = null, model = null, lit = 0, shown = false, says = false, cb = {};
 const usable = () => (model ? model.rows.map((r, i) => (r.off || r.head ? -1 : i)).filter((i) => i >= 0) : []);
 /* every row's button, of the list and of what is pinned under it */
 const buttons = () => [...list.children, ...pins.children];
@@ -72,7 +72,12 @@ export const RestMenu = {
   /* and what a supper aboard leaves: a bowl, and the words, under it */
   fed(on) {
     if (!bowl) { const v = on && G.hud && G.hud.root && G.hud.root.querySelector('.vitals'); if (!v) return; bowl = el('div', 'rested fed', v); bowl.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.5 7.5h13a6.5 5.6 0 0 1-4 5.2V14h-5v-1.3a6.5 5.6 0 0 1-4-5.2zM5.2 6c-1-1.2.8-1.9 0-3.4M8.3 6c-1-1.2.8-1.9 0-3.4M11.4 6c-1-1.2.8-1.9 0-3.4" stroke="#f0dfa0" stroke-width=".9"/></svg><span>Well fed</span>'; }
-    if (bowl._on !== on) { bowl._on = on; bowl.classList.toggle('on', on); }
+    if (bowl._on !== on) { bowl._on = on; bowl.classList.toggle('on', !!on); if (on) bowl.lastChild.textContent = on; }
+  },
+  /* and a hot bath (Session 4089): a tub with its steam, and the hours of it that are left */
+  warmed(h) {
+    if (!steam) { const v = h && G.hud && G.hud.root && G.hud.root.querySelector('.vitals'); if (!v) return; steam = el('div', 'rested warmed', v); steam.innerHTML = '<svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1.2 8h13.6v1.2h-.9l-.7 4H12v1.3h-1.3v-1.3H5.3v1.3H4v-1.3H2.8l-.7-4h-.9z"/><path d="M5 6.4c-1.1-1.5.9-2.3 0-4.4M8 6.4c-1.1-1.5.9-2.3 0-4.4M11 6.4c-1.1-1.5.9-2.3 0-4.4" fill="none" stroke="#f0dfa0" stroke-width="1"/></svg><span></span>'; }
+    if (steam._h !== h) { steam._h = h; steam.classList.toggle('on', h > 0); if (h > 0) steam.lastChild.textContent = 'Warmed through, ' + h + (h > 1 ? ' hours' : ' hour'); }
   },
   badge(r) {
     const k = r && RESTED[r.k] ? r.k : '';

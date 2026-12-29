@@ -16,6 +16,9 @@ import { bar } from './mark-mine-hall.js';
 import { WATER, at as harbour, looseMesh } from './mark-harbour-plan.js';
 import { FLOOR, LOOKS, YARD, gun, long, solid, wide } from './mark-ships-draw.js';
 import { C, FIRE, SHIP } from './mark-stones-ice.js';
+import { Talk } from '../game/quests.js';
+import { speakers } from './mark-stones-folk.js';
+import { Wedge, at as hill } from './mark-stones-wedge.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), PI = Math.PI;
 LOOKS.held = { cloth: [0x1f4a4c, 0xb9b096], trim: 0x8a8f93, shields: [0x1f4a4c, 0xb9b096, 0x2a2d33] };
@@ -34,13 +37,15 @@ const STEPS = [[1.2, 0.3, 0.9], [1.85, 0.36, 1.27]];
 const NET = [-2.6, -1.4];   /* where they go up her side, in her own space */
 class Hand extends Actor {
   constructor(i) { const q = MEN[i], id = 'mark:stones:hand:' + i; super({ id, team: 'folk', name: '', zone: 'mark', x: 0, z: 0, hp: 999, scale: 1 }); this.q = q; this.i = i; this.rig = person({ skin: 0xc79a78, trousers: 0x3a3028, boots: 0x2a2018, leather: 0x4a3420, trim: 0x9a8a68, ...q.look }, { id: 'mark-stones-hand-' + i }); this.anim = new HumanAnim(this.rig, { scale: 1, r: rng(id) }); this.rig.root.visible = false; G.scene.add(this.rig.root); this.way = 'fire'; this.sat(); }
-  sat() { const x = C.x + FIRE[0] + Math.cos(this.q.a) * 1.5, z = C.z + FIRE[1] + Math.sin(this.q.a) * 1.5; this.pos.set(x, C.ice, z); this.yaw = Math.atan2(-(C.x + FIRE[0] - x), -(C.z + FIRE[1] - z)); this.vel.set(0, 0, 0); }
+  sat() { const x = C.x + FIRE[0] + Math.cos(this.q.a) * 1.5, z = C.z + FIRE[1] + Math.sin(this.q.a) * 1.5; this.pos.set(x, C.ice, z); this.yaw = this.rest = Math.atan2(-(C.x + FIRE[0] - x), -(C.z + FIRE[1] - z)); this.vel.set(0, 0, 0); }
+  /* which way one stands who has a place: round to you, while it is you they talk with */
+  turn(yaw, dt) { const p = G.player; this.yaw = G.talking && Talk.npc === this ? dampAngle(this.yaw, Math.atan2(-(p.pos.x - this.pos.x), -(p.pos.z - this.pos.z)), 7, dt) : dampAngle(this.yaw, yaw, 4, dt); }
   update(dt, S, on) {
     this.rig.root.visible = on; if (!on) return; const p = G.player, s = this.st, d = Math.hypot(p.pos.x - this.pos.x, p.pos.z - this.pos.z), by = d < 7 && !p.dead, D = S.deck; let g = null; s.vx = s.vz = s.vy = 0;
     if (this.way === 'go') {
       if ((this.wait -= dt) <= 0) { D.world(NET[0] - 0.75, 0, NET[1] + this.i * 0.5, _a); const dx = _a.x - this.pos.x, dz = _a.z - this.pos.z, l = Math.hypot(dx, dz); if (l < 0.2) { this.way = 'up'; this.u = 0; this.from = this.pos.clone(); } else { const v = Math.min(2.3, l / dt); this.pos.x += dx / l * v * dt; this.pos.z += dz / l * v * dt; this.pos.y = C.ice; s.vx = dx / l * v; s.vz = dz / l * v; this.yaw = dampAngle(this.yaw, Math.atan2(-dx, -dz), 6, dt); } }
     } else if (this.way === 'up') { this.u += dt / 1.1; const k = clamp(this.u, 0, 1); D.world(NET[0] + 0.9, FLOOR, NET[1] + this.i * 0.5, _b); this.pos.lerpVectors(this.from, _b, k * k * (3 - 2 * k)); this.pos.y = lerp(this.from.y, _b.y, k) + 1.1 * Math.sin(k * PI); this.yaw = dampAngle(this.yaw, D.yaw - PI / 2, 8, dt); if (k >= 1) { this.way = 'cross'; this.o = [NET[0] + 0.9, NET[1] + this.i * 0.5]; } } else if (this.way === 'cross') { const [x, z] = this.q.on, dx = x - this.o[0], dz = z - this.o[1], l = Math.hypot(dx, dz), v = Math.min(1.7, l / Math.max(dt, 1e-3)); if (l < 0.06) this.way = 'aboard'; else { this.o[0] += dx / l * v * dt; this.o[1] += dz / l * v * dt; } D.world(this.o[0], FLOOR, this.o[1], this.pos); if (l > 0.06) { this.yaw = dampAngle(this.yaw, D.yaw + Math.atan2(-dx, -dz), 6, dt); s.vx = -Math.sin(this.yaw) * v; s.vz = -Math.cos(this.yaw) * v; } }
-    else if (this.way === 'aboard') { const [x, z] = this.q.on; D.world(x, FLOOR, z, this.pos); this.yaw = D.yaw + this.q.yaw; g = this.i === 0 && S.v > 0.3 ? steer : this.i === 2 ? 'arms' : null; } else { g = by && this.i % 2 ? null : 'warm'; }
+    else if (this.way === 'aboard') { const [x, z] = this.q.on; D.world(x, FLOOR, z, this.pos); if (S.state === 'home') this.turn(D.yaw + this.q.yaw, dt); else this.yaw = D.yaw + this.q.yaw; g = this.i === 0 && S.v > 0.3 ? steer : this.i === 2 ? 'arms' : null; } else { this.turn(this.rest, dt); g = by && this.i % 2 || (G.talking && Talk.npc === this) ? null : 'warm'; }
     if (d < 0.75 && Math.abs(p.pos.y - this.pos.y) < 1.5 && !p.dead) { const k = (0.75 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.mode = 'move'; s.u = 0; s.armed = s.block = false; s.action = null; s.gesture = g; s.look = by ? p.headPos(_a) : null; this.anim.update(dt, s);
   }
@@ -60,7 +65,7 @@ export const Ship = {
     this.deck = new Deck('mark:stones:ship', 'mark', { out: null, reach: SHIP.L + 6, low: FLOOR }); this.deck.out = solid(this.deck.body, SHIP.L, SHIP.W); for (const [x, hx, y] of STEPS) this.deck.body.floor(x, 1.6, hx, 0.55, 0, y);
     /* the pan their fire is in */
     { const M = new Mesher(4213), x = C.x + FIRE[0], z = C.z + FIRE[1]; M.at(x, C.ice, z).ink(0x2b2623, SURF.plain, 0.1).drum(0, 0.18, 0, 0.42, 0.62, 0.2, 12, false).drum(0, 0.2, 0, 0.42, 0.42, 0.03, 12); for (let i = 0; i < 3; i++) { const a = i * 2.1; bar(M, [Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5], [Math.cos(a) * 0.4, 0.24, Math.sin(a) * 0.4], 0.035, 0x2b2623, SURF.plain); } for (let i = 0; i < 6; i++) { const a = i * 1.1; bar(M, [Math.cos(a) * 0.42, 0.34 + i * 0.03, Math.sin(a) * 0.42], [-Math.cos(a) * 0.4, 0.4 + i * 0.03, -Math.sin(a) * 0.4], 0.055, 0x4a3a2a); } this.panM = M.mesh('mark:stones:pan'); this.panM.castShadow = true; g.add(this.panM); }
-    this.men = MEN.map((_, i) => new Hand(i)); yield; this.stair = stairs(g, zone); this.spot = { id: 'mark:stones:aboard', zone: 'mark', x: 0, y: 0, z: 0, r: 1.6, label: 'Climb aboard', when: () => this.near, act: () => this.climb(G.player) }; addSpot(this.spot); this.spot = G.at.spotOf('mark:stones:aboard') || this.spot; yield;
+    this.men = MEN.map((_, i) => new Hand(i)); { const HUT = Wedge.HUT, [x, z] = hill(HUT.u - 1.0, HUT.v - 0.1), [cx, cz] = hill(HUT.u - HUT.hu + 0.6, HUT.v); speakers(this, { fire: { x, z, y: HUT.y }, chimney: { x: cx, z: cz, y: HUT.y + HUT.wall + HUT.rise + 0.6 } }); } yield; this.stair = stairs(g, zone); this.spot = { id: 'mark:stones:aboard', zone: 'mark', x: 0, y: 0, z: 0, r: 1.6, label: 'Climb aboard', when: () => this.near, act: () => this.climb(G.player) }; addSpot(this.spot); this.spot = G.at.spotOf('mark:stones:aboard') || this.spot; yield;
   },
   pan(on) { if (this.panM) this.panM.visible = on; },
   put(home) { this.fresh = true; this.v = 0; this.up = 0; this.t = 0; this.on = 0; this.state = home ? 'home' : 'held'; this.u = SHIP.u; this.w = SHIP.v; this.yaw = 0; this.loose = 0; for (const m of this.men) { m.way = home ? 'aboard' : 'fire'; if (!home) m.sat(); } if (this.stair) this.stair.set(home); this.lies(0); },
@@ -71,11 +76,11 @@ export const Ship = {
   holds(p) { if (p.deck !== this.deck || !p.grounded) return false; const l = this.deck.local(p.pos); return l.y > FLOOR - 0.15 && this.deck.out(l.x, l.z) < 0.1; },
   /* over her side, from the ice, the grass or the water: by the word on the screen, or by a jump at her. `side`: the place of her side by you */
   side(p) {
-    this.near = false; if (p.dead || p.mode !== 'move' || this.state === 'gone' || this.holds(p) || p.pos.y > 1.1) return; const l = this.deck.local(p.pos), o = this.deck.out(l.x, l.z); if (o > 1.5 || Math.abs(l.z) > SHIP.L * 0.62) return;
-    this.near = true; const s = Math.sign(l.x) || 1; this.deck.world(s * wide(SHIP.W)(l.z / SHIP.L), l.y + 0.2, l.z, _b); this.spot.x = _b.x; this.spot.y = p.pos.y; this.spot.z = _b.z;
+    this.near = false; if (p.dead || p.mode !== 'move' || this.state === 'gone' || this.holds(p) || p.pos.y > 1.1) return; const l = this.deck.local(p.pos), o = this.deck.out(l.x, l.z); if (o > (Math.abs(l.z) > 8 ? 2.2 : 1.5) || Math.abs(l.z) > SHIP.L + 1.8 /* (her ends too: whoever runs straight at her comes to one; Session 4098) */) return;
+    this.near = true; const s = Math.sign(l.x) || 1; this.deck.world(s * wide(SHIP.W)(clamp(l.z, -10, 10) / SHIP.L), l.y + 0.2, clamp(l.z, -10, 10), _b); this.spot.x = _b.x; this.spot.y = p.pos.y; this.spot.z = _b.z;
     if (o < 0.95 && !p.grounded && p.vel.y > 0.5) { const dx = _b.x - p.pos.x, dz = _b.z - p.pos.z, d = Math.hypot(dx, dz) || 1; if ((dx * p.fx + dz * p.fz) / d > 0.5) this.climb(p); }
   },
-  climb(p) { const D = this.deck, l = D.local(p.pos), s = Math.sign(l.x) || 1, z = clamp(l.z, -7.5, 7.5), w = wide(SHIP.W)(z / SHIP.L); D.world(s * (w - 0.75), FLOOR + 0.03, z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, Math.atan2(-(_b.x - p.pos.x), -(_b.z - p.pos.z))); p.man.rise = gun(z / SHIP.L) - FLOOR + 0.25; p.man.secs = 1.05; },
+  climb(p) { const D = this.deck, l = D.local(p.pos), s = Math.sign(l.x) || 1, z = clamp(l.z, -10, 10), w = Math.max(0.8, wide(SHIP.W)(z / SHIP.L)); D.world(s * (w - 0.75), FLOOR + 0.03, z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, Math.atan2(-(_b.x - p.pos.x), -(_b.z - p.pos.z))); p.man.rise = gun(z / SHIP.L) - FLOOR + 0.25; p.man.secs = 1.05; },
   /* where she is among the ice, in the cove's metres; or nothing, when she is not */
   among() { return this.state === 'free' || this.state === 'sail' ? { u: this.u, v: this.w, yaw: this.yaw } : null; },
   /* set where she stands now */

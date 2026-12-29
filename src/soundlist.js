@@ -227,6 +227,7 @@ mages_works@0.75 The machine, close by
 mages_works_far@0.9 The machine, from the church above`],
 /* ---- you ---- */
 ['You', 0, 'Your steps', `
+step_bare@0.7 Barefoot, on stone or boards
 step_grass@0.7 On grass
 step_dirt@0.7 On dirt
 step_stone@0.7 On stone
