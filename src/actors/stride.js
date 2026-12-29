@@ -33,7 +33,7 @@ const curve = (a, u) => { let i = 0; while (i < AT.length - 2 && AT[i + 1] < u) 
 export class Stride {
   constructor() { this.k = 0; this.full = 0; this.vx = this.vz = 0; this.df = this.ds = 0; this.stop = 0; this.was = false; this.W = WAYS.driving; this.T = 0.6; this.duty = 0.24; this.land = 0.22; this.foot = [0, 1].map(() => ({ from: new V3(), an: new V3(), left: 0, k: 0, pf: 0 })); }
   step(A, dt, s, v, vf, mode) {
-    const sc = A.scale, W = (this.W = WAYS[RUN.way] || WAYS.driving), on = mode === 'move' && !s.skate && !s.rest && !s.sneak && !A.float, wind = s.swift || 0;
+    const sc = A.scale, W = (this.W = WAYS[RUN.way] || WAYS.driving), on = mode === 'move' && !s.skate && !s.rest && !s.sneak && !A.float && !s.action /* a blow has the whole body, and lands as it was made to */, wind = s.swift || 0;
     if (!this.was) { this.was = true; this.vx = s.vx; this.vz = s.vz; }
     /* what the speed was: followed quickly enough that a start is over in three steps, and a turn in two */
     this.vx = damp(this.vx, s.vx, 5.5, dt); this.vz = damp(this.vz, s.vz, 5.5, dt);
@@ -70,6 +70,12 @@ export class Stride {
     const h = smooth(0.7, 1, u); if (h > 0) { this.mark(s, sd, sc, left * 0.4, R.an); R.an.y = zone.groundAt(R.an.x, R.an.z, s.y + 0.6) + (ANKLE + 0.02 * F) * sc; _v.lerp(R.an, h); }
     const g = zone.groundAt(_v.x, _v.z, s.y + 0.6); if (_v.y < g + (ANKLE + 0.02) * sc) _v.y = g + (ANKLE + 0.02) * sc;
     R.an.copy(_v); R.pf = lerp(lerp(f.fromPitch || 0, b * 0.92 - 0.12, smooth(0, 0.3, u)), this.down(0), smooth(0.78, 1, u)); return R;
+  }
+  /* a foot in the air is eased round the leg that is down, when a hard turn has laid its way through it: `off`, how far to its own side it is held, comes and goes and is never a jump */
+  clear(A, i, s, sc, dt) {
+    const q = this.foot[i], O = A.feet[1 - i], x = q.an.x - O.an.x, z = q.an.z - O.an.z, sd = A.feet[i].side, cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), lat = (x * cy - z * sy) * sd, along = Math.abs(x * sy + z * cy), low = (q.an.y - O.an.y) / sc;
+    const want = O.ak > 0.3 ? Math.max(0, 0.17 * sc - lat) * sat((0.34 * sc - along) / (0.2 * sc)) * sat((0.75 - low) / 0.3) * sat((Math.hypot(this.ds, this.df) - 4) / 4) : 0;
+    q.off = damp(q.off || 0, Math.min(want, 0.3 * sc), 26, dt); q.an.x += cy * sd * q.off; q.an.z -= sy * sd * q.off;
   }
   /* where a foot stands of one who is stopping: one before him, on its heel, and the other a little behind, until his weight has come back over them. `out`: where it would stand */
   halt(A, i, s, sc, out) {

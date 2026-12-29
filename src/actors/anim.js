@@ -641,7 +641,7 @@ export class HumanAnim {
       const f = this.feet[i], hw = 0.1 * sc * f.side * (1 + C.spread), hx = s.x + cy * hw, hz = s.z - sy * hw;
       if (soles) { const q = soles[i]; f.pos.set(q.at.x, zone.groundAt(q.at.x, q.at.z, s.y + 0.5) + q.lift, q.at.z); f.yaw = q.yaw; f.pitch = q.pitch; f.lift = q.lift; f.sw = -1; } else if (moving && mode === 'move') {
         const p = (this.phase + i * 0.5) % 1;
-        if ((rk > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v)) { /* (that is all of it) */ } else if (p >= duty) {
+        if ((rk > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v, dt)) { /* (that is all of it) */ } else if (p >= duty) {
           const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u), ahead = (1 - u) * (1 - duty) * T + duty * T * 0.42;
           if (f.sw < 0) { f.from.copy(f.pos); f.fromYaw = f.yaw; }
           f.sw = u; f.pos.x = lerp(f.from.x, hx + s.vx * ahead, e); f.pos.z = lerp(f.from.z, hz + s.vz * ahead, e);
@@ -801,7 +801,7 @@ export class HumanAnim {
     this.lastMode = mode; this.lastGesture = s.gesture;
   }
   /* one foot of a run, `p` of the way through its own round (actors/stride.js; Session 4094). In the air its ankle is where the leg's joints put it; down, it does not move until it leaves */
-  _runFoot(RN, i, f, p, duty, T, s, zone, v) {
+  _runFoot(RN, i, f, p, duty, T, s, zone, v, dt) {
     const sc = this.scale, q = RN.foot[i]; f.ak = f.rn || f.sw < 0 ? Math.max(RN.k, f.ak) : RN.k;
     let up = p >= duty; if (!up && f.rn && f.sw >= 0 && p > duty * 0.6) up = true;   /* (it was let go of early, and its round has not come about yet) */
     if (!up && f.sw < 0) { const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), x = f.pos.x - s.x, z = f.pos.z - s.z, lat = (x * cy - z * sy) * f.side; if (p > duty * 0.25 && (lat < -0.09 * sc || x * x + z * z > (0.8 * sc) ** 2)) up = true; }   /* turned off it, or left behind: it does not stay to be crossed */
@@ -809,7 +809,7 @@ export class HumanAnim {
     if (up) {
       const p0 = f.rn ? q.left : (q.left = p); const u = sat((p - p0) / (1 - p0));
       if (!f.rn) { f.rn = true; if (f.sw >= 0 || f.ak < 0.5) q.from.copy(f.pos).setY(f.pos.y + ANKLE * sc); else q.from.copy(f.an); q.from.x -= s.x; q.from.y -= s.y; q.from.z -= s.z; f.fromPitch = f.pitch; f.fromYaw = f.yaw; }
-      RN.swing(this, i, f, u, s, zone, (1 - p) * T); f.sw = u; f.an.copy(q.an); f.pos.set(q.an.x, zone.groundAt(q.an.x, q.an.z, s.y + 0.5), q.an.z); f.lift = Math.max(0.05 * sc, q.an.y - ANKLE * sc - f.pos.y); f.pos.y += f.lift;
+      RN.swing(this, i, f, u, s, zone, (1 - p) * T); RN.clear(this, i, s, sc, dt); f.sw = u; f.an.copy(q.an); f.pos.set(q.an.x, zone.groundAt(q.an.x, q.an.z, s.y + 0.5), q.an.z); f.lift = Math.max(0.05 * sc, q.an.y - ANKLE * sc - f.pos.y); f.pos.y += f.lift;
       f.yaw = lerpAng(f.fromYaw, s.yaw, smooth(0, 0.6, u)); f.pitch = q.pf; return true;
     }
     if (f.sw >= 0) { f.sw = -1; f.rn = false; f.lift = 0; f.pos.y = zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5); if (this.onStep) this.onStep(i, f.pos, v); }

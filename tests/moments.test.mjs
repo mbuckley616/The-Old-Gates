@@ -669,6 +669,17 @@ try {
   });
   t.check('at sea by oneself: the lighthouse is whole with the ship left at the town; and a save made there and taken up after a crossing wakes one where they stood, the ship where she lay and the loot where it fell', kept.light && kept.stands && kept.wrote && kept.gone > 1000 && kept.lies < 0.1 && kept.back < 1 && kept.still < 0.1, JSON.stringify(kept));
 
+  /* how a body runs (actors/stride.js, on the link `run-sprint`; Session 4094): the knee comes up, the foot lands near under him, one that is down does not slide, and which way he runs changes nothing but the look */
+  const runsNow = await page.evaluate(async () => {
+      const was = G.noDraw, mini = G.hud.drawMini; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('run-sprint'); G.run(20, 1 / 60); const { RUN } = await import('/src/actors/stride.js'), p = G.player, v = new THREE.Vector3(), at = (k) => v.setFromMatrixPosition(p.anim.b[k].matrixWorld), out = {}, own = RUN.way;
+      for (const w of ['old', own]) {
+        RUN.way = w; p.mode = 'move'; p.vel.set(0, 0, 0); G.go(40, 175, 0); G.cam.yaw = 0; G.run(40, 1 / 60); G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', true); G.run(70, 1 / 60); const o = out[w === 'old' ? 'old' : 'now'] = { knee: 0, slide: 0, land: [] }, feet = [null, null]; let down = [true, true];
+        for (let i = 0; i < 150; i++) { if (i === 75) G.cam.yaw = 1.6; if (i === 110) G.cam.yaw = 4.7; G.run(1, 1 / 60); p.anim.root.updateMatrixWorld(true); if (i < 75) o.knee = Math.max(o.knee, at('shinR').y - p.pos.y);
+          p.anim.feet.forEach((f, j) => { const on = f.sw < 0, a = at(j ? 'footL' : 'footR').clone(); if (on && feet[j] && f.pitch > -0.05 && feet[j].p > -0.05) o.slide = Math.max(o.slide, Math.hypot(a.x - feet[j].a.x, a.z - feet[j].a.z)); if (on && !down[j] && i < 75) o.land.push(-(a.z - p.pos.z)); down[j] = on; feet[j] = on ? { a, p: f.pitch } : null; }); }
+        G.hold('forward', false); G.hold('sprint', false); G.run(20, 1 / 60); o.at = [p.pos.x, p.pos.z, p.stam]; }
+      RUN.way = own; G.jump('lock-three'); G.run(5, 1 / 60); out.gone = !G.scene.getObjectByName('run-look'); G.noDraw = was; G.hud.drawMini = mini; return out; });
+  t.check('a body runs: the knee drives up, a foot lands near under it, one that is down does not slide through two hard turns, and it goes as far and tires as much as by the old way of running', runsNow.now.knee > runsNow.old.knee + 0.05 && Math.max(...runsNow.now.land) < 0.3 && runsNow.now.slide < 0.03 && runsNow.now.at.every((n, i) => Math.abs(n - runsNow.old.at[i]) < 1e-6) && runsNow.gone, JSON.stringify(runsNow));
+
   /* how a body climbs (actors/climb.js, on the link `climb-look`; Session 3905): what holds does not slide, a hand goes with the other side's foot, a stop is a stop, and the way back is down */
   const climbs = await page.evaluate(async () => {
     const was = G.noDraw, mini = G.hud.drawMini; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('climb-look'); G.run(20, 1 / 60); const { Look } = await import('/src/game/climblook.js'), { PACES } = await import('/src/actors/climb.js'), p = G.player, out = {}, v = new THREE.Vector3();
