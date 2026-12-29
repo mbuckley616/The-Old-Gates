@@ -125,7 +125,7 @@ export function cityY(x, z) {
 /* ---------------- the height ---------------- */
 const LEAN = 3;
 /* the land as it would lie with no road on it */
-/* a noise is asked for only where it can be heard (Session 4049): what is left out below is what would have been multiplied by nought, or could not have been the highest */
+/* a noise is asked for only where it can be heard (Session 4042): what is left out below is what would have been multiplied by nought, or could not have been the highest */
 function bare(x, z) {
   const [s, w] = off(x, z), e = FAR_IN(x, z) ? 1e9 : inland(x, z), d = s <= LOCH.s1 && Math.abs(w) > 600 ? 1e9 : waterD(x, z);   /* (the water is nowhere wider than 260 either side; nothing asks past 150 of it) */
   /* the high ground round the cleft, the moor falling south to the sands, the ranges north and west */

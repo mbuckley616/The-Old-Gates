@@ -7,7 +7,7 @@
 const { min, max, abs, sin, cos, PI, atan2, exp, sqrt } = Math, cl = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, t) => a + (b - a) * t, sm = (a, b, v) => { const t = cl((v - a) / (b - a)); return t * t * (3 - 2 * t); };
 const U = (a, b, k) => { const h = max(k - abs(a - b), 0) / k; return min(a, b) - h * h * k * 0.25; }, Cut = (a, b, k) => -U(-a, b, k);
 /* `Math.hypot` of three numbers, and of two, written out: the same sum to the bit (it scales by the largest and carries what each addition loses), in a quarter of the time. The two are a million and a half
-   askings of `d`, each a score of these: they were half of all the Mark took to load (Session 4049) */
+   askings of `d`, each a score of these: they were half of all the Mark took to load (Session 4042) */
 const hypot = (x, y, z) => { x = abs(x); y = abs(y); z = abs(z); const m = x > y ? (x > z ? x : z) : y > z ? y : z; if (m === 0) return 0; let n = x / m, u = n * n; n = y / m; let s = n * n, p = u + s, c = (p - u) - s; u = p; n = z / m; s = n * n - c; return sqrt(u + s) * m; };
 const hypot2 = (x, y) => { x = abs(x); y = abs(y); const m = x > y ? x : y; if (m === 0) return 0; const a = x / m, b = y / m; return sqrt(a * a + b * b) * m; };
 const ball = (x, y, z, a, b, c, r) => hypot(x - a, y - b, z - c) - r;
