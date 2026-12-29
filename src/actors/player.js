@@ -132,6 +132,9 @@ const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's p
    is still a flight's way to lose */
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
+/* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
+   (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
+const girth = (t) => (t.onSkin ? 0 : t.radius);
 export class Player extends Actor {
   constructor(x, z) {
     super({ id: 'player', team: 'player', x, z, hp: 100, posture: 60, power: 12, armor: 0.08 });
@@ -288,7 +291,7 @@ export class Player extends Actor {
     return true;
   }
   // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
-  stepK(t, def) { return clamp((this.dist(t) - t.radius - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
+  stepK(t, def) { return clamp((this.dist(t) - girth(t) - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
@@ -539,7 +542,7 @@ export class Player extends Actor {
            short at the edge and the blow is struck from there; a walk, a roll and a jump go over an edge as they did */
         if (this.icy && this.grounded && G.schools) G.schools.slide(this, vx, vz, dt, wx, wz); /* on the schools' ice a blow does not stop the feet */ else if (this.grounded && !d.air && this.brink(dt)) { this.vel.x = 0; this.vel.z = 0; }
         /* and neither stops the body in the air: the fall's keeps the way it had, the leap's goes the way it faces */
-        if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - t.radius < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
+        if (d.air && !this.grounded) { if (d.air === 'leap') { /* and no nearer the one it is thrown at than the weapon's own distance */ const t = a.aim && !a.aim.dead ? a.aim : null, c = t && this.dist(t) - girth(t) < (h.near || 1.05) ? 0 : a.carry; this.vel.x = this.fx * c; this.vel.z = this.fz * c; } else { this.vel.x = vx; this.vel.z = vz; } }
         /* a quick blow does not land while the button that threw it is still down and a held blow could follow: it
            waits a hair short of landing until a tap or a hold is told, and no frame carries it past the moment it
            turns. Let go, it lands at once; held, it becomes the held blow next frame. (His note of 10 Dec: with the
