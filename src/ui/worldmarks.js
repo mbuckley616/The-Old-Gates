@@ -18,6 +18,7 @@ import { marks } from '../game/questmarks.js';
 import { heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { clamp, smooth } from '../core/util.js';
+import { Anchors } from './anchors.js';
 
 const FAR = 14, NEAR = 14, CLOSE = 5.5, MOST = 6, SIGNS = 6, LOOKS = 0.09 /* faced: within this of the screen's middle across, of its width */, FAINT = 0.55;
 const OVER = { person: 2.32, door: 3.05, thing: 1.45, way: 3.2, area: 2.6 };
@@ -121,6 +122,7 @@ export const WorldMarks = {
     edge.draw(Q ? ring : null, dt);
     /* the doors, asked for four times a second and drawn each frame */
     this.t -= dt; if (this.t <= 0) { this.t = 0.25; if (D) { doorsNear(p.pos, this.doors); this.doors.sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z)); } else this.doors.length = 0; }
+    Anchors.draw(this.root, dt, D);
     n = 0;
     for (const o of this.doors) {
       if (n >= SIGNS) break; const d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); let a = smooth(NEAR, NEAR - 3, d); if (!a || (o.leaf && o.leaf.open > 0.4) || at.some((q) => q.door && Math.hypot(q.x - o.x, q.z - o.z) < 2.5)) continue;
