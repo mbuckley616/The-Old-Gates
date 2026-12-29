@@ -25,7 +25,7 @@ import { swim } from './sea-dead-lure.js';
 import { Waters } from './sea-dead-way.js';
 import { Under } from '../fx/underwater.js';
 
-export const CHASE = { swim: 4.15, odd: 0.16 /* no two quite as fast */, turn: 25, spread: 1.7, apart: 1.7, fight: 6.5, slow: 5 /* skating slower than this, you can be reached */, reach: 1.9, tell: 0.9, stand: 3, sink: 0.4, rest: 5, lunge: 3.2, trip: 1.35, wake: 11, rise: 3, later: 6, most: 11, after: 2.5, beaten: 300 };
+export const CHASE = { swim: 4.15, odd: 0.16 /* no two quite as fast */, turn: 25, spread: 1.7, apart: 1.7, fight: 6.5, slow: 5 /* skating slower than this, you can be reached */, reach: 1.9, tell: 0.9, stand: 3, sink: 0.4, rest: 5, lunge: 3.2, trip: 1.8, wake: 11, rise: 3, later: 6, most: 11, after: 2.5, beaten: 300 };
 const R = rng('sea:dead:chase'), TAU = Math.PI * 2, _v = new THREE.Vector3(), _w = new THREE.Vector3();
 const free = (x, z, r = 0.45) => { const Z = Zones.sea; return !Z.blocked(x, -0.3, z, r) && !Z.blocked(x, -1, z, r); };
 
@@ -65,11 +65,14 @@ function draw(b, dt, at, mad) {
 }
 
 /* all of them for one step. `D` is the place (world/sea-dead.js), `awake(b)` whether this one is of those that wake now. How many are up is handed back */
-export function chase(D, dt, p, awake) {
+export function chase(D, dt0, p, awake) {
+  const dt = dt0;
   const C = CHASE, L = D.list, sp = Math.hypot(p.vel.x, p.vel.z), swims = D.afloat, up = dry(p), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), low = up && high < ANKLE.high, edge = D.o.edge || (() => -99), pOut = edge(p.pos.x, p.pos.z), pace = swims && sp > 1.2 ? Math.min(C.swim, sp + 0.6) : 0 /* what they swim at beside you: a little over your own, up to all they have */; let n = 0, near = 1e9, first = null;
   const WS = D.waters || (D.waters = new Waters(edge)), go = WS.ready; if (!go) WS.look(6); else if (G.t >= (D.wayT || 0) || G.t < (D.wayT || 0) - 1) { D.wayT = G.t + 0.35; WS.from(p.pos.x, p.pos.z); } const S = D.shoal; S.haste = pace; const wet = { ...WET, v: pace, on: pOut < C.turn + 4 }; if (!p.icy || sp > C.slow) D.still_ = 0; else D.still_ = (D.still_ || 0) + dt;
   const bell = D.lure && D.lure.on ? D.lure : null; D.turn_ = ((D.turn_ || 0) + 1) % 4;
   for (const b of L) {
+    /* (of the bell's many tens, those that are still far off are seen to every other step, by twice as much) */
+    const slow = S.doom && b.many && !b.dead && b.st === 'wait' && Math.hypot(p.pos.x - b.x, p.pos.z - b.z) > 16; if (slow && (b.i + D.turn_) % 2) { n++; continue; } const dt = slow ? dt0 * 2 : dt0;
     if (b.dead) { if (!b.over) { if (b.hunt) calm(b); S.mind(b, dt, p, NONE); pose(b, dt * 0.25, p.pos, false); place(b, false, dt); } continue; }   /* (one you have killed does not come after you) */
     let h = b.hunt;
     if (!h || h.gone) {

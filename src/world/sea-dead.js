@@ -118,7 +118,7 @@ class Drowned {
     if (p.dead) this.fell = true; else if (this.fell) { this.still(); return; }   /* (you have died of it, and woken: they are as they were) */
     const d = Math.hypot(p.pos.x, p.pos.z), high = p.pos.y - Swell.at(p.pos.x, p.pos.z), owned = hasMove('uisce', 'sprint'), under = p.mode === 'dive', swims = (p.wet > 0.7 || under) && !p.icy, aboard = !!p.deck && p.deck.id === 'ship';
     this.shoal.begin(this.away ? [...this.list, ...this.away] : this.list); this.stray(dt, p, d, swims); this.beaten(p);
-    this.afloat = swims; this.dryT = dry(p); if (this.shoal.holder) this.iceless(p, 0.3);   /* (whoever has you by the arms or the legs has you off your ice, too) */
+    this.afloat = swims; this.dryT = dry(p); if (this.shoal.holder) this.iceless(p, this.shoal.doom ? 2 : 0.3);   /* (whoever has you by the arms or the legs has you off your ice, too) */
     if (this.lure && this.lure.on) { this.doomed(dt, p, d, aboard, owned, swims); return; }
     if (this.quiet()) { /* been done: some of them are still here */
       if (this.mode !== 'run' && o.edge && owned && !p.rapt && !aboard && o.edge(p.pos.x, p.pos.z) < 0 && high < 3 && !dry(p) && (p.icy || swims) && d < o.run) { this.mode = 'run'; this.few = true; this.ran = 0; for (const b of this.list) if (b.up <= 0) { fresh(b, this); b.x = b.home[0]; b.z = b.home[1]; } }
