@@ -7,7 +7,7 @@ import { greyMesh } from './mark-grey.js';
 import { C, S, Build } from './mark-landing-kit.js';
 import { head, hulk, boat, planks, KINDS } from './mark-landing-prows.js';
 
-export const JETTY = { s: 424, w0: 94, w1: 64, half: 1.7, y: 2.35 }, FIRE = [413, 102], HULK = { s: 438, w: 98, y: 5.2 };
+export const JETTY = { s: 424, w0: 94, w1: 64, half: 1.7, y: 2.35 }, FIRE = [414, 106.5], HULK = { s: 438, w: 98, y: 5.2 };
 /* the walk along the cliff's edge, from the stair's head to the tower's door; and the way from it to the road, so that one who comes by land need not go down to the water */
 export const WALK = [[336, 95], [322, 99], [300, 101], [276, 103], [252, 101], [228, 103], [204, 102], [180, 101], [160, 103], [146, 102.4], [134, 102]], UPPER = [[332, 97], [344, 106], [358, 122], [368, 142], [384, 164], [400, 178], [411, 184]];
 const g = (s, w) => { const p = P.on(s, w); return Land.heightAt(p[0], p[1]); };
@@ -39,10 +39,10 @@ export function cliffStair(M, T) {
   }
   /* its head: a tongue of boards in to the top of the cliff */
   const e = L[L.length - 1], w1 = 96.5, y = e[2]; for (const B of [M, T]) B.mid(e[0] - 1.2, (e[1] - HW + w1) / 2, 0); const hz = (w1 - e[1] + HW) / 2; M.stand(0, y, 0, 1.5, hz); for (let z = -hz; z < hz; z += 0.3) T.ink(R.pick([C.plank, C.grey, C.plank2]), S.wood, 0.12).box(0, y - 0.06, z + 0.15, 1.45, 0.06, 0.14); for (const x of [-1.2, 1.2]) M.ink(C.log, S.wood).beam([x, y - 0.24, hz], [x, y - 0.24, -hz - 1], 0.2, 0.24); for (const x of [-1.3, 1.3]) M.beam([x, y - 0.3, hz - 0.2], [x, y - 3.6, -0.4], 0.16);
-  M.ink(C.log2, S.wood); rail2(M, 1.42, y, -hz + 1.8, hz); rail2(M, -1.42, y, hz - 2 * HW - 0.4, hz, true); return L;
+  M.ink(C.log2, S.wood); rail2(M, -1.42, y, -hz + 1.8, hz); rail2(M, 1.42, y, -hz + 1.8, hz - 2 * HW - 0.35); rail(M, [-1.45, y, 0], [1.75, y, 0], hz - 0.02); return L;   /* own +x is the way one comes up from */
 }
 /* a rail along own z */
-function rail2(M, x, y, z0, z1, end) { const n = Math.max(1, Math.round((z1 - z0) / 1.8)); for (let i = 0; i <= n; i++) M.box(x, y + 0.45, lerp(z0, z1, i / n), 0.07, 0.65, 0.07); for (const k of [0.55, 1.05]) M.beam([x, y + k, z0], [x, y + k, z1], 0.09); M.hard(x, y + 0.5, (z0 + z1) / 2, 0.06, 0.6, (z1 - z0) / 2); void end; }
+function rail2(M, x, y, z0, z1) { const n = Math.max(1, Math.round((z1 - z0) / 1.8)); for (let i = 0; i <= n; i++) M.box(x, y + 0.45, lerp(z0, z1, i / n), 0.07, 0.65, 0.07); for (const k of [0.55, 1.05]) M.beam([x, y + k, z0], [x, y + k, z1], 0.09); M.hard(x, y + 0.5, (z0 + z1) / 2, 0.06, 0.6, (z1 - z0) / 2); }
 
 /* a rack of stockfish: split fish by pairs over poles */
 function rack(M, R, l = 3.6) {
@@ -80,8 +80,8 @@ export function buildLanding(zone, T) {
   /* the winch that hauls them out, and its rope */
   put(429, 108, 0.2); M.ink(C.log2, S.wood); for (const x of [-1.1, 1.1]) for (const z of [-0.5, 0.5]) M.beam([x, -0.3, z], [x, 1.15, 0], 0.16); M.log(0, 1.05, 0, 0.24, 1.35, 10); for (const e of [-1, 1]) for (const a of [0, 1.57]) M.beam([e * 1.45, 1.05 - Math.cos(a) * 0.7, -Math.sin(a) * 0.7], [e * 1.45, 1.05 + Math.cos(a) * 0.7, Math.sin(a) * 0.7], 0.08); M.ink(C.rope, 0).log(0, 1.05, 0, 0.32, 0.5, 10); M.hard(0, 0.6, 0, 1.4, 0.7, 0.5);
   /* boats, racks, a sledge half loaded for the tower */
-  for (const [s, w, a] of [[416, 91, 1.42], [431.5, 90.2, 1.7], [410.6, 92.5, 1.5]]) { put(s, w, a, 0.06); M.m.multiply(new THREE.Matrix4().makeRotationZ(-0.13)); boat(M, R); }
-  for (const [s, w, a] of [[405, 109, 0.25], [406.5, 114.5, 0.2]]) { put(s, w, a); rack(M, R); }
+  for (const [s, w, a] of [[418, 97.4, 1.42], [432.4, 90, 1.7], [411.8, 97, 1.5]]) { put(s, w, a, 0.06); M.m.multiply(new THREE.Matrix4().makeRotationZ(-0.13)); boat(M, R); }
+  for (const [s, w, a] of [[405, 110, 0.25], [406.5, 115.5, 0.2]]) { put(s, w, a); rack(M, R); }
   put(433, 113.5, 1.4); M.ink(C.plank, S.wood); for (const z of [-0.5, 0.5]) { M.beam([-1.6, 0.06, z], [1.5, 0.06, z], 0.09, 0.12); M.beam([1.5, 0.06, z], [2.1, 0.5, z], 0.09, 0.1); } for (const x of [-1.1, 0, 1.1]) M.box(x, 0.22, 0, 0.07, 0.1, 0.62); M.at(M.m.elements[12], M.m.elements[13] + 0.32, M.m.elements[14], P.YAW + 1.4); planks(M, R, 1.7, 0.5, 2);
   return M;
 }

@@ -51,7 +51,7 @@ export function buildTower(zone) {
   for (const y of [T.one - 0.2, T.two - 0.2]) for (let a = 0; a < 360; a += 10) wedge(a, a + 10, outer(y) - 0.05, outer(y) + 0.14, y, y + 0.36, { hex: C.slab, surf: S.loose, ends: false });   /* a course that stands proud at each floor */
   /* lintels, and a door stood open */
   for (const [a, y, n] of [[0, 3, 1], [136, T.one + 2.9, 0], [-22, T.two + 2.9, 0]]) { const r = outer(y) - 0.6, p = pol(a, r, y + 0.22); M.ink(C.log2, S.wood, 0.05).box(p[0], p[1], p[2], 0.8, 0.22, n ? 1.75 : 1.4, -a * Math.PI / 180); }
-  { const p = pol(15.5, 5.2, 0); M.ink(C.plank2, S.wood).wall(p[0], 1.35, p[2], 0.95, 1.35, 0.07, 0.35); M.ink(C.iron, 0); for (const y of [0.6, 2.1]) M.box(p[0], y, p[2], 0.97, 0.06, 0.09, 0.35); }
+  { const p = pol(-16.5, 5.4, 0); M.ink(C.plank2, S.wood).wall(p[0], 1.35, p[2], 0.8, 1.35, 0.07, -0.3); M.ink(C.iron, 0); for (const y of [0.6, 2.1]) M.box(p[0], y, p[2], 0.82, 0.06, 0.09, -0.3); }
 
   /* ---- floors: boards laid side by side over what `on(a, r)` holds */
   const boards = (y, r, on, hex, th = 0.12) => {
