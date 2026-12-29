@@ -34,8 +34,18 @@ export const RENAUD = {
     name: { tell: [['', 'He turns the tag over to see.']], say: [['', 'The Patience. Some clerk’s idea. It was meant kindly.']], opts: [['Where is she?', 'where'], ['Thurstan says the Crown will pay what it paid last year.', 'pay']] },
     pay: { tell: [['', 'He laughs. It goes on for some time.']], say: [['', 'That’s Thurstan all right. Here. Have the tag.']], opts: [['Where is she?', 'where']] },
     where: { say: [['', 'Out on the strand, past the south arm, propped up like somebody’s uncle. Ask Gervase. He was her carpenter. He’s on my bench. He’s been on my bench twenty-six years.']], opts: [['(You leave.)', null]] },
-    empty: { say: [['', 'You’ve left me an empty board. I’ll have to look at the wall.']], opts: [['(You leave.)', null]] },
+    empty: { say: [['', 'You’ve left me an empty board. I’ll have to look at the wall.']], opts: [['She has nobody to sail her.', 'crew', 'You have bunks empty'], ['(You leave.)', null]] },
+    /* who to ask, for one who asks again (Session 4055; drafts) */
+    crew: { say: [['', 'A ship wants a carpenter, a lookout and a cook. Which haven’t you got?']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
+    carpenter: { say: [['', 'Gervase. He mended her. He’s on my bench again.']], opts: [['Who is the lookout?', 'lookout', 'She is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
+    lookout: { say: [['', 'There’s a guard from Ashenmoor on the quay. She’s looked at the sea for days, and nobody pays her to.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
+    cook: { say: [['', 'End of the harbour arm. A man with three pots. You’ll smell him before you see him.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['(You leave.)', null]] },
   },
+};
+/* the evening she goes in, when the cheering is done: what Renaud calls to you across the sand, a line at a time (Session 4055; drafts) */
+export const BUNKS_EMPTY = {
+  all: 'She’s got four bunks and nobody in them. Get a crew before you take her far.', gervase: 'You want a carpenter. Ask Gervase. He’ll be on my bench by morning.',
+  sera: 'You want a lookout. There’s a guard from Ashenmoor on the quay who never sleeps.', idir: 'And you want a cook. End of the harbour arm. Follow the smell.',
 };
 export const GERVASE = {
   starts: [
@@ -87,8 +97,8 @@ export const THIBAULT = {
   nodes: {
     first: { tell: [['', 'He is sitting in the dry under a sail, with a stool, a stove and a cat.']], say: [['', 'Halt. Sorry. I don’t get many. Did you come up the outside?']], opts: [['The stair’s out.', 'stair'], ['That’s a ship’s sail over your head.', 'sail', 'only once Gervase has told you']] },
     stair: { say: [['', 'It is. I’ve written about that.']], opts: [['That’s a ship’s sail over your head.', 'sail', 'only once Gervase has told you'], ['(You leave.)', null]] },
-    sail: { tell: [['', 'He looks up at it.']], say: [['', 'It’s a roof.']], opts: [['Gervase needs it. She’s going out again.', 'give'], ['It’s a very good roof.', 'roof']] },
-    roof: { say: [['', 'It is. I put the gutter in.']], opts: [['Gervase needs it. She’s going out again.', 'give'], ['(You leave.)', null]] },
+    sail: { tell: [['', 'He looks up at it.']], say: [['', 'It’s a roof.']], opts: [['Gervase needs it for his ship. She’s going out again.', 'give'], ['It’s a very good roof.', 'roof']] },
+    roof: { say: [['', 'It is. I put the gutter in.']], opts: [['Gervase needs it for his ship. She’s going out again.', 'give'], ['(You leave.)', null]] },
     give: { tell: [['', 'He is already untying the corner.']], say: [['', 'The Patience? Out? You might tell him I kept it dry.']], opts: [['What will you do when it rains?', 'hat'], ['(You leave.)', null]] },
     hat: { say: [['', 'I’ve a hat. It’s the Crown’s, so it leaks.']], opts: [['(You leave.)', null]] },
     after: { say: [['Before she sails', 'I can see her from here. She looks better from here.'], ['After', 'I’ve written her in the book. “Ships, one.”']], opts: [['(You leave.)', null]] },

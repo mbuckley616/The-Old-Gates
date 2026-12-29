@@ -121,7 +121,7 @@ T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
   first: ['A customer who walks out of a crypt. I do get the interesting ones.\n\nCorwin. I buy, I sell, I mind my own business and a little of everyone else’s.', [['What do you sell?', 'hub'], bye]],
   hub: [() => (flag('corwin_lied') ? 'Ah. The one who couldn’t find my box. Prices have gone up; it’s the season.' : 'What will it be?'), [
     ['I’ve something from Edna.', 'account', () => q('merchant_knows') === 10 && count('edna_account')],
-    ['You said something about a small matter.', 'box', () => q('strongbox') === 0],
+    ['Have you any work for me?', 'box', () => q('strongbox') === 0],
     ['About your strongbox.', 'boxBack', () => q('strongbox') === 20 && count('strongbox')],
     shop('corwin'), bye]],
   box: ['A strongbox of mine went astray off the east road, along with the lads carrying it. There’s an old watchtower out that way, and men in it who have mistaken themselves for a toll.\n\nBring the box back unopened and I’ll be generous. I am rarely generous. Ask anyone.', [['I’ll find it.', null, null, () => setStage('strongbox', 10)], ['Not my trouble.', null]]],
@@ -144,7 +144,7 @@ T.mira = { root: () => 'hub', nodes: {
 T.barnaby = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Trade’s trade. Whatever else has changed, that hasn’t.' : 'Goods and sundries. If you can carry it and pay for it, it’s yours.'), [shop('barnaby'), ['Any news?', 'news'], bye]], news: ['News costs. But this is free: the Crown’s doubled the watch at the north door and halved what they pay for bread. Make of that what you like.', [bye]] } };
 T.oswin = { root: () => 'hub', nodes: {
   hub: [() => (flag('torn') ? 'I heard it. I was at the altar and I heard it, like a page being torn out of a bound book.\n\nI am not angry with you. I am writing it down.' : flag('sealed') ? 'The marks are at peace this morning; I felt it before I was told. I have written your name in the day-book, if you will forgive the liberty.' : 'Peace on you, traveller. The oratory is open to any who come down off that hill. Few do.'), [
-    ['You keep a record of the north door.', 'record'], ['A blessing, Brother.', 'bless'], bye]],
+    ['Do you watch the north door, Brother?', 'record'], ['A blessing, Brother.', 'bless'], bye]],
   record: ['Eleven years. Not as a mage — I’ve no gift for it — as a clerk. Someone ought to write down what a thing looked like before it changed.\n\nTake the eleventh volume. I have it by heart. And if you go north, tell whoever will listen: the binding is not being strained. It is being edited.', [['I’ll remember.', null]], () => { if (!count('book_oswin') && !S.c.read.book_oswin) give('book_oswin'); }],
   bless: ['Go carefully, and come back the way you went. That is all any blessing has ever meant.', [bye], () => { const p = G.player; p.stam = p.stamMax; }],
 } };
@@ -172,7 +172,7 @@ T.finn = { root: () => 'hub', nodes: { hub: [() => `${S.c.name.toUpperCase()}! A
   me: ['That’s what a ghost would say.', [bye]],
   strange: ['There’s a BOX behind the waterfall. Up past the north door, where the river comes off the cliff. I saw it shine. I’m not allowed up there. You’re allowed everywhere; you’ve got a SWORD.', [['Behind the waterfall. I’ll look.', null, null, () => setFlag('finn_tip')]]] } };
 T.captain = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'I’ve sent to Ironhaven. They’ll want a name. I gave them a description. Stay where I can see you.' : flag('sealed') ? 'My watch slept last night. All of them, at once, and nothing came out. I don’t know what you did. I’ve put it in the report as “weather.”' : 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it — Bram sent you? Then go in. It’s your funeral and his conscience.'), [['What’s inside?', 'inside'], ['May I rest at your fire?', 'fire'], bye]],
-  inside: ['A nave. Longer than any church you’ve stood in, and older than the word. The dead in it were our people once — the ones who went in and were never cleared out. Hence the name. And at the far end, a keeper. We don’t go that far.', [bye]],
+  inside: ['A nave. Longer than any church you’ve stood in, and older than the word. The dead in it were our people once — the ones who went in and were never cleared out. We call them the uncleared. And at the far end, a keeper. We don’t go that far.', [bye]],
   fire: ['Sit. The Crown can spare a fire.', [], () => G.emit('rest', 'camp')] } };
 T.guard = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'Keep walking.' : 'Mind the door. It minds you.'), [bye]] } };
 /* The Crown's patrol on the road (world/patrol.js). DRAFTS of Session 3532, for Michael to reword on the Dialog tab: he

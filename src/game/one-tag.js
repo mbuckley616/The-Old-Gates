@@ -16,6 +16,7 @@ import { sat, sit, sitter, sitterQuest } from './sitters.js';
 import { THURSTAN, RENAUD, GERVASE, THIBAULT } from './ship-words.js';
 import { berthAt } from '../world/gangway.js';
 import './act-one-things.js';
+import { startTalk } from './play.js';
 
 export const PARTS = ['rudder', 'mast', 'sails'], TAG = 'ship_tag', Q = 'one_tag', MOST = 20;
 export const loose = (id) => !!flag('tag:' + id), fitted = (id) => !!flag('yard:' + id), whole = () => PARTS.every(fitted);
@@ -88,11 +89,13 @@ let turn = 0;
 export const thurstan = (other) => (!thurstanKnows() ? null : sat('thurstan:ship') && turn++ % 2 ? other : Thurstan);
 
 /* ---- Renaud, the harbour master */
+/* who may still be asked to sail with you: game/crew.js, which is built on this file */
+const needs = () => (G.crew ? G.crew.left() : []);
 sitter('renaud', { words: RENAUD, when: {
   'You come without the commission': () => true,
   'You come with it': () => stage(Q) >= 10,
   'You have the tag': tagged,
-  'The ship is in the water': afloat,
+  'The ship is in the water': afloat, 'You have bunks empty': () => needs().length > 0, 'He is not aboard': () => needs().includes('gervase'), 'She is not aboard': () => needs().includes('sera'), 'The cook is not aboard': () => needs().includes('idir'),
 }, does: { pay: giveTag, where: giveTag, empty: hang } });
 
 /* ---- Gervase, her carpenter. What he says of a part he says once, and puts it in when you have done talking */
@@ -119,7 +122,7 @@ for (const n of ['brush', 'think']) { const N = Gervase.nodes[n], i = GERVASE.no
 Gervase.words = { ...GERVASE, nodes: { ...GERVASE.nodes, post: GERVASE.nodes.named } };   /* (every node has its words beside it: the `jumps` suite reads the two together) */
 Gervase.nodes.post = [GERVASE.nodes.named.say[0][1], Gervase.nodes.named[1]];
 { const root = Gervase.root; Gervase.root = () => (named() && !afloat() ? 'post' : root()); }
-function ask(talk) { const npc = G.tagfolk ? G.tagfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; Talk.open('gervase', npc); Talk.go('named'); } })); }
+function ask(talk) { const npc = G.tagfolk ? G.tagfolk.man() : null; Promise.resolve().then(() => G.Panels.open('shipname', { done: (t) => { if (!nameShip(t) || !talk) return; if (npc) startTalk('gervase', npc); else Talk.open('gervase', npc); Talk.go('named'); } })); }
 /* painted again, free, at any harbour's quay (world/shipfolk.js has the brush) */
 export const rename = () => ask(false);
 G.on('talkClose', () => { const id = put; put = null; if (id && !fitted(id)) G.emit('yard:fit', id); else moveOn(); });

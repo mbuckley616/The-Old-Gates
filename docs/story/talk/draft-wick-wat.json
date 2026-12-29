@@ -275,7 +275,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Aoife gets her wheel mended, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of them walks in here, I’ve got to stand in front of him."
+     "text": "Aoife at the mill gets her wheel mended, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of them walks in here, I’ve got to stand in front of him."
     }
    ],
    "does": [],
@@ -318,7 +318,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Then I find the oats. I always find the oats. I’ve still got my old grey to sell.\n\nAoife’s wheel can wait. It’s good at it."
+     "text": "Then I find the oats. I always find the oats. I’ve still got my old grey to sell.\n\nThe mill’s wheel can wait. It’s good at it."
     }
    ],
    "does": [],
@@ -654,7 +654,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Thirty, thirty-one. I got a fair price for her. He was a nice man. Thirty-two."
+     "text": "Thirty, thirty-one. I got a fair price for your mare. A nice man bought her. Thirty-two."
     }
    ],
    "does": [],
@@ -729,7 +729,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I asked him that. He asked me if she’d been eating."
+     "text": "I asked him that. He asked me if his mare had been eating."
     }
    ],
    "does": [],
@@ -772,7 +772,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He put it down there and said thank you. I’d sooner he’d hit me."
+     "text": "The one who came back for his mare, he put her money down there and said thank you. I’d sooner he’d hit me."
     }
    ],
    "does": [],
@@ -850,7 +850,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He’s taking her in the morning. He says so every night, so I’ve put a blanket out."
+     "text": "The one who came back, he’s taking his mare in the morning. He says so every night, so I’ve put a blanket out."
     }
    ],
    "does": [],
@@ -1147,7 +1147,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He was behind the water. That’s no way at all. I could have shouted."
+     "text": "That’s Back By Supper’s rider. He was behind the water. That’s no way at all. I could have shouted."
     }
    ],
    "does": [
@@ -1167,7 +1167,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He’d only to come down. I had the kettle on.\n\nYou’d better take that to Hild. She’s been wanting a day."
+     "text": "He’d only to come down. I had the kettle on.\n\nYou’d better take that to Hild, who cuts the stones. She’s been wanting a day."
     }
    ],
    "does": [],
@@ -1227,7 +1227,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Nobody’s asked me to. I only thought, it’s a long road up from there, and I’ve got all this room.\n\nI never used to have the room."
+     "text": "Nobody’s asked me to. I only thought, it’s a long road up from Ashenmoor, and I’ve got all this room.\n\nI never used to have the room."
     }
    ],
    "does": [],
@@ -1343,7 +1343,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He’s taking her in the morning."
+     "text": "Her rider’s back. He’s taking her in the morning."
     }
    ],
    "does": [],

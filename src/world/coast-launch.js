@@ -11,6 +11,7 @@ import { S, flag, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { addSpot, after, fadeTo } from '../game/play.js';
 import { afloat, launched, named, tagged, theShip, whole } from '../game/one-tag.js';
+import { BUNKS_EMPTY } from '../game/ship-words.js';
 import { YARD, POST, Yard as Y, drop } from './coast-portclare-yard.js';
 import { SHIP, wide } from './ship.js';
 import { heightAt } from './land.js';
@@ -64,7 +65,12 @@ function run(dt) {
   if (t >= T.go + 9 && t - dt < T.go + 9) G.emit('note', 'She floats.', 'quest');
   /* nobody is under her as she goes: whoever stands in her way is put out of it, to the side they are nearer */
   if (G.zone === 'coast' && Math.abs(me.z - YARD.z) < 4.6 && me.x > x - L - 1 && me.x < x + L + 7 && me.y < st.y + 1.5 && !p.dead) me.z += (me.z >= YARD.z ? 1 : -1) * Math.min(7 * dt, 4.6 - Math.abs(me.z - YARD.z));
-  if (t > T.dark && !st.told) { st.told = 1; if (G.zone === 'coast' && Math.hypot(me.x - 590, me.z - 800) < 170) fadeTo(1, 0.9); after(1.0, () => { end(); G.emit('note', 'They have brought ' + theShip() + ' round to the end of the arm. Her plank is out.'); fadeTo(0, 1.1); }); }
+  if (t > T.dark && !st.told) { st.told = 1; if (G.zone === 'coast' && Math.hypot(me.x - 590, me.z - 800) < 170) fadeTo(1, 0.9); after(1.0, () => { end(); G.emit('note', 'They have brought ' + theShip() + ' round to the end of the arm. Her plank is out.'); fadeTo(0, 1.1); manned(); }); }
+}
+/* and she has nobody to sail her: the quest begins by itself, and Renaud, who has come down to the sand with the rest, says whom to ask (Session 4055) */
+function manned() {
+  if (!G.crew) return; const w = S.w, near = G.zone === 'coast' && Math.hypot(G.player.pos.x - 590, G.player.pos.z - 800) < 170, say_ = (k) => () => { if (S.w === w) G.emit('note', 'Renaud: “' + BUNKS_EMPTY[k] + '”', 'said'); };
+  after(3.4, () => { if (S.w === w) G.crew.begin(); }); if (near) ['all', ...G.crew.left()].forEach((k, i) => after(5.2 + i * 4.6, say_(k)));
 }
 /* she is taken off the sand and is the ship one sails */
 function end() { st.on = false; st.end = G.t; Y.launch = false; Y.off = false; Y.post = null; drop(); launched(); if (G.tagfolk) G.tagfolk.settle(); }
