@@ -483,8 +483,8 @@ wk_crack@0.8 You hit a leg
 wk_knock You hit the shell
 wk_plank You hit the planks
 wk_soft You hit the soft part
-wk_bunch Its soft body draws up
-wk_slap Its soft body slaps out
+wk_bunch Its back plates rattle
+wk_slap Its hind body lashes out
 wk_hooks Its hooked legs lift
 wk_raking Its hooked legs rake
 wk_rear A leg rears up
