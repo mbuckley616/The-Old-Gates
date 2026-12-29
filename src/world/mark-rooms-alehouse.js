@@ -13,7 +13,7 @@ const OUT = 4.52, PORCH = 2.95;
 
 function shell(K) {
   const us = []; for (let i = 0; i <= 22; i++) us.push((-END - 0.2 + (2 * END + 0.4) * i / 22) / L); us.push((DX - 0.9) / L, (DX + 0.9) / L); us.sort((a, b) => a - b); const gone = (u, j, e) => e > 0 && j < 3 && Math.abs(u * L - DX) < 0.86;
-  K.hullOf(pt, us, { strakes: 11, gone, frames: [-7.6, -6.0, -4.4, -2.8, -1.2, 0.4, 2.0, 4.7, 6.2, 7.6].map((x) => x / L), wales: [0.44] });
+  K.hullOf(pt, us, { strakes: 11, gone, frames: [-7.6, -6.0, -4.4, -2.8, -1.1, 1.3, 4.75, 5.6, 7.3].map((x) => x / L), wales: [0.44] });
   /* the stone she stands on, seen from within */
   for (const e of [-1, 1]) for (let i = 0; i < 16; i++) { const a = -END - 0.2 + (2 * END + 0.4) * i / 16, b = a + (2 * END + 0.4) / 16; if (e > 0 && b > DX - 0.88 && a < DX + 0.88) { for (const [p, q] of [[a, DX - 0.88], [DX + 0.88, b]]) if (q > p) slab(K, p, q, e); } else slab(K, a, b, e); }
   /* her two ends, boarded across: what is behind is ballast and rats */
