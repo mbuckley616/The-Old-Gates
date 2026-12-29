@@ -75,8 +75,9 @@ import { ROOMS } from './mark-rooms.js';
 import { FOLK } from './mark-folk.js';
 import { LAMPS } from './mark-lamps.js';
 import { STONES } from './mark-stones.js';
+import { SOUNDS } from './mark-sounds.js';   /* the sounds and the music, piece 17's second half (Session 4045) */
 
-export const MARK_PARTS = [KIT, STREET, EAST, WEST, KEEP, HARBOUR, PORT, LOCH, GATEHALL, HEIGHTS, SHORE, MINE, WILD, ROOMS, FOLK, LAMPS, LANDING, STONES];
+export const MARK_PARTS = [KIT, STREET, EAST, WEST, KEEP, HARBOUR, PORT, LOCH, GATEHALL, HEIGHTS, SHORE, MINE, WILD, ROOMS, FOLK, LAMPS, LANDING, STONES, SOUNDS];
 MARK_PARTS.forEach(part);
 const all = (k) => MARK_PARTS.flatMap((p) => p[k] || []), have = (k) => MARK_PARTS.filter((p) => p[k]);
 

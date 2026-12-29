@@ -145,13 +145,25 @@ export function begin(g, zone, { id }) {
     }
     for (const b of S) zone.box(...b); for (const c of rounds) zone.circle(...c); yield; for (const f of tops) zone.floor(...f); yield;
     const mat = kitMaterial(), add = (P, name, into = g) => { if (!P.ni) return null; const m = new THREE.Mesh(P.geometry(), mat); m.name = `mark:${id}:${name}`; m.matrixAutoUpdate = false; m.castShadow = m.receiveShadow = true; into.add(m); D.tris += m.geometry.index.count / 3; return m; };
-    D.tris = 0; for (const P of bodies.values()) { add(P, 'houses'); yield; } add(walls, 'walls'); { const m = add(paving, 'paving'); if (m) m.castShadow = false; } add(steps, 'stair'); yield;
+    D.tris = 0; const whole = []; for (const P of bodies.values()) { const m = add(P, 'houses'); if (m) { m.userData.cut = widest(m.geometry); whole.push(m); } yield; } add(walls, 'walls'); { const m = add(paving, 'paving'); if (m) m.castShadow = false; } add(steps, 'stair'); yield;
     const near = new THREE.Group(); near.name = `mark:${id}:dressing`; near.matrixAutoUpdate = false; g.add(near); const bits = []; for (const P of trims.values()) { const m = add(P, 'dressing', near); yield; if (m) { m.visible = false; bits.push(m); } }
     /* asked as each frame is drawn: what is near enough for its trim to be seen */
-    const eye = new THREE.Vector3(); near.updateMatrixWorld = () => { if (G.region !== 'mark' || !G.camera) return; eye.setFromMatrixPosition(G.camera.matrixWorld); for (const m of bits) { const s = m.geometry.boundingSphere; m.visible = D.all === undefined ? eye.distanceTo(s.center) < s.radius + TRIM : D.all; } };
+    const eye = new THREE.Vector3(); near.updateMatrixWorld = () => { if (G.region !== 'mark' || !G.camera) return; eye.setFromMatrixPosition(G.camera.matrixWorld); for (const m of whole) { const s = m.geometry.boundingSphere, c = m.userData.cut, d = D.all ? 0 : eye.distanceTo(s.center) - s.radius; m.geometry.drawRange.count = d > THIN[1][1] ? c[1] : d > THIN[0][1] ? c[0] : c[2]; }
+      for (const m of bits) { const s = m.geometry.boundingSphere; m.visible = D.all === undefined ? eye.distanceTo(s.center) < s.radius + TRIM : D.all; } };
     return Object.assign(out, { kit: D });
   };
   return D;
+}
+
+/* A house from across the water (Session 4042): its triangles are put in the order of how wide they are, and what is narrower than a third of a pixel at the distance is not asked for: [metres wide, from how
+   far off]. Nothing is made anew and nothing is lost, only its order; `D.all = true` draws the whole at any distance, for a picture or a count */
+const THIN = [[0.1, 200], [0.2, 400]];
+function widest(g) {
+  const I = g.index.array, A = g.attributes.position.array, n = I.length, k = new Uint8Array(n / 3), N = [0, 0, 0];
+  for (let t = 0; t < n; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, c = I[t + 2] * 3, ux = A[b] - A[a], uy = A[b + 1] - A[a + 1], uz = A[b + 2] - A[a + 2], vx = A[c] - A[a], vy = A[c + 1] - A[a + 1], vz = A[c + 2] - A[a + 2], wx = vx - ux, wy = vy - uy, wz = vz - uz, x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, w2 = (x * x + y * y + z * z) / Math.max(ux * ux + uy * uy + uz * uz, vx * vx + vy * vy + vz * vz, wx * wx + wy * wy + wz * wz);
+    const q = w2 < THIN[0][0] ** 2 ? 2 : w2 < THIN[1][0] ** 2 ? 1 : 0; k[t / 3] = q; N[q] += 3; }
+  const J = new I.constructor(n), at = [0, N[0], N[0] + N[1]]; for (let t = 0; t < n; t += 3) { const q = k[t / 3], o = at[q]; J[o] = I[t]; J[o + 1] = I[t + 1]; J[o + 2] = I[t + 2]; at[q] += 3; }
+  I.set(J); return [N[0] + N[1], N[0], n];
 }
 
 /* ---------------- a terrace ----------------

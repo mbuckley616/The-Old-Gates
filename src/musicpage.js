@@ -11,11 +11,15 @@ import { IRON } from './core/iron-scores.js';   /* Ironhaven's three (Session 35
 import { VAULT } from './core/vault-scores.js';   /* the Vault of the Tide's two (Session 3649) */
 import { COASTS } from './core/coast-scores.js';   /* the Gilded Coast's four, and what is heard there (Session 3733) */
 import { GRAND } from './core/coast-grand.js';   /* the capital's and the cliff's written again (Session 3794) */
-import { LISTEN, SILENT, join, tuneCoast } from './core/coastsounds.js';
+import { LISTEN as COAST_AIR, SILENT as COAST_SILENT, join as joinCoast, tuneCoast } from './core/coastsounds.js';
+import { MARKS } from './core/mark-scores.js';   /* the Mark's four, and what is heard there (Session 4045) */
+import { LISTEN as MARK_AIR, SILENT as MARK_SILENT, join as joinMark, tuneMark } from './core/marksounds.js';
 import { KIT } from './core/audio.js';
 import { cry } from './actors/leviathan-sounds.js';   /* the Sky Leviathan's own, each on a button (Session 3793) */
 import { Wood } from './core/wood.js';
-const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT, ...COASTS, ...GRAND };
+const WALKED = { ...WOOD, ...TOWNS, ...IRON, ...VAULT, ...COASTS, ...GRAND, ...MARKS };
+/* the places' sounds, and whose bed each is of */
+const LISTEN = { ...COAST_AIR, ...MARK_AIR }, bedOf = (id) => (MARK_AIR[id] ? 'mark' : 'coast');
 
 const OTHERS = [
   ['title', 'The title', 'On the title screen.'],
@@ -48,7 +52,7 @@ const CSS = `
 `;
 
 export function open() {
-  if (document.getElementById('music-page')) return; Wood.add(COASTS); Wood.add(GRAND); join(KIT);
+  if (document.getElementById('music-page')) return; Wood.add(COASTS); Wood.add(GRAND); Wood.add(MARKS); joinCoast(KIT); joinMark(KIT);
   const h = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const style = h('style'); style.textContent = CSS; document.head.appendChild(style);
   const root = h('div'), box = h('div', 'mp-in'), now = h('div', 'mp-now', 'Nothing is playing.'); root.id = 'music-page';
@@ -59,11 +63,11 @@ export function open() {
   /* a place's sounds by themselves (LISTEN): its beds held up for as long as they are on, with no music, and what sounds now and then sent out to the side it is on.
      The title asks for its own air twice a second, so while this page is open it is this that answers */
   let air = null, open_ = {}, beat = null; const S0 = G.sound, asked = S0 && S0.ambience; if (S0) S0.ambience = () => asked.call(S0, air ? open_ : {});
-  const hush = () => { clearInterval(beat); beat = null; if (air) { air = null; tuneCoast(SILENT()); if (S0) { S0.ambience(); snd(); } } };
+  const hush = () => { clearInterval(beat); beat = null; if (air) { air = null; tuneCoast(COAST_SILENT()); tuneMark(MARK_SILENT()); if (S0) { S0.ambience(); snd(); } } };
   const hear = (id) => {
     const s = snd(); if (!s) return; stop(); const [, , parts, open, ones, grow] = LISTEN[id], t0 = performance.now(), when = ones.map((o) => [o[3], 0]); air = playing = id; s.demo('none'); if (G.settings) s.setVolume({ master: G.settings.master, music: 0, sfx: G.settings.sfx, ambience: Math.max(0.6, G.settings.ambience || 0) }); s.listener(0, 0, 0, 0);
     const go = () => {
-      const t = (performance.now() - t0) / 1000, g = grow ? grow(Math.min(1, t / 12)) : null; tuneCoast({ ...SILENT(), ...parts, ...(g ? g.parts : {}) }); open_ = { ...open, ...(g ? g.open : {}), coast: 1 }; s.ambience();
+      const t = (performance.now() - t0) / 1000, g = grow ? grow(Math.min(1, t / 12)) : null; const bed = bedOf(id); if (bed === 'mark') tuneMark({ ...MARK_SILENT(), ...parts }); else tuneCoast({ ...COAST_SILENT(), ...parts, ...(g ? g.parts : {}) }); open_ = { ...open, ...(g ? g.open : {}), [bed]: 1 }; s.ambience();
       ones.forEach(([name, vol, x, , every, times], i) => { const w = when[i]; if (t < w[0]) return; s.play(name, { vol, pitch: name === 'iron_pawl' ? 0.85 : 1, at: { x, y: 1, z: -Math.abs(x) * 0.6 } }); w[1]++; w[0] = every === 1 && ones.length === 3 && name.startsWith('coast_bell') ? 1e9 : times && w[1] % (times * 3) === 0 ? t + 9 : t + every; });
     }; go(); beat = setInterval(go, 60); mark();
   };
@@ -93,12 +97,15 @@ export function open() {
   }
   /* two of each to choose between, and the first ones beside them, until Michael has chosen */
   const set = (title, what, ids) => { box.append(h('h2', null, title), h('p', 'mp-what', what)); for (const [id, name, where] of ids) { const P = WALKED[id]; box.append(row(id, name || P.name, where || P.where, 'town')); } };
+  set('The Mark, the snowy island (new)', 'Four pieces on recorded instruments. All four are built from one call, the one the great horn begins. Nobody has heard them yet.', Object.keys(MARKS).map((id) => [id]));
+  box.append(h('h2', null, 'The Mark: what you hear there (new)'), h('p', 'mp-what', 'Each place by itself, with no music. Ten seconds of each is enough.'));
+  for (const [id, L] of Object.entries(MARK_AIR)) box.append(row(id, L[0], L[1], false));
   set('The Gilded Coast: the capital by day (choose one)', 'Two new ones, bigger. The game plays the first until you choose.', [['coast-day-a', '1. Brass and drums'], ['coast-day-b', '2. Strings in three'], ['coast-day', 'The one before', 'Strings and a harpsichord: the one you found too prim.']]);
   set('The Gilded Coast: the capital by night', 'The brass tune, dark, with a pulse under it.', [['coast-night-a', 'New'], ['coast-night', 'The one before']]);
   set('The Gilded Coast: where the country opens (choose one)', 'Each opens for eight seconds, plays its tune once at full size, and settles after about a minute. In the game that happens as you walk up to the cliff’s edge, once a visit.', [['coast-lip-a', '1. Brass'], ['coast-lip-b', '2. Strings and harp'], ['coast-lip', 'The one before']]);
   set('The Gilded Coast: the poor port', 'As it was.', [['coast-port']]);
   box.append(h('h2', null, 'The Gilded Coast: what you hear there (new)'), h('p', 'mp-what', 'Each place by itself, with no music. Ten seconds of each is enough.'));
-  for (const [id, L] of Object.entries(LISTEN)) box.append(row(id, L[0], L[1], false));
+  for (const [id, L] of Object.entries(COAST_AIR)) box.append(row(id, L[0], L[1], false));
   box.append(h('h2', null, 'The Deepwood (new)'), h('p', 'mp-what', 'Three pieces for walking the second region, one for each part of it. They share four notes: A, up to D, down to C, down to G. On the road they are the first bar of the tune; in the open wood a low clarinet plays them at half the pace; under the great trees one high voice plays them very slowly. Each is thinner by night.'));
   for (const [id, P] of Object.entries(WOOD)) box.append(row(id, P.name, P.where, 'wood'));
   box.append(h('h2', null, 'Hearthwick, the road town (new)'), h('p', 'mp-what', 'One tune, four ways of hearing it. It begins with the same four notes as the road’s tune (A, up to D, down to C, down to G) and then, where the road’s wanders on, comes home. A fiddle and a small drum are new here. Play the evening, then press Play on the inn while it runs: the tune should not start again, only come nearer, as when you walk in at the door.'));
