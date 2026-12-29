@@ -11,6 +11,7 @@ import { G } from '../game/ctx.js';
 import { S, flag } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { LOOKS } from './ironhaven-folk-body.js';
+import { AGAIN, row } from '../actors/mildred.js'; import { wear } from '../actors/mildred-wear.js';
 
 const BLADE = [[0, 0, -0.35, 0, 0, -0.78, 0.05]], AXE = [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], HEAD = [[0, 0, -0.52, 0, 0, -0.68, 0.09]];
 /* ---- how each stands. Nothing here goes faster than a breath or a shiver: a held pose may turn a joint by less than a degree and a half a frame ---- */
@@ -49,7 +50,7 @@ export const CAPTAINS = {
   new: { key: 'new', often: 7, name: 'The New Captain', look: 'reavernew', stand: SHAKE, hands: SHAKE, grip: 'takensword', edge: BLADE, voice: ['outlaw2', 1.16], hail: 'Their captain is shouting something. The wind takes it. He looks relieved.', fight: { hp: 125, power: 12, posture: 55, fight: 2.4, run: 4.6, gap: [1.0, 2.2], scale: 0.99, gold: [40, 60] } },
   /* never rolled: Mildred, who tried to steal your ship at the quay (world/quayraid.js, whose boat she leads too), and who comes once more if the last bunk was given to Wilf (Session 4021).
      `lives`: no blow kills her, and none at the rail puts her in the sea; `talks`: beaten, she has something to say though you never refused her */
-  mildred: { key: 'mildred', often: 0, name: 'Mildred', look: 'mildred_crew', stand: LEVEL, sign: POINT, grip: 'rogueaxe', edge: AXE, voice: ['woman', 0.95], lives: true, talks: true, hail: '“It’s me!” Mildred shouts from the black ship. “I want another go!”', fight: { hp: 290, gold: [40, 60] } },
+  mildred: { key: 'mildred', often: 0, name: 'Mildred', look: 'mildred_crew', dress: wear, stand: LEVEL, sign: POINT, grip: 'rogueaxe', edge: AXE, voice: ['woman', 0.95], lives: true, talks: true, hail: '“It’s me!” Mildred shouts from the black ship. “I want another go!”', fight: { hp: 290, power: 15, gold: [40, 60], ...row(AGAIN) } /* (how she fights is actors/mildred.js; Session 4061) */ },
   /* she asks for nothing. No horn, no shouting: the only quiet ship there is */
   quiet: { key: 'quiet', often: 5, name: 'The Quiet Captain', look: 'reaverquiet', stand: QUIET, hands: QUIET, sign: THROAT, grip: 'duelblade', edge: BLADE, voice: null, silent: true, kills: true, deaf: 0.5, turned: 'A black sail has turned toward you. No horn sounds.', hail: 'Nobody on her is shouting. Their captain looks at you, and draws a finger across her throat.', fight: { hp: 190, power: 19, posture: 85, fight: 2.6, run: 4.8, gap: [0.6, 1.3], scale: 1.13, gold: [60, 90] } },
 };

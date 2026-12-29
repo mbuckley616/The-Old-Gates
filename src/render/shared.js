@@ -16,6 +16,7 @@ export const U = {
   uFogDensity: { value: 0.0005 },
   uFogHeight: { value: new THREE.Vector2(0, 0.012) }, uFogFlat: { value: 0.22 },
   uWind: { value: new THREE.Vector3(0.8, 0.6, 1) },
+  uSunk: { value: new THREE.Vector4(0, 0, 0, 0) } /* a mountain's head let down: where it is, how far, and how much of that (world/mark-sunk.js) */,
   uCorrupt: { value: 0 }, uNight: { value: 0 }, uWet: { value: 0 }, uRain: { value: 0 }, uCloud: { value: 0 },
   uPlayer: { value: new THREE.Vector3() },
   uLift: { value: new THREE.Vector4(0, 0, 1, 0) },   // the column of rising air the grass leans round: x, z, radius, and 1 or 0 (game/lifts.js; Session 3388)
