@@ -40,7 +40,7 @@ export function eyes(K) {
     begin() { Object.assign(this, { glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [-99, -99, -99], lifts: 0, since: 0, dark: 0, sinceT: 0, hold: 0 }); this.thin(); this.build(); this.wipe(); },
     end() { this.shade(0); this.glow = null; if (G.cam) G.cam.wide = 0; if (this.mesh) this.mesh.visible = false; if (this.chips) this.chips.visible = false; },
     /* can it be struck now */
-    can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 0.5 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
+    can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 0.8 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
     /* the one thing that glows */
     pick(e, P) {
       if (!e.awake || e.over) return this.glow = null; for (let i = 0; i < 3; i++) if (e.brow[i]) return this.glow = { what: 'brow', i }; const i = e.face, ok = this.can(e, i); local(i, 0, TE.y, TE.z, _a); const d = _a.distanceTo(P);
