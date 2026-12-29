@@ -1637,6 +1637,17 @@ try {
   });
   t.check('the cold: slower in warm clothes, by the clock and not the frame, still in a menu and a talk, gone at a fire, never a death on land, half a minute in the sea whatever is worn, and time to climb out and reach the fire', cold.none && cold.clock && cold.worn && cold.still && cold.land && cold.fire && cold.in && cold.sea && cold.out, JSON.stringify(cold));
 
+  // what has a face to it lands with its face: every blow of the axe's hand and the mace's, at the middle of its window (Session 4019; actors/facefirst.js)
+  const faces = await page.evaluate(async () => {
+    const { MOVES } = await import('/src/game/moves.js'), { equip } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, V = THREE.Vector3, out = { n: 0, worst: 0, bad: [] }; G.jump('swing-heavy'); G.noDraw = true; G.run(30, 1 / 60);
+    const axe = ['chop', 'hack', 'fell', 'cleave', 'hew', 'brain', 'fell_fall', 'cleave_leap'], mace = ['clout', 'swat', 'heave', 'smash', 'batter', 'upend', 'heave_fall', 'smash_leap'];
+    for (const [id, L] of [['wood_axe', axe], ['steel_mace', mace], ['forge_hammer', mace]]) { equip(id); G.run(50, 1 / 60);
+      for (const m of L) { const d = MOVES[m], A = p.startMove(d), H = new V(), B = new V(), F = new V(), Z = new V(); p.mode = 'attack'; p.stam = 99; let q = 0, deg = null; while (A.t < d.hit[1] && q++ < 200) { G.run(1, 1 / 120); const it = p.anim.item; it.updateWorldMatrix(true, false); B.copy(H); H.set(0, 0, -it.userData.len * 0.86).applyMatrix4(it.matrixWorld); if (deg === null && A.t >= (d.hit[0] + d.hit[1]) / 2) { it.matrixWorld.extractBasis(it.userData.across ? F : Z, it.userData.across ? Z : F, B.clone()); const w = H.clone().sub(B); it.matrixWorld.extractBasis(new V(), new V(), Z); Z.normalize(); w.addScaledVector(Z, -w.dot(Z)); deg = Math.round(F.negate().normalize().angleTo(w) * 57.3); } }
+        out.n++; out.worst = Math.max(out.worst, deg ?? 999); if (!(deg < 20)) out.bad.push(id + ' ' + m + ' ' + deg); p.act = null; p.mode = 'move'; G.run(24, 1 / 60); } }
+    G.jump('forge'); G.noDraw = true; G.run(20, 1 / 60); G.go(-26, 134); G.run(60, 1 / 60); const b = G.folk.find((x) => x.id === 'bram'), I = b.errand.iron; out.iron = I.visible && I.heat > 0.5 && b.st.gesture; G.run(34 * 30, 1 / 30); out.fire = b.errand.away; for (let i = 0; i < 40 && b.errand.away; i++) G.run(15, 1 / 30); out.back = !b.errand.away && I.heat > 0.7 && Math.hypot(b.pos.x - b.home.x, b.pos.z - b.home.z) < 0.05; G.noDraw = was; return out;
+  });
+  t.check('an axe’s edge, a mace’s flange and a hammer’s face are what lands, in every blow of either hand; and Bram has a hot iron on his anvil, and takes it to his fire and back', faces.n === 24 && !faces.bad.length && faces.iron === 'hammer' && faces.fire && faces.back, JSON.stringify(faces));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {
