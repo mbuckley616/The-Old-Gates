@@ -19,7 +19,7 @@ import { Mesher, SURF } from './kit.js';
 import { LINES } from './mark-plan.js';
 import { watchFire } from './mark-landing-live.js';
 import { bar } from './mark-mine-hall.js';
-import { AWAKE } from './mark-stones-plan.js';
+import { awake } from './mark-stones-plan.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(1, 1, 1), UP = new V3(0, 1, 0), D = Math.PI / 180;
 /* `r`: the middle of the stair, out from the middle of the tooth; `turn`: from one stump to the next, degrees; `rise`: how much higher it is; `lift`: a pillar's height; `half`: a stump's half breadth */
@@ -72,7 +72,7 @@ export function* build(g, zone) {
   piles = []; for (let i = 0; i < B.n; i++) { const q = stump(i), m = new THREE.Mesh(pillarGeo(), pillarMat()), y = q.y + B.lift; m.position.set(q.x, y, q.z); m.rotation.y = pillarTurn(q); m.scale.y = (B.lift + 0.25) / 6.4; m.name = 'mark:stones:pillar'; m.castShadow = m.receiveShadow = true; g.add(m); const f = zone.floor(q.x, q.z, 1.2, 1.2, 0, y); f.in = (a, b) => isUp(i) && a * a + b * b < 1.44; const s = zone.circle(q.x, q.z, B.wide, q.y - 0.6, y - 0.32); piles.push({ m, s, y }); }
   { const b = new Mesher(4191); b.ink(0xffffff, SURF.stone, 0.05).box(0, -0.15, 0, 1.72, 0.15, 0.5); for (let i = 0; i < 6; i++) b.box(-1.5 + i * 0.6, -0.34, 0, 0.26, 0.08, 0.3); const geo = b.mesh('t').geometry, ink = new THREE.Color(); treads = new THREE.InstancedMesh(geo, lambert({ color: 0xffffff, vertexColors: true }, { key: 'mark:tread' }), T_.length); treads.name = 'mark:stones:treads'; treads.castShadow = treads.receiveShadow = true; treads.frustumCulled = false; T_.forEach((t, i) => { treads.setColorAt(i, ink.set(OLD[(t.i * 3 + t.k) % 4])); const f = zone.floor(B.x + Math.cos(t.a) * B.r, B.z + Math.sin(t.a) * B.r, 1.7, Math.tan(t.half) * 8 + 0.12, -t.a, t.y); f.in = () => t.on === 1; }); g.add(treads); }
   yield; flame = watchFire(g, B.x, TOP + 1.9, B.z); flame.f.name = 'mark:stones:flame'; flame.o.name = 'mark:stones:glow'; flame.f.scale.setScalar(0.8);
-  { const q = [B.x + 4.4, B.z - 10.6]; stone = earnStone({ id: 'mark:stones:rise', zone: 'mark', x: q[0], z: q[1], y: G.Land.heightAt(...q) - 0.05, yaw: Math.PI, move: 'cloch:rise', form: 'small', grown: 0.35, r: 3.2, when: () => !!flag(AWAKE), then: () => G.emit('note', 'Stand on the lowest stump of the old stair') }); }
+  { const q = [B.x + 4.4, B.z - 10.6]; stone = earnStone({ id: 'mark:stones:rise', zone: 'mark', x: q[0], z: q[1], y: G.Land.heightAt(...q) - 0.05, yaw: Math.PI, move: 'cloch:rise', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => G.emit('note', 'Stand on the lowest stump of the old stair') }); }
   addSpot({ id: 'mark:stones:beacon', zone: 'mark', x: B.x, z: B.z, y: TOP, r: 2.7, label: 'Light the beacon', when: () => !flag(LIT), act: light }); if (!W.wired) { W.wired = true; G.on('pillar', takes); } const was = zone.air; zone.air = (p, dt) => wind(p) || (was ? was(p, dt) : null); put(); return res;
 }
 /* the basket: iron, on a foot of old masonry, with the last of its wood grey in it */

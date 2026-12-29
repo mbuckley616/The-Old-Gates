@@ -19,7 +19,7 @@ import { Mesher, SURF } from './kit.js';
 import { bar } from './mark-mine-hall.js';
 import { looseMesh } from './mark-harbour-plan.js';
 import { TUCK, boat as fisher } from './mark-ships-draw.js';
-import { AWAKE } from './mark-stones-plan.js';
+import { awake } from './mark-stones-plan.js';
 import { Ship } from './mark-stones-ship.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new V3(1, 1, 1);
@@ -116,7 +116,7 @@ export function* build(g, zone) {
   { const B = fisher(), m = looseMesh(g, B.hull, 'dinghy'); m.name = 'mark:stones:dinghy'; m.scale.setScalar(TUCK); m.rotation.order = 'YXZ'; const [x, z] = at(DINGHY.u, DINGHY.v); m.position.set(x, 0, z); boat = { m, x, z, box: zone.box(x, z, 0.85, 4.1, DINGHY.yaw, -1, 0.72), k: 0 }; }
   const M = new Mesher(4204), R = rng('mark:stones:cove'); shoreThings(M, R, zone); { const m = M.mesh('mark:stones:cove'); m.castShadow = m.receiveShadow = true; g.add(m); } yield;
   yield* Ship.build(g, zone);
-  { const [x, z] = at(...STONE); stone = earnStone({ id: 'mark:stones:blow', zone: 'mark', x, z, y: Land.heightAt(x, z) - 0.05, yaw: Math.PI, move: 'cloch:blow', form: 'small', grown: 0.35, r: 3.2, when: () => !!flag(AWAKE), then: () => G.emit('note', 'Go to the pole with the red rag, by the boat, and look along the line') }); }
+  { const [x, z] = at(...STONE); stone = earnStone({ id: 'mark:stones:blow', zone: 'mark', x, z, y: Land.heightAt(x, z) - 0.05, yaw: Math.PI, move: 'cloch:blow', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => G.emit('note', 'Go to the pole with the red rag, by the boat, and look along the line') }); }
   if (!T.wired) { T.wired = true; G.on('ridge', struck); } put(); return { fires: [], smokes: [] };
 }
 /* on the beach: their gear carried ashore, and snow in the lee of the rocks */
