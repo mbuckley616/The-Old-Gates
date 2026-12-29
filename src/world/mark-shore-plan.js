@@ -11,7 +11,7 @@ const TAU = Math.PI * 2;
 export const share = (a) => { const u = ((a - ROCK.a0) / TAU) % 1; return u < 0 ? u + 1 : u; };
 export const bearing = (u) => ROCK.a0 + u * TAU;
 export const STEPS = 6, HEAD = ROCK.top - 1.9;
-export const wayY = (u) => lerp(ROCK.low, HEAD, clamp((u - ROCK.flat) / (ROCK.end - ROCK.flat), 0, 1));
+export const wayY = (u) => lerp(ROCK.low, HEAD, clamp((u - ROCK.flat) / (ROCK.end - 0.026 - ROCK.flat), 0, 1));
 
 /* the landing under the cliff: a shelf just over the sea, where whatever the whirl lets go of comes in; and the path from it up the cliff's face to the moor. [x, z, y] */
 export const SHELF = { x: 853, z: -409, r: 11, y: 1.7 };

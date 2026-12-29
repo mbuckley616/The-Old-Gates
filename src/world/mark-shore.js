@@ -31,7 +31,7 @@ export const SHORE = {
   paint(T) {
     /* the black sand: from the water's edge up past the hall and the ships in stone, its upper edge let wander, and tongues of snow left in it */
     { const Q = []; for (let i = 0; i <= 58; i++) { const x = -170 + i * 10; let z = 780; while (z < 930 && inland(x, z) > 72) z += 2; Q.push([x, z + 9 * Math.sin(i * 0.47) + 6 * Math.sin(i * 1.13 + 2)]); } Q.push([410, 940], [-170, 940]); T.fill(Q, '#a80000', 4); }
-    T.earth([[846, -416], [860, -418], [862, -400], [848, -398]]); T.stroke(PATH.map(([x, z]) => ({ x, z })), 6, '#b00000', 0.8); },
+    T.fill(Array.from({ length: 24 }, (_, i) => { const a = i / 24 * Math.PI * 2, r = SHELF.r + 3 + 1.5 * Math.sin(i * 1.9); return [SHELF.x + Math.cos(a) * r, SHELF.z + Math.sin(a) * r]; }), '#b00000', 2); T.stroke(PATH.map(([x, z]) => ({ x, z })), 6, '#b00000', 0.8); },
   names: [[WHIRL.x, WHIRL.z, 75, 'The Whirl'], [SHELF.x, SHELF.z, 16, 'The Picker’s Landing'], [HALL.x, HALL.z, 32, 'The Whale’s Hall'], [120, 830, 60, 'The Ships in Stone'], [120, 850, 260, 'The Black Sands']],
   life: () => ({ flocks: [{ x: ROCK.x, z: ROCK.z, y: 44, r: 40, n: 12, kind: 1 }, { x: 40, z: 880, y: 16, r: 60, n: 9, kind: 1 }] }),
   lifts: [{ id: 'mark-shore-whirl', zone: 'mark', region: 'mark', x: 905, z: -330, r: 14, tall: 110, floor: 0 }],

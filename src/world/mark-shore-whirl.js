@@ -2,8 +2,8 @@
 /* The whirl off the Mark's east cliff (Session 4014; piece 12): the sea goes down round a rock, twelve metres at its middle, in a round place a hundred and sixteen metres across.
      ITS WATER   is one sum said in two places, `mawAt` and the same in the shaders (world/swell.js): the sheet that is drawn (`Water.maw`, render/water.js), a body, one who skates, the
                  eye, a wake and a ship all ask it. `MARK.swell` is given here, and is the flat sea wherever the whirl is not
-     ITS RULE    is one for whoever is in it (`stream`): it takes you round, sunwise, and it takes you in, both harder the nearer the middle; and the more of your own way goes WITH the
-                 round of it, the less it takes you in. So to make straight for the edge is the hard way out, and to go round with it, bearing outward, is the easy one
+     ITS RULE    is one for whoever is in it (`stream`): it takes you round, against the sun, and it takes you in, both harder the nearer the middle; and the more of your own way goes WITH the
+                 round of it, the less it takes you in, until it slings you out. So to make straight for the edge is the hard way out, and to go round with it, bearing outward, is the easy one
      A SWIMMER   it has inside `take` is under, and comes up at the landing below the cliff, hurt and never killed by it (the cold may yet)
      A SHIP      that comes to the rock strikes it (her hull is hurt where the game has hulls: world/hull.js) and is thrown out from it, with her head round
      ONE WHO SKATES can go down it to the rock's landing, which only the whirl lays bare
@@ -28,15 +28,15 @@ whirlSounds(KIT);
 const V3 = THREE.Vector3, _a = new V3();
 /* metres a second at the throat: `round` and `into`; `ease`, how much of the second is taken off one who goes wholly with it. `free`: the pace that is wholly with it, on your own arms and for a
    ship or a skater, on whom it pulls `big` times as hard. `take`: metres from the middle. `throw`: how she is let go of, and for how long */
-export const PULL = { round: 7.5, into: 8, ease: 0.86, free: [2.4, 6], big: 1.5, take: 23, hurt: 0.35, rock: 19.5, throw: [11, 3.4], heard: 340 };
+export const PULL = { round: 7.5, into: 8, ease: 1.14, free: [2.4, 6], big: 1.5, take: 23, hurt: 0.35, rock: 19.5, throw: [11, 3.4], heard: 340 };
 layMaw(WHIRL);
 MARK.swell = (x, z, y) => Math.max(Swell.at(x, z), MARK.water(x, z, y));
 
 /* where the water at a place would take what is going (vx, vz) of its own: metres a second, and how far in it is */
 export function stream(x, z, vx, vz, big, out = {}) {
-  const t = mawIn(x, z); if (t <= 0) return null; const dx = x - WHIRL.x, dz = z - WHIRL.z, r = Math.hypot(dx, dz) || 1, ux = dx / r, uz = dz / r, tx = -uz, tz = ux;
+  const t = mawIn(x, z); if (t <= 0) return null; const dx = x - WHIRL.x, dz = z - WHIRL.z, r = Math.hypot(dx, dz) || 1, ux = dx / r, uz = dz / r, tx = uz, tz = -ux;
   const w = clamp((vx * tx + vz * tz) / PULL.free[big ? 1 : 0], 0, 1), round = PULL.round * Math.pow(t, 0.7), into = r < WHIRL.bed + 0.5 ? 0 : PULL.into * (big ? PULL.big : 1) * Math.pow(t, 1.15) * (1 - PULL.ease * w);
-  out.x = tx * round - ux * into; out.z = tz * round - uz * into; out.t = t; out.r = r; out.turn = -round / r; out.into = into; out.with = w; return out;
+  out.x = tx * round - ux * into; out.z = tz * round - uz * into; out.t = t; out.r = r; out.turn = round / r; out.into = into; out.with = w; return out;
 }
 
 /* ---------------- one in the water ---------------- */
@@ -56,7 +56,7 @@ function shipStream() {
   const ux = (s.x - WHIRL.x) / v.r, uz = (s.z - WHIRL.z) / v.r;
   if (G.t < ship.till) { const k = (ship.till - G.t) / PULL.throw[1]; v.x += ux * (v.into + PULL.throw[0] * k); v.z += uz * (v.into + PULL.throw[0] * k); }
   else { let near = 1e9; for (const k of [-1, -0.5, 0, 0.5, 1]) { const l = SHIP.len / 2 * k; near = Math.min(near, Math.hypot(s.x + Math.sin(s.yaw) * l - WHIRL.x, s.z + Math.cos(s.yaw) * l - WHIRL.z) - half(k)); }
-    if (near < PULL.rock && G.t - ship.at > 4) { ship.at = G.t; ship.till = G.t + PULL.throw[1]; Hull.struck({ x: ux, z: uz, fast: 11, rock: true }); _a.set(s.x, 0, s.z); say('ship_rock', _a, 1); G.cam.shake(0.6); s.v *= 0.4; G.emit('note', 'She has struck. Go round with the water, and out.'); } }
+    if (near < PULL.rock && G.t - ship.at > 4) { ship.at = s.hitAt = G.t; ship.till = G.t + PULL.throw[1]; Hull.struck({ x: ux, z: uz, fast: 11, rock: true }); _a.set(s.x, 0, s.z); say('ship_rock', _a, 1); G.cam.shake(0.6); s.v *= 0.4; G.emit('note', 'She has struck. Go round with the water, and out.'); } }
   v.spin = v.turn * 0.9; return v;
 }
 
@@ -74,7 +74,7 @@ function flotsam(g) {
   const put = (src, r, a, o) => { const m = src.clone(); m.matrixAutoUpdate = true; m.castShadow = true; g.add(m); list.push({ m, r, a, ...o }); return m; };
   CASKS.forEach(([r, a], i) => put(cask, r, a, { cask: i })); WOOD.forEach(([r, a, k]) => put(kinds[k], r, a, {}));
 }
-const round = (q) => q.a + G.t * PULL.round * Math.pow((WHIRL.r - q.r) / (WHIRL.r - WHIRL.bed), 0.7) / q.r;
+const round = (q) => q.a - G.t * PULL.round * Math.pow((WHIRL.r - q.r) / (WHIRL.r - WHIRL.bed), 0.7) / q.r;
 export const caskAt = (i) => { const q = list.find((e) => e.cask === i), a = round(q); return [WHIRL.x + Math.cos(a) * q.r, WHIRL.z + Math.sin(a) * q.r]; };
 const mine = [];
 function drift(p) {
@@ -95,7 +95,7 @@ function drift(p) {
 /* ---------------- made, and every frame ---------------- */
 export function buildWhirl(g, zone) { zone.air = air; MADE = G.water.maw(); g.add(MADE); flotsam(g); }
 /* the wide spray over it, that is seen from the loch's mouth to the pass (fx/smoke.js); and the wet at its foot */
-export const spray = () => [{ x: WHIRL.x + 3, y: -9, z: WHIRL.z, k: 2.4, tall: 88, wide: 17 }, ...[0, 1, 2, 3, 4, 5].map((i) => ({ x: WHIRL.x + Math.cos(i * 1.05) * 20, y: -10, z: WHIRL.z + Math.sin(i * 1.05) * 20, k: 2.2, s: 2.6, mist: true }))];
+export const spray = () => [...[[0.3, 92, 20], [1.9, 74, 16], [3.5, 84, 18], [5.0, 66, 15]].map(([b, tall, wide]) => ({ x: WHIRL.x + Math.cos(b) * 13, y: -9, z: WHIRL.z + Math.sin(b) * 13, k: 2.6, tall, wide })), ...[0, 1, 2, 3, 4, 5].map((i) => ({ x: WHIRL.x + Math.cos(i * 1.05) * 20, y: -10, z: WHIRL.z + Math.sin(i * 1.05) * 20, k: 2.2, s: 2.6, mist: true }))];
 export function tickWhirl(dt, p) {
   const on = MAW.deep > 0, x = p.pos.x, z = p.pos.z, d = Math.hypot(x - WHIRL.x, z - WHIRL.z), Z = Zones.mark; if (!on) return;
   if (G.sail) G.sail.stream = shipStream;

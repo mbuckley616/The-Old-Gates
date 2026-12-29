@@ -14,7 +14,8 @@ const TAU = Math.PI * 2, SNOW = [0.78, 0.84, 0.92], STONE = 0x3c3d40, STONE2 = 0
 let ROW = null;
 const wide = (u) => lerp(ROCK.wide[1], ROCK.wide[0], smooth(ROCK.flat * 0.7, ROCK.flat * 1.4, u));
 /* the rock's own side, and out of it the way: under the line it stands out, over it it does not */
-const shape = (a, y, r, s) => { const u = share(a), l = wayY(u), out = s < 0 || (s === 0 && y < l); return u > 0.985 ? r : r + (out ? wide(u) : 0) - (y > l && y < l + 3 ? 0.25 : 0); };
+const even = (u, y) => lerp(10.6, 8.3, smooth(-12, 32, y)) + 0.28 * Math.sin(u * TAU * 5) + 0.16 * Math.sin(u * TAU * 11 + 1);   /* beside the way the rock is worn even: its own juts, two metres in and out, stopped a foot (4014) */
+const shape = (a, y, r, s) => { const u = share(a), l = wayY(u), out = s < 0 || (s === 0 && y < l); if (u > 0.985) return r; const e = even(u, l); return out ? lerp(r, e, smooth(5, 1, l - y)) + wide(u) : lerp(e, r, smooth(3, 5.5, y - l)); };
 export const rock = () => ROW || (ROW = stack({ id: 'mark:shore:rock', x: ROCK.x, z: ROCK.z, top: ROCK.top, low: -30, foot: 11.6, waist: 9.6, crown: 8.4, mid: 0.6, sides: 6, columns: 120, dip: 0.04, clefts: [[ROCK.a0 * 180 / Math.PI - 4, 5, 1.2, 0]], bare: true, line: (a) => wayY(share(a)), shape }));
 /* how far out it stands at a bearing and a height */
 export function radius(a, y) { const q = rock(); let k = (a / TAU) % 1; if (k < 0) k += 1; k *= q.n; const i = Math.floor(k) % q.n, at = (L) => { let r = 0; for (let j = 0; j < q.m - 1; j++) { const A = L[j], B = L[j + 1]; if ((A[1] <= y) !== (B[1] <= y)) r = Math.max(r, A[0] + (B[0] - A[0]) * (y - A[1]) / (B[1] - A[1])); } return r; }; return lerp(at(q.C[i]), at(q.C[(i + 1) % q.n]), k - Math.floor(k)); }

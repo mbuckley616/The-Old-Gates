@@ -94,9 +94,9 @@ void main(){
   /* a whirl (Session 4014; world/mark-shore-whirl.js): what is on it is carried round, faster the nearer the throat, so it is drawn out into streaks by itself. Two layers, as a river's: each
      turned with the stream for some seconds and faded out as the other comes in. band: arms of foam winding down into it */
   vec2 mc = xz - uMaw.xy; float mr = max(length(mc), 1.0), mt = mawIn(xz), turn = uMaw.z / mr * (0.05 + 0.3 * mt * mt), fz = 0.0, fw = 0.0; vec2 mn = vec2(0.0);
-  for (int k = 0; k < 2; k++) { float ph = fract(uTime * 0.21 + 0.5 * float(k)), w = 1.0 - abs(ph * 2.0 - 1.0), a = -turn * (ph - 0.5) * 3.2; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * mc * (1.0 + 0.05 * (ph - 0.5) * mt) + 31.0 * float(k);
+  for (int k = 0; k < 2; k++) { float ph = fract(uTime * 0.21 + 0.5 * float(k)), w = 1.0 - abs(ph * 2.0 - 1.0), a = turn * (ph - 0.5) * 3.2; vec2 q = mat2(cos(a), -sin(a), sin(a), cos(a)) * mc * (1.0 + 0.05 * (ph - 0.5) * mt) + 31.0 * float(k);
     fz += w * (0.6 * texture2D(noiseTex, q * 0.041).a + 0.4 * texture2D(noiseTex, q * 0.17).b); fw += w * texture2D(noiseTex, q * 0.43).g; mn += w * (texture2D(noiseTex, q * 0.15).gb - 0.5); }
-  float ang = atan(mc.y, mc.x), wind = log(mr), band = 0.5 + 0.5 * sin(3.0 * (ang + wind * 2.3) - uTime * 0.9 + 5.0 * (fz - 0.5)), thin = 0.5 + 0.5 * sin(8.0 * (ang + wind * 3.0) - uTime * 2.1 + 8.0 * (fw - 0.5));
+  float ang = atan(-mc.y, mc.x), wind = log(mr), band = 0.5 + 0.5 * sin(3.0 * (ang + wind * 2.3) - uTime * 0.9 + 5.0 * (fz - 0.5)), thin = 0.5 + 0.5 * sin(8.0 * (ang + wind * 3.0) - uTime * 2.1 + 8.0 * (fw - 0.5));
   dn = mix(dn, mn * 1.5 + 0.35 * (band - 0.5) * mc / mr, smoothstep(0.02, 0.25, mt));
 #endif
   // rain (render/weather.js): rings spreading where drops land, near the eye only

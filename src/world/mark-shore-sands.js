@@ -18,12 +18,12 @@ export const RINGS = [{ x: 118, z: 850, yaw: Math.PI, l: 17, w: 5.2, tall: 2.9 }
 export const WRECK = { x: 246, z: 851, yaw: 2.5, l: 13, w: 3.1, heel: 0.3 };
 export const PILLARS = { x: -122, z: 842 };
 /* the way up the columns: [from the middle x, z, over the sand] */
-const UP = [[7.4, -2.6, 0.75], [5.7, -3.3, 1.6], [4.2, -2.4, 2.45], [4.1, -0.6, 3.3], [2.7, 0.9, 4.15], [1.0, 0.6, 5.0], [-0.6, 1.4, 5.8], [-2.1, 0.5, 6.6]];
+export const UP = [[7.4, -2.6, 0.75], [5.7, -3.3, 1.6], [4.2, -2.4, 2.45], [4.1, -0.6, 3.3], [2.7, 0.9, 4.15], [1.0, 0.6, 5.0], [-0.6, 1.4, 5.8], [-2.1, 0.5, 6.6]];
 
 export function* buildSands(g, zone) {
   const M = new Mesher(4040), R = rng('mark:shore:sands'), at = (x, z, yaw = 0, y = H(x, z)) => { M.at(x, y, z, yaw); return y; };
   /* ---- the columns */
-  { const { x: X, z: Z } = PILLARS, s = 0.98, put = (x, z, h) => { const y0 = H(X + x, Z + z), a0 = 0.2; at(X + x, Z + z, 0, y0); const p = (i, r, y) => [Math.cos(a0 + i * TAU / 6) * r, y, Math.sin(a0 + i * TAU / 6) * r]; const ink = STONE[Math.floor(R() * 3)]; let y = -1.4; while (y < h - 0.01) { const n = Math.min(h, y + R.range(0.7, 1.5)); M.ink(ink, SURF.plaster, 0.1); for (let i = 0; i < 6; i++) M.quad(p(i + 1, s, y), p(i, s, y), p(i, s * 0.985, n), p(i + 1, s * 0.985, n)); y = n; } M.ink(h > 2.6 && R() < 0.75 ? SNOW : ink, SURF.plain, 0.05); for (let i = 0; i < 6; i++) M.tri(p(i + 1, s * 0.985, h), p(i, s * 0.985, h), [0, h + 0.03, 0]); const ring = Array.from({ length: 6 }, (_, i) => { const q = p(i, s, 0); return [X + x + q[0], Z + z + q[2]]; }); zone.prism(ring, y0 - 1.4, y0 + h - 0.02, y0 + h); };
+  { const { x: X, z: Z } = PILLARS, s = 0.98, put = (x, z, h) => { const y0 = H(X + x, Z + z), a0 = 0.2; at(X + x, Z + z, 0, y0); const p = (i, r, y) => [Math.cos(a0 + i * TAU / 6) * r, y, Math.sin(a0 + i * TAU / 6) * r]; const ink = STONE[Math.floor(R() * 3)]; let y = -1.4; while (y < h - 0.01) { const n = Math.min(h, y + R.range(0.7, 1.5)); M.ink(ink, SURF.plaster, 0.1); for (let i = 0; i < 6; i++) M.quad(p(i + 1, s, y), p(i, s, y), p(i, s * 0.985, n), p(i + 1, s * 0.985, n)); y = n; } M.ink(h > 2.6 && R() < 0.75 ? SNOW : ink, SURF.plain, 0.05); for (let i = 0; i < 6; i++) M.tri(p(i + 1, s * 0.985, h), p(i, s * 0.985, h), [0, h + 0.03, 0]); const ring = Array.from({ length: 6 }, (_, i) => { const q = p(i, s, 0); return [X + x + q[0], Z + z + q[2]]; }); zone.prism(ring, y0 - 1.4, y0 + h - 0.02); zone.prism(ring, 0, 0, y0 + h); };
     for (const q of UP) put(...q); const taken = [...UP]; for (let i = -5; i < 6; i++) for (let j = -4; j < 5; j++) { const x = (i + (j & 1) * 0.5) * 1.74 - 2.5, z = j * 1.5 + 2.6, d = Math.hypot(x + 2.8, (z - 3) * 1.15); if (d > 7.6 || taken.some((q) => Math.hypot(q[0] - x, q[1] - z) < 1.72)) continue; put(x, z, Math.max(0.4, 9.4 - d * 1.05 + R.range(-0.8, 0.8))); } }
   yield;
   /* ---- the ships in stone */
