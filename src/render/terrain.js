@@ -296,7 +296,7 @@ vec3 terrainAlbedo(vec3 P, vec3 N, vec4 mA, vec4 mB, Face F, Iron R){
   c = mix(c, mix(mix(vec3(0.24, 0.26, 0.11), vec3(0.27, 0.17, 0.11), uRust), rock, 0.35 + 0.65 * rockAmt), smoothstep(140.0, 225.0, alt));
   float snow = smoothstep(330.0, 400.0, alt + n3 * 40.0) * smoothstep(0.62, 0.36, slope);
   if (uRust > 0.0) { vec2 rb = snowRib(P, wz); snow = snowOn(alt + n3 * 40.0, slope, rb); }   /* Ironhaven's peaks: rock through the snow (Session 3555) */
-  if (uFrost > 0.0) {   /* the Mark (Session 4002): cold dark rock, and snow down to the shore, thin and broken low down, whole on the heights but where ribs of rock stand through it */
+  if (uFrost > 0.0) {   /* the Mark (Session 4008): cold dark rock, and snow down to the shore, thin and broken low down, whole on the heights but where ribs of rock stand through it */
     float up = P.y + (n2 - 0.5) * 60.0; vec3 bare = dot(rock, vec3(0.34)) * vec3(0.5, 0.55, 0.64); vec2 rb = snowRib(P * 1.7, wz); float rr = rb.x * 0.62 + rb.y * 0.38;
     c = mix(c, mix(mix(c, dot(c, vec3(0.34)) * vec3(0.55, 0.48, 0.42), earthAmt), bare, rockAmt), 0.9 * uFrost);
     snow = max(frostAt(P.y, slope, n1, n2, n3), smoothstep(130.0, 260.0, up)) * (1.0 - 0.92 * smoothstep(0.50, 0.57, rr + (slope - 0.33) * 0.62) * smoothstep(110.0, 220.0, P.y));

@@ -245,7 +245,7 @@ const LEAVES = {
   pine: [[0.035, 0.095, 0.05], [0.045, 0.11, 0.05]],
   bush: [[0.09, 0.17, 0.04], [0.13, 0.19, 0.05], [0.07, 0.14, 0.05]],
   great: GREAT_LEAVES,
-  /* and in a cold country (a region’s `flora.cold`; the Mark's; Session 4002) */
+  /* and in a cold country (a region’s `flora.cold`; the Mark's; Session 4008) */
   coldPine: [[0.022, 0.05, 0.042], [0.03, 0.062, 0.05]], coldBush: [[0.035, 0.05, 0.035], [0.05, 0.05, 0.035]],
 };
 
@@ -262,7 +262,7 @@ const RULES = {
   /* great trees (Session 3426; render/greattree.js): `great(x, z)` is how likely one is to stand at a place, 0..1, and
      a region that has none leaves it out; `thin`, the share of its small trees that give way where great ones stand
      thickest; `bushFar`, metres beyond which a bush is not drawn at all (a dot of two pixels), 0 for never */
-  cold: false,             // a cold country: every tree a pine, and dark (Session 4002)
+  cold: false,             // a cold country: every tree a pine, and dark (Session 4008)
   great: null, thin: 0, bushFar: 0, hide: 2, hideFar: 0,   // `hide`, `hideFar`: a small tree where `great` is over `hide` is not drawn from beyond `hideFar` metres: it is under a roof of crowns
 };
 /* the great trees' grid: one cell holds one at most, in its middle three fifths, so no two stand nearer than 6 m */

@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Mark's grey stand-ins (Session 4002): everything the region will hold, as plain blocks where it will stand, so that every view of it is whole from the first day. Each is
+/* The Mark's grey stand-ins (Session 4008): everything the region will hold, as plain blocks where it will stand, so that every view of it is whole from the first day. Each is
    taken down by the piece that builds it for real: the piece's row names it in `replaces`. NO PIECE EDITS THIS FILE.
    A stand-in is solid where it is drawn solid, or nearly: roofs, ships and ice are looked at only. All the city's stairs, bridges and terraces can be walked, on the numbers a piece
    will build to (`STAIRS`, `BRIDGES`, `QUAY`, world/mark-plan.js). `greyMesh(id)` hands a piece the same shape with nothing solid in it, to be its own far shape until it has a better.
@@ -13,6 +13,8 @@ const P = Math.PI, C = { log: 0x3a2a20, log2: 0x4a372a, shingle: 0x2b2c30, shing
 const ground = (x, z) => Land.heightAt(x, z), K = L.CITY, X = K.street;
 const _v = new THREE.Vector3();
 class Grey extends Blocks {
+  /* a fire that burns: it lights, and it warms one who is cold (game/coldland.js) */
+  burn(x, y, z, r) { if (this.zone) { _v.set(x, y, z).applyMatrix4(this.m); (this.fires || (this.fires = [])).push({ x: _v.x, y: _v.y, z: _v.z, r }); } return this; }
   /* the place s metres in and w metres to the left of the line, at height y */
   mid(s, w, y = 0, a = 0) { const p = L.on(s, w); return this.at(p[0], y, p[1], L.YAW + a); }
   /* a slope to walk, rising along its own z (or x, with `end`): its middle, half sizes, and its height at either end */
@@ -32,14 +34,14 @@ function hall(m, r, hl, hw, h, { snow = true, lit = 1, foot = 1.6 } = {}) {
   if (lit) { const n = Math.max(2, Math.round(hl / 1.7)); for (const f of [-1, 1]) for (let i = 0; i < n; i++) if (r() < 0.72) { m.ink(C.fire, 5, 0.1).box(-hl + ((i + 0.5) * 2 * hl) / n, foot + h * 0.55, f * (hw + 0.07), 0.45, 0.62, 0.08); } }
   if (r() < 0.6) m.ink(C.stone, 15).box(hl * 0.4, foot + h + rise * 0.8, hw * 0.25, 0.7, rise * 0.5, 0.7);
 }
-function fire(m, x, y, z, k = 1) { m.ink(C.iron, 0).drum(x, y, z, 0.5 * k, 1.1 * k, 1.1 * k, 8); m.ink(0xff8a2a, 9, 0.05).drum(x, y + 0.9 * k, z, 0.95 * k, 0, 2.2 * k, 7, false); }
+function fire(m, x, y, z, k = 1) { m.burn(x, y + 1.1 * k, z, Math.min(1, 0.3 + 0.3 * k)); m.ink(C.iron, 0).drum(x, y, z, 0.5 * k, 1.1 * k, 1.1 * k, 8); m.ink(0xff8a2a, 9, 0.05).drum(x, y + 0.9 * k, z, 0.95 * k, 0, 2.2 * k, 7, false); }
 /* a keep of the captains': squat, stone, no tower taller than it is wide */
 function keep(m, r, x, y, z, hx, h, hz) { m.solid().ink(C.dark, 15, 0.05).box(x, y + h / 2 - 3, z, hx, h / 2 + 3, hz); m.solid(false).ink(C.stone, 15).box(x, y + h, z, hx + 0.8, 0.8, hz + 0.8); for (let i = -hx; i <= hx; i += 3) for (const f of [-1, 1]) m.box(x + i, y + h + 1.6, z + f * hz, 0.9, 1, 0.7); for (let i = -hz; i <= hz; i += 3) for (const f of [-1, 1]) m.box(x + f * hx, y + h + 1.6, z + i, 0.7, 1, 0.9); for (let i = -hx + 3; i < hx; i += 5) for (const f of [-1, 1]) if (r() < 0.8) { m.ink(C.fire, 5).box(x + i, y + h * 0.6, z + f * (hz + 0.06), 0.5, 1.2, 0.08); } }
 
 const cone = (m, x, y, z, r0, h, hex) => m.ink(hex, 0, 0.05).drum(x, y, z, r0, 0, h, 9);
 /* a round tower with a tall roof, and light in it */
 function tower(m, r, x, y, z, R, h, foot = 10) { m.solid().ink(C.dark, 15, 0.05).drum(x, y - foot, z, R * 1.08, R, h + foot, 10).solid(false); m.ink(C.stone, 15).drum(x, y + h, z, R + 0.9, R + 0.9, 2, 10); cone(m, x, y + h + 2, z, R + 1.3, R * 3.1, C.shingle); m.ink(C.snow, 0, 0.02).drum(x, y + h + 2 + R * 1.4, z, (R + 1.3) * 0.58, 0, R * 1.75, 9); for (let i = 0; i < 10; i++) { const a = r() * P * 2; m.ink(C.fire, 5).box(x + Math.cos(a) * R, y + r.range(3, h - 2), z + Math.sin(a) * R, 0.55, 1, 0.55); } }
-function hearth(m, x, y, z) { m.solid().ink(C.stone, 15).drum(x, y, z, 4.6, 4.2, 1.1, 12); m.ink(0xff8a2a, 9, 0.05).drum(x, y + 1, z, 2.9, 0, 5.2, 8, false); m.ink(0xffc060, 9, 0.05).drum(x + 0.8, y + 1, z - 0.5, 1.5, 0, 3.4, 6, false); for (const a of [-1, 1]) for (const b of [-1, 1]) m.ink(C.log2, 4).box(x + a * 5.6, y + 4.6, z + b * 5.6, 0.45, 4.6, 0.45); m.solid(false).ink(C.shingle, 0, 0.06).roof(x, y + 9.2, z, 7, 7, 4.4, 0, C.log); m.ink(C.snow, 0, 0.02).box(x, y + 13.3, z, 7, 0.2, 0.7); }
+function hearth(m, x, y, z) { m.burn(x, y + 1.3, z, 1); m.solid().ink(C.stone, 15).drum(x, y, z, 4.6, 4.2, 1.1, 12); m.ink(0xff8a2a, 9, 0.05).drum(x, y + 1, z, 2.9, 0, 5.2, 8, false); m.ink(0xffc060, 9, 0.05).drum(x + 0.8, y + 1, z - 0.5, 1.5, 0, 3.4, 6, false); for (const a of [-1, 1]) for (const b of [-1, 1]) m.ink(C.log2, 4).box(x + a * 5.6, y + 4.6, z + b * 5.6, 0.45, 4.6, 0.45); m.solid(false).ink(C.shingle, 0, 0.06).roof(x, y + 9.2, z, 7, 7, 4.4, 0, C.log); m.ink(C.snow, 0, 0.02).box(x, y + 13.3, z, 7, 0.2, 0.7); }
 /* ships of the Mark: long, low, one square sail in black and red */
 function long(m, x, z, yaw, k = 1, sail = 1) {
   m.at(x, 0, z, yaw); const l = 14 * k, w = 2.7 * k, n = 14, hy = (t) => (1.5 + 3.4 * Math.abs(t) ** 3) * k, hb = (t) => w * (1 - Math.abs(t) ** 2.6) + 0.12; for (let i = 0; i < n; i++) { const a = -1 + (2 * i) / n, b = a + 2 / n; for (const s of [-1, 1]) { const A = [a * l, -0.4, s * hb(a) * 0.55], B = [b * l, -0.4, s * hb(b) * 0.55], D = [b * l, hy(b), s * hb(b)], E = [a * l, hy(a), s * hb(a)]; m.ink(C.log2, 4); s > 0 ? m.quad(A, B, D, E) : m.quad(B, A, E, D); m.quad(...(s > 0 ? [B, A, E, D] : [A, B, D, E])); if (Math.abs(a) < 0.72) m.ink(i % 2 ? C.red : C.black, 0).box((a + b) / 2 * l, hy(a) + 0.1, s * (hb(a) + 0.1), 0.62 * k, 0.62 * k, 0.09); } m.ink(C.plank, 4).quad([a * l, 0.8 * k, hb(a) * 0.8], [b * l, 0.8 * k, hb(b) * 0.8], [b * l, 0.8 * k, -hb(b) * 0.8], [a * l, 0.8 * k, -hb(a) * 0.8]); }
@@ -187,8 +189,8 @@ export const GREY = {
   farm: { of: 'heights', draw: farm }, fall: { of: 'heights', draw: fall }, whale: { of: 'shore', draw: whale }, mine: { of: 'mine', draw: mine }, boulders: { of: 'wild', draw: boulders },
   ships: { of: 'folk', draw: ships([[150, 40, 0.05, 1, 1], [410, 34, 0, 1.1, 1], [480, -20, P + 0.1, 0.9, 1], [760, 60, 0.5, 1, 1], [900, -70, 0.2, 0.8, 1]]) },
 };
-function drawn(id, zone) { const m = new Grey(9); m.zone = zone; m.at(0, 0, 0, 0); GREY[id].draw(m); const q = m.mesh('mark:grey:' + id); q.castShadow = q.receiveShadow = true; return q; }
+function drawn(id, zone) { const m = new Grey(9); m.zone = zone; m.at(0, 0, 0, 0); GREY[id].draw(m); const q = m.mesh('mark:grey:' + id); q.castShadow = q.receiveShadow = true; q.userData.fires = m.fires || []; return q; }
 /* the shape alone, nothing solid */
 export const greyMesh = (id) => drawn(id, null);
-/* every stand-in no piece has replaced, up: one to a step */
+/* every stand-in no piece has replaced, up: one to a step; its fires are the region's while it stands */
 export function* raiseGrey(g, zone, gone_ = []) { for (const id in GREY) { if (gone_.includes(id)) continue; const q = drawn(id, zone); g.add(q); yield q; } }

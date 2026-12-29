@@ -21,7 +21,7 @@ import path from 'node:path';
 import { open } from '../tests/lib/kit.mjs';
 
 const arg = (k, d) => { const a = process.argv.find((s) => s.startsWith('--' + k + '=')); return a ? a.slice(k.length + 3) : d; };
-const JUMP = { vale: 'hamlet', deepwood: 'deepwood', ironhaven: 'ironhaven', coast: 'coast', mark: 'mark' /* (its grey blocks only, till its pieces are built; Session 4002) */ };
+const JUMP = { vale: 'hamlet', deepwood: 'deepwood', ironhaven: 'ironhaven', coast: 'coast', mark: 'mark' /* (its grey blocks only, till its pieces are built; Session 4008) */ };
 const want = process.argv.slice(2).filter((s) => !s.startsWith('--')), list = want.length ? want : Object.keys(JUMP);
 const top = Number(arg('top', 20)), pics = Number(arg('pics', 0)), kinds = arg('kinds', 'floor,wall,foot,twin,grass').split(','), out = arg('out', 'tests/out/poke'), at = arg('at', '');
 const game = await open({ width: 640, height: 400 }), page = game.page, all = {}; page.setDefaultTimeout(0);

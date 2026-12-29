@@ -1,5 +1,5 @@
 /* global THREE */
-/* The Mark's pieces, listed once (Session 4002). THE CONTRACT is this comment and the head of world/coast-parts.js: a row of the Mark holds what a row of the Coast does, field for
+/* The Mark's pieces, listed once (Session 4008). THE CONTRACT is this comment and the head of world/coast-parts.js: a row of the Mark holds what a row of the Coast does, field for
    field (`replaces`, `build`, `land`, `water`, `clear`, `holes`, `paint`, `foes`, `packs`, `life`, `rooms`, `shrines`, `beds`, `names`, `scores` with `music`, `mix`, `tick`, `lifts`,
    `views`, `jumps`), and nothing else. What a piece must measure before it is done, on one page: docs/regions/the-mark-pieces.md. Read that first.
 
@@ -13,6 +13,8 @@
      FOOTING  a mesh named `mark:<piece>:paving` lies on the land and is stood on as it is drawn; one named `mark:<piece>:stair` holds stairs, their slopes carried to the middle of
               the treads. The front three metres of every terrace are over nothing (the land cannot fall sheer): they are a floor of yours (`zone.floor`)
      SNOW     lies by itself on the land (`frost`, render/terrain.js). On what you build it is yours to draw
+     COLD     the whole country wears you down (`cold`, mark.js; game/coldland.js, Session 3988), and its sea kills. A fire warms whoever stands by it when it is a row of the `fires`
+              your `build` returns, `{ x, y, z, r }`, r 0.3 or more; a roof over you is a row of `shelter` (world/shelter.js). No walk of yours goes three minutes without one or the other
      LINKS    the region is on no list of the game's until it is brought (`bring`, world/regions.js), so a row's `shrines`, `beds`, `rooms`, `lifts` and `scores` are given to the game
               only then, and an ordinary game never hears of them. Nothing outside these files may import one but mark-all.js
 
@@ -93,9 +95,10 @@ SPOTS.push({ jump: 'mark-top', name: 'The Mark: the city from its keep' }, { jum
 const PAVED = /^mark:[\w:-]*:paving$/, STAIR = /^mark:[\w:-]*:stair$/;
 setFinish(function* (g, zone, made) {
   const grey = new THREE.Group(); grey.name = 'mark:grey'; g.add(grey); yield* raiseGrey(grey, zone, all('replaces')); yield;
+  const fires = grey.children.flatMap((o) => o.userData.fires || []);
   for (const id in made) if (made[id].floors.length) { yield* treadSteps(made[id].group, zone, { low: false, floors: made[id].floors, only: STAIR }); yield; }
   yield* footingSteps(g, zone, PAVED); yield;
-  const out = { spots: [] }; if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'mark', 60).spots);
+  const out = { spots: [], fires }; if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'mark', 60).spots);
   for (const r of rooms) if (r.outside) { yield; r.outside(g, zone); }
   out.spots.push(...rooms.flatMap(doors)); return out;
 });
@@ -118,7 +121,7 @@ const own = (kit) => { const get = () => { kit.glider(200); }, X = P.CITY.street
   'mark-sail': { name: 'The Mark: sailing in', what: 'at the wheel of your ship in the mouth of a strait between black cliffs, on a cold morning, under half sail. A city climbs the right-hand side. Straight ahead, far off, is a great door in a mountain. Three arches stand at the city’s foot: sail in under one. All of it is plain grey blocks yet', hour: 9.4, zone: 'mark', say: 'Sail in. The harbour is under the arches on the right.', at: aboard(0, SHIP.helm[2] + 0.74), y: SHIP.quarter + 0.02, setup() { kit.seasoned(); S_kit(kit.S); setFlag('ship', 'mark'); }, open() { G.sail.sync(); G.sail.take(); G.cam.yaw = G.player.yaw; G.cam.pitch = 0.12; } },
   mark: { name: 'The Mark: the foot of the great stair', what: 'on foot in the city of the Mark, at the bottom of its one great street, a stair that goes straight up the cliff beside a falling river, with a fire on every terrace. The harbour is under your feet. Walk up it. All of it is plain grey blocks yet', hour: 9.8, zone: 'mark', say: 'Go up the stair, to the keep at the top.', at: spot(X, -130, X, -200), y: P.level(2) + 0.14, pitch: -0.18, setup: get },
   'mark-harbour': { name: 'The Mark: the harbour under the city', what: 'on the quay of the same city, under its great arches. A stair behind you goes up through the roof into the street', hour: 9.6, zone: 'mark', say: 'The stair is along the back wall.', at: spot(340, -141.5, 310, -90), y: P.QUAY.y + 0.02, setup: get },
-  'mark-top': { name: 'The Mark: the city from its keep', what: 'at the top of the great stair, before the captains’ hall, looking down over the whole city and the water. The glide is yours', hour: 9.8, zone: 'mark', say: 'The whole city is below you. Glide anywhere.', at: spot(X - 2, P.KEEP.door - 1, X + 30, -40), y: P.KEEP.y + 0.02, pitch: 0.3, setup: get },
+  'mark-top': { name: 'The Mark: the city from its keep', what: 'at the top of the great stair, before the captains’ hall, looking down over the whole city and the water. The glide is yours', hour: 9.8, zone: 'mark', say: 'The whole city is below you. Glide anywhere but into the water: it kills.', at: spot(X - 2, P.KEEP.door - 1, X + 30, -40), y: P.KEEP.y + 0.02, pitch: 0.3, setup: get },
   'mark-gate': { name: 'The Mark: the gate of stone', what: 'at the head of a long lake behind the city, on the first landing of a stair as wide as a street, before a door 150 metres tall in the side of a mountain. It does not open yet', hour: 9.8, zone: 'mark', say: 'Go up to the door.', at: spot(P.PLAN.stair.s0 + 14.5, 0, P.GATE.s, 0), y: 10.3, pitch: -0.2, setup: get },
   'mark-port': { name: 'The Mark: Port Blackhand', what: 'on a jetty off a black beach in the south of the same country, in the pirates’ town: old ships turned upside down and lived in', hour: 14, zone: 'mark', say: 'The road up from the beach leads to the strait.', at: PORT_AT, y: 2.27, setup: get },
 }; };

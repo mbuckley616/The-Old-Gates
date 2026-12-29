@@ -1,4 +1,4 @@
-// The Mark: the first region of the island in the north, a strait between black cliffs, its city and the gate of stone (backlog stage 8, piece 0 of docs/regions/the-mark.md; Session 4002).
+// The Mark: the first region of the island in the north, a strait between black cliffs, its city and the gate of stone (backlog stage 8, piece 0 of docs/regions/the-mark.md; Session 4008).
 /* ONLY A LINK OPENS IT. It is on no list of the game's (`BYLINK`, world/regions.js): no ship goes there, no map or journal names it, nothing of it is made in spare time.
    Every number is in `world/mark-plan.js`; the pieces that will build on it, and the rule they keep, are at the head of `world/mark-parts.js` and on one page,
    docs/regions/the-mark-pieces.md. NO PIECE EDITS THIS FILE: what a piece gives the region is a field of its own row, and is gathered here from `PARTS`.
@@ -85,6 +85,7 @@ const near = (d, reach) => clamp(1 - d / reach, 0, 1);
 export const MARK = {
   id: 'mark', name: 'The Mark', late: true, paved: true /* no grass where its paving lies (world/laid.js) */, origin: P.ORIGIN, ways: [],
   raw, begin: P.begin, *tables() { yield* P.begin(); }, river: null, roads: P.LINES, fields: [], places: { arrive: (([x, z]) => ({ x, z }))(P.on(P.CITY.street, -130)) }, forest, holes: [], high: 100,
+  cold: { air: 1, wind: 0.6, sea: true },   /* it wears you down everywhere, and the sea kills (his C, 28 Dec 2026; game/coldland.js) */
   frost: 1,   /* snow down to the shore, dark rock and black sand (render/terrain.js) */
   fair: { keys: DAY.map((k) => ({ ...k, ...OWN[k.e] })), fog: 0.62, bank: 0.5, sat: -0.1 },
   tier: () => 4, names: null, get foes() { return all('foes'); }, packs: [], early: [], rooms: [], life,

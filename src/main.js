@@ -292,7 +292,7 @@ async function boot() {
     G.fx.update(dt, camera, p); Lifts.update(dt, camera, G.fx);
     if (G.IronAlive) G.IronAlive.update(run ? dt : 0);   /* Ironhaven: its hammer, cranes, ore tub, boats, clock and bells (world/ironhaven-alive.js; Session 3568) */
     if (G.Coast) G.Coast.update(run ? dt : 0);   /* the Gilded Coast's pieces, each its own `tick` (world/coast-parts.js; Session 3697) */
-    if (G.Mark) G.Mark.update(run ? dt : 0);   /* and the Mark’s (world/mark-parts.js; Session 4002) */
+    if (G.Mark) G.Mark.update(run ? dt : 0);   /* and the Mark’s (world/mark-parts.js; Session 4008) */
     GateWind.update(dt, camera, G.fx);   /* the Old Gate's wind: its gust, its dust and its tune (world/gatewind.js; Session 3490) */
     People.faces(dt);   /* the new bodies' eyes and what each looks at, after every animation has run (actors/gaze.js; Session 3617) */
     if (G.diving) G.diving.frame(run ? dt : 0, real);   /* under the water: how it looks and is heard, on its test links (game/diving.js; Session 3614) */

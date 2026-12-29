@@ -1,4 +1,4 @@
-/* The Mark's first region: every measured number, in one file (Session 4002; backlog stage 8). The land's shape, the one line
+/* The Mark's first region: every measured number, in one file (Session 4008; backlog stage 8). The land's shape, the one line
    everything stands along, the city's terraces and its ways, the roads. The paper it was drawn from is docs/regions/the-mark.md;
    what a piece may do with it is at the head of world/mark-parts.js. Metres; [x, z], x east, north -z, the sea at y = 0, 2048
    square about the origin. NO PIECE EDITS THIS FILE: one that needs the ground otherwise hands over `land` in its row.
