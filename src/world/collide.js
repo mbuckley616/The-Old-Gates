@@ -188,6 +188,7 @@ export class Zone {
       }
     }
     if (this.rock && this.rock.push(p, r, feet, height)) hit = true;
+    if (this.ring && this.ring.push(p, r, feet, height)) hit = true;   /* standing stones called up by a cast, for as long as they stand (game/ringcast.js; Session 4071) */
     if (this.decks) for (const d of this.decks) if (d.push(p, r, feet, height)) hit = true;
     return hit;
   }
