@@ -1,6 +1,13 @@
 /* global THREE */
-/* The Mark's house kit: what its houses are drawn with (Session 4011). `world/mark-kit.js` is the contract; only the kit's own files import this one.
-   `Pen` is the house buffer of Ironhaven's kit (as the Coast's kit has it, with a frame for a face) and three things more: `beam`, `drum` and `slope`. One material draws all of it: a
+/* The Mark's house kit: what its houses are drawn with (Session 4011). `world/mark-kit.js` is the contract. Any file of the Mark may import `Pen`, `M` and
+   `kitMaterial` from here, to cut a stair, a bridge or a quay from the houses' own stone, timber and snow; none may change them, and their names and arguments are as firm as the contract's. The easy way is
+   `D.shape` there, which hands over a pen that already draws into the piece's meshes. By hand:
+     const P = new Pen(false, 1 << 12), h = { x, z, F: y, a: yaw };  new Kit(P, P).home(h);  P.ink(0x666a71, M.block, 0.03).box(x0, x1, y0, y1, z0, z1, 63);
+     const m = new THREE.Mesh(P.geometry(), kitMaterial());       (a pen that drew nothing has `P.ni` 0: make no mesh of it)
+   `ink(colour, stuff, spread)` says what is drawn from then on, `spread` how much one face's shade may differ from the next. Then `F(x0, x1, y0, y1, z)` a face to the front, `T(x0, x1, z0, z1, y)` one that
+   looks up, `U` down, `L` and `R` (z0, z1, y0, y1, x) to the sides, `box(..., sides, k)` (sides: 1 front, 2 back, 4 left, 8 right, 16 top, 32 under, 63 all), `quad` (four corners, anticlockwise as one looks at
+   it), `tri`, `beam`, `drum`. Never give `quad` a corner twice: its normal is nothing and it is drawn black; use `tri`.
+   `Pen` is the house buffer of Ironhaven's kit (as the Coast's kit has it, with a frame for a face) and two things more: `beam` and `drum`. One material draws all of it: a
    corner says what it is made of (`M`), and the second number of a corner is a flag of that stuff's own (`aSurf.y`): for a lit window when its people sleep, for trodden snow how trodden */
 import { lambert } from '../render/shared.js';
 import { Pen as Base } from './coast-kit-mat.js';

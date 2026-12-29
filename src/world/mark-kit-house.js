@@ -1,5 +1,6 @@
 /* global THREE */
-/* The Mark's house kit, the house itself (Session 4011). `world/mark-kit.js` is the contract and the only file a piece calls.
+/* The Mark's house kit, the house itself (Session 4011). `world/mark-kit.js` is the contract. Any file of the Mark may import `Kit` and `SNOW` from here as well, to
+   use and never to change (`mark-kit-mat.js` has an example); everything else in this file is the kit's own.
    A house is worked out once, by `plan(spec)`, into a sheet of plain numbers (`h`), and raised once, by `raise(K, h)`: what is drawn and what is solid are written by the same lines, so
    that they agree. `K` holds two pens, `b` (its body: walls, roof, snow, windows; drawn however far off) and `t` (its trim: what is lost at a hundred metres), and `S`, what is solid.
      A house's own frame has x along its RIDGE and z across it, y up from its floor. It is looked at a face at a time (`K.face`): 0 a long side, 1 a gable end, 2 and 3 their backs; in a
