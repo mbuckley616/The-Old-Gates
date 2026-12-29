@@ -13,6 +13,7 @@ const SELF = [
   () => import('./fx/head-sounds.js'),
   () => import('./actors/leviathan-sounds.js'), () => import('./actors/spider-sounds.js'), () => import('./actors/wisp-sounds.js'),
   () => import('./world/mark-heights-sounds.js'),
+  () => import('./world/mark-mine-sounds.js'),
   () => import('./world/mark-wild-sounds.js'),
   () => import('./world/coast-fountain-sounds.js'), () => import('./world/coast-mages-sounds.js'), () => import('./world/coast-quarry-sounds.js'), () => import('./world/coast-scarp-sounds.js'), () => import('./world/coast-wreck-sounds.js'),
 ];
