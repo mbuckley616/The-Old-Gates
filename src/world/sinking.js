@@ -32,7 +32,7 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), YARDS = { redmouth: 'val
 /* one whose bed went down with her, or lies out at sea, wakes on the quay by the shipwright */
 for (const id in YARDS) { const [x, , z, yaw] = BERTHS[id].wake; REST['quay:' + id] = [x, z, yaw, YARDS[id]]; }
 /* by the shipwright, one place to each, in the numbers of the country it is in */
-const WAIT = { redmouth: [[340.0, 1.35, 346.2, -1.9], [343.6, 1.35, 346.4, 2.6], [340.4, 1.35, 352.6, -0.9], [343.4, 1.35, 355.2, -0.4], [340.0, 1.35, 349.6, -1.4]], portclare: [[595.6, 3.5, 757.0, -1.2], [595.0, 3.5, 760.8, -1.7], [597.6, 3.5, 764.0, -0.6], [593.2, 3.5, 758.8, -1.5], [598.0, 3.5, 760.2, -0.9]] };
+const WAIT = { redmouth: [[341.2, 1.35, 350.9, -1.9], [343.6, 1.35, 346.4, 2.6], [343.9, 1.35, 352.2, -0.9], [343.4, 1.35, 355.2, -0.4], [341.8, 1.35, 353.8, -1.4]], portclare: [[595.6, 3.5, 757.0, -1.2], [595.0, 3.5, 760.8, -1.7], [597.6, 3.5, 764.0, -0.6], [593.2, 3.5, 758.8, -1.5], [598.0, 3.5, 760.2, -0.9]] };
 const CALLS = { gervase: ['Gervase', ['She’s filling faster than I can bail. Leave her!', 'Leave her, I said! I can build another ship.']], sera: ['Sera', ['The boat’s here. Jump!', 'She’s going. Come away from her!']], idir: ['Idir', ['Leave the pots! I have left the pots!', 'My friend, the sea does not wait. Jump!']] };
 const pull = (P, t) => { const k = 0.5 + 0.5 * Math.sin(t * 1.7); P.rw = P.lw = 1; P.rh.set(0.24, 0.92 + 0.06 * k, -0.62 + 0.3 * k); P.lh.set(-0.24, 0.92 + 0.06 * k, -0.62 + 0.3 * k); P.rd.set(0, 0, -1); P.lean = 0.24 - 0.34 * k; };
 const say_ = (who, line) => G.emit('note', `${who}: “${line}”`, 'said');
