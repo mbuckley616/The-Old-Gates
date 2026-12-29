@@ -1,0 +1,15 @@
+// The iron mine, heard (Session 4015; mark-mine-works.js and mark-mine-folk.js play them). A file of its own, as coast-quarry-sounds.js is.
+import { KIT } from '../core/audio.js';
+
+const { def, tone, hiss, j } = KIT;
+/* three knocks in the rock: what comes before a fall of it */
+def('mm_knock', 1.5, 0.5, (v, t, p) => { for (let i = 0; i < 3; i++) { const u = t + i * 0.42; tone(v, u, { type: 'triangle', f: 175 * p, to: 88 * p, dur: 0.12, a: 0.002, vol: 0.9 }); tone(v, u, { f: 610 * p * j(), to: 420, dur: 0.05, a: 0.001, vol: 0.4 }); hiss(v, u, { f: 1100 * j(), q: 2, dur: 0.05, a: 0.001, vol: 0.45 }); } hiss(v, t + 0.3, { buf: 'pink', f: 2600, to: 1500, q: 0.7, dur: 1.1, a: 0.25, vol: 0.22 }); });
+def('mm_fall', 1.8, 0.6, (v, t, p) => { tone(v, t, { f: 86 * p, to: 30, dur: 0.55, a: 0.002, vol: 1.1 }); hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 2200 * p, to: 260, q: 0.7, dur: 0.9, a: 0.002, vol: 1.2 }); for (let i = 0; i < 8; i++) hiss(v, t + 0.15 + i * 0.11 * j(), { f: (700 + Math.random() * 1300) * p, q: 3, dur: 0.05, a: 0.001, vol: 0.4 / (1 + i * 0.25) }); });
+/* the weight on the blade: iron, and then the whole of the blade answering, clear and a long time */
+def('mm_strike', 7.5, 1.4, (v, t, p) => { tone(v, t, { f: 70, to: 32, dur: 0.6, a: 0.002, vol: 1.2 }); hiss(v, t, { f: 1900, q: 0.8, dur: 0.12, a: 0.001, vol: 1.0 }); for (const [f, d, g] of [[196, 6.8, 0.55], [293.3, 6.2, 0.34], [523.6, 5.2, 0.3], [786.5, 3.8, 0.2], [1318, 2.4, 0.13], [2094, 1.3, 0.08]]) { tone(v, t + 0.01, { f: f * p, dur: d, a: 0.004, vol: g }); tone(v, t + 0.01, { f: f * 1.004 * p, dur: d, a: 0.02, vol: g * 0.6 }); } for (let i = 0; i < 6; i++) tone(v, t + 0.7 + i * 0.17 * j(), { f: 1700 + Math.random() * 2200, dur: 0.3, a: 0.001, vol: 0.12 }); });
+def('mm_wind', 2.2, 0.4, (v, t, p) => { for (let i = 0; i < 15; i++) { tone(v, t + i * 0.14, { type: 'square', f: 320 * p * j(), to: 190, dur: 0.03, a: 0.001, vol: 0.16 }); hiss(v, t + i * 0.14, { f: 2100 * j(), q: 4, dur: 0.03, a: 0.001, vol: 0.3 }); } });
+def('mm_cage', 1.9, 0.4, (v, t, p) => { hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 420 * p, q: 0.8, dur: 1.8, a: 0.3, vol: 0.5 }); for (let i = 0; i < 6; i++) { tone(v, t + i * 0.3, { type: 'triangle', f: 150 * p * j(), to: 100, dur: 0.07, a: 0.003, vol: 0.32 }); hiss(v, t + i * 0.3 + 0.1, { f: 900 * j(), q: 5, dur: 0.09, a: 0.02, vol: 0.2 }); } });
+def('mm_cage_down', 1.2, 0.5, (v, t, p) => { tone(v, t, { f: 110 * p, to: 45, dur: 0.3, a: 0.002, vol: 0.9 }); hiss(v, t, { f: 1300, q: 1.2, dur: 0.12, a: 0.001, vol: 0.6 }); tone(v, t + 0.05, { type: 'triangle', f: 410, to: 390, dur: 0.6, a: 0.003, vol: 0.14 }); });
+def('mm_pick', 0.5, 0.35, (v, t, p) => { tone(v, t, { type: 'triangle', f: 1480 * p, to: 1320 * p, dur: 0.16, a: 0.001, vol: 0.32 }); hiss(v, t, { f: 3000 * p, q: 1.5, dur: 0.05, a: 0.001, vol: 0.5 }); tone(v, t, { f: 190, to: 90, dur: 0.08, a: 0.001, vol: 0.4 }); });
+/* a flake struck off */
+def('mm_flake', 1.4, 0.5, (v, t, p) => { hiss(v, t, { f: 4200 * p, q: 1.4, dur: 0.05, a: 0.001, vol: 0.6 }); for (const [f, g] of [[1046, 0.22], [1573, 0.16], [2640, 0.1]]) tone(v, t, { f: f * p * j(), dur: 1.1, a: 0.002, vol: g }); });

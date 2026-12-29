@@ -6,6 +6,9 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### A Duelist as the last bout (28 Dec 2026, 19:58 UTC; a tap on the control room; recorded by the systems builder)
+- **A Duelist now fights last at the jousting field** (3925, `tiltyard-duelist`): passed. **Michael:** "Looks right", with no note.
+
 ### Traders, raiders, the Register, and ten things he played (28 Dec 2026, 19:48 to 20:45 UTC; cards and notes on the control room; recorded by a local session)
 Every one of these is *Looks right, but…* unless it says otherwise.
 - **Lord Caldric, and the second act** (3930, `act-caldric`): passed. **Michael:** "This dialog is FANTASTIC. This is my favorite dialog so far. I love this." It is his own scene from `docs/quest_writing.md` with six lines added: what talk in this game is held to from now on.
