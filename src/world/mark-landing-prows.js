@@ -11,7 +11,7 @@ function neck(M, R, P, hex, paint, z = 0) {
 }
 const spikes = (M, L, hex) => { M.ink(hex, S.wood, 0.1); for (const [x, y, dx, dy, w] of L) { const a = [x, y - w, 0], b = [x, y + w, 0], t = [x + dx, y + dy, 0]; for (const s of [-1, 1]) M.face([a, [x, y, s * 0.07], t], [0, -0.3, s]).face([[x, y, s * 0.07], b, t], [0, 0.3, s]); } };
 const eyes = (M, x, y, z, r = 0.09) => { for (const s of [-1, 1]) { M.ink(C.ochre, 0).box(x, y, s * z, r, r, 0.05); M.ink(0x0e0c0a, 0).box(x + 0.02, y, s * (z + 0.04), r * 0.45, r * 0.6, 0.03); } };
-const cap = (M, x, y, hx, hz, tilt = 0) => { M.ink(C.snow, 0, 0.03); M.face([[x - hx, y - tilt, -hz], [x + hx, y + tilt, -hz], [x + hx, y + tilt, hz], [x - hx, y - tilt, hz]], [0, 1, 0]); M.face([[x - hx, y - tilt - 0.08, -hz], [x + hx, y + tilt - 0.08, -hz], [x + hx, y + tilt, -hz], [x - hx, y - tilt, -hz]], [0, 0, -1]); M.face([[x - hx, y - tilt - 0.08, hz], [x + hx, y + tilt - 0.08, hz], [x + hx, y + tilt, hz], [x - hx, y - tilt, hz]], [0, 0, 1]); };
+const cap = (M, x, y, hx, hz, tilt = 0) => { if (M.lit) return; M.ink(C.snow, 0, 0.03); M.face([[x - hx, y - tilt, -hz], [x + hx, y + tilt, -hz], [x + hx, y + tilt, hz], [x - hx, y - tilt, hz]], [0, 1, 0]); M.face([[x - hx, y - tilt - 0.08, -hz], [x + hx, y + tilt - 0.08, -hz], [x + hx, y + tilt, -hz], [x - hx, y - tilt, -hz]], [0, 0, -1]); M.face([[x - hx, y - tilt - 0.08, hz], [x + hx, y + tilt - 0.08, hz], [x + hx, y + tilt, hz], [x - hx, y - tilt, hz]], [0, 0, 1]); };
 
 export const BEASTS = {
   dragon(M, R, h, p) {
@@ -61,5 +61,5 @@ export function boat(M, R, l = 3.4, w = 0.85) {
   M.ink(C.plank, S.wood); for (const t of [-0.45, 0, 0.45]) M.box(t * l, 0.42, 0, 0.13, 0.03, hb(t, w) * 0.86); for (const s of [-1, 1]) M.beam([-l * 0.75, 0.5, s * 0.25], [l * 0.7, 0.55, s * 0.3], 0.06); for (const e of [-1, 1]) M.ink(hex, S.wood).beam([e * l, 0.2, 0], [e * (l + 0.3), hy(1, k) + 0.4, 0], 0.09, 0.16);
   for (const t of [-0.55, 0, 0.55]) M.hard(t * l, 0.4, 0, l * 0.28, 0.45, hb(t, w) * 0.9);
 }
-/* planks off a ship, laid up in a heap: along x, `n` rows */
-export function planks(M, R, hl, hw, n) { for (let r = 0; r < n; r++) { const m = Math.max(2, Math.round(hw / 0.16) - (r >> 1)); for (let i = 0; i < m; i++) { const z = (i - (m - 1) / 2) * 0.31, x = R.range(-0.25, 0.25), y = 0.08 + r * 0.15, c = R.range(0, 0.12); M.ink(R.pick([C.plank2, C.log2, 0x4f4336, C.grey]), S.wood, 0.1).beam([x - hl, y, z], [x + hl, y + c, z], 0.26, 0.1); if (r === n - 1 && R() < 0.8) M.ink(C.snow, 0, 0.03).beam([x - hl * 0.9, y + 0.07, z], [x + hl * 0.8, y + c + 0.06, z], 0.22, 0.05); } } M.hard(0, n * 0.075, 0, hl, n * 0.075 + 0.05, hw); }
+/* planks off a ship, laid up in a heap: along x, `n` rows (no snow on what is in a lit room, here or on a head) */
+export function planks(M, R, hl, hw, n) { for (let r = 0; r < n; r++) { const m = Math.max(2, Math.round(hw / 0.16) - (r >> 1)); for (let i = 0; i < m; i++) { const z = (i - (m - 1) / 2) * 0.31, x = R.range(-0.25, 0.25), y = 0.08 + r * 0.15, c = R.range(0, 0.12); M.ink(R.pick([C.plank2, C.log2, 0x4f4336, C.grey]), S.wood, 0.1).beam([x - hl, y, z], [x + hl, y + c, z], 0.26, 0.1); if (r === n - 1 && !M.lit && R() < 0.8) M.ink(C.snow, 0, 0.03).beam([x - hl * 0.9, y + 0.07, z], [x + hl * 0.8, y + c + 0.06, z], 0.22, 0.05); } } M.hard(0, n * 0.075, 0, hl, n * 0.075 + 0.05, hw); }
