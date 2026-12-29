@@ -70,7 +70,7 @@ const MANTLE = { reach: 1.4, step: 1.35, probe: 0.7, secs: 0.5, stam: 8, fast: 1
    out of one and is not to be had with none. Afloat there is no roll. Still, or busy with a blow or a guard, you
    tread water upright, and fight there as before. Water `soft` deep or more breaks a fall altogether: no hurt, and
    no roll to ask for. Swum hard, it teaches Athletics as running hard does. First guesses, all of them */
-const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15, out: 2 /* how far over the feet a swimmer reaches at a landing: 0.75 m over the water's top */ };
+export const SWIM = { deep: 1.2, speed: 2.6, fast: 3.8, stam: 6, soft: 2, stroke: 1.15, out: 2 /* how far over the feet a swimmer reaches at a landing: 0.75 m over the water's top */ };
 let _held = null, _colour = true, _depth = true;
 function holdBack(r, s, c, g, m) { _held = m; _colour = m.colorWrite; _depth = m.depthWrite; m.colorWrite = false; m.depthWrite = false; }
 function giveBack() { if (_held) { _held.colorWrite = _colour; _held.depthWrite = _depth; _held = null; } }
@@ -370,7 +370,7 @@ export class Player extends Actor {
        hand holds is never put away by it */
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0; if (!(this.atkHeld > 0)) this.winded = false;
-    if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * (this.boosts && this.boosts.stam ? this.boosts.stam.k : 1) * dt);
+    if (G.t - this.stamT > 0.75) this.stam = Math.min(this.stamMax, this.stam + (this.block ? 11 : 34) * this.regenK * (this.coldK || 1) /* cold (game/coldland.js; Session 3988) */ * (this.boosts && this.boosts.stam ? this.boosts.stam.k : 1) * dt);
     // the glide: in the air with jump held, once the leap has turned over. It ends on the ground, on letting go, or
     // when the magicka is gone, and it will not begin again on a pool that has just run dry.
     if (this.grounded || !(ctl && I.down('jump'))) this.glideOut = false;
@@ -645,6 +645,7 @@ export class Player extends Actor {
     s.skate = this.icy && this.grounded && (this.mode === 'move' || this.mode === 'attack') ? this.skate : null;   /* on the schools' ice the legs skate (Session 3602) */
     this.anim.arrows = count3688('arrow'); this.anim.update(dt, s);
     if (this.rig.tick) { this.rig.shut = this.dead; this.rig.tick(dt, s); }   /* the new figure's eyes, mouth and fingers (actors/figure.js; Session 3536) */
+    if (this.shiver) this.shiver(this.rig, dt);   /* one who is cold (game/coldland.js; Session 3988) */
     /* the answer's blade carries the parry's light to the wound */
     if (this.act && this.act.answer && this.act.def.hit && this.act.t < this.act.def.hit[1]) G.fx?.streak(this, dt);
     /* the enchanted feet (his A on #2759, 20 Dec 2026): how they look is fx/fx.js's `feet` */
