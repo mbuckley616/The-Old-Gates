@@ -310,7 +310,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s always a room. Tell her one more winter. When it’s woken I’ll be glad of a bed."
+     "text": "There’s always a room. Tell her one more winter. When the stone’s woken I’ll be glad of a bed."
     }
    ],
    "does": [],
@@ -983,7 +983,7 @@
    "say": [
     {
      "when": "New · you have not found the fountain’s stone",
-     "text": "Give me that map. There’s one on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square."
+     "text": "Give me that map. There’s another stone on the Coast, in the capital. They built it into a fountain, and the fountain’s never run. You can’t put a tent up in a square."
     },
     {
      "when": "New · you have found the fountain’s, and not the one behind the falls",
@@ -1166,7 +1166,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Wen says the room looks on the lake. She says so in the first one."
+     "text": "My daughter says the room she keeps for me looks on the lake. She says so in the first one."
     }
    ],
    "does": [],
@@ -1179,7 +1179,7 @@
      "act": false
     },
     {
-     "label": "I could take you.",
+     "label": "I could take you to her.",
      "to": "walk",
      "when": "",
      "does": [],
@@ -1206,7 +1206,7 @@
    ],
    "opts": [
     {
-     "label": "I could take you.",
+     "label": "I could take you to her.",
      "to": "walk",
      "when": "",
      "does": [],
@@ -1297,7 +1297,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Look at that. I’d been telling it they were red."
+     "text": "Look at that. I’d been telling the pot they were red."
     }
    ],
    "does": [
