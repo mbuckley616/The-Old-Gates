@@ -31,8 +31,8 @@ export const C = { x: -489, z: -792, y: 225, deep: 146, half: 10.4 }, DONE = 'ma
 const DX = 0.363, DZ = -0.932, YAW = Math.atan2(-DX, -DZ);   /* the road's way here: north, and a little east */
 export const at = (u, v) => [C.x - DZ * u + DX * v, C.z + DX * u + DZ * v], uv = (x, z) => { const a = x - C.x, b = z - C.z; return [-DZ * a + DX * b, DX * a + DZ * b]; };
 /* the great stone: where its foot is, how long it is over that, half its breadth and half its thickness, how far it leans; and the lesser one, that lies along u */
-export const GREAT = { u: 0, v: 23, y: C.y - 0.5, long: 41.5, foot: 3, w: 2.3, t: 1.1, lean: 0.3, hits: 2 }, LESS = { u: -6.6, v: -27, y: C.y + 0.95, long: 10.6, foot: 1.4, w: 0.95, t: 0.85, lean: 0.26 };
-export const COVER = { u: 1.8, v: -42 }, STONE = [5.6, -46.8], POSTS = [[-1.9, 16.2], [2.1, 17.6]];
+export const GREAT = { u: 0, v: 23, y: C.y - 0.5, long: 41.5, foot: 3, w: 2.3, t: 1.1, lean: 0.3, hits: 2 }, LESS = { u: -6.6, v: -27, y: C.y + 0.6, long: 10.6, foot: 1.4, w: 0.95, t: 0.68, lean: 0.26 };
+export const COVER = { u: 1.8, v: -42 }, STONE = [5.6, -46.8], POSTS = [[-1.0, 15.8], [1.2, 18.4]];
 export const LAND = { box: [C.x - 190, C.x + 190, C.z - 130, C.z + 130], y(x, z, h) {
   const [u, v] = uv(x, z); if (Math.abs(v) > 60 || u < -66 || u > 176) return h;
   /* the ledge the road is on is a broad shelf either side */
@@ -50,7 +50,7 @@ function think(e, dt, tg) {
   e.yaw = dampAngle(e.yaw, e.yawTo(p), 2.5, dt); if (T.turn > 0 || p.rapt || T.felled || T.back || !G.control) return true; T.turn = 2.5; e.startMove(FLING); return true;
 }
 const KIND = { ...TROLL, name: 'Troll', hp: 400, armor: 0, posture: 9999, sight: 70, leash: 22, boss: false, unique: true, gold: [0, 0], loot: [], think, attach(f, R) { f.rig = snowBody(); f.anim = new SnowAnim(f.rig, R); f.mind = new TrollMind(f); f.heavies = false; f.noGrave = true; } };
-export const FOES = POSTS.map(([u, v], i) => { const [x, z] = at(u, v); return { kind: 'troll', id: 'mark:stones:troll:' + i, x, z, yaw: YAW + Math.PI, zone: 'mark', own: KIND, alone: true, asIs: true }; });
+export const FOES = POSTS.map(([u, v], i) => { const [x, z] = at(u, v); return { kind: 'snowtroll', id: 'mark:stones:troll:' + i, x, z, yaw: YAW + Math.PI, zone: 'mark', own: KIND, alone: true, asIs: true }; });
 const trolls = () => G.foes.filter((f) => f.id.startsWith('mark:stones:troll:')), standing = () => trolls().filter((f) => !f.dead && !f.gone);
 
 /* ---------------- what is built ---------------- */
@@ -83,13 +83,13 @@ export function* build(g, zone) {
   /* the two that lean (`hang`: neither is stood on as it is drawn: world/mark-tops.js) */
   great = monolith(GREAT, 4101).mesh('mark:stones:hang-great'); less = monolith(LESS, 4102).mesh('mark:stones:hang-lesser'); for (const m of [great, less]) { m.castShadow = m.receiveShadow = true; m.matrixAutoUpdate = false; m.frustumCulled = false; g.add(m); } yield;
   const foot = (o, r) => { const [x, z] = at(o.u, o.v); return zone.circle(x, z, r, C.y - 4, C.y + 7); }, [gx, gz] = at(GREAT.u, 2.3), rot = Math.atan2(-DZ * 0 - DX, -DZ) /* its own z is the road */;
-  const [lx, lz] = at(LESS.u + 4.9, LESS.v); solids = { great: foot(GREAT, 2.0), less: foot(LESS, 1.0), lying: zone.box(lx, lz, 4.7, LESS.w * 0.95, Math.atan2(-DX, -DZ), C.y - 1, C.y + 1.85) };
+  const [lx, lz] = at(LESS.u + 4.9, LESS.v); solids = { great: foot(GREAT, 2.0), less: foot(LESS, 1.0), lying: zone.box(lx, lz, 4.7, LESS.w * 0.95, Math.atan2(-DX, -DZ), C.y - 1, C.y + 1.22) };
   /* the bridge: flat along its top, and at either end a slope of what it broke */
   const top = C.y + 0.6, len = 18.6; floor = zone.floor(gx, gz, 2.05, len, rot, (a, b) => { const e = len - Math.abs(b); return top - 0.62 * (1 - sat(e / 1.9)); }); floor.in = () => T.wasD;
   const lit = (o, s0, s1, name, wide) => { const l = new Lit(); for (const w of wide) { const a = up(o, s0, o.t + 0.05, o.lean, w), b = up(o, s1, o.t * 0.99 + 0.05, o.lean, w), c = up(o, s0, o.t, o.lean, w + 1); l.line(a, b, 0.2 * o.w, 0.3 * o.w, { side: [c[0] - up(o, s0, o.t, o.lean, w)[0], 0, c[2] - up(o, s0, o.t, o.lean, w)[2]] }); } return l.mesh(name, g); };
   lits = { great: lit(GREAT, 1.1, 5.4, 'mark:stones:lit', [-1.3, 0, 1.3]), less: lit(LESS, 0.2, 2.7, 'mark:stones:lit', [-0.45, 0.35]) };
   { const [x, z] = at(...STONE); stone = earnStone({ id: 'mark:stones:boulders', zone: 'mark', x, z, y: H(x, z) - 0.05, yaw: YAW + Math.PI + 0.35, move: 'cloch:cast', cast: 'boulders', form: 'small', grown: 0.3, r: 3.2, when: awake }); }
-  if (!T.wired) { T.wired = true; const r = (o, q) => (out) => { out.set(...up(o, q, o.t, o.lean)); return true; }, a = r(LESS, 1.5), b = r(GREAT, 3.2); Boulders.marks.push({ zone: 'mark', r: 1.25, at: (o) => has() && !flag(FIRST) && !T.felled && a(o), hit: () => fells() }, { zone: 'mark', r: 2.3, at: (o) => has() && !flag(DONE) && !T.felled && b(o), hit: () => struck() }); }
+  if (!T.wired) { T.wired = true; const r = (o, q) => (out) => { out.set(...up(o, q, o.t, o.lean)); return true; }, a = r(LESS, 1.5), b = r(GREAT, 3.2); Boulders.marks.push({ zone: 'mark', r: 1.25, at: (o) => has() && !flag(FIRST) && !T.felled && a(o), hit: () => fells() }, { zone: 'mark', r: 2.3, at: (o) => has() && !flag(DONE) && !T.felled && !standing().length /* (they stand before it) */ && b(o), hit: () => struck() }); G.on('boulder', met); }
   put(); return res;
 }
 const has = () => !!(Save.c.casts || {}).boulders;
@@ -102,6 +102,8 @@ function struck() {
   T.hits++; T.idle = 0; const [x, y, z] = up(GREAT, 3, GREAT.t, GREAT.lean); say('boss_slam', _a.set(x, y, z), 0.8); G.cam?.shake(0.35); dust(0, 21, 26, 1.2); if (T.hits < GREAT.hits) { T.ang += 0.035; pose(GREAT, great, T.ang); G.emit('note', 'It moved. Once more.'); return; }
   T.felled = 1e-6; T.gv = 0.06; setFlag(DONE); G.emit('save'); G.sound?.play('rock_rise', { vol: 1.5, pitch: 0.45, at: _a, carry: [30, 200] });
 }
+/* a boulder at a troll that nobody can come at: the first makes it reel, and the second takes it over the edge, whatever the boulder does to one elsewhere */
+function met(s) { const f = s.on, p = G.player; if (!f || f.dead || !String(f.id).startsWith('mark:stones:troll:') || uv(p.pos.x, p.pos.z)[1] > 9) return; T.idle = 0; f.knocks = (f.knocks || 0) + 1; if (f.knocks >= 2) strike(p, f, { name: 'boulder', spell: true, dmg: 1, big: true, unblockable: true }, { n: ++p.swingN, charge: 400 }, f.centre(new V3()), f.pos.x - DX, f.pos.z - DZ); }
 /* it comes down: on trolls who are under it, and on you, whom it does not kill */
 function lands() {
   T.wasD = true; T.felled = 0; T.ang = FELL; ends(); const p = G.player; for (let v = -15; v < 22; v += 2.5) if (Math.abs(v) > 9) dust(0, v, 16, 1.5); G.sound?.play('boss_slam', { vol: 1.6, pitch: 0.6, at: _a.set(at(0, -10)[0], C.y, at(0, -10)[1]), carry: [40, 260] }); G.cam?.shake(1);
@@ -128,6 +130,8 @@ export function tick(dt, p) {
   if (!great || G.zone !== 'mark') return; if (T.who !== Save.w) put(); const [u, v] = uv(p.pos.x, p.pos.z), d = Math.hypot(u, v); T.turn -= dt;
   if (T.small < FELL && flag(FIRST)) { T.sv += 5.5 * Math.sin(T.small) * dt; T.small = Math.min(FELL, T.small + T.sv * dt); if (T.small >= FELL) { ends(); say('boss_slam', _a.set(...up(LESS, 5, 0, FELL)), 1); G.cam?.shake(0.6); dust(-2, LESS.v, 34, 1.1); if (Math.abs(v - LESS.v) < 1.6 && Math.abs(u + 1.6) < 5.5 && p.pos.y < C.y + 2) { p.pos.x -= DX * 2; p.pos.z -= DZ * 2; hurt(p, 0.1); } } pose(LESS, less, T.small); }
   if (T.felled) { T.gv += 1.15 * Math.sin(T.ang) * dt; T.ang = Math.min(FELL, T.ang + T.gv * dt); pose(GREAT, great, T.ang); if (Math.random() < dt * 40) dust(0, 22, 2, 1); if (T.ang >= FELL) lands(); }
+  /* one who is close behind the fallen stone, or the first heap, is behind it: a rock at them is a rock at that. (It is as high as the chest, to see and to throw over, and theirs come down from above) */
+  for (const f of trolls()) { const s = f.mind && f.mind.shot; if (!s || s.met) continue; s.met = true; const w = T.small >= FELL && Math.abs(u + 1.8) < 5 && v < LESS.v && v > LESS.v - 4.4 && p.grounded ? [u, LESS.v + 0.8, C.y + 0.75] : Math.abs(u - 3.4) < 4.6 && v < COVER.v && v > COVER.v - 7 ? [u, COVER.v + 1.6, C.y + 1] : null; if (!w) continue; const [x, z] = at(w[0], w[1]), q = Math.hypot(x - s.p.x, w[2] - s.p.y, z - s.p.z) / FLING.speed; s.v.set((x - s.p.x) / q, (w[2] - s.p.y) / q + 7 * q, (z - s.p.z) / q); }
   /* a troll that is beaten goes over the edge; and none is there once there is a bridge */
   for (const f of trolls()) { if (f.dead) { const q = uv(f.pos.x, f.pos.z); if (f.deadT < 5 && q[1] > 8 && !T.wasD) { const k = 7 * smooth(0.35, 0.9, f.deadT); f.vel.x = -DX * k; f.vel.z = -DZ * k; } else if (f.pos.y < C.y - 40 || T.wasD && f.deadT > 6) f.gone = true; } else if (T.wasD && !T.felled) f.gone = true; if (f.gone) f.rig.root.visible = false; }
   if (d > 130) return; falls(p); if (d < 90) guide(dt, p, u, v);

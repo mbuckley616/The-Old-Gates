@@ -18,7 +18,7 @@ import { damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _d = new V3(), _q = new V3();
 export const HURL = { speed: 28, fall: 14, far: 62, again: 0.34, at: 0.2, most: 5 }, CONE = 0.085;
-const HIT = { name: 'boulder', spell: true, dmg: 1.05, post: 3, big: true, stop: 0.07, unblockable: true };
+const HIT = { name: 'boulder', word: true, skill: 'arcana', dmg: 2.6 /* two and a half darts of a staff: each is an eighth of a new character's magicka, and there is a wait after */, post: 3, big: true, stop: 0.07, unblockable: true };
 /* the arm that sends one: back, and through */
 const THROW = { name: 'boulder_throw', dur: 0.6, noHit: true, left: [-0.3, 1.2, -0.4], keys: [[0, 0.34, 1.3, -0.1, 0.1, 0.8, -0.5, 0, 0, 0], [0.13, 0.4, 1.66, 0.22, 0.2, 0.9, 0.4, 0.35, -0.12, 0.05], [0.24, 0.2, 1.42, -0.62, 0, 0.3, -1, -0.4, 0.2, 0.1], [0.6, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] };
 const alive = (f) => !f.dead && !f.gone && f.zone === G.zone && f.team === 'foe';
@@ -70,7 +70,7 @@ const across = (o, q, f) => { const x = q.x - o.x, z = q.z - o.z, l2 = x * x + z
 let live = null;
 
 export const BOULDERS = {
-  school: 'cloch', own: true, name: 'The Boulders', gloss: 'bolláin', line: 'Boulders come up and hang beside you. Press the key again to throw each one.', cost: 25, wait: 14, secs: 15, r: 1.8 /* how far it reaches as it bursts */, n: 2, hits: 1, down: false,
+  school: 'cloch', own: true, name: 'The Boulders', gloss: 'bolláin', line: 'Boulders come up and hang beside you. Press the key again to throw each one.', cost: 25, wait: 14, secs: 15, r: 1.8 /* how far it reaches as it bursts */, n: 2, hits: 1, down: false, look: true /* (drawn by itself: fx/boulderfx.js) */,
   steps: [
     [25, { n: 3 }, 'Three come up.'],
     [50, { r: 2.6, hits: 1.25, down: true }, 'They are heavier, burst wider, and knock down whoever they hit.', 'Whoever is hit is knocked down. A troll or a bear only reels.'],
