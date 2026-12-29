@@ -14,8 +14,8 @@ export const LIFT = { xs: [-46, -41], z: -149.6, h: 1.5, y0: QY, y1: TOP }, HATC
 /* the jetties: x, half as wide, and where each ends. The middle one is yours */
 export const JETTIES = [{ x: 28, z: -108 }, { x: -15.2, z: -104, yours: true }, { x: -36, z: -108 }], JH = 1.5;
 export const BERTH = { ship: [-6, -118], foot: [-14.35, -118], run: [-12, 12] };
-/* the long ships: x, z, which way the bow is (1 out to the water), and which side her plank is */
-export const LONG = [{ x: 32.9, z: -122, bow: 1, side: -1 }, { x: 23.1, z: -121, bow: -1, side: 1 }, { x: -40.9, z: -122, bow: 1, side: 1 }, { x: -31.1, z: -121, bow: 1, side: -1 }];
+/* the long ships: x, z, which way the bow is (1 out to the water), and which side her plank is. `goes`: one that goes out and comes home, with a plank of her own (world/mark-ships.js, Session 4049) */
+export const LONG = [{ x: 32.9, z: -122, bow: -1, side: -1, goes: 'red' }, { x: 22.6, z: -121.4, bow: -1, side: 1, goes: 'great' }, { x: -40.9, z: -122, bow: 1, side: 1 }, { x: -31.1, z: -121, bow: -1, side: -1, goes: 'grey' }];
 export const RIVER = { x: -20, half: 4.4 };
 export const stairY = (x) => lerp(STAIR.y0, STAIR.y1, Math.max(0, Math.min(1, (x - STAIR.x0) / (STAIR.x1 - STAIR.x0))));
 
