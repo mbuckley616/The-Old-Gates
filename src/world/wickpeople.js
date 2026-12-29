@@ -6,5 +6,6 @@ import './hild.js';
 import './godric.js';
 import { roofSpots } from './ninth.js';
 import { lampSpots } from './wicklanterns.js';
+import './wickstreet.js';   /* who is out on the street, its lights and its washing (Session 3980) */
 
 tagSpots(addSpot); roofSpots(addSpot); lampSpots(addSpot);
