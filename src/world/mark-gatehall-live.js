@@ -36,10 +36,10 @@ export const who = () => (flag(FLAG3) ? [] : [
 ].map((r) => ({ ...r, zone: ID })));
 /* and as the mountain leaves his hands, whoever is still about in it and is not at you is gone */
 export function clear() { const p = G.player; for (const f of [...G.foes]) if (f.zone === ID && !f.dead && f.dist(p) > 25) { f.release(); f.dispose(); for (const l of [G.foes, G.actors]) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); } } }
-export const CHEST = { id: 'mark:gatehall:chest', x: 85.6, z: -80, y: 0, yaw: W, reach: 3 };
+export const CHEST = { id: 'mark:gatehall:chest', x: 86, z: -90, y: 0, yaw: W, reach: 3 };
 
 /* the fire, and where one wakes who fell anywhere in the hall after resting at it */
-export const FIRE = 'mark-gatehall-fire', WOKEN = [REST.x + 2.1, REST.z + 1.2, Math.atan2(2.1, 1.2), 0], SPOT = { id: 'mark-gatehall-fire', x: REST.x, z: REST.z, y: 0, r: 2.6, label: 'Rest by the fire', act: 'rest', arg: FIRE };
+export const FIRE = 'mark-gatehall-fire', WOKEN = [REST.x + 2.1, REST.z + 1.2, Math.atan2(2.1, 1.2), 0], SPOT = { id: 'mark-gatehall-fire', x: REST.x, z: REST.z, y: 0, r: 3, label: 'Rest by the fire', act: 'rest', arg: FIRE };
 export const giveRest = () => addPoint(FIRE, { region: 'mark', zone: ID, kind: 'fire', name: 'The Fire under the Mountain', travel: false, cost: 0, seat: 1.75, back: false, at: () => REST, wake: WOKEN.slice(0, 3) });
 export const rested = () => S.w.restAt === FIRE;
 /* the plinths they sit on */

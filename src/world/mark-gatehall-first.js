@@ -62,12 +62,15 @@ export class First {
   }
   dust(n) { if (!G.fx || G.noDraw) return; for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = 9 + Math.random(); G.fx.soft.emit(ROW.x + Math.cos(a) * r, this.weight.y - Math.random() * 3, ROW.z + Math.sin(a) * r, Math.cos(a) * 1.4, -1.5, Math.sin(a) * 1.4, 2.5, 0.9, 0.3, 0.3, 0.32, 0.16, 0.4, 1.2, 1); } }
 }
-/* the bars at both ends of the stair in the wall, which the first weight hauls up as it goes: a grid of iron in a slot, solid until it is up */
+/* the bars at both ends of a stair in the wall, which a weight hauls up as it goes: a grid of iron in a slot, solid until it is up. They were made to keep people from going down: to one who comes to the foot of the stair from
+   the hall they open (whoever has glided to the floor before a weight was down could not have got back to the weights at all) */
 export class Bars {
   constructor(T, g, zone) {
-    this.k = 0; this.to = 0; this.grids = [[T.a, T.y0], [T.b, T.y1]].map(([z, y]) => { const S = new Hew(4150); S.in(AT); S.ink(0x3a3632, KINDS.door); for (let i = 0; i < 6; i++) S.block(-0.11, 0.11, 0, 4.5, -1.75 + i * 0.7 - 0.11, -1.75 + i * 0.7 + 0.11, 0.05); for (let k = 0; k < 4; k++) S.block(-0.08, 0.08, 0.35 + k * 1.2, 0.6 + k * 1.2, -1.9, 1.9, 0.04); const m = S.mesh('mark:gatehall:bars', hewn(true)), q = new THREE.Group(); q.add(m); q.position.set(T.e * 97.1, y, z); g.add(q); return { q, y, it: zone.box(T.e * 97.1, z, 0.14, 1.9, 0, y - 0.5, y + 4.6) }; });
+    this.T = T; this.k = 0; this.to = 0; this.grids = [[T.a, T.y0], [T.b, T.y1]].map(([z, y]) => { const S = new Hew(4150); S.in(AT); S.ink(0x3a3632, KINDS.door); for (let i = 0; i < 6; i++) S.block(-0.11, 0.11, 0, 4.5, -1.75 + i * 0.7 - 0.11, -1.75 + i * 0.7 + 0.11, 0.05); for (let k = 0; k < 4; k++) S.block(-0.08, 0.08, 0.35 + k * 1.2, 0.6 + k * 1.2, -1.9, 1.9, 0.04); const m = S.mesh('mark:gatehall:bars', hewn(true)), q = new THREE.Group(); q.add(m); q.position.set(T.e * 97.1, y, z); g.add(q); return { q, y, it: zone.box(T.e * 97.1, z, 0.14, 1.9, 0, y - 0.5, y + 4.6) }; });
   }
   open(on, now) { this.to = +on; if (now) { this.k = this.to; this.put(); } }
   put() { for (const b of this.grids) { b.q.position.y = b.y + this.k * 4.35; b.it.y0 = b.y - 0.5 + this.k * 4.35; b.it.dead = this.k > 0.9; } }
-  step(dt) { if (this.k === this.to) return; this.k = clamp(this.k + Math.sign(this.to - this.k) * dt / 2.6, 0, 1); this.put(); }
+  step(dt, p) {
+    if (!this.to && p.grounded && Math.abs(p.pos.y - this.T.y0) < 1.2 && Math.hypot(p.pos.x - this.T.e * 95, p.pos.z - this.T.a) < 5) { this.open(true); heard('gate_clank', { x: this.T.e * 97, y: this.T.y0 + 2, z: this.T.a }, 0.9, 0.7); }
+    if (this.k === this.to) return; this.k = clamp(this.k + Math.sign(this.to - this.k) * dt / 2.6, 0, 1); this.put(); }
 }

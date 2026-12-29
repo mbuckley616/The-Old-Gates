@@ -43,7 +43,7 @@ const lamps = () => H.weights.forEach((w, i) => FIRE_IN.uFires.value[15 + i].set
 function arrive() { H.first.reset(); H.second.reset(); H.third.reset(); H.load.set([FLAG, FLAG2, FLAG3].filter((f) => flag(f)).length); H.warned = H.pinned = false; Him.stand({ zone: ID, group: H.group, floor: 0, load: H.foot.y }); Him.go(Him.t); }
 function tick(p, real, room) {
   if (!room.out) return; if (H.fresh || HIS.zone !== ID) { H.fresh = false; arrive(); H.t = G.t; }
-  const dt = Math.min(0.1, Math.max(0, G.t - H.t)); H.t = G.t; if (!(dt > 0)) return; H.first.step(dt, p); H.second.step(dt, p); H.third.step(dt, p); lamps(); for (const b of H.bars) b.step(dt);
+  const dt = Math.min(0.1, Math.max(0, G.t - H.t)); H.t = G.t; if (!(dt > 0)) return; H.first.step(dt, p); H.second.step(dt, p); H.third.step(dt, p); lamps(); for (const b of H.bars) b.step(dt, p);
   if (!H.first.leans && !H.second.leans) Lean.step(dt, p, null); room.wake = rested() ? WOKEN : DOOR;
   /* a face of his is awake for each weight that is down, and looks (what of him is lit is actors/titan.js's `LIT`, where it has one) */
   if (Titan.LIT) for (let i = 0; i < 3; i++) { const v = Titan.LIT.uEye.value; if (!free()) v[i] += ((i < H.load.n ? 0.8 : 0) - v[i]) * Math.min(1, dt * 1.2); }
@@ -73,4 +73,4 @@ export const GATEHALL = {
     };
   },
 };
-const REST_AT = [WOKEN[0] + 1.6, WOKEN[1] + 1];
+const REST_AT = WOKEN;
