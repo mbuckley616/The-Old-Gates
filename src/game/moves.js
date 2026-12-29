@@ -389,7 +389,7 @@ export const MOVES = {
   // cannot cast and outrun, at about two; the two speeds are first guesses, Session 3175)
   dart: { keys: K.dart, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 30, next: 'dart2', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
   dart2: { keys: K.dart2, dur: 0.52, loose: 0.2, chain: 0.32, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 30, next: 'dart3', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.12 },
-  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: MAGE.stam, dmg: MAGE.last, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
+  dart3: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.37, walk: 2.2, stam: MAGE.stam, dmg: MAGE.last, plain: MAGE.dart, post: 0.7, speed: 30, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, heavyAt: 0.14 },
   gather: { keys: K.gather, dur: 0.95, hold: 0.42, loose: 0.52, chain: 0.68, walk: 1.9, stam: 0, mp: MAGE.held, dmg: 1.0, post: 1.3, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, drawn: true, big: true },
   unbound: { keys: K.dart3, dur: 0.6, loose: 0.23, chain: 0.4, walk: 2.2, stam: 0, dmg: 3.2, post: 0, speed: 30, burst: 1.25, next: 'dart', two: true, grip: 0.3, noHit: true, shot: true, word: true, crit: true, big: true },
   // the wand (1.7): the staff's word from one hand, and what differs is the handling, never the harm (his B on #1111):
@@ -439,7 +439,7 @@ export const MOVES = {
   behead: { keys: K.behead, low: stoop(K.behead, 0.42, 0.42, 0.2, 0.1, 0.06), dur: 1.1, hit: [0.45, 0.59], chain: 0.74, stam: 0, dmg: 3.2, post: 0, lunge: [0.34, 0.52, 1.2], next: 'mow', sfx: 'swing_heavy', stop: 0.2, two: true, grip: -0.2, crit: true, big: true },
   flick: { keys: K.flick, dur: 0.44, loose: 0.15, chain: 0.28, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 45, next: 'flick2', noHit: true, shot: true, word: true, heavyAt: 0.1 },
   flick2: { keys: K.flick2, dur: 0.44, loose: 0.15, chain: 0.28, walk: 2.2, stam: MAGE.stam, dmg: MAGE.dart, post: 0.7, speed: 45, next: 'flick3', noHit: true, shot: true, word: true, heavyAt: 0.1 },
-  flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.33, walk: 2.2, stam: MAGE.stam, dmg: MAGE.last, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
+  flick3: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.33, walk: 2.2, stam: MAGE.stam, dmg: MAGE.last, plain: MAGE.dart, post: 0.7, speed: 45, next: 'flick', noHit: true, shot: true, word: true, heavyAt: 0.12 },
   bolt: { keys: K.bolt, dur: 0.88, hold: 0.36, loose: 0.44, chain: 0.6, walk: 1.9, stam: 0, mp: MAGE.held, dmg: 1.0, post: 1.3, speed: 45, heavy: true, next: 'flick', noHit: true, shot: true, word: true, drawn: true, big: true },
   loosed: { keys: K.flick3, dur: 0.5, loose: 0.19, chain: 0.32, walk: 2.2, stam: 0, dmg: 3.2, post: 0, speed: 45, heavy: true, next: 'flick', noHit: true, shot: true, word: true, crit: true, big: true },
   // a foe's shot: the same draw at half the pace, so the arm is seen coming back and the hold at the jaw is the tell
@@ -509,7 +509,7 @@ function airBlows(third, moving, held, keys, large = AIR.leap.more, lead = AIR.f
      sprint blow's breath and `stam` more. (Session 3432; his answer of 23 Dec 2026 on 3373's, which was the held blow's keys, a cut from the side:
      "It should be the same animation as the regular jump attack, maybe slightly more exaggerated - an overhead swing, not a side swipe.") */
   const leap = { ...fall, keys: more(fall.keys, large), air: 'leap', dmg: r2(h.dmg * L.dmg), post: r2(h.post * L.post), stam: m.stam + L.stam, chain: r2(b.chain + L.rest), dur: r2(b.dur + L.rest) };
-  for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold']) delete d[k];
+  for (const d of [fall, leap]) for (const k of ['lunge', 'heavyAt', 'told', 'light', 'third', 'hold', 'plain']) delete d[k];
   MOVES[third + '_fall'] = fall; MOVES[held + '_leap'] = leap;
 }
 airBlows('light3', 'thrust', 'heavy'); airBlows('fell', 'hew', 'cleave', K.topple, 1.12, 0.14); airBlows('heave', 'batter', 'smash', K.topple, 1.12, 0.14); airBlows('crown', 'drive', 'reap'); airBlows('gut', 'dash', 'pounce', K.plunge, 1.12);
@@ -566,9 +566,11 @@ for (const k in HANDS) HANDS[k].name = k;
        more. But a second held blow on the heels of the first (`heavy` seconds) is a chain of two, and owes the whole. A cast that is held is paid for in magicka, and is not counted so.
      - A blow turned with a parry, and an answer, wipe out what is owed. The bow has none of this: its string is its own pause.
    What the breath takes from one who fights well the last blow gives back, and no other: 2.0 for a sword's where it was 1.45, 1.35 for a dagger's (0.94), 2.6 for an
-   axe's and a mace's (2.05), 0.85 for a dart (0.6); a two-hander's lost nothing. `plain` on it is what it was, which a blow off a jump is still reckoned from.
+   axe's and a mace's (2.05), 0.85 for a dart (0.6); a two-hander's lost nothing. `plain` on it is what it was, and is all it does to an
+   enemy who has not been made to miss, turned or staggered (`earned`, actors/clearing.js; one too plain to count your blows pays any chain begun `look` seconds after the last breath): given to everybody it paid one who only clicks, who won the bouts at the tiltyard by it.
+   A blow off a jump is reckoned from `plain` too.
    A hand with no row here has `other`. All of it is in actors/player.js (`owes`, `mayStrike`) */
-export const END = { other: 1, steel: 1, axe: 1, mace: 1, great: 1.1, dagger: 0.6 /* its three are over in half a sword's time, and it lives by short openings */, staff: 1, wand: 0.9, bow: 0, cut: [0, 0.6, 0.8], keep: 0.35, heavy: 0.5 };
+export const END = { other: 1, steel: 1, axe: 1, mace: 1, great: 1.1, dagger: 0.6 /* its three are over in half a sword's time, and it lives by short openings */, staff: 1, wand: 0.9, bow: 0, cut: [0, 0.6, 0.8], keep: 0.35, heavy: 0.5, look: 0.35 };
 const FIRST = new Set(Object.values(HANDS).map((h) => h.quick));
 /* whether a quick blow is the last of its chain */
 export const ends = (def) => !!def.next && FIRST.has(def.next) && !FIRST.has(def.name) && !def.hold && !def.crit && !def.air;
