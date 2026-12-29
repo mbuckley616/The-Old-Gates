@@ -258,11 +258,11 @@ export const Grip = {
   },
   /* off an arm or a hand, for one who pushes on: over to his trunk or his face, wherever that is in reach the way they push. An arm is a way on to him, and never one to be left on */
   cross(p, wx, wz) {
-    if ((this.crossT || 0) > G.t) return false; this.crossT = G.t + 0.2; const B = Him.body, F = B.F, st = B.stones[this.on ? this.s : p.stone]; if (!st || st.way) return false; const x = p.pos.x, y = p.pos.y + GRAB.chest, z = p.pos.z, L = [];
-    for (let i = 0, o = 0; i < B.n; i++, o += W) { const l = B.left(o); if (l > 70 || !this.may(F[o + 10]) || F[o + 12] > x + 6 || F[o + 13] < x - 6 || F[o + 14] > y + 6 || F[o + 15] < y - 6 || F[o + 16] > z + 6 || F[o + 17] < z - 6) continue; nearest(x, y, z, F, o, _g); const dx = _g.x - x, dy = _g.y - y, dz = _g.z - z, d = Math.hypot(dx, dy, dz); if (d < 5.5 && (dx * wx + dz * wz > -0.2 * d)) L.push([d + l * 0.05, o, _g.x, _g.y, _g.z, d]); }
+    if ((this.crossT || 0) > G.t) return false; this.crossT = G.t + 0.2; const B = Him.body, F = B.F, st = B.stones[this.on ? this.s : p.stone]; if (!st || st.way) return false; const x = p.pos.x, y = p.pos.y + GRAB.chest, z = p.pos.z, L = [], R = p.pos.y > HERE.floor + 45 ? 10 : 5.5; /* (from high on a raised arm his neck is ten metres off, and the arm itself goes nowhere) */
+    for (let i = 0, o = 0; i < B.n; i++, o += W) { const l = B.left(o); if (l > 70 || !this.may(F[o + 10]) || F[o + 12] > x + R || F[o + 13] < x - R || F[o + 14] > y + R || F[o + 15] < y - R || F[o + 16] > z + R || F[o + 17] < z - R) continue; nearest(x, y, z, F, o, _g); const dx = _g.x - x, dy = _g.y - y, dz = _g.z - z, d = Math.hypot(dx, dy, dz); if (d < R && dx * wx + dz * wz > (d < 5.5 ? -0.2 : 0.35) * d) L.push([d + l * 0.05, o, _g.x, _g.y, _g.z, d]); }
     L.sort((a, b) => a[0] - b[0]); for (const [, o, a, b, c, d] of L.slice(0, 8)) {
       const hx = F[o + 9] * 0.3, hy = F[o + 10] * 0.3, hz = F[o + 11] * 0.3; if (B.crosses(x, y + 0.3, z, a + hx, b + hy + 0.2, c + hz)) continue; _g.set(a, b, c);
-      if (!this.on) { this.hold(p, { o }, _g); this.take(p, { o }); this.c.set(x, y, z); this.o.copy(this.c); this.n.set(-wx, 0, -wz).normalize(); this.m.copy(this.n); this.x0.set(0, -GRAB.chest, 0); this.k = 1; _g.set(a, b, c); } this.fly(_g, o, 0.25 + 0.09 * d, 0.1 + 0.12 * d); this.leap.out.set(0, 1, 0); return true;
+      if (!this.on) { this.hold(p, { o }, _g); this.take(p, { o }); this.c.set(x, y, z); this.o.copy(this.c); this.n.set(-wx, 0, -wz).normalize(); this.m.copy(this.n); this.x0.set(0, -GRAB.chest, 0); this.k = 1; _g.set(a, b, c); } this.fly(_g, o, 0.25 + 0.075 * d, 0.1 + 0.12 * d); this.leap.out.set(0, 1, 0); return true;
     }
     return false;
   },
