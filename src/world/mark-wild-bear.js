@@ -96,16 +96,16 @@ function* shape(o) {
   }
   /* the coat: long, and hung. Along the back it lies; from the flanks and the belly it falls in a skirt; the neck has a ruff on its under side */
   const back = [0, 0, 1], down = [0, -1, 0], T = trunk.slice(1, 9); yield;
-  coat(B, R, T, { u: U, v: V, n: 210, th: [0.15, Math.PI - 0.15], len: [0.22, 0.36], wid: 0.16, lift: 0.035, droop: 0.3, flow: back, col });
-  for (const th of [[-0.7, 0.4], [Math.PI - 0.4, Math.PI + 0.7]]) coat(B, R, T, { u: U, v: V, n: 130, th, len: [0.32, 0.52], wid: 0.15, lift: 0.06, droop: 1.1, flow: back, col });
-  coat(B, R, T, { u: U, v: V, n: 90, th: [Math.PI + 0.5, TAU - 0.5], len: [0.26, 0.42], wid: 0.12, lift: 0.05, droop: 2, flow: back, col });
-  coat(B, R, trunk.slice(0, 2), { u: U, v: V, n: 30, th: [0, TAU], len: [0.2, 0.32], wid: 0.14, lift: 0.04, droop: 0.7, flow: back, col });
-  coat(B, R, trunk.slice(6), { u: U, v: V, n: 110, th: [0, TAU], len: [0.18, 0.3], wid: 0.11, lift: 0.05, droop: 0.6, flow: back, col }); yield;
-  coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 46, th: [0.1, Math.PI - 0.1], len: [0.08, 0.13], wid: 0.07, lift: 0.03, droop: 0.05, flow: back, col: (y, r) => { const c = shade(fur, 0.92 + r() * 0.16); return [shade(c, 0.86), c]; } });
-  for (const [rings, n, len] of legs) { coat(B, R, rings.slice(0, 6), { n, th: [0, TAU], len, wid: 0.12, lift: 0.03, droop: 0.1, flow: down, col }); coat(B, R, rings.slice(2, 7), { n: 16, th: [0.7, 2.4], len: [0.26, 0.42], wid: 0.1, lift: 0.1, droop: 0.5, flow: down, col }); }
-  yield; for (let k = 0; k < 60; k++) { const t = R(), a = (R() - 0.5) * 1.9 - Math.PI / 2, z = -1.0 - t * 0.85, r = 0.42 - t * 0.16, n = [Math.cos(a), Math.sin(a), 0], c = shade(fur, 0.8 + R() * 0.25); tuft(B, [n[0] * r, 1.27 + t * 0.09 + n[1] * r, z], n, lay(n, [n[0] * 0.2, -1, 0.35], 0.08), 0.22 + R() * 0.2, 0.1, shade(c, 0.72), mix(c, ice, 0.4), t < 0.4 ? ['chest', 0.4, 'neck', 0.6] : ['neck', 1]); }
+  coat(B, R, T, { u: U, v: V, n: 357, th: [0.15, Math.PI - 0.15], len: [0.22, 0.36], wid: 0.090, lift: 0.035, droop: 0.3, flow: back, col });
+  for (const th of [[-0.7, 0.4], [Math.PI - 0.4, Math.PI + 0.7]]) coat(B, R, T, { u: U, v: V, n: 221, th, len: [0.32, 0.52], wid: 0.084, lift: 0.06, droop: 1.1, flow: back, col });
+  coat(B, R, T, { u: U, v: V, n: 153, th: [Math.PI + 0.5, TAU - 0.5], len: [0.26, 0.42], wid: 0.067, lift: 0.05, droop: 2, flow: back, col });
+  coat(B, R, trunk.slice(0, 2), { u: U, v: V, n: 51, th: [0, TAU], len: [0.2, 0.32], wid: 0.078, lift: 0.04, droop: 0.7, flow: back, col });
+  coat(B, R, trunk.slice(6), { u: U, v: V, n: 187, th: [0, TAU], len: [0.18, 0.3], wid: 0.062, lift: 0.05, droop: 0.6, flow: back, col }); yield;
+  coat(B, R, HEAD.slice(0, 3), { u: U, v: V, n: 78, th: [0.1, Math.PI - 0.1], len: [0.08, 0.13], wid: 0.039, lift: 0.03, droop: 0.05, flow: back, col: (y, r) => { const c = shade(fur, 0.92 + r() * 0.16); return [shade(c, 0.86), c]; } });
+  for (const [rings, n, len] of legs) { coat(B, R, rings.slice(0, 6), { n: Math.round(n * 1.9), th: [0, TAU], len, wid: 0.067, lift: 0.03, droop: 0.1, flow: down, col }); coat(B, R, rings.slice(2, 7), { n: 27, th: [0.7, 2.4], len: [0.26, 0.42], wid: 0.056, lift: 0.1, droop: 0.5, flow: down, col }); }
+  yield; for (let k = 0; k < 120; k++) { const t = R(), a = (R() - 0.5) * 1.9 - Math.PI / 2, z = -1.0 - t * 0.85, r = 0.42 - t * 0.16, n = [Math.cos(a), Math.sin(a), 0], c = shade(fur, 0.8 + R() * 0.25); tuft(B, [n[0] * r, 1.27 + t * 0.09 + n[1] * r, z], n, lay(n, [n[0] * 0.2, -1, 0.35], 0.08), 0.22 + R() * 0.2, 0.06, shade(c, 0.72), mix(c, ice, 0.4), t < 0.4 ? ['chest', 0.4, 'neck', 0.6] : ['neck', 1]); }
   /* ice, where the skirt has dragged: a bead at the end of a lock */
-  for (const s of [1, -1]) for (let k = 0; k < 16; k++) { const z = 1.2 - k * 0.14, l = 0.1 + R() * 0.14, w = z > 0.6 ? ['hips', 1] : z > -0.2 ? ['spine', 1] : ['chest', 1]; B.tube([{ p: [(0.5 + R() * 0.08) * s, 0.74 + R() * 0.06, z], ru: 0.022, rv: 0.022, w, c: 0xcfe2f0 }, { p: [0.55 * s, 0.7 - l, z], ru: 0.003, rv: 0.003, w, c: 0xf4fbff }], { u: U, v: [0, 0, 1], seg: 4 }); }
+  for (const s of [1, -1]) for (let k = 0; k < 9; k++) { const z = 1.25 - R() * 2.3, l = 0.04 + R() * R() * 0.2, w = z > 0.6 ? ['hips', 1] : z > -0.2 ? ['spine', 1] : ['chest', 1]; B.tube([{ p: [(0.5 + R() * 0.08) * s, 0.74 + R() * 0.06, z], ru: 0.016, rv: 0.02, w, c: 0xbfd2e0 }, { p: [0.55 * s, 0.7 - l, z], ru: 0.003, rv: 0.003, w, c: 0xf4fbff }], { u: U, v: [0, 0, 1], seg: 4 }); }
   yield; const geo = B.geometry(), nor = geo.attributes.normal; for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]); return geo;
 }
 export function buildWhite(i = 0) {
@@ -234,6 +234,6 @@ function attach(f, T) {
   const i = f.row.eye ? 0 : 1; f.rig = buildWhite(i); f.anim = new Anim(f.rig, f.scale * (i ? 1.05 : 1.14), T); f.beast0 = BEAR.beast; f.heavies = false; f.through = 0.6; f.rate = HUNT.slow; f.foot = walker(0.95, 0.42, 0.62, 0.52);
   const reset = f.reset.bind(f); f.reset = (...q) => { reset(...q); f.rate = HUNT.slow; f.hp0 = f.hpMax; f.rageDue = false; if (f.hunt) { f.hunt.stage = 'rest'; f.hunt.t = 0; f.hunt.huff = 0; f.hunt.on = null; } };
 }
-const KIND = { ...BEAR, hp: 250, power: 20, armor: 0.12, posture: 130, radius: 1.0, height: 2.0, nose: 2.6, mass: 6, sight: 34, leash: 75, turn: 6.5, keep: 3.6, gap: [0.7, 1.3], beast: MIND, think, hurt, attach, voice: '', gold: [0, 0], loot: [], name: 'White Bear' };
+const KIND = { ...BEAR, hp: 285, power: 20, armor: 0.12, posture: 130, radius: 1.0, height: 2.0, nose: 2.6, mass: 6, sight: 34, leash: 75, turn: 6.5, keep: 3.6, gap: [0.7, 1.3], beast: MIND, think, hurt, attach, voice: '', gold: [0, 0], loot: [], name: 'White Bear' };
 /* the pair, by the place each keeps: `a` stands in the open, `b` lies off to one side of the way to it */
 export const pair = (id, a, b) => [['a', a, 'b'], ['b', b, 'a']].map(([k, [x, z, yaw], other], i) => ({ kind: 'whitebear', id: `mark:wild:bear:${id}:${k}`, mate: `mark:wild:bear:${id}:${other}`, eye: i === 0, x, z, yaw, zone: 'mark', own: KIND, alone: true, grade: 4, asIs: true }));

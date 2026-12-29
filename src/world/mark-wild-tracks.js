@@ -4,7 +4,7 @@
    white at its lip, so that its edge is nowhere. It is a thing seen and a sign to be read (which way the second bear went), and nothing asks it
    anything: no print is saved, and none is laid on a floor, a road or bare rock */
 import { G } from '../game/ctx.js';
-import { Land } from './land.js';
+import * as Land from './land.js';
 import { lambert } from '../render/shared.js';
 import { roadD, waterD } from './mark-plan.js';
 

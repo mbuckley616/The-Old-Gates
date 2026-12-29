@@ -8,7 +8,7 @@
    None of it is nearer than 45 m to a road; every place and number is a first guess */
 import { Mesher } from './kit.js';
 import { lambert } from '../render/shared.js';
-import { Land } from './land.js';
+import * as Land from './land.js';
 import { mapMark } from './mapmarks.js';
 import { rng, sat, smooth, TAU } from '../core/util.js';
 import { pair } from './mark-wild-bear.js';
@@ -65,7 +65,7 @@ mapMark('mark', 'The Drifts', SH.x, SH.z, 'wood', { near: 60 });
 mapMark('mark', 'The Ring of Shields', ...AT.ring, 'post', { near: 60 });
 
 export const WILD = {
-  id: 'wild', order: 14, replaces: [], build, tick,
+  id: 'wild', order: 14, replaces: ['boulders'], build, tick,
   land: [{ box: [SH.x - 46, SH.x + 46, SH.z - 46, SH.z + 46], y: (x, z, h) => { const k = smooth(46, SH.r, Math.hypot(x - SH.x, z - SH.z)); return k > 0 ? h + (SH.y + (h - SH.y) * 0.06 - h) * k : h; } },
     { box: [AT.ring[0] - 22, AT.ring[0] + 22, AT.ring[1] - 22, AT.ring[1] + 22], y: (x, z, h) => { const k = smooth(22, 12, Math.hypot(x - AT.ring[0], z - AT.ring[1])); return k > 0 ? h + (90.4 + (h - 90.4) * 0.12 - h) * k : h; } }],
   clear: [{ x: SH.x, z: SH.z, r: 34 }, { x: 540, z: -280, r: 26 }, { x: 740, z: -320, r: 24 }, { x: AT.ringfire[0], z: AT.ringfire[1], r: 6 }, { x: 505, z: 495, r: 38 }],

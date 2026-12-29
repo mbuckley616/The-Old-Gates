@@ -19,7 +19,7 @@ import { heldItem } from '../actors/rig.js';
 import { Builder, tuft, lay, shade, mix, norm, keptShape } from '../actors/builder.js';
 import { lambert } from '../render/shared.js';
 import { clearBlow, parking, pressed, answered, clearingDue, cleared } from '../actors/clearing.js';
-import { Land } from './land.js';
+import * as Land from './land.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, TAU } from '../core/util.js';
 
 export const RING = { r: 8.6, close: 7.1, men: 9, gap: 1.0, leave: 3.2, hear: 60, shove: 7.5, half: 0.5, out: 4.5, beat: [2.6, 0.95, 1.5] };
@@ -53,16 +53,29 @@ export const LOOKS = [
 ];
 const CAPTAIN = { ...LOOK, skin: 0xb98464, hair: 0x5a2f1c, hairStyle: 'tail', beard: 0x6a3a22, beardFull: true, tunic: 0x7a2c22, sleeve: 0x4a2a22, armour: 0x4b3a2b, bracer: 0x3a2c20, gauntlet: 0x3a2c20, trousers: 0x2e2a26, bulk: 1.28, shoulders: 1.22, limb: 1.12 };
 /* a hide worn over the shoulders, hair out: for each a colour of its own. One made shape a colour, hung on the chest */
-const HIDES = [[0x6b5a48, 0x3c3128], [0x8b8478, 0x4e4a45], [0x4a3a2c, 0x2a211a], [0xd9d7d0, 0x8c8a86]];
+const HIDES = [[0x6b5a48, 0x3c3128], [0x8b8478, 0x4e4a45], [0x4a3a2c, 0x2a211a], [0x9a958a, 0x3a3633]];
 function* hide([fur, dark], big) {
   const B = new Builder([['root', null, 0, 0, 0]]), R = rng('mw:hide:' + fur), w = ['root', 1], W = big ? 0.32 : 0.25;
   /* a collar of it, and a fall down the back to the belt */
-  for (let k = 0; k < (big ? 190 : 120); k++) {
+  for (let k = 0; k < (big ? 420 : 280); k++) {
     const a = R() * TAU, up = R(), x = Math.cos(a) * (0.1 + (W - 0.06) * up), z = Math.sin(a) * (0.1 + 0.08 * up) + 0.02, y = 0.27 - 0.13 * up * up - (z < -0.06 ? 0.04 : 0), n = norm([Math.cos(a), 0.7 - up * 0.3, Math.sin(a) * 1.1]), c = shade(mix(dark, fur, R()), 0.85 + R() * 0.3);
-    tuft(B, [x, y, z], n, lay(n, [Math.cos(a) * 0.7, -1, Math.sin(a) * 0.5], 0.25), 0.1 + R() * 0.07, 0.05, shade(c, 0.7), c, w);
+    tuft(B, [x, y, z], n, lay(n, [Math.cos(a) * 0.7, -1, Math.sin(a) * 0.5], 0.25), 0.09 + R() * 0.08, 0.022, shade(c, 0.62), c, w);
   }
-  for (let k = 0; k < (big ? 150 : 90); k++) { const v = R(), u = (R() * 2 - 1) * (1 - v * 0.3), c = shade(mix(dark, fur, Math.abs(u) < 0.2 ? R() * 0.3 : R()), 0.85 + R() * 0.3), n = norm([u * 0.5, 0.1, 1]); tuft(B, [u * W * 0.85, 0.17 - v * (big ? 0.6 : 0.42), 0.17 + (big ? 0.03 : 0) - v * 0.02], n, lay(n, [u * 0.2, -1, 0.2], 0.12), 0.13 + R() * 0.07, 0.06, shade(c, 0.7), c, w); }
+  for (let k = 0; k < (big ? 330 : 200); k++) { const v = R(), u = (R() * 2 - 1) * (1 - v * 0.3), c = shade(mix(dark, fur, Math.abs(u) < 0.2 ? R() * 0.3 : R()), 0.85 + R() * 0.3), n = norm([u * 0.5, 0.1, 1]); tuft(B, [u * W * 0.85, 0.17 - v * (big ? 0.6 : 0.42), 0.17 + (big ? 0.03 : 0) - v * 0.02], n, lay(n, [u * 0.2, -1, 0.2], 0.12), 0.12 + R() * 0.08, 0.026, shade(c, 0.62), c, w); }
   yield; const g = B.geometry(), nor = g.attributes.normal; for (const [at, v] of B.lit) for (let i = 0; i < 3; i++) nor.setXYZ(at + i, v[0], v[1], v[2]); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g;
+}
+/* a round shield: planks with a painted field, a rim of hide, an iron boss and four bars. +x is its face, as every shield's is (actors/rig.js) */
+const PAINT = [[0x7a2c22, 0xb9a88a], [0x3c4d5c, 0xa8a294], [0x6a5a38, 0x2f2a24], [0x3b4a40, 0xb59a5c]];
+function roundShield(i, big) {
+  const g = new THREE.Mesh(keptShape('markshield' + i, function* () {
+    const p = [], c = [], n = 24, A = new THREE.Color(), put = (v, hex, k) => { A.set(hex).multiplyScalar(k); for (const q of v) { p.push(...q); c.push(A.r, A.g, A.b); } }, rim = 0.4, at = (r, a, x) => [x, Math.sin(a) * r, Math.cos(a) * r], bulge = (r) => 0.055 * (1 - (r / rim) ** 2);
+    const R = [0, 0.13, 0.25, 0.365, 0.4], [f0, f1] = PAINT[i];
+    for (let j = 0; j < 4; j++) for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU, r0 = R[j], r1 = R[j + 1], hex = j === 3 ? 0x4a3423 : (Math.floor(k / 3) % 2) === 0 ? f0 : f1, w = 0.86 + 0.24 * ((k * 7 + j * 3) % 5) / 5; const q = [at(r0, a, bulge(r0)), at(r0, b, bulge(r0)), at(r1, b, bulge(r1)), at(r1, a, bulge(r1))]; put([q[0], q[2], q[1], q[0], q[3], q[2]], hex, w); const u = q.map((v) => [v[0] - 0.022, v[1], v[2]]); put([u[0], u[1], u[2], u[0], u[2], u[3]], 0x6d5a45, w * 0.8); }
+    for (let k = 0; k < n; k++) { const a = k / n * TAU, b = (k + 1) / n * TAU, q = [at(rim, a, 0.004), at(rim, b, 0.004), at(rim, b, -0.022), at(rim, a, -0.022)]; put([q[0], q[2], q[1], q[0], q[3], q[2]], 0x3a2819, 1); }
+    for (let k = 0; k < 10; k++) { const a = k / 10 * TAU, b = (k + 1) / 10 * TAU, q = (r, a, x) => at(r, a, x); for (const [r0, x0, r1, x1, s] of [[0.1, 0.045, 0.075, 0.09, 0.9], [0.075, 0.09, 0, 0.115, 1.15]]) put([q(r0, a, x0), q(r1, b, x1), q(r0, b, x0), q(r0, a, x0), q(r1, a, x1), q(r1, b, x1)], 0x7f858c, s); }
+    for (let k = 0; k < 4; k++) { const a = k * Math.PI / 2 + 0.4, t = 0.014, u = [Math.sin(a), Math.cos(a)], s = [u[1] * t, -u[0] * t], e = (r, m) => [bulge(r) + 0.007, u[0] * r + s[0] * m, u[1] * r + s[1] * m]; put([e(0.1, 1), e(0.38, 1), e(0.38, -1), e(0.1, 1), e(0.38, -1), e(0.1, -1)], 0x5a5f66, 1); }
+    yield; const G2 = new THREE.BufferGeometry(); G2.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); G2.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); G2.computeVertexNormals(); return G2;
+  }), furMat()); g.castShadow = true; g.scale.setScalar(big ? 1.12 : 1); g.userData.kind = 'shield'; return g;
 }
 let FUR = null; const furMat = () => FUR || (FUR = lambert({ vertexColors: true }, { key: 'markhide' }));
 function wear(rig, i, big) { const m = new THREE.Mesh(keptShape('markhide' + i + (big ? 'b' : ''), () => hide(HIDES[i], big)), furMat()); m.castShadow = true; rig.bones.chest.add(m); return m; }
@@ -81,7 +94,7 @@ export class Ring {
   }
   /* where in the ring: spread to leave a gap at `face`, and evened out as it shuts */
   angle(o, shut) { const k = (TAU - RING.gap * (1 - shut)) / TAU; return this.face + RING.gap * 0.5 * (1 - shut) + o.base * k; }
-  raise() { for (const o of this.men) { if (o.rig) continue; o.rig = person({ ...o.look, scale: o.sc }, {}); wear(o.rig, o.hide, false); o.anim = new HumanAnim(o.rig, { scale: o.sc, r: rng('mw:man:' + o.n) }); o.anim.hold(heldItem(o.n % 3 ? 'axe' : 'sword'), heldItem('round_shield')); G.scene.add(o.rig.root); o.rig.root.visible = false; } }
+  raise() { for (const o of this.men) { if (o.rig) continue; o.rig = person({ ...o.look, scale: o.sc }, {}); wear(o.rig, o.hide, false); o.anim = new HumanAnim(o.rig, { scale: o.sc, r: rng('mw:man:' + o.n) }); o.anim.hold(heldItem(o.n % 3 ? 'axe' : 'sword'), roundShield(o.n % 4)); G.scene.add(o.rig.root); o.rig.root.visible = false; } }
   hide() { for (const o of this.men) if (o.rig) o.rig.root.visible = false; }
   place(dt, now) {
     for (const o of this.men) {
@@ -132,7 +145,7 @@ export class Ring {
       let da = on ? Math.abs(angDelta(this.pushA ?? 9, o.a)) : 9; const jolt = G.t - this.pushT < 0.4 && da < 0.6 ? 1 : 0;
       s.x = o.x + (jolt ? (o.x - this.x) / this.r * -0.25 : 0); s.z = o.z + (jolt ? (o.z - this.z) / this.r * -0.25 : 0); s.y = y; s.yaw = o.yaw; s.vx = o.vx; s.vz = o.vz; s.armed = !easy; s.block = on; s.alert = on;
       s.look.set(look.x, look.y + 1.5, look.z); if (this.st === 'wait' || this.st === 'in') s.look.set(p.pos.x, p.pos.y + 1.5, p.pos.z);
-      const n = o.n, bk = hb * (0.8 + 0.2 * Math.sin(n * 9)); s.gesture = easy ? null : on ? (bk > 0.02 && !jolt ? (P) => { P.rw = 0.8 * bk; P.rh.set(0.06, 1.24, -0.56); P.rd.set(-0.6, 0.4, -0.6); } : null) : (P) => { ease(P, 0.85, bk); P.rw = 0.9; P.rh.set(0.2 - 0.12 * bk, 1.08 + 0.1 * bk, -0.34 - 0.18 * bk); P.rd.set(-0.75, 0.35, -0.55); };
+      const n = o.n, bk = hb * (0.8 + 0.2 * Math.sin(n * 9)); s.gesture = easy ? null : on ? (bk > 0.02 && !jolt ? (P) => { P.rw = 0.8 * bk; P.rh.set(0.06, 1.24, -0.56); P.rd.set(-0.6, 0.4, -0.6); } : null) : (P) => { ease(P, 0.85, bk); P.rw = 0.9; P.rh.set(0.25 - 0.06 * bk, 1.08 + 0.08 * bk, -0.44 - 0.06 * bk); P.rd.set(-0.3 - 0.5 * bk, 0.62 - 0.2 * bk, -0.72); };
       A.update(dt, s);
     }
   }
@@ -176,7 +189,7 @@ function think(f, dt, tg, d) {
 }
 G.on('blocked', (tgt) => { if (tgt && tgt.cp) tgt.cp.hit = true; });
 function attach(f, T) {
-  f.rig = person(CAPTAIN, { who: f }); wear(f.rig, 3, true); f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.shieldM = heldItem('round_shield'); f.anim.hold(heldItem('axe'), f.shieldM); f.edge = null; f.shielded = true; f.heavies = false; f.through = 0.6;
+  f.rig = person(CAPTAIN, { who: f }); wear(f.rig, 3, true); f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.shieldM = roundShield(0, true); f.anim.hold(heldItem('axe'), f.shieldM); f.edge = null; f.shielded = true; f.heavies = false; f.through = 0.6;
   /* the second axe is in the shield's place from the first, and seen once that has gone */
   f.axeL = heldItem('axe'); f.axeL.visible = false; f.rig.bones.handL.add(f.axeL); const up = f.anim.update.bind(f.anim);
   /* it lies as the right hand's does, seen in a glass: the same line, turned over the middle of the body */
@@ -186,5 +199,5 @@ function attach(f, T) {
   f.meets = () => { const g = ring(); return !!g && g.id === f.id && g.st !== 'shut'; };
   const rs = f.reset.bind(f); f.reset = (...q) => { rs(...q); Object.assign(f.cp, { wait: 1.2, guard: 0, two: false, busy: false, hit: false }); f.cp.seq.length = 0; f.rate = 1; f.shielded = true; f.axeL.visible = false; if (!f.anim.shield) f.anim.hold(f.anim.item, f.shieldM); };
 }
-const KIND = { hp: 400, power: 19, posture: 120, armor: 0.2, poise: 1, scale: 1.16, height: 2.1, radius: 0.46, mass: 1.7, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 0, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
+const KIND = { hp: 400, power: 19, posture: 120, armor: 0.2, poise: 1, scale: 1.16, height: 2.1, radius: 0.46, mass: 1.7, walk: 1.5, run: 4.8, fight: 2.5, hurry: 4.8, turn: 6.5, sight: 30, leash: 60, keep: 1.5, gap: [1, 1], moves: [CUT, BACK, DROP, RUSH], staggerDur: 2.1, gold: [30, 45], loot: [], idle: 'stand', name: 'Captain of the Ring', think, attach };
 export const captain = (id, [x, z], yaw) => ({ kind: 'markcaptain', id, x, z, yaw, zone: 'mark', own: KIND, alone: true, unique: true, grade: 4, asIs: true });

@@ -33,7 +33,7 @@ const BONES = [
   ['aL', 'chest', 1.0, 3.0, -0.3], ['eL', 'aL', 1.22, 1.9, -0.38], ['wL', 'eL', 1.26, 0.86, -0.62], ['aR', 'chest', -1.0, 3.0, -0.3], ['eR', 'aR', -1.22, 1.9, -0.38], ['wR', 'eR', -1.26, 0.86, -0.62],
   ['tL', 'hips', 0.52, 1.42, 0.12], ['kL', 'tL', 0.62, 0.78, 0], ['fL', 'kL', 0.64, 0.16, 0.1], ['tR', 'hips', -0.52, 1.42, 0.12], ['kR', 'tR', -0.62, 0.78, 0], ['fR', 'kR', -0.64, 0.16, 0.1],
 ];
-const FUR = 0xd5dade, UNDER = 0x6f7c8a, HIDE = 0x3c4450, PALM = 0x2c313a, HORN = 0x4b4640, TUSK = 0xd9d3bf, ICE = 0xa9d3ec, EYE = 0x9fe6ff;
+const FUR = 0xe2e4e4, UNDER = 0x8f99a2, HIDE = 0x3c4450, PALM = 0x2c313a, HORN = 0x4b4640, TUSK = 0xd9d3bf, ICE = 0xa9d3ec, EYE = 0x9fe6ff;
 function* shape() {
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Z = [0, 0, 1], R = rng('snowtroll'), H = ['head', 1], J = ['jaw', 1];
   const col = (y, r) => { const c = shade(mix(UNDER, FUR, (y - 0.3) / 2.4), 0.84 + r() * 0.26); return [shade(c, 0.62), mix(c, 0xffffff, r() * 0.4)]; };
@@ -74,13 +74,16 @@ function* shape() {
   }
   const down = [0, -1, 0];
   /* the pelt: long locks, longest off the shoulders and the forearms, and a mane that stands out round the face */
-  coat(B, R, TR.slice(1, 8), { u: X, v: Z, n: 300, th: [0, Math.PI], len: [0.4, 0.72], wid: 0.19, lift: 0.07, droop: 0.2, flow: down, col }); yield;
-  coat(B, R, TR.slice(1, 7), { u: X, v: Z, n: 170, th: [Math.PI, TAU], len: [0.3, 0.55], wid: 0.17, lift: 0.05, droop: 0.2, flow: down, col });
-  coat(B, R, NK, { u: X, v: Y, n: 90, th: [0, TAU], len: [0.32, 0.55], wid: 0.15, lift: 0.16, droop: 0.9, flow: [0, 0, 1], col }); yield;
-  for (const [rings, n, len] of limbs) { coat(B, R, rings, { u: X, v: Z, n, th: [0, TAU], len, wid: 0.15, lift: 0.07, droop: 0.1, flow: down, col }); yield; }
-  for (let k = 0; k < 90; k++) { const a = R() * TAU, ph = R() * 1.5, s = k % 2 ? 1 : -1, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], [c0, c1] = col(3.2, R); tuft(B, [1.0 * s + n[0] * 0.56, 3.1 + n[1] * 0.52, -0.26 + n[2] * 0.58], n, lay(n, [n[0] * 0.6, -1, n[2] * 0.5], 0.1), 0.42 + R() * 0.34, 0.18, c0, c1, ['chest', 0.5, s > 0 ? 'aL' : 'aR', 0.5]); }
-  for (let k = 0; k < 64; k++) { const a = -0.35 + (Math.PI + 0.7) * R(), n = norm([Math.cos(a), Math.sin(a), 0.25]), [c0, c1] = col(3, R); tuft(B, [n[0] * 0.37, 3.1 + n[1] * 0.34, -1.12 - R() * 0.12], n, lay(n, [n[0], n[1] * 0.2 - 0.5, 0.8], 0.3), 0.24 + R() * 0.24, 0.13, c0, c1, H); }
-  for (let k = 0; k < 22; k++) { const x = (R() - 0.5) * 0.52, [c0, c1] = col(2.4, R); tuft(B, [x, 2.72, -1.2 - R() * 0.36], [0, -1, 0], lay([0, -1, 0], [x * 0.4, -1, 0.1], 0.6), 0.34 + R() * 0.4, 0.1, c0, c1, J); }
+  coat(B, R, TR.slice(1, 8), { u: X, v: Z, n: 480, th: [0, Math.PI], len: [0.4, 0.72], wid: 0.110, lift: 0.07, droop: 0.2, flow: down, col }); yield;
+  coat(B, R, TR.slice(1, 7), { u: X, v: Z, n: 272, th: [Math.PI, TAU], len: [0.3, 0.55], wid: 0.099, lift: 0.05, droop: 0.2, flow: down, col });
+  coat(B, R, NK, { u: X, v: Y, n: 144, th: [0, TAU], len: [0.32, 0.55], wid: 0.087, lift: 0.16, droop: 0.9, flow: [0, 0, 1], col }); yield;
+  for (const [rings, n, len] of limbs) { coat(B, R, rings, { u: X, v: Z, n: Math.round(n * 1.6), th: [0, TAU], len, wid: 0.087, lift: 0.07, droop: 0.1, flow: down, col }); yield; }
+  /* and the hump, which is what is seen of it when it stoops */
+  for (let k = 0; k < 420; k++) { const a = R() * TAU, h = R(), y = 2.95 + h * 0.98, q = Math.sqrt(Math.max(0.05, 1 - ((y - 2.7) / 1.3) ** 2)), n = norm([Math.cos(a), 0.35 + h * 0.9, Math.sin(a)]), z = Math.sin(a) * (Math.sin(a) > 0 ? 1.06 : 0.56) * q - 0.08, [c0, c1] = col(3.2, R); tuft(B, [Math.cos(a) * 1.12 * q, y, z], n, lay(n, [Math.cos(a) * 0.4, -0.7, 0.8], 0.09), 0.34 + R() * 0.3, 0.1, c0, c1, ['chest', 1]); }
+  yield;
+  for (let k = 0; k < 160; k++) { const a = R() * TAU, ph = R() * 1.5, s = k % 2 ? 1 : -1, n = [Math.sin(ph) * Math.cos(a), Math.cos(ph), Math.sin(ph) * Math.sin(a)], [c0, c1] = col(3.2, R); tuft(B, [1.0 * s + n[0] * 0.56, 3.1 + n[1] * 0.52, -0.26 + n[2] * 0.58], n, lay(n, [n[0] * 0.6, -1, n[2] * 0.5], 0.1), 0.42 + R() * 0.34, 0.1, c0, c1, ['chest', 0.5, s > 0 ? 'aL' : 'aR', 0.5]); }
+  for (let k = 0; k < 110; k++) { const a = -0.35 + (Math.PI + 0.7) * R(), n = norm([Math.cos(a), Math.sin(a), 0.25]), [c0, c1] = col(3, R); tuft(B, [n[0] * 0.37, 3.1 + n[1] * 0.34, -1.12 - R() * 0.12], n, lay(n, [n[0], n[1] * 0.2 - 0.5, 0.8], 0.3), 0.24 + R() * 0.24, 0.075, c0, c1, H); }
+  for (let k = 0; k < 40; k++) { const x = (R() - 0.5) * 0.52, [c0, c1] = col(2.4, R); tuft(B, [x, 2.72, -1.2 - R() * 0.36], [0, -1, 0], lay([0, -1, 0], [x * 0.4, -1, 0.1], 0.6), 0.34 + R() * 0.4, 0.06, c0, c1, J); }
   yield; /* ice in it: blades off the shoulders and down the spine, and a fringe of it at each forearm */
   const spike = (p, d, l, r, w, c = ICE) => { const q = (k) => [p[0] + d[0] * l * k, p[1] + d[1] * l * k, p[2] + d[2] * l * k], u = Math.abs(d[1]) > 0.8 ? X : Y, v = Math.abs(d[1]) > 0.8 ? Z : X; B.tube([{ p: q(0), ru: r, rv: r * 0.7, w, c: shade(c, 0.72) }, { p: q(0.55), ru: r * 0.6, rv: r * 0.42, w, c }, { p: q(1), ru: 0.004, rv: 0.004, w, c: 0xf2fbff }], { u, v, seg: 5 }); };
   for (const s of [1, -1]) { for (let k = 0; k < 9; k++) { const an = R() * 2.6 - 0.4, up = 0.4 + R() * 0.8, n = norm([Math.cos(an) * Math.cos(up) * s, Math.sin(up), Math.sin(an) * Math.cos(up)]); spike([1.0 * s + n[0] * 0.44, 3.1 + n[1] * 0.42, -0.26 + n[2] * 0.44], norm([n[0], n[1] + 0.5, n[2] + 0.3]), 0.3 + R() * 0.42, 0.08 + R() * 0.05, ['chest', 0.5, s > 0 ? 'aL' : 'aR', 0.5]); } for (let k = 0; k < 9; k++) { const y = 0.95 + k * 0.09; spike([(1.3 + R() * 0.2) * s, y, -0.2 - R() * 0.2], [0.05 * s, -1, 0.08], 0.22 + R() * 0.24, 0.035, [s > 0 ? 'eL' : 'eR', 1]); } }
@@ -96,7 +99,7 @@ function build() {
    One recipe for both, so that they are of a kind at a glance: `rock` 0 is all snow. Flat-faced below, round above */
 const kept = new Map();
 export function lump(seed, r, rock, squat = 0.72) {
-  const g = new THREE.IcosahedronGeometry(1, 3).toNonIndexed(), p = g.attributes.position, c = [], A = new THREE.Color(0x4c5058), D = new THREE.Color(0x33363d), S0 = new THREE.Color(0xdde6f0), S1 = new THREE.Color(0xb4c4da), q = new THREE.Color(), v = new V3(), at = (x, y, z) => { const n = vnoise(x * 1.7 + y, z * 1.7 - y * 0.8, seed) - 0.5, m = vnoise(x * 4 + y * 2, z * 4 - y, seed + 7) - 0.5; return 1 + n * 0.55 + m * 0.12; };
+  const g = new THREE.IcosahedronGeometry(1, rock ? 4 : 8).toNonIndexed(), p = g.attributes.position, c = [], A = new THREE.Color(0x4c5058), D = new THREE.Color(0x33363d), S0 = new THREE.Color(0xdde6f0), S1 = new THREE.Color(0xb4c4da), q = new THREE.Color(), v = new V3(), at = (x, y, z) => { const n = vnoise(x * 1.7 + y, z * 1.7 - y * 0.8, seed) - 0.5, m = vnoise(x * 4 + y * 2, z * 4 - y, seed + 7) - 0.5; return 1 + n * (rock ? 0.5 : 0.3) + m * (rock ? 0.12 : 0.05); };
   for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i); const k = at(v.x, v.y, v.z), cap = rock ? smooth(0.2, 0.5, v.y + (vnoise(v.x * 3, v.z * 3, seed + 3) - 0.5) * 0.5) * 0.09 : 0; p.setXYZ(i, v.x * (k + cap) * r, v.y * (k + cap) * r * squat, v.z * (k + cap) * r * 0.9); }
   g.computeVertexNormals(); const n = g.attributes.normal;
   for (let i = 0; i < p.count; i += 3) { const x = p.getX(i) / r, y = (p.getY(i) + p.getY(i + 1) + p.getY(i + 2)) / (3 * r * squat), z = p.getZ(i) / r, up = n.getY(i), sn = rock ? smooth(0.18, 0.5, y + (vnoise(x * 3, z * 3, seed + 3) - 0.5) * 0.5) * sat(up * 2.4 + 0.5) : 1, t = vnoise(x * 5 + y, z * 5, seed + 5); q.copy(A).lerp(D, t).lerp(t > 0.5 ? S0 : S1, sn > 0.5 ? 1 : 0); if (!rock) q.copy(S1).lerp(S0, sat(up * 0.9 + 0.35)); for (let j = 0; j < 3; j++) c.push(q.r, q.g, q.b); }
@@ -107,7 +110,7 @@ export function lump(seed, r, rock, squat = 0.72) {
 let MAT = null; const mat = () => MAT || (MAT = lambert({ vertexColors: true }));
 const once = (k, make) => { if (!kept.has(k)) { const g = make(); g.dispose = () => {}; kept.set(k, g); } return kept.get(k); };
 /* locks of hair that have come through the snow over it */
-function locks() { const B = new Builder([['root', null, 0, 0, 0]]), R = rng('mw:locks'); for (let k = 0; k < 26; k++) { const a = R() * TAU, r = 0.35 + R() * 1.0, n = norm([Math.cos(a) * r * 0.5, 1, Math.sin(a) * r * 0.5]); tuft(B, [Math.cos(a) * r, 0.98 - r * r * 0.32, Math.sin(a) * r * 0.9], n, lay(n, [Math.cos(a), -0.1, 0.6], 0.3), 0.22 + R() * 0.24, 0.09, 0x55616e, 0x9aa6b2, ['root', 1]); } const g = B.geometry(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g; }
+function locks() { const B = new Builder([['root', null, 0, 0, 0]]), R = rng('mw:locks'); for (let k = 0; k < 26; k++) { const a = R() * TAU, r = 0.35 + R() * 1.0, n = norm([Math.cos(a) * r * 0.5, 1, Math.sin(a) * r * 0.5]); tuft(B, [Math.cos(a) * r, 1.0 - r * r * 0.34, Math.sin(a) * r * 0.9], n, lay(n, [Math.cos(a), -0.1, 0.6], 0.16), 0.2 + R() * 0.2, 0.035, 0x5a6470, 0x7e8993, ['root', 1]); } const g = B.geometry(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); return g; }
 
 /* ---------------- its own shapes ---------------- */
 const key = (t, k) => { if (t <= k[0][0]) return k[0][1]; for (let i = 1; i < k.length; i++) if (t <= k[i][0]) { const a = k[i - 1], b = k[i], u = smooth(a[0], b[0], t); return typeof a[1] === 'number' ? a[1] + (b[1] - a[1]) * u : a[1].map((v, j) => v + (b[1][j] - v) * u); } return k[k.length - 1][1]; };
@@ -223,5 +226,5 @@ function attach(f, T0) {
   f.onStagger = (dur) => { const m = f.mind; if (m.st === 'stuck') { f.post = 0; return; } if (m.st !== 'up') { f.post = 0; return; } stag(dur); };
   f.onDie = (from, kx, kz) => { f.mind.under(false); die(from, kx, kz); };
 }
-const KIND = { ...TROLL, hp: 480, power: 26, armor: 0.18, posture: 420, run: 4.4, fight: 2.4, turn: 2.8, sight: 24, leash: 27, gap: [0.9, 1.5], moves: [S.sweep, S.smash, S.stamp, S.throw, S.grab], idle: 'stand', voice: '', gold: [0, 0], loot: [], unique: false, boss: false, think, attach, name: 'Snow Troll' };
+const KIND = { ...TROLL, hp: 480, power: 26, armor: 0.18, posture: 420, run: 4.4, fight: 2.4, turn: 2.8, sight: 24, leash: 27, gap: [0.9, 1.5], moves: [S.sweep, S.smash, S.stamp, S.throw, S.grab], idle: 'stand', voice: '', gold: [0, 0], loot: [], unique: true, boss: false, think, attach, name: 'Snow Troll' };
 export const troll = (id, [x, z, yaw]) => ({ kind: 'snowtroll', id: 'mark:wild:troll:' + id, x, z, yaw, zone: 'mark', own: KIND, alone: true, grade: 5, asIs: true });

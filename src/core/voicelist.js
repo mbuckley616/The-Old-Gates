@@ -39,6 +39,7 @@ export function voiceOf(e) {
   if (!e) return null; if (e === G.player) return [lookOf(S.c && S.c.look).voice, 1];
   const t = e.type || e.kind, h = hash(e.id || t), size = 1 + ((h >>> 8) % 100 / 100 - 0.5) * 0.1;
   if (t === 'wolf') return ['wolf', size * 1.03]; if (t === 'alpha') return ['wolf', 0.86];
+  if (t === 'whitebear') return ['bear', size * 0.9]; if (t === 'snowtroll') return ['troll', size * 0.94]; if (t === 'markcaptain') return ['outlaw2', 0.94];   /* the Mark's (Session 4016) */
   if (t === 'bear' || t === 'boar' || t === 'goat' || t === 'troll' || t === 'dead') return [t, size];
   if (!e.bloodless && MEN.has(t)) return [e.row && e.row.look && e.row.look.woman ? 'woman' : h & 1 ? 'outlaw' : 'outlaw2', t === 'chief' || t === 'chieftain' ? 0.94 : size];
   return null;

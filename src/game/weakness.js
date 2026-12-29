@@ -32,6 +32,7 @@ export const KIND = {
   dead: F.dead, wraith: F.spirit, sentinel: { weight: 1.25, as: 'bone' },
   bandit: worn, archer: worn, chief: worn,   /* the steel that comes with the third grade (game/grades.js) */
   boar: F.beast, stalker: F.beast, mimic: F.beast, bear: by(1.25, { arrow: 1, as: 'beast' }), troll: by(1.2, { arrow: 1, as: 'beast' }),
+  whitebear: by(1.25, { arrow: 1, as: 'beast' }), snowtroll: by(1.2, { arrow: 1, as: 'beast' }),   /* the Mark's (Session 4016). Its captain fights as you do, and is plain */
   deer: F.small, goat: F.small, spider: { arrow: 1.8, as: 'beast' } /* (Michael's: "very weak to swords/arrows"; two arrows, as two blows of a sword) */,
   /* the gargoyle falls to arrows while it is up, and cracks under a mace when it is down */
   gargoyle: (f) => (f.gg && ALOFT.has(f.gg.state) ? HIGH : LOW),
