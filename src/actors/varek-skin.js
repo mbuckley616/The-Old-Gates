@@ -186,12 +186,12 @@ function hand(M, sx, ax) {
     d += back * 0.0042 * gs(ly - 0.012, 0.0085) * gs(z - 0.0165, 0.0075);                              /* the bone at the wrist's outer side */
     d -= palm * 0.0035 * gs(z - 0.002, 0.014) * gs(ly + 0.05, 0.026); d += palm * 0.0065 * gs(z + 0.019, 0.011) * gs(ly + 0.036, 0.02) + palm * 0.0035 * gs(z - 0.022, 0.009) * gs(ly + 0.045, 0.026);
     d += palm * 0.0022 * gs(Math.abs(z + 0.002) - 0.004, 0.0022) * sm(-0.004, 0.02, ly) * sm(0.2, 0.05, ly);   /* the two cords inside the wrist */
-    z -= 0.0075 * gs(ly + 0.052, 0.02) * sm(0.004, 0.034, -z) * (1 - 0.3 * back); const l = Math.hypot(c, s) || 1; return { p: W(k[1] + x + (d * c) / l, ly + slope, k[4] + z), c: [1, 0.96, 0.95], w: wmix(fo, hd, sm(0.026, -0.012, ly)), uv: HANDUV(sx, i / (nu - 1), ly) };
+    z -= 0.0075 * gs(ly + 0.052, 0.02) * sm(0.004, 0.034, -z) * (1 - 0.3 * back); const l = Math.hypot(c, s) || 1; return { p: W(k[1] + x + (d * c) / l, ly + slope, k[4] + z), c: [0.88, 0.84, 0.83], w: wmix(fo, hd, sm(0.026, -0.012, ly)), uv: HANDUV(sx, i / (nu - 1), ly) };
   }, { wrap: true, capB: true, out: (p) => [p[0] - sx * (ax + 0.01), 0, p[2]] });
   FIN.forEach(([ky, z0, la, lb, lc, r], f) => {
     const y0 = ky, Y = [0.014, 0.002, -la * 0.3, -la * 0.62, -la + 0.007, -la + 0.001, -la - 0.006, -la - lb * 0.5, -la - lb + 0.005, -la - lb, -la - lb - 0.005, -la - lb - lc * 0.45, -la - lb - lc * 0.76, -la - lb - lc * 0.93, -la - lb - lc], RR = [1.14, 1.18, 1.0, 0.9, 1.0, 1.07, 0.97, 0.8, 0.88, 0.93, 0.86, 0.79, 0.72, 0.5, 0.16], B = (ly) => { const t = -(ly); return t < la / 2 ? wmix(hd, { [`f${f}a${S}`]: 1 }, sm(-0.01, 0.011, t)) : t < la + lb / 2 ? wmix({ [`f${f}a${S}`]: 1 }, { [`f${f}b${S}`]: 1 }, sm(la - 0.007, la + 0.007, t)) : wmix({ [`f${f}b${S}`]: 1 }, { [`f${f}c${S}`]: 1 }, sm(la + lb - 0.006, la + lb + 0.006, t)); };
     const at = (j, a, g = 0) => { const c = -Math.cos(a), s = Math.sin(a), ly = Y[j], jt = Math.max(gs(ly + la, 0.0055), 0.7 * gs(ly + la + lb, 0.0045)), rr = r * RR[j] + g; return W(PX + c * rr * (0.94 + 0.16 * jt * Math.max(0, c)) - (j > 10 ? 0.0012 * (j - 10) * 0.35 : 0), y0 + ly, z0 + s * rr * (0.95 + 0.06 * jt)); };
-    M.grid(10, Y.length, (i, j) => { const a = (i / 9) * PI * 2, k = Math.max(gs(Y[j] + la, 0.005), gs(Y[j] + la + lb, 0.004)), bk = Math.max(0, -Math.cos(a)); return { p: at(j, a), c: mixc(mul(SKIN, 0.97), [SKIN[0] * 1.0, SKIN[1] * 0.78, SKIN[2] * 0.74], 0.25 + 0.4 * k * bk + 0.3 * sm(8, 13, j)).map((v) => v * (1 - 0.12 * k * bk - (j < 2 ? 0.12 : 0))), w: B(Y[j]), uv: BLANK }; }, { wrap: true, capB: true, out: (p) => [p[0] - sx * (ax + PX), 0, p[2] - z0] });
+    M.grid(10, Y.length, (i, j) => { const a = (i / 9) * PI * 2, k = Math.max(gs(Y[j] + la, 0.005), gs(Y[j] + la + lb, 0.004)), bk = Math.max(0, -Math.cos(a)); return { p: at(j, a), c: mixc(mul(SKIN, 0.97), [SKIN[0] * 1.0, SKIN[1] * 0.78, SKIN[2] * 0.74], 0.3 + 0.4 * k * bk + 0.3 * sm(8, 13, j)).map((v) => v * (0.92 - 0.3 * k * (0.4 + 0.6 * bk) - 0.22 * (1 - bk) - (j < 2 ? 0.1 : 0))), w: B(Y[j]), uv: BLANK }; }, { wrap: true, capB: true, out: (p) => [p[0] - sx * (ax + PX), 0, p[2] - z0] });
     /* the nail, long and flat */
     M.grid(4, 4, (i, j) => { const ly = -la - lb - lc * lerp(0.42, 1.06, j / 3), a = PI + (i - 1.5) * 0.5, rr = r * lerp(0.86, 0.7, j / 3); return { p: W(PX - Math.cos(a) * rr * 0.98 - 0.0009, y0 + ly, z0 + Math.sin(a) * rr * 0.92), c: j === 3 ? [0.5, 0.46, 0.4] : j === 0 ? [0.32, 0.25, 0.23] : [0.42, 0.34, 0.32], w: { [`f${f}c${S}`]: 1 }, uv: BLANK }; }, { out: (p) => [sx, 0, 0] });
   });
@@ -202,13 +202,13 @@ function hand(M, sx, ax) {
   M.grid(4, 4, (i, j) => { const t = L0 + L1 + L2 * lerp(0.4, 1.04, j / 3), a = (i - 1.5) * 0.52; return { p: tp(t, a, lerp(0.0097, 0.0066, j / 3)), c: j === 3 ? [0.5, 0.46, 0.4] : j === 0 ? [0.32, 0.25, 0.23] : [0.42, 0.34, 0.32], w: { ['tc' + S]: 1 }, uv: BLANK }; }, { out: (p) => [sx * U[0], U[1], U[2]] });
 }
 
-export function skinGeometry(defs, ax) { const M = new Sheets(defs); head(M); neck(M); for (const sx of [1, -1]) hand(M, sx, ax); return M.geometry(); }
+export function* skinGeometry(defs, ax) { const M = new Sheets(defs); head(M); yield; neck(M); yield; for (const sx of [1, -1]) { hand(M, sx, ax); yield; } return M.geometry(); }
 
 // ---- what is painted on it
 /* The marks: pale raised lines under the skin that branch as veins do, crossed by short strokes as a script is (canon Part
    III; Michael's line of 12 Oct 2026). They have climbed one side of the scalp, his left, from before the ear to the crown,
    and lie over the backs of both hands and down the inside of the wrists. Points are [across, height] on the head. */
-export function paintSkin(size = 1024) {
+export function* paintSkin(size = 1024) {
   const W = size, H = size, mk = () => { const c = document.createElement('canvas'); c.width = W; c.height = H; return c; }, col = mk(), hi = mk(), a = col.getContext('2d'), b = hi.getContext('2d'), k = size / 1024;
   const base = '#827b78'; a.fillStyle = base; a.fillRect(0, 0, W, H); b.fillStyle = '#808080'; b.fillRect(0, 0, W, H);
   const X = (u) => u * W, Y = (v) => (1 - v) * H; let seed = 1; const r = () => roll(seed++, 3);
@@ -217,6 +217,7 @@ export function paintSkin(size = 1024) {
   for (let i = 0; i < 240; i++) blob(a, r(), r(), 0.012 + 0.05 * r(), 0.01 + 0.035 * r(), ['#6e5553', '#a89f96', '#625c66', '#85776a', '#b0a79f'][i % 5], 0.1 + 0.16 * r());
   const uv = (x, y) => [uOf(phiAt(x, y)), vOf(y)], face = (x, y, rx, ry, c, al) => { for (const s of [1, -1]) { const p = uv(x * s, y), q = uv((x + rx) * s, y); blob(a, p[0], p[1], Math.abs(q[0] - p[0]), ry / (TOP - CHIN) * HV, c, al); } };
   face(0.029, 1.683, 0.023, 0.017, '#3a282b', 0.72); face(0.017, 1.686, 0.012, 0.013, '#3a2529', 0.55); face(0.03, 1.672, 0.02, 0.009, '#55383c', 0.5); face(0.0475, 1.63, 0.022, 0.03, '#50464a', 0.42); face(0.055, 1.66, 0.014, 0.008, '#b3aaa2', 0.35); face(0.004, 1.65, 0.008, 0.013, '#8d6a65', 0.35); face(0.012, 1.641, 0.006, 0.006, '#70494a', 0.4); face(0.02, 1.585, 0.028, 0.02, '#857d7c', 0.4); face(0.066, 1.722, 0.018, 0.024, '#514a52', 0.5); face(0.015, 1.735, 0.035, 0.02, '#afa69e', 0.4);
+  yield;
   /* the lips: hardly redder than the rest */
   { a.save(); a.lineCap = 'round'; const P = []; for (let i = 0; i <= 20; i++) { const x = lerp(-MW, MW, i / 20); P.push([x, MOUTH]); } for (const [dy, w, c, al] of [[0.0026, 5, '#7d5e5b', 0.38], [-0.0038, 7, '#866a65', 0.36], [0, 1.6, '#2c1a1b', 0.8]]) { a.globalAlpha = al; a.strokeStyle = c; a.lineWidth = w * k * 1.6; a.filter = `blur(${1.2 * k}px)`; a.beginPath(); P.forEach(([x, y], i) => { const e = 1 - Math.pow(Math.abs(x) / MW, 3), q = uv(x, y + dy * e); if (i) a.lineTo(X(q[0]), Y(q[1])); else a.moveTo(X(q[0]), Y(q[1])); }); a.stroke(); } a.restore(); }
   /* a line on the head, through points: thin at its ends. `d` how deep (under nought, raised) */
@@ -239,19 +240,23 @@ export function paintSkin(size = 1024) {
   /* down the cheeks, the lines a face gets that has not smiled: long, falling, close together in the hollow */
   both([[0.0178, 1.647], [0.023, 1.638], [0.0295, 1.624], [0.0325, 1.612], [0.0322, 1.602]], 2.6, 1, '#4b3a3b', 0.55); both([[0.0285, 1.61], [0.0305, 1.6], [0.029, 1.588], [0.0265, 1.579]], 2, 0.8, INK, 0.45); both([[0.0385, 1.646], [0.041, 1.634], [0.0395, 1.621]], 1.8, 0.4, INK, 0.2); both([[0.0445, 1.64], [0.0475, 1.625], [0.045, 1.606], [0.0425, 1.597]], 1.7, 0.42, INK, 0.2); both([[0.0365, 1.614], [0.037, 1.602], [0.034, 1.588]], 1.6, 0.4, INK, 0.2); both([[0.0215, 1.6065], [0.0175, 1.5975], [0.009, 1.5945]], 1.8, 0.65, INK, 0.36);
   for (let i = 0; i < 9; i++) { const x = -0.02 + i * 0.005; stroke([[x, 1.6195], [x * 1.05, 1.6245 + 0.0015 * r()]], 1, 0.45, INK, 0.22); stroke([[x, 1.608], [x * 1.04, 1.603]], 1, 0.35, INK, 0.18); }   /* over and under the lips */
+  yield;
   /* fine crossing lines everywhere on the face and the scalp's own creases */
   for (let i = 0; i < 260; i++) { const y = 1.575 + 0.2 * r(), x = (r() - 0.5) * 0.13, an = 0.5 + 2.4 * r(), l = 0.003 + 0.007 * r(); stroke([[x, y], [x + Math.cos(an) * l, y - Math.sin(an) * l * 0.8]], 0.8, 0.16 + 0.16 * r(), INK, 0.07 + 0.07 * r()); }
+  yield;
   /* veins at the temples, raised and a little blue */
   both([[0.0625, 1.703], [0.059, 1.7135], [0.0625, 1.7235], [0.0585, 1.735], [0.06, 1.7475]], 3, -0.55, '#7a7480', 0.3); both([[0.0625, 1.7235], [0.0665, 1.7315], [0.0655, 1.742]], 2.2, -0.4, '#7a7480', 0.25);
   /* pores and age: specks */
   for (let i = 0; i < 2600; i++) { const u = r(), v = r() * 0.98; b.globalAlpha = 0.1 + 0.16 * r(); b.fillStyle = r() < 0.6 ? '#303030' : '#d0d0d0'; b.fillRect(X(u), Y(v), (1 + 1.6 * r()) * k, (1 + 1.6 * r()) * k); } b.globalAlpha = 1;
   for (let i = 0; i < 60; i++) blob(a, r(), 0.3 + 0.26 * r(), 0.002 + 0.006 * r(), 0.002 + 0.005 * r(), '#7a6458', 0.35);
+  yield;
   /* eyebrows: hardly there, grey */
   for (const s of [1, -1]) for (let i = 0; i < 34; i++) { const t = i / 34, x = lerp(0.013, 0.053, t), y = 1.6995 + 0.0058 * Math.sin(t * 2.4) - 0.003 * t * t + 0.0022 * (r() - 0.5); stroke([[x * s, y], [(x + 0.0045) * s, y + 0.0008]], 0.9, -0.15, '#4c4545', 0.42 * (1 - 0.5 * t)); }
   /* THE MARKS on the scalp: a point is [angle round from the brow in degrees, his left the lower numbers; height] */
   const sc = (g, y) => [uOf(g * D), vOf(y)], mark = (pts, w = 2.8) => stroke(pts, w, -1, PALE, 0.8, sc);
   mark([[-62, 1.7], [-58, 1.714], [-63, 1.729], [-55, 1.744], [-60, 1.758], [-50, 1.773], [-56, 1.787]], 3.4); mark([[-63, 1.729], [-74, 1.7345], [-84, 1.745], [-97, 1.747], [-110, 1.7575], [-126, 1.758]], 3); mark([[-55, 1.744], [-43, 1.7475], [-35, 1.757], [-24, 1.7595]], 2.6); mark([[-60, 1.758], [-73, 1.766], [-87, 1.7655], [-103, 1.775]], 2.4); mark([[-84, 1.745], [-86, 1.732], [-94, 1.721], [-93, 1.709]], 2.4); mark([[-110, 1.7575], [-113, 1.744], [-124, 1.735], [-125, 1.722]], 2.2); mark([[-35, 1.757], [-37, 1.769], [-29, 1.779]], 2.2); mark([[-50, 1.773], [-36, 1.782], [-20, 1.79]], 2.2); mark([[-62, 1.7], [-68, 1.6885], [-66, 1.678]], 2); mark([[-126, 1.758], [-141, 1.768], [-158, 1.7665]], 2.2);
   for (const [g, y, w, t] of [[-61, 1.7225, 9, 0.004], [-58, 1.752, -9, 0.004], [-100, 1.7485, -5, -0.008], [-44, 1.7475, 4, -0.008], [-90, 1.7265, 7, -0.004], [-119, 1.7395, 7, 0.004], [-53, 1.767, 8, 0.004], [-80, 1.766, 4, 0.007], [-37, 1.768, -7, 0.003], [-72, 1.734, 3, -0.008]]) mark([[g, y], [g + w * 0.5, y + t * 0.7], [g + w, y + t]], 1.7);   /* and short strokes off them, each to one side */
+  yield;
   /* the neck: rings of age, and its cords' shade */
   for (let i = 0; i < 9; i++) { const v = 0.6 + 0.09 * r(), u0 = 0.3 + 0.1 * r(); stroke([[u0, v], [0.5, v - 0.006 + 0.004 * r()], [0.6 + 0.1 * r(), v + 0.002]], 1.6, 0.6, INK, 0.3, (x, y) => [x, y]); }
   /* the hands: veins over the back, creases at the knuckles, and the marks (0.5 of the way round is the middle of the back) */

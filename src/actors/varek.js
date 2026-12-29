@@ -26,7 +26,6 @@
 import { G } from '../game/ctx.js';
 import { flag } from '../game/state.js';
 import { Actor } from './actor.js';
-import { bodyMaterial } from './rig.js';
 import { buildFigure } from './figure.js';
 import { figureBones } from './figure-shape.js';
 import { HumanAnim } from './anim.js';
@@ -45,13 +44,17 @@ const SHOULDERS = 0.96, AX = 0.2 * SHOULDERS;
 export const LOOK = { bulk: 0.84, shoulders: SHOULDERS, skirt: null, cowl: true };
 
 /* He is cut once and painted once, whoever builds him and however often */
-let CUT = null;
-function cut() {
-  if (CUT) return CUT;
+let CUT = null, JOB = null;
+/* a quarter of a second's work in all, so it can be done ahead: hand `varekAhead()` to core/idle.js where he is about to be wanted.
+   Whoever builds him finishes what is left on the spot */
+export function varekAhead() { return CUT ? [][Symbol.iterator]() : (JOB = JOB || cutting()); }
+function cut() { if (!CUT) { const J = varekAhead(); while (!J.next().done); } JOB = null; return CUT; }
+function* cutting() {
   const defs = handBones(faceBones(figureBones(SHOULDERS)), AX), L = chains(AX); clothBones(defs, L);
-  const skin = skinGeometry(defs, AX), robe = robeGeometry(defs, AX); skin.userData.figure = { s: LOOK, defs };
+  const skin = yield* skinGeometry(defs, AX), robe = yield* robeGeometry(defs, AX); skin.userData.figure = { s: LOOK, defs };
   const tex = ({ col, hi }, wrap) => [col, hi].map((c, i) => { const t = new THREE.CanvasTexture(c); if (!i) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8; return t; });
-  return (CUT = { defs, skin, robe, st: tex(paintSkin(1024)), rt: tex(paintCloth(512), true) });
+  const a = yield* paintSkin(1024), b = yield* paintCloth(512);
+  CUT = { defs, skin, robe, st: tex(a), rt: tex(b, true) };
 }
 /* cloth takes hardly any of the light the sky lays along an edge: on skin it is right, and on a weave it was blue frost */
 const clothMaterial = () => lambert({ vertexColors: true }, { key: 'varek-cloth', fpars: '#define RIM_K 0.07', flight: RIM });
@@ -140,7 +143,7 @@ export const ACTS = { leaf: 0.42, write: 1.5, strike: 0.9, blot: 1.2, tear: 1.3,
    round and put forward, for someone opposite to read), 'shut' (closed in the hand), or nothing: he reads */
 export const HOLDS = ['still', 'finger', 'show', 'shut'];
 const HIPY = 0.98, KNEE = 0.51, THIGH = 0.43;
-const _a = new V3(), _b = new V3(), _c = new V3(), _look = new V3(), _q = new QT(), _q2 = new QT(), _E = new THREE.Euler(), _m = new THREE.Matrix4(), _x = new V3(), _y = new V3(), _z = new V3();
+const _a = new V3(), _b = new V3(), _c = new V3(), _look = new V3(), _q = new QT(), _q2 = new QT(), _E = new THREE.Euler(), _x = new V3(), _y = new V3(), _z = new V3();
 const mix = (out, a, b, t) => out.set(lerp(a[0], b[0], t), lerp(a[1], b[1], t), lerp(a[2], b[2], t));
 /* the book's lie in the body's space: put away, flat to the breast with its foot down; read, open to his face */
 const frame = (x, y, z) => new QT().setFromRotationMatrix(new THREE.Matrix4().makeBasis(new V3(...x), new V3(...y).normalize(), new V3(...z).normalize()));

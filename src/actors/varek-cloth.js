@@ -16,7 +16,7 @@ export class Cloth {
   constructor(rig, L) {
     this.rig = rig; this.L = L; this.t = 0; this.fresh = true; this.sets = {}; this.seat = null; this.sit = 0;
     for (const c of L) {
-      (this.sets[c.set] ||= [])[c.c] = c; c.sleeve = c.sx !== undefined; c.back = !c.sleeve && Math.cos(c.a) < 0.6;
+      (this.sets[c.set] ||= [])[c.c] = c; c.sleeve = c.sx !== undefined; c.back = !c.sleeve && Math.cos(c.a) < 0.3; c.behind = c.back && Math.cos(c.a) < -0.5;
       c.q = c.p.map((p, j) => ({ rest: new V3(...p), at: new V3(), was: new V3(), home: new V3(), len: j ? dist3(p, c.p[j - 1]) : 0, bone: rig.mesh.skeleton.getBoneByName(c.id + '_' + j), inv: new THREE.Matrix4(), w: this.weights(c, p, j) }));
       for (const q of c.q) { q.bone.matrixAutoUpdate = false; rig.mesh.add(q.bone); }
     }
@@ -42,7 +42,7 @@ export class Cloth {
   update(dt, floor, sit = 0) {
     const rig = this.rig, B = rig.bones, root = rig.root, sc = root.matrixWorld.getMaxScaleOnAxis() || 1, e = root.matrixWorld.elements, cx = e[12], cz = e[14]; this.t += dt; const t = this.t; this.sit = sit;
     for (const c of this.L) for (const q of c.q) { q.home.set(0, 0, 0); for (const [k, w] of q.w) q.home.addScaledVector(_a.copy(q.rest).applyMatrix4(_m.multiplyMatrices(B[k].matrixWorld, this.bodyInv[k])), w); }
-    this.shape(B, sc, sit);
+    this.shape(B, sc, sit, floor);
     const q0 = this.L[0].q[0]; if (this.fresh || q0.at.distanceToSquared(q0.home) > 1) { this.fresh = false; for (const c of this.L) for (const q of c.q) { q.at.copy(q.home); q.was.copy(q.home); } this.settle = 30; }
     if (dt > 0) { let left = Math.min(dt, 0.1); const n = Math.min(4, Math.ceil(left / 0.022)), h = left / n; for (let i = 0; i < n; i++) this.step(h, t, sc, floor, cx, cz, B); }
     /* and each bone is given the lie its joint has come to, in the body's own space, so that whatever is done to the body's
@@ -53,7 +53,7 @@ export class Cloth {
   }
   /* two things the bones cannot say. A sleeve on a raised arm: what is on the arm's upper side lies along it, and what is
      under it hangs, so the mouth falls open. And the skirts of one who sits: they lie on the seat behind him, gathered in */
-  shape(B, sc, sit) {
+  shape(B, sc, sit, floor) {
     const seat = this.seat;
     for (const c of this.L) {
       const P = c.q[0].home;
@@ -62,7 +62,9 @@ export class Cloth {
         const flat = 1 - Math.abs(_y.y), up = sm(0.15, 0.7, -_y.y), k = Math.max(0.92 * flat * sm(0.5, -0.7, _z.y), 0.97 * up); if (k < 0.002) continue; const wide = _z.multiplyScalar(0.45 * up);
         for (let j = 1; j < c.q.length; j++) { const q = c.q[j]; _a.subVectors(q.home, P); const l = _a.length() || 1; _a.multiplyScalar(1 / l); _b.set(_a.x * 0.3 * (1 - up) + wide.x, -1, _a.z * 0.3 * (1 - up) + wide.z).normalize(); _a.lerp(_b, k).normalize(); q.home.copy(P).addScaledVector(_a, l); }
       } else if (sit > 0.01 && seat !== null) {
-        const back = sm(0.65, 0.2, Math.cos(c.a)) * sit; if (back < 0.01) continue; for (let j = 1; j < c.q.length; j++) { const q = c.q[j]; _a.subVectors(q.home, P); _a.y = 0; const l = _a.length() || 1; _b.copy(P).addScaledVector(_a, (0.05 + 0.03 * j) * sc / l); _b.y = seat + 0.03 * sc; q.home.lerp(_b, back); }
+        const back = sm(0.35, -0.1, Math.cos(c.a)) * sit; if (back < 0.01) continue; for (let j = 1; j < c.q.length; j++) { const q = c.q[j]; _a.subVectors(q.home, P); _a.y = 0; const l = _a.length() || 1; _b.copy(P).addScaledVector(_a, (0.05 + 0.03 * j) * sc / l); _b.y = seat + 0.03 * sc;
+          if (c.behind) { const o = [0, 0.1, 0.17, 0.18, 0.24][j] * sc / l; _b.x = P.x + _a.x * o; _b.z = P.z + _a.z * o; _b.y = seat + [0, 0.04, -0.13, -0.34, -0.5][j] * sc; if (floor !== null) _b.y = Math.max(_b.y, floor + 0.02); }   /* (straight behind him they go over the bench's edge and down) */
+          q.home.lerp(_b, back); }
       }
     }
   }
@@ -78,7 +80,7 @@ export class Cloth {
     });
     for (let it = 0; it < 3; it++) {
       for (const c of this.L) {
-        for (let j = 1; j < c.q.length; j++) { const p = c.q[j - 1], q = c.q[j]; _a.subVectors(q.at, p.at); const l = _a.length() || 1e-6, d = (l - q.len * sc * (c.back ? 1 - 0.75 * this.sit : 1)) / l; if (j === 1) q.at.addScaledVector(_a, -d); else { q.at.addScaledVector(_a, -d * 0.7); p.at.addScaledVector(_a, d * 0.3); } }
+        for (let j = 1; j < c.q.length; j++) { const p = c.q[j - 1], q = c.q[j]; _a.subVectors(q.at, p.at); const l = _a.length() || 1e-6, d = (l - q.len * sc * (c.back && !c.behind ? 1 - 0.75 * this.sit : 1)) / l; if (j === 1) q.at.addScaledVector(_a, -d); else { q.at.addScaledVector(_a, -d * 0.7); p.at.addScaledVector(_a, d * 0.3); } }
         if (c.next) for (let j = 1; j < c.q.length; j++) { const p = c.q[j], q = c.next.q[j]; _a.subVectors(q.at, p.at); const l = _a.length() || 1e-6, r = c.gap[j] * sc, lo = r * (c.sleeve ? 0.72 : 0.62), hi = r * 1.3, d = l > hi ? (l - hi) / l : l < lo ? (l - lo) / l : 0; if (d) { p.at.addScaledVector(_a, d * 0.4); q.at.addScaledVector(_a, -d * 0.4); } }
       }
       this.keepOut(sc, floor, B);
@@ -90,6 +92,6 @@ export class Cloth {
     for (const c of this.L) for (let j = 1; j < c.q.length; j++) { const p = c.q[j].at;
       if (c.sleeve) { const S = c.sx > 0 ? 'R' : 'L'; cap(p, P['fore' + S], P['tip' + S], 0.05 * sc); }
       else { const r = (c.set === 'vo' ? 0.105 : 0.085) * sc; for (const S of ['R', 'L']) { cap(p, P['thigh' + S], P['shin' + S], r); cap(p, P['shin' + S], P['foot' + S], r * 0.85); } }
-      const low = c.back && this.sit > 0.5 && this.seat !== null ? this.seat : floor; if (low !== null && p.y < low + 0.02) p.y = low + 0.02; }
+      const low = c.back && !c.behind && this.sit > 0.5 && this.seat !== null ? this.seat : floor; if (low !== null && p.y < low + 0.02) p.y = low + 0.02; }
   }
 }
