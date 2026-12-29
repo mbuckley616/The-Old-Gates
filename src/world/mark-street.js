@@ -1,20 +1,59 @@
-/* The Mark, piece 3: the city's one great street (Session 4024). A stair from the harbour's deck to the captains' court, a fire under a roof on every terrace it crosses, the river that
-   falls beside it, and the bridges. What a piece is and what its row may hold: the head of world/mark-parts.js. Its ground: s 274 to 340, w -152 to -340, and the three bridges over the ravine.
-   Every edge and landing is where world/mark-plan.js has it (`STAIRS`, `HEARTHS`, `BRIDGES`): the terraces either side are laid to s 274 and from s 340, at `level(k) + 0.12` */
+/* global THREE */
+/* The Mark, piece 3: the city's one great street (Session 4024). A stair from the harbour's deck to the captains' court, a fire under a roof of its own on every terrace it crosses, the river that falls beside it,
+   the plank bridges, two wheels and the hoists they drive. What a piece is and what its row may hold: the head of world/mark-parts.js. Its ground: s 274 to 340, w -152 to -340.
+   Every edge and landing is where world/mark-plan.js has it (`STAIRS`, `HEARTHS`, `BRIDGES`): the terraces either side are laid to s 274 and from s 340, at `level(k) + 0.12`.
+     mark-street-draw.js  what all of it is drawn with, and THE FRAME: x metres east of the stair's middle, z out over the water
+     mark-street-stair.js the beasts, banners and gates along the flights      mark-street-fires.js  the five fires
+     mark-street-river.js the river, its ice, its bridges and wheels           mark-street-hoist.js  the sledges, which carry whoever stands on them */
+import { G } from '../game/ctx.js';
+import { U } from '../render/shared.js';
 import { PARTS } from './mark.js';
-import { STAIRS } from './mark-plan.js';
+import { STAIRS, CITY, level, front, on, KEEP } from './mark-plan.js';
 import { begin } from './mark-kit.js';
+import { Set_, WATER, at, deck, edge, M, SNOW, STONE, lerp } from './mark-street-draw.js';
+import { water, channel, bridge, wheelSeat, wheelMesh, WHEELS, BRIDGES } from './mark-street-river.js';
+import { place, FX, FZ } from './mark-street-fires.js';
+import { flight, gate } from './mark-street-stair.js';
+import { HOISTS, hoistSeat, hoistRise, hoistTick } from './mark-street-hoist.js';
 
 export const SPAN = [274, 340];
+const LEVELS = [2, 3, 4, 5, 6], wheels = [], done = (id) => PARTS.some((p) => p.id !== 'kit' && (p.replaces || []).includes(id));
 /* the kit's own links lay the whole of each terrace's length themselves, this street's too (world/mark-kit.js, `KIT`) */
 const kitLaysIt = () => PARTS.some((p) => p.id === 'kit' && (p.replaces || []).includes('east'));
 
 export const STREET = {
-  id: 'street', order: 3, replaces: [],
+  id: 'street', order: 3, replaces: ['street', 'bridges'],
   *build(g, zone) {
-    const D = begin(g, zone, { id: 'street' });
-    if (!kitLaysIt()) for (const k of [2, 3, 4, 5, 6]) D.terrace({ k, s: SPAN });
+    const D = begin(g, zone, { id: 'street' }), mine = { fires: [], smokes: [], lit: [], lamps: [] }, near = new THREE.Group(); near.name = 'mark:street:near'; g.add(near);
+    if (!kitLaysIt()) for (const k of LEVELS) D.terrace({ k, s: SPAN });
     for (const t of STAIRS) if (!t.side) D.stair(t);
-    return yield* D.done();
+    /* a mill beside each wheel, and what lies about */
+    for (const w of WHEELS) D.house({ kind: 'shed', id: 'mill' + w.k, s: CITY.street - (w.x - 3.75), w: w.z, y: deck(w.k - 1), width: 3.4, depth: 5.2, face: 'out', smoke: true });
+    const put = (what, k, x, u, face) => D.thing(what, { s: CITY.street - x, w: edge(k) - u, y: deck(k), face });
+    put('fish', 2, 13.2, 3.2, 'cliff'); put('boat', 2, 24, 1.5, 'cliff'); put('nets', 2, 29, 2.0, 'cliff'); put('barrel', 2, 11.2, 31.5, 'out'); put('sledge', 3, 14, 1.4, 'cliff'); put('sacks', 3, 24, 1.4, 'cliff'); put('barrel', 3, 27.5, 1.4, 'cliff'); put('hides', 4, 13.5, 1.6, 'cliff'); put('hides', 4, 26, 1.6, 'cliff'); put('logs', 4, 19.5, 1.4, 'cliff'); put('skis', 5, 11, 30, 'out'); put('bench', 5, 16, 1.4, 'cliff'); put('bench', 5, 25, 1.4, 'cliff'); put('logs', 6, 12.0, 31, 'out'); put('bench', 6, 22, 1.4, 'cliff');
+    for (const h of HOISTS) { put('sacks', h.k, -13.8, 2.2, 'cliff'); put('barrel', h.k + 1, -11.6, 8.9, 'cliff'); } put('heap', 5, -30, 3, 'cliff'); put('logs', 2, -30.5, 24, 'out'); put('boat', 6, -30.6, 14, 'out'); put('heap', 3, -30, 14, 'out');
+    const out = yield* D.done();
+    for (const k of LEVELS) { const S = new Set_(zone, String(k)); flight(S, k, mine); place(S, k, mine); yield; channel(S, k); bridge(S, BRIDGES.find((b) => b.over === 'river' && b.k === k)); if (k === 2 || k === 6) gate(S, k); for (const w of WHEELS) if (w.k - 1 === k) wheelSeat(S, w); for (const h of HOISTS) if (h.k === k) hoistSeat(S, h); yield; yield* S.into(g, near); }
+    mine.smokes.push(...water(g)); yield; for (const w of WHEELS) wheels.push({ w, m: wheelMesh(g, w) }); yield; for (const h of HOISTS) hoistRise(g, zone, h); yield;
+    if (!done('west')) ravine(g, zone);
+    const bits = near.children.slice(), eye = new THREE.Vector3(); near.updateMatrixWorld = function (f) { THREE.Group.prototype.updateMatrixWorld.call(this, f); if (!G.camera) return; eye.setFromMatrixPosition(G.camera.matrixWorld); for (const m of bits) { const s = m.geometry.boundingSphere; m.visible = eye.distanceTo(s.center) < s.radius + 90; } };
+    for (const k of ['fires', 'smokes', 'lit', 'lamps']) out[k] = [...(out[k] || []), ...mine[k]]; return out;
+  },
+  tick(dt, p) { const t = U.uTime.value; for (const { w, m } of wheels) m.rotation.set(-(t * 0.42 + w.k), WATER, 0, 'YXZ'); hoistTick(dt, p); },
+  views: [{ jump: 'mark-street', name: 'The Mark: the great stair from its foot' }],
+  jumps(kit) {
+    const X = CITY.street, get = () => { kit.glider(200); }, spot = (s, w, s2, w2) => { const [x, z] = on(s, w), [a, b] = on(s2, w2); return [x, z, Math.atan2(-(a - x), -(b - z))]; }, y = (k) => level(k) + 0.26;
+    return {
+      'mark-street': { name: 'The Mark: the great stair', what: 'at the foot of the snowy city’s one great street, on a cold morning. A stair goes straight up the cliff to the captains’ hall, with a river falling beside it and a fire under a roof on each of the five terraces', hour: 9.6, zone: 'mark', say: 'Go up. Each terrace has a fire of its own, on the right.', at: spot(X, front(2) + 6, X, front(4)), y: level(2) + 0.14, pitch: -0.16, setup: get },
+      'mark-street-hoist': { name: 'The Mark: the goods sledges', what: 'on the same street, beside the river, where a water wheel hauls two sledges up and down the cliff. One waits in front of you', hour: 10.5, zone: 'mark', say: 'Stand on a sledge. It goes by itself in a few seconds.', at: spot(X + 12.2, front(2) - 7.4, X + 12.2, front(2) - 30), y: level(2) + 0.14, pitch: -0.12, setup: get },
+      'mark-street-night': { name: 'The Mark: the ring of posts by night', what: 'four terraces up the same street after dark, at the fire with the ring of carved posts', hour: 21.4, zone: 'mark', say: 'The cold wears you down out here. A fire brings you back.', at: spot(X - FX, FZ(5) + 6.4, X - FX, FZ(5)), y: y(5), pitch: -0.02, setup: get },
+      'mark-street-captains': { name: 'The Mark: the captains’ fire', what: 'on the top terrace of the same street at dusk: an open hall with three fires in it, and the last flight to the keep beyond', hour: 17.2, zone: 'mark', say: 'The last flight goes to the keep.', at: spot(X - FX, FZ(6) + 9.8, X - FX, FZ(6)), y: y(6), pitch: -0.03, setup: get },
+    };
   },
 };
+/* until the west side is built (its three stone bridges are that piece's): plain spans over the ravine, and the ravine's water, where the plan has them */
+function ravine(g, zone) {
+  const S = new Set_(zone, 'ravine'), X = CITY.street - CITY.ravine, { b, K } = S; for (const q of BRIDGES) if (q.over === 'ravine') { const y = deck(q.k), z = q.w, L = q.long, H = q.half; b.ink(STONE[1], M.block, 0.02).box(X - L, X + L, y - 2, y, z - H, z + H, 63); K.hard(X - L, X + L, y - 2, y - 0.1, z - H, z + H); K.hold(X - L, X + L, z - H, z + H, y); for (const e of [-1, 1]) { b.ink(STONE[0], M.block).box(X - L, X + L, y - 0.1, y + 1.0, z + e * H - 0.3, z + e * H + 0.3, 63).ink(SNOW, M.snow, 0).box(X - L, X + L, y + 1, y + 1.14, z + e * H - 0.33, z + e * H + 0.33, 63); K.hard(X - L, X + L, y - 0.1, y + 1.1, z + e * H - 0.3, z + e * H + 0.3); } }
+  for (let k = 0; k < 7; k++) { const z = front(k), y = -5 + (-z - CITY.shore) * 0.36; b.ink(0xbfdcec, M.ice, 0.03).quad(X - 4, y + 1, z, X + 4, y + 1, z, X + 4, y + 9, z - 34, X - 4, y + 9, z - 34); }
+  for (const _ of S.into(g, g)); void lerp; void at; void KEEP;
+}
