@@ -100,7 +100,7 @@ const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().sle
 // turns a point about the line across the body at height `h`, upward by `a`
 const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
 const _ld = new V3(), _lc = new V3();
-const FOLDS = { untwist: 0.6, qc: new QT(), qi: new QT(), qa: [new QT(), new QT()], qb: [new QT(), new QT()] }; for (const n of ['sr', 'sl', 'er', 'el', 'wr', 'wl', 'fr', 'fl', 'pr', 'pl', 'mid', 'ax', 'n', 'up']) FOLDS[n] = new V3();
+const FOLDS = { qc: new QT(), qi: new QT(), qa: [new QT(), new QT()], qb: [new QT(), new QT()] }; for (const n of ['sr', 'sl', 'er', 'el', 'wr', 'wl', 'fr', 'fl', 'pr', 'pl', 'mid', 'ax', 'n', 'up']) FOLDS[n] = new V3();
 const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0, foldR: 0, foldL: 0, tuck: 0 });
 /* Arms folded (Session 3983; it was one line copied into six files, in which neither forearm lay along the chest, one fist stood thumb up at the elbow and the other hand pointed straight out).
    No pose says where a hand is: each is laid by measure on the other arm as that arm lies this frame (`_fold`, below), so it is right on any build, seated or leaning. `foldR` and `foldL` are how far
@@ -795,7 +795,7 @@ export class HumanAnim {
       /* (the forearm goes a part of the way over with the hand) */
       _fd.set(0, -1, 0).applyQuaternion(qb); aim(_qi, _fd, _bd); qb.slerp(_qi, 0.5);
       /* the upper arm turns on itself as little as may be: a sleeve turned round at the shoulder comes up through a cape (tools/cloth.mjs) */
-      _fd.set(0, -1, 0).applyQuaternion(qa); qa.slerp(_q.setFromUnitVectors(_x.set(0, -1, 0), _fd), FOLDS.untwist);
+      _fd.set(0, -1, 0).applyQuaternion(qa); qa.slerp(_q.setFromUnitVectors(_x.set(0, -1, 0), _fd), R ? 0.8 : 0.6);   /* (more of it on the raised arm: a cape's edge breaks open over the shoulder otherwise) */
       arm.quaternion.slerp(qa, k); fore.quaternion.slerp(_q.copy(qa).invert().multiply(qb), k); hand.quaternion.slerp(_q.copy(qb).invert().multiply(_qf), k);
     }
     /* its fingers, round the sleeve */
