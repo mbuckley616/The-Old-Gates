@@ -1,7 +1,7 @@
 /* global THREE */
 // What Mildred wears, wherever she is (Session 4061; Michael, 29 Dec 2026: "she needs more distinct regalia if she's going to be a named recurring character"). One great thing: a
-// long coat cut out of the striped sail of the first ship she took, by somebody who had never cut a coat. It is ochre gone dull with salt and white gone grey, its stripes run
-// crooked from cloth to cloth, one skirt is longer than the other, there is another ship's red in it, and its reef cords were left on. And one small thing: the bell off Wilf's cart, on the
+// long coat cut out of the striped sail of the first ship she took, and cut to her (Session 4104: it was a tent on her before). It is ochre gone dull with salt and white gone grey, its stripes run
+// down it and close at her waist, one skirt is longer than the other, there is another ship's red in it, and its reef cords were left on. And one small thing: the bell off Wilf's cart, on the
 // rope she has for a belt (he misses it, game/crew-raid-words.js). It is a shape of its own on her own bones, over the body `person` gives her, so that it can be hung up at
 // supper (`peg`) without her being dressed again, and is cut to her (`girth`). It is heavy: its skirts are on a bone of their own, `tail`, that swings after her when she turns.
 import { Builder, HUMAN_BONES } from './rig.js';
@@ -12,8 +12,8 @@ const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a)));
 const dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex(), hash = (n) => { const v = Math.sin(n * 127.1 + 31.7) * 43758.5453; return v - Math.floor(v); };
 const TAU = Math.PI * 2, N = 48, Y0 = 0.36, DY = 0.02, ROWS = 66;
 /* ---- how wide she is: [the trunk and its skirt, the trunk with the arms' tops], by height and angle; 0 is before her, and it goes round by her right hand */
-function girth(look) {
-  const g = figureGeometry(look, 'A'), P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, n = P.length / 3, names = HUMAN_BONES.map((d) => d[0]);
+function girth(g) {
+  const P = g.attributes.position.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, n = P.length / 3, names = HUMAN_BONES.map((d) => d[0]);
   const T = new Float32Array(ROWS * N), A = new Float32Array(ROWS * N), arm = [1, -1].map(() => new Float32Array(ROWS * 4).map((_, i) => (i % 4 < 2 ? 9 : -9)));
   const put = (M, y, a, r) => { const j = Math.round((y - Y0) / DY), i = ((Math.round(a / TAU * N) % N) + N) % N; for (let q = -1; q <= 1; q++) for (let p = -2; p <= 2; p++) if (j + q >= 0 && j + q < ROWS) { const k = (j + q) * N + (i + p + N) % N; M[k] = Math.max(M[k], r * Math.cos(p / N * TAU)); } };
   for (let k = 0; k < n; k++) {
@@ -22,7 +22,7 @@ function girth(look) {
     if (/^(arm|fore|hand)/.test(nm)) { if (y > 1.24) put(A, y, a, r); const E = arm[x > 0 ? 0 : 1], j = Math.round((y - Y0) / DY); for (let q = -1; q <= 1; q++) if (j + q >= 0 && j + q < ROWS) { const o = (j + q) * 4; E[o] = Math.min(E[o], x); E[o + 1] = Math.min(E[o + 1], z); E[o + 2] = Math.max(E[o + 2], x); E[o + 3] = Math.max(E[o + 3], z); } }
     else if (!/^head/.test(nm)) { put(T, y, a, r); put(A, y, a, r); }
   }
-  g.dispose(); const ask = (M) => (a, y) => { const v = Math.min(ROWS - 2, Math.max(0, (y - Y0) / DY)), u = ((a / TAU * N) % N + N) % N, j = Math.floor(v), i = Math.floor(u), f = v - j, e = u - i, q = (J, K) => M[J * N + K % N]; return lerp(lerp(q(j, i), q(j, i + 1), e), lerp(q(j + 1, i), q(j + 1, i + 1), e), f); };
+  const ask = (M) => (a, y) => { const v = Math.min(ROWS - 2, Math.max(0, (y - Y0) / DY)), u = ((a / TAU * N) % N + N) % N, j = Math.floor(v), i = Math.floor(u), f = v - j, e = u - i, q = (J, K) => M[J * N + K % N]; return lerp(lerp(q(j, i), q(j, i + 1), e), lerp(q(j + 1, i), q(j + 1, i + 1), e), f); };
   return { trunk: ask(T), all: ask(A), arm: (s, y) => { const o = Math.round((y - Y0) / DY) * 4, E = arm[s > 0 ? 0 : 1]; return [(E[o] + E[o + 2]) / 2, (E[o + 1] + E[o + 3]) / 2, (E[o + 2] - E[o]) / 2, (E[o + 3] - E[o + 1]) / 2]; } };
 }
 const at = (a, r, y) => [Math.sin(a) * r, y, -Math.cos(a) * r];
@@ -39,13 +39,13 @@ const OCHRE = 0x86601f, GREY = 0x6f6858, RED = 0x571a14, ROPE = 0x9a8258, BRASS 
 const worn = (c, a, y, k = 1) => dark(c, k * (1 - 0.5 * sm(0.78, 0.42, y)) * (1 - 0.2 * sm(1.36, 1.5, y)) * (0.93 + 0.12 * hash(Math.round(a * 11) + Math.round(y * 5) * 0.37)));
 /* ---- the body of it (Session 4104; Michael, 29 Dec 2026: "the sail coat is very unflattering on her … something more form-fitting"): her own surface, a centimetre out, cut
    along lines and not along its triangles. So it is taken in where she is, goes with every bone she has, and there is no hole at the arm */
-function skin(look) {
-  const g = figureGeometry(look, 'A'), P = g.attributes.position.array, Nn = g.attributes.normal.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, X = g.index ? g.index.array : null, n = X ? X.length : P.length / 3, names = HUMAN_BONES.map((d) => d[0]), body = [], arms = [];
+function skin(g) {
+  const P = g.attributes.position.array, Nn = g.attributes.normal.array, I = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, X = g.index ? g.index.array : null, n = X ? X.length : P.length / 3, names = HUMAN_BONES.map((d) => d[0]), body = [], arms = [];
   const vert = (k) => { const w = {}; for (let q = 0; q < 4; q++) if (W[k * 4 + q] > 0.001) { const b = names[I[k * 4 + q]]; w[b] = (w[b] || 0) + W[k * 4 + q]; } return { p: [P[k * 3], P[k * 3 + 1], P[k * 3 + 2]], n: [Nn[k * 3], Nn[k * 3 + 1], Nn[k * 3 + 2]], w }; };
   for (let t = 0; t < n; t += 3) { const T = [0, 1, 2].map((q) => vert(X ? X[t + q] : t + q)), y = (T[0].p[1] + T[1].p[1] + T[2].p[1]) / 3; if (y < 0.98 || y > 1.57) continue; let a = 0, o = 0; for (const v of T) for (const b in v.w) { if (/^(arm|fore)/.test(b)) a += v.w[b] / 3; else if (!/^(chest|spine|hips|neck)$/.test(b)) o += v.w[b] / 3; } if (o > 0.4) continue; (a > 0.5 ? arms : body).push(T); }
   /* one direction to a place, or the cloth opens where two of her surfaces meet */
   const at3 = (p) => p.map((v) => Math.round(v * 2000)).join(), all = (L) => { const M = new Map(); for (const T of L) for (const v of T) { const k = at3(v.p), m = M.get(k) || [0, 0, 0]; v.n.forEach((q, i) => { m[i] += q; }); M.set(k, m); } for (const T of L) for (const v of T) { const m = M.get(at3(v.p)), l = Math.hypot(...m) || 1; v.n = m.map((q) => q / l); } };
-  all(body); all(arms); g.dispose(); return { body, arms };
+  all(body); all(arms); return { body, arms };
 }
 const mixv = (a, b, t) => { const w = {}; for (const k in a.w) w[k] = a.w[k] * (1 - t); for (const k in b.w) w[k] = (w[k] || 0) + b.w[k] * t; return { p: a.p.map((v, i) => lerp(v, b.p[i], t)), n: a.n.map((v, i) => lerp(v, b.n[i], t)), w }; };
 /* the part of a piece on the near side of a line: where f is not less than nothing */
@@ -59,19 +59,19 @@ const NECK = (z) => 1.52 + 0.24 * Math.max(-0.1, Math.min(0.1, z));   /* where i
 const LINEN = 0x8c8674, TAR = 0x3a2c1c, CUFF = 1.07;
 /* how far each front stands off the middle: a narrow opening from the collar to the belt; and under it the skirts are cut away, and lie back from the legs */
 const gape = (y) => 0.022 + 0.05 * sm(1.18, 1.46, y), open = (y) => 0.16 + 1.0 * sm(1.03, 0.42, y), vent = (y) => 0.02 + 0.2 * sm(0.86, 0.42, y);
-function sail(B, G, look) {
-  const { body, arms } = skin(look);
+function sail(B, G, her) {
+  const { body, arms } = skin(her);
   /* where a place is round her: nothing at the front, one at the side, two at the back, on either hand. The stripes run down it, and come together at her waist as she does */
   const across = ([x, , z]) => Math.atan2(Math.abs(x), -1.35 * z) / (Math.PI / 2);
   const BAND = 0.31, lines = (s, q) => 0.12 * s + q * BAND, ARMHOLE = 0.158;
-  for (const T of body) { let P0 = cut(cut(T, (p) => p[1] - 1.02), (p) => NECK(p[2]) - p[1]); if (P0.length < 3) continue; const z = (T[0].p[2] + T[1].p[2] + T[2].p[2]) / 3;
+  for (const T of body) { let P0 = cut(cut(T, (p) => p[1] - 1.02), (p) => NECK(p[2]) + 0.1 * sm(0.1, 0.14, Math.abs(p[0])) - p[1]); if (P0.length < 3) continue; const z = (T[0].p[2] + T[1].p[2] + T[2].p[2]) / 3;
     if (z < 0) { const s = T[0].p[0] + T[1].p[0] + T[2].p[0] > 0 ? 1 : -1; P0 = cut(P0, (p) => s * p[0] - gape(p[1])); if (P0.length < 3) continue; }
     for (const s of [1, -1]) { const H = cut(P0, (p) => s * p[0]); if (H.length < 3) continue; const top = (p) => s * p[0] - ARMHOLE - 0.09 * sm(1.4, 1.28, p[1]);
       const sl = cut(H, top); if (sl.length > 2) lay(B, sl, 0.0125, (p) => faded(s > 0 ? OCHRE : GREY, p[1], 0.86));
       const tr = cut(H, (p) => -top(p)); if (tr.length < 3) continue; for (let q = -1; q < 8; q++) { const f = (p) => across(p) + 0.12 * (p[1] - 1.2) * s; lay(B, cut(cut(tr, (p) => f(p) - lines(s, q)), (p) => lines(s, q + 1) - f(p)), 0.0125, (p) => faded((q + (s > 0 ? 1 : 0)) & 1 ? GREY : OCHRE, p[1])); }
     } }
   /* its sleeves, as close as the rest, to under the elbow, and there turned back once */
-  for (const T of arms) { const s = T[0].p[0] > 0 ? 1 : -1; lay(B, cut(cut(T, (p) => p[1] - CUFF), (p) => s * p[0] - 0.146 * sm(1.41, 1.45, p[1])), 0.0105, (p) => faded(s > 0 ? OCHRE : GREY, p[1], 0.86)); }
+  for (const T of arms) { const s = T[0].p[0] > 0 ? 1 : -1; lay(B, cut(T, (p) => p[1] - CUFF), 0.0105, (p) => faded(s > 0 ? OCHRE : GREY, p[1], 0.86)); }
   for (const s of [1, -1]) { const S = s > 0 ? 'R' : 'L', K = s > 0 ? GREY : OCHRE, ring = (y, o, c) => { const q = G.arm(s, y); return { p: [q[0], y, q[1]], ru: q[2] + o, rv: q[3] + o, w: wA(S, y), c }; }; B.tube([ring(CUFF + 0.062, 0.006, dark(K, 0.5)), ring(CUFF + 0.058, 0.016, dark(K, 0.8)), ring(CUFF + 0.02, 0.019, dark(K, 0.92)), ring(CUFF - 0.004, 0.016, dark(K, 0.75)), ring(CUFF - 0.01, 0.006, dark(K, 0.42))], { seg: 14, cap: false }); }
   /* where her front is, straight before a place: what is laid down the opening lies on it */
   const F = body.filter((T) => T.every((v) => Math.abs(v.p[0]) < 0.16 && v.p[2] < 0.02)), front = (x, y) => { let z = 0; for (const [a, b, c] of F) { const d = (b.p[1] - c.p[1]) * (a.p[0] - c.p[0]) + (c.p[0] - b.p[0]) * (a.p[1] - c.p[1]); if (Math.abs(d) < 1e-9) continue; const u = ((b.p[1] - c.p[1]) * (x - c.p[0]) + (c.p[0] - b.p[0]) * (y - c.p[1])) / d, v = ((c.p[1] - a.p[1]) * (x - c.p[0]) + (a.p[0] - c.p[0]) * (y - c.p[1])) / d; if (u < -0.01 || v < -0.01 || u + v > 1.01) continue; z = Math.min(z, a.p[2] * u + b.p[2] * v + c.p[2] * (1 - u - v)); } return z; };
@@ -107,8 +107,14 @@ function bell(B, R) { const a = -0.85, y = 0.88, r = R(a, y) + 0.06, [x, , z] = 
 /* ---- the coat's bones: hers, and one for the skirts, that hangs from the hips */
 const TAIL = [0, 1.0, 0], DEFS = HUMAN_BONES.concat([['tail', 'hips', ...TAIL]]);
 let CUT = null, FLAT = null;
-export function coat(look) { if (!CUT) { const B = new Builder(DEFS); B.own = []; sail(B, girth(look), look); CUT = B.geometry(); { const N3 = CUT.attributes.normal; for (const [k, n] of B.own) N3.setXYZ(k, n[0], n[1], n[2]); } CUT.computeBoundingSphere(); } return CUT; }
+export function coat(look) { if (!CUT) { const B = new Builder(DEFS); const her = figureGeometry(look, 'A'); B.own = []; sail(B, girth(her), her); her.dispose(); CUT = B.geometry(); { const N3 = CUT.attributes.normal; for (const [k, n] of B.own) N3.setXYZ(k, n[0], n[1], n[2]); } CUT.computeBoundingSphere(); } return CUT; }
 const SWING = { k: 34, c: 5.2, turn: 0.16, go: 0.055, most: 0.5 };
+/* her own body with the shirt left out where the coat covers it, shoulder and sleeve: a lifted arm folds the shirt up through any coat cut this close. The same corners, fewer triangles */
+const UNDER = new WeakMap(), WHOLE = new WeakMap();
+function under(g) {
+  let u = UNDER.get(g); if (u) return u; const P = g.attributes.position.array, I = g.index.array, out = []; for (let t = 0; t < I.length; t += 3) { let hid = true; for (let q = 0; q < 3; q++) { const x = Math.abs(P[I[t + q] * 3]), y = P[I[t + q] * 3 + 1]; if (x < 0.115 || y < 1.1 || y > 1.52) hid = false; } if (!hid) out.push(I[t], I[t + 1], I[t + 2]); }
+  u = new THREE.BufferGeometry(); for (const n in g.attributes) u.setAttribute(n, g.attributes[n]); u.setIndex(out); u.boundingSphere = g.boundingSphere; u.boundingBox = g.boundingBox; UNDER.set(g, u); WHOLE.set(u, g); return u;
+}
 /* put on her: `rig` is whatever body she is given */
 export function wear(rig, look) {
   const H = rig.mesh.skeleton, tail = new THREE.Bone(), hr = rig.rest.hips; tail.name = 'tail'; tail.position.set(TAIL[0] - hr.x, TAIL[1] - hr.y, TAIL[2] - hr.z); rig.bones.hips.add(tail);
@@ -117,7 +123,9 @@ export function wear(rig, look) {
   /* it swings after her: worked out as the body is laid, once for each moment of the game's own clock */
   const s = { t: null, yaw: 0, x: 0, z: 0, wy: 0, wx: 0, wz: 0, ay: 0, ax: 0, az: 0, vx: 0, vz: 0 }, up = m.updateMatrixWorld.bind(m);
   m.updateMatrixWorld = (force) => {
-    up(force); if (!m.visible || G.t === s.t) return; const e = rig.root.matrixWorld.elements, yaw = Math.atan2(e[8], e[0] === undefined ? 1 : e[10]), dt = s.t === null ? 0 : G.t - s.t; s.t = G.t;
+    up(force); for (const o of rig.root.children) { if (!o.isSkinnedMesh || o === m) continue;   /* (each of the bodies she is given by how far off you are: actors/people.js) */
+      const b = o.geometry, whole = WHOLE.get(b); if (m.visible && !whole && b.index && !b.groups.length) o.geometry = under(b); else if (!m.visible && whole) o.geometry = whole; }
+    if (!m.visible || G.t === s.t) return; const e = rig.root.matrixWorld.elements, yaw = Math.atan2(e[8], e[0] === undefined ? 1 : e[10]), dt = s.t === null ? 0 : G.t - s.t; s.t = G.t;
     if (dt <= 0 || dt > 0.2 || Math.hypot(e[12] - s.x, e[14] - s.z) > 1.5) { s.yaw = yaw; s.x = e[12]; s.z = e[14]; return; }
     let d = yaw - s.yaw; d = Math.atan2(Math.sin(d), Math.cos(d)); const c = Math.cos(yaw), q = Math.sin(yaw), gx = (e[12] - s.x) / dt, gz = (e[14] - s.z) / dt, vx = gx * c - gz * q, vz = gx * q + gz * c; s.yaw = yaw; s.x = e[12]; s.z = e[14];
     const n = Math.max(1, Math.ceil(dt * 90)), h = dt / n, lim = (v, l) => Math.max(-l, Math.min(l, v)), Ty = lim(-d / dt * SWING.turn, 0.6), Tx = lim(vz * SWING.go, 0.4), Tz = lim(-vx * SWING.go, 0.3);
