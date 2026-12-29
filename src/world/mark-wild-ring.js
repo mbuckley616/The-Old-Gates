@@ -43,7 +43,7 @@ const RUNS = [[[[CUT], 1], [[CUT, BACK], 3], [[DROP], 1.6]], [[[CUT, BACK, CUT],
 const pickOf = (r, L) => { let t = 0; for (const [, w] of L) t += w; let q = r() * t; for (const [v, w] of L) if ((q -= w) <= 0) return v; return L[0][0]; };
 
 /* ---------------- how they look ---------------- */
-const LOOK = { eyes: 0x5d7690, armour: undefined, trousers: 0x3a342c, boots: 0x3b2e22, leather: 0x4a3423, trim: 0x8a6d44, bracer: 0x4a3423, limb: 1.04, brawn: 1, neck: 1.24, headScale: 1.22 };
+const LOOK = { eyes: 0x5d7690, armour: undefined, trousers: 0x3a342c, boots: 0x3b2e22, leather: 0x4a3423, trim: 0x8a6d44, bracer: 0x4a3423, limb: 1.04, brawn: 1, neck: 1.24, headScale: 1.23, mass: 0.68, span: 1.09, shoulders: 1.1 };
 export const LOOKS = [
   { ...LOOK, skin: 0xd6a88c, hair: 0x9a5a2c, hairStyle: 'long', beard: 0x9a5a2c, beardFull: true, tunic: 0x4d5a66, sleeve: 0x414d58, bulk: 1.18, shoulders: 1.12 },
   { ...LOOK, skin: 0xdcb498, hair: 0xc7a468, hairStyle: 'tail', tunic: 0x6e3a2a, sleeve: 0x5d3226, bulk: 1.02, shoulders: 1.05 },
