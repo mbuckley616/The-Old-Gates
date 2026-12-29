@@ -118,11 +118,13 @@ sitter('sera_crew', { words: SERA, when: {
   'She is one of the crew': () => hers('sera'), 'At a quay': quayside('sera'), 'At table': table('sera'), 'It is dark': dark, 'It is not dark': () => !dark(), 'Gervase is aboard': () => hers('gervase'), ...spoken('sera'),
 }, does: { first: begin, sleep() { sit('sera:asked'); }, dawn() { sit('sera:dawn'); }, go() { G.crewAshore && G.crewAshore.takeWatch(); }, you: () => signOn('sera'), day: day('sera') } });
 
+/* what he makes of an evening (game/meals.js) */
+const forSupper = () => G.meals && G.meals.next(), makes = (id) => { if (forSupper() !== id || !G.meals.asked()) G.meals.ask(id); };
 export const POTS = ['one', 'two', 'three'], tasted = () => POTS.every((k) => sat('idir:' + k));
 sitter('idir_crew', { words: IDIR, when: {
   'You come to his fire': () => true, 'He has asked you': () => !!sat('idir:asked'), 'You have tasted all three': tasted, 'You have found the bad one': () => !!flag('crew:soup'),
-  'He is one of the crew': () => hers('idir'), 'At a quay': quayside('idir'), 'At table': table('idir'), 'Gervase is not aboard': () => !hers('gervase'), ...spoken('idir'),
-}, does: { first: begin, try() { sit('idir:asked'); moveOn(); }, one: () => sit('idir:one'), two: () => sit('idir:two'), three: () => sit('idir:three'), no1: again, no3: again, yes() { setFlag('crew:soup'); moveOn(); }, yours: () => signOn('idir'), day: day('idir') } });
+  'He is one of the crew': () => hers('idir'), 'At a quay': quayside('idir'), 'At table': table('idir'), 'Gervase is not aboard': () => !hers('gervase'), 'It is fish and limes': () => forSupper() === 'fish', 'It is red soup': () => forSupper() === 'soup', ...Object.fromEntries(['stew', 'fish', 'soup'].map((id) => ['It is something else than ' + id, () => forSupper() !== id])), ...Object.fromEntries(Object.entries(spoken('idir')).filter(([k]) => k !== 'The second time only')),
+}, does: { stew: () => makes('stew'), fish: () => makes('fish'), soup: () => makes('soup'), first: begin, try() { sit('idir:asked'); moveOn(); }, one: () => sit('idir:one'), two: () => sit('idir:two'), three: () => sit('idir:three'), no1: again, no3: again, yes() { setFlag('crew:soup'); moveOn(); }, yours: () => signOn('idir'), day: day('idir') } });
 /* a wrong guess: he wants all three tasted again before he will hear another */
 function again() { for (const k of POTS) sit('idir:' + k, false); }
 

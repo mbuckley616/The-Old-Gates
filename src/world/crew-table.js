@@ -43,7 +43,7 @@ POSES.supper = (P, t, c) => {
   P.rh.x += (0.075 - P.rh.x) * b; P.rh.y += (1.515 + c.dy - P.rh.y) * b; P.rh.z += (-0.235 - P.rh.z) * b;
   P.lean = 0.1 + 0.05 * k + 0.03 * b; P.head = -0.08 * b + k * 0.045 * Math.sin((c.actT || 0) * 5.3); c.spoon = 1; if (k > 0) ACT[c.how || 'open'](P, c, k, w);
 };
-NEEDS.supper = ['bowl', 'spoon'];
+POSES.dine = POSES.eat; NEEDS.dine = NEEDS.supper = ['spoon'];   /* (their bowl is the one on the table, with what the cook made in it: world/crew-berths.js, drawLaid; Session 4105) */
 
 const T = { row: null, folk: {}, who: null, was: null, to: null, t: 0, secs: 0, mood: null, free: false, hand: false, off: 0, v: 0, pit: 0, nar: 0, arm: 0, bite: { f: null, t: 0, next: 4, i: 0 }, eye: new THREE.Vector3(), on: false };
 /* the talk begins: `folk` are those at the table */
