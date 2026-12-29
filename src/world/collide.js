@@ -23,7 +23,7 @@ export const CELL = 8; /* the grid's cell, for one who reads it (actors/actor.js
    and `ceilAt` (actors/actor.js) are the same tests as they were, in a shorter list */
 const WIDE = 120, NONE = [], at = (cx, cz) => (cx + 4096) * 8192 + cz + 4096;
 export const SEAM = 0.001;   /* a floor reaches a millimetre past its edge: of two laid edge to edge, one who stood on the very line was on neither, by the sums' last digit (Session 3751) */
-export const PIECE = 0.05; const SHY = 1.6, DOWN = 1.35;   /* `walkAt`: how far over the feet a floor is too far to be meant; how long a piece of a step is; and the steepest that is followed down, metres a metre (WALK, actors/actor.js) */
+const PIECE = 0.05; const SHY = 1.6, DOWN = 1.35;   /* `walkAt`: how far over the feet a floor is too far to be meant; how long a piece of a step is; and the steepest that is followed down, metres a metre (WALK, actors/actor.js) */
 class Floor {
   constructor(x, z, hx, hz, c, s, y, high) { this._x = x; this._z = z; this.hx = hx; this.hz = hz; this.c = c; this.s = s; this.y = y; this._r = Math.hypot(hx, hz); this.high = high; this.in = undefined; this.home = null; this.roams = false; }
   get x() { return this._x; } set x(v) { if (v !== this._x) { this._x = v; this.moved(); } }
@@ -137,7 +137,8 @@ export class Zone {
      One going up in the air who begins the step under such a floor is under it, and is let be. `up`: how far a body in the air goes up in this step (down, under 0).
      `gone` after it: whether the step was gone over in pieces, and `held`: whether one in the air was met by a floor on the way */
   walkAt(x0, z0, x, z, feet, drop = 0, up = 0, air = false) {
-    this.shy = this.held = this.gone = false; this.fell = -1e9; const g = this.groundAt(x, z, feet, drop), d = Math.hypot(x - x0, z - z0), low = Math.max(g, this.fell);
+    this.shy = this.held = this.gone = false; this.fell = -1e9; const g = this.groundAt(x, z, feet, drop); if (!this.shy && (air || g >= feet - 0.6)) return g;
+    const d = Math.hypot(x - x0, z - z0), low = Math.max(g, this.fell);
     if (d <= PIECE || !(this.shy || (!air && g < feet - 0.6 && low > feet - 0.1 - DOWN * d))) return g;
     if (up > 0) { this.shy = false; this.groundAt(x0, z0, feet); if (this.shy) return g; }
     const n = Math.ceil(d / PIECE); let y = feet, on = !air;

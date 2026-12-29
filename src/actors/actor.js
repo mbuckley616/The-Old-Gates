@@ -1,7 +1,7 @@
 /* global THREE */
 // Anything with a body that can strike and be struck: where it stands, how it moves over the land, the move it is in.
 import { G, say } from '../game/ctx.js';
-import { Zones, CELL, PIECE, insidePrism } from '../world/collide.js';
+import { Zones, CELL, insidePrism } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
 import { clamp, damp } from '../core/util.js';
 
@@ -66,6 +66,7 @@ export const LANDING = { free: 17, hurt: 6 };
 /* how fast a body rises and sinks underfoot aboard a ship, metres a second: over the edge of a step it was half a metre higher in one frame (Session 3938) */
 const STAIRS = 6;
 const STRIDE = 0.33;   /* the longest part of a step, in metres: under the radius of the smallest who runs so (`physics`) */
+const KNEE = 0.2;   /* a part of a step in which a stair can rise near to what is stepped over (0.35, `Zone.resolve`) */
 export const landing = (sp) => Math.max(0, sp - LANDING.free) * LANDING.hurt;
 const FALL = { x: 0, z: 0 };
 export function steepAt(z, x, zz, feet) {
@@ -99,8 +100,8 @@ export class Actor {
   /* one step of the game. A long one is taken in parts, none longer than STRIDE: a body is put out of a wall by its nearest side, and the wind's run at thirty frames a second went
      so far in one step that the nearest side of a wall 0.4 m thick was the far one (Session 4060). Sixty frames a second at that pace is one part, as it was */
   physics(dt) {
-    const v = Math.hypot(this.vel.x + (this.blow ? this.blow.x : 0), this.vel.z + (this.blow ? this.blow.z : 0)) * dt, n = v > STRIDE ? Math.min(12, Math.ceil(v / STRIDE)) : 1;
-    for (let i = 0; i < n; i++) this.stepOn(dt / n);
+    const b = this.blow, x = (this.vel.x + (b ? b.x : 0)) * dt, z = (this.vel.z + (b ? b.z : 0)) * dt, q = x * x + z * z; if (!(q > STRIDE * STRIDE)) return this.stepOn(dt);
+    const n = Math.min(12, Math.ceil(Math.sqrt(q) / STRIDE)); for (let i = 0; i < n; i++) this.stepOn(dt / n);
   }
   stepOn(dt) {
     const z = Zones[this.zone], p = this.pos, ox = p.x, oz = p.z;
@@ -133,8 +134,8 @@ export class Actor {
     /* what stands on the land (a cask, a boulder) never shoves a body into the rock: one who has come down inside it, off a
        jump, is let walk out of it instead (the cellar's casks stand against its walls) */
     const bx = p.x, bz = p.z;
-    /* what is solid under a stair is a wall to feet left at the step's beginning, and none to feet that have gone up with it (`walkAt`; Session 4060) */
-    let g = this.grounded && d > PIECE ? z.walkAt(ox, oz, bx, bz, p.y) : null; z.resolve(p, this.radius, g !== null && z.gone && g > p.y ? g : p.y, this.height);
+    /* what is solid under a stair is a wall to feet left at the step's beginning, and none to feet that have gone up with it (`walkAt`; Session 4060); asked first only of a part so long that it can matter, so never at a sprint at sixty frames */
+    let g = this.grounded && d > KNEE ? z.walkAt(ox, oz, bx, bz, p.y) : null; z.resolve(p, this.radius, g !== null && z.gone && g > p.y ? g : p.y, this.height);
     if (z.land && (p.x !== bx || p.z !== bz) && landAt(z, p.x, p.z, p.y) > p.y + 0.6) { if (landAt(z, bx, bz, p.y) > p.y + 0.6) { p.x = ox; p.z = oz; } else { p.x = bx; p.z = bz; } }
     const E = z.wide || 1016; p.x = clamp(p.x, -E, E); p.z = clamp(p.z, -E, E);   /* `wide`: the sea open past the region's square, on the ship's test links alone (game/sail.js; Session 3698) */
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it
