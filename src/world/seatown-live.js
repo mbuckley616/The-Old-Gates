@@ -8,8 +8,7 @@ import { BERTHS, Gangway } from './gangway.js';
 import { G, say } from '../game/ctx.js';
 import { KIT } from '../core/audio.js';
 import { townSounds } from '../core/townsounds.js';
-import { addSpot, after, fadeTo } from '../game/play.js';
-import { Input } from '../core/input.js';
+import { addSpot } from '../game/play.js';
 import { Zones } from './collide.js';
 import { shelter } from './shelter.js';
 import { under } from './under.js';
@@ -204,7 +203,7 @@ export const Town = {
       const c = [q.over.at[0] + I[0] * 0.5 + I[1] * 0.75, q.over.y, q.over.at[1] + I[1] * 0.5 - I[0] * 0.75], big = k === 'long' ? 6 : 4; for (let i = 0; i < big; i++) K.drum(c[0], c[1] + i * 0.07, c[2], 0.36 - i * 0.025, 0.34 - i * 0.025, 0.08, 10, i === big - 1);
       { const m = 9, P = (t) => [lerp(tx, c[0] - I[0] * 0.3, t), lerp(ty, c[1] + 0.2, t) - Math.sin(Math.PI * t) * 0.18, lerp(tz, c[2] - I[1] * 0.3, t)], e = 0.022; for (let i = 0; i < m; i++) { const a = P(i / m), b = P((i + 1) / m); for (let j = 0; j < 4; j++) { const o = (p, h) => [p[0] + Math.cos(h * 1.5708) * e, p[1] + Math.sin(h * 1.5708) * e * 0.4, p[2] + Math.sin(h * 1.5708) * e]; K.quad(o(a, j + 1), o(a, j), o(b, j), o(b, j + 1)); } } }
       const hung = M.mesh('sea:town:line:' + k), coil = K.mesh('sea:town:coil:' + k); hung.material = this.mat; hung.castShadow = true; this.group.add(hung, coil);
-      const R = new Rope({ zone: 'sea', foot: q.foot, top: q.top, out: q.out, mesh: hung }), low = k === 'long' ? [tx, -1.25, tz] : [tx, q.foot[1], tz], C = new Climbed({ id, R, over: q.over, on: () => here() && down(), low, r: k === 'long' ? 2.6 : 1.7 }); C.key = k;
+      const R = new Rope({ zone: 'sea', foot: q.foot, top: q.top, out: q.out, mesh: hung }), low = k === 'long' ? [tx, -1.25, tz] : [tx, q.foot[1], tz], C = new Climbed({ id, R, over: q.over, on: () => here() && down(), low, ...(k === 'long' ? { r: 2.6, soft: true, away: [q.out[1], -q.out[0]] /* off to the open side: a drowned stair lies a metre under the water behind the climber's back */ } : null) }); C.key = k;
       const show = () => { hung.visible = down(); coil.visible = !down(); }; show(); G.on('flag', show); C.show = () => { if (hung.visible !== down()) show(); };   /* (another world, read in) */
       addSpot({ id: id + ':drop', zone: 'sea', x: q.over.at[0] + I[0] * 0.55, y: q.over.y, z: q.over.at[1] + I[1] * 0.55, r: 1.5, label: 'Let the rope down', when: () => here() && !down(), act: () => { setFlag(f); show(); say('town_rope', G.player.pos, 0.9); } }); return C;
     });

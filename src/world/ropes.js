@@ -15,7 +15,7 @@
 // floor, drawing the rope in with it, and steps off there; where there is none on either side it stays on the rope.
 //
 // A rope of the game's own, with its prompts at both ends, is one call more (Session 4066): taken with the hands wherever one stands by it, and stepped off its top or let go of; nothing goes dark.
-//   const c = new Climbed({ id, R, over, on, low: [x, y, z], words: [up, down] })   and `c.update(dt)` once a frame, before `R.step` is wanted: it does that too. `on()`: is it there; `low`: where one takes it from under it, within `r`
+//   const c = new Climbed({ id, R, over, on, low: [x, y, z], away, soft, words: [up, down] })   and `c.update(dt)` once a frame, before `R.step` is wanted: it does that too. `on()`: is it there; `low`: where one takes it from under it, within `r`; `away`: the way one is sent who lets go (the way they face from, if not given); `soft`: all that lies under it is water, and a fall from it costs nothing
 //
 // It hangs as a weight on a line does, once for the part over the hands and once for what is under them. Slightly: nothing here moves it further than MOST from where it hangs.
 import { G, say } from '../game/ctx.js';
@@ -103,19 +103,25 @@ export class Rope {
 }
 
 export class Climbed {
-  constructor({ id, R, over, on, low, r = 1.7, words = ['Climb the rope', 'Climb down the rope'] }) {
-    this.R = R; this.over = over; this.on = on; this.held = false; const zone = R.zone, free = () => on() && !this.held && G.player.mode === 'move', I = over.into;
+  constructor({ id, R, over, on, low, away = null, soft = false, r = 1.7, words = ['Climb the rope', 'Climb down the rope'] }) {
+    this.R = R; this.away = away || R.o0; this.soft = soft; this.kept = 0; this.over = over; this.on = on; this.held = false; const zone = R.zone, free = () => on() && !this.held && G.player.mode === 'move', I = over.into;
     addSpot({ id: id + ':up', zone, x: low[0], y: low[1], z: low[2], r, door: true /* (offered in a fight as well: it is a way out of one) */, label: words[0], when: free, act: () => this.take(null) });
     addSpot({ id: id + ':down', zone, x: over.at[0] + I[0] * 0.55, y: over.y, z: over.at[1] + I[1] * 0.55, r: 1.35, door: true, label: words[1], when: free, act: () => this.take(over) });
   }
   take(over) { this.held = true; say('town_rope', G.player.pos, 0.7); this.R.take(G.player, over); }
   update(dt) {
-    const R = this.R, on = this.on(); R.shut(on); if (!on) { if (this.held) this.off(); return; } R.step(dt); if (!this.held) return;
+    const R = this.R, on = this.on(); R.shut(on); if (!on) { if (this.held) this.off(); return; } R.step(dt); if (this.kept) this.keep(); if (!this.held) return;
     const p = G.player; if (p.mode !== 'ride' || p.hung !== R.way || p.dead || p.down || G.zone !== R.zone) { this.off(); return; }
-    const go = G.control && !G.paused && Input.move(mv) ? mv[1] : 0, by = go > 0.3 ? 1 : go < -0.3 ? -1 : 0, o = R.o0;
-    if (G.control && Input.buffered('jump', 0.13)) { this.held = false; R.leave(p, o[0] * 2.4, 3.4, o[1] * 2.4); say('jump', p.pos, 0.6); return; }
+    const go = G.control && !G.paused && Input.move(mv) ? mv[1] : 0, by = go > 0.3 ? 1 : go < -0.3 ? -1 : 0;
+    if (G.control && Input.buffered('jump', 0.13)) { this.held = false; const w = this.away; R.leave(p, w[0] * 2.4, 3.4, w[1] * 2.4); p.softFall = this.soft; say('jump', p.pos, 0.6); return; }
     const r = R.ride(p, dt, by, Input.down('sprint'), this.over), v = R.way.slip || 0; if (v > 0 && G.sound) G.sound.hold('slide_rope', smooth(0.5, 2.2, v), Math.min(1, v / 4)); if (R.moved) { R.moved = false; if (!v) say('fog_rope', p.pos, 0.22); }
-    if (r === 'on') return; this.held = false; if (r !== 'foot') return; const wet = p.pos.y < p.waterY - 0.3; if (wet) { p.offIce = G.t + 1; p.vel.set(0, 0, 0); } /* (let down in to the water, one is left swimming in it and does not go under: game/diving.js, `plunge`) */ if (R.fast || wet) say(wet ? 'step_water' : 'land', p.pos, 0.4);
+    if (r === 'on') return; this.held = false; if (r === 'top') { this.kept = G.t + 0.3; this.keep(); } if (r !== 'foot') return; const wet = p.pos.y < p.waterY - 0.3; if (wet) { p.offIce = G.t + 1; p.vel.set(0, 0, 0); } /* (let down in to the water, one is left swimming in it and does not go under: game/diving.js, `plunge`) */ if (R.fast || wet) say(wet ? 'step_water' : 'land', p.pos, 0.4);
+  }
+  /* one comes off a rope with the push that climbed it still held, and it is a push over the edge again when the view looks out there: until it is let go they are kept on the floor they have come to (Session 4066) */
+  keep() {
+    const p = G.player, V = this.over, I = V.into, push = Input.move(mv), s = Math.sin(G.cam.yaw), c = Math.cos(G.cam.yaw), in_ = push ? (c * mv[0] - s * mv[1]) * I[0] - (s * mv[0] + c * mv[1]) * I[1] : 0;
+    if (p.mode !== 'move' || p.dead || G.zone !== this.R.zone || Math.abs(p.pos.y - V.y) > 1.2 || (G.t > this.kept && (!push || in_ > 0.1))) { this.kept = 0; return; }
+    if (push && in_ <= 0.1) p.kneesT = Math.max(p.kneesT || 0, G.t + 0.1);
   }
   off() { this.held = false; this.R.free(G.player); if (G.player.mode === 'ride') G.player.mode = 'move'; }
 }
