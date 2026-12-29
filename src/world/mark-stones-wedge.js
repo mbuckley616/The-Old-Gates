@@ -122,8 +122,8 @@ const KEY = ['Hold right click', 'Hold LB'], idle = { t: 0 };
 /* what is asked of whoever is there, and what is lit for it */
 function guide(dt, p, d) {
   const done = isDone(), had = hasMove('cloch', 'guard'), wants = !done && awake(), in_ = inGap(p, 0.3); idle.t = wants && d < 40 && !in_ ? idle.t + dt : 0; lit.call(wants, d, dt, idle.t); if (done) lit.to(0.35, dt); runs.call(wants && T.state !== 'great', d, dt, idle.t);
-  if (!wants || !had || d > 26 || Math.abs(p.pos.y - T.top(p.pos.x, p.pos.z)) > 12) return; const turned = p.fx > UPHILL, w = Stone.up > 0.5;
-  if (!in_) { if (T.state !== 'great' || snow.state !== 'run') Hint.ask('', '', 'Stand on the lit stone, between the two walls'); }
+  if (!wants || d > 34 || Math.abs(p.pos.y - T.top(p.pos.x, p.pos.z)) > 12) return; const turned = p.fx > UPHILL, w = Stone.up > 0.5;
+  if (!had) { if (d > 3.2) Hint.ask('', '', 'Go to the lit stone, between the two walls'); return; } if (!in_) { if (T.state !== 'great' || snow.state !== 'run') Hint.ask('', '', 'Stand on the lit stone, between the two walls'); }
   else if (turned) Hint.ask('Mouse', 'RS', 'Turn and look up the slope');
   else if (T.state === 'great') { if (w) Hint.ask('', '', 'Do not let go until it has all gone by'); else Hint.ask(...KEY, 'All of it is coming. Your wall will turn it'); }
   else if (T.once) { if (T.knock) Hint.ask('', '', 'Somebody is knocking, under the snow'); }
