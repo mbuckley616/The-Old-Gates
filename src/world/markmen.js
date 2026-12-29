@@ -11,7 +11,7 @@ import { WORE, worn } from './ironhaven-folk-body.js';
 import { rng } from '../core/util.js';
 
 export const HIGH = { man: 1.064, woman: 1.036, span: 0.03, few: 0.12, more: 0.03, old: 0.955, child: 1.05 };
-const PALE = [0xddb69c, 0xd8ab8e, 0xe0bca4, 0xd4a284, 0xdcb094, 0xcf9a7e], ASH = [0xb3a078, 0xa5946c, 0xc2b38c, 0x9a8a66, 0xbba87e], FLAX = [0xcdb47c, 0xd6c28e, 0xc6a868], RED = [0x7e4426, 0x6e3820, 0x8f5636], DARK = [0x3a2a1e, 0x4a3828, 0x2c211a], MID = [0x7c684a, 0x6e5a3e], GREY = [0xb9b6ae, 0xa09c94, 0xcac6bc], EYES = [0x6f7f88, 0x5d7690, 0x7d8a8e, 0x4f6f92, 0x748478];
+const PALE = [0xddb69c, 0xd8ab8e, 0xe0bca4, 0xd4a284, 0xdcb094, 0xcf9a7e], ASH = [0xb3a386, 0xa59476, 0xc2b496, 0x98896e, 0xbaa98a], FLAX = [0xcdb47c, 0xd6c28e, 0xc6a868], RED = [0x7e4426, 0x6e3820, 0x8f5636], DARK = [0x3a2a1e, 0x4a3828, 0x2c211a], MID = [0x7c684a, 0x6e5a3e], GREY = [0xb9b6ae, 0xa09c94, 0xcac6bc], EYES = [0x6f7f88, 0x5d7690, 0x7d8a8e, 0x4f6f92, 0x748478];
 const dim = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex(), any = (L, x) => L[Math.floor(x * L.length) % L.length];
 
 function roll(id, { woman, child, grey, old, h }) {
@@ -36,7 +36,7 @@ function locks(L, w, { woman, child, old, hat, beard, coat }, R) {
 export function markman(id, q) {
   const { L, w, h, o } = q, W = { ...w }, m = roll(id, { woman: o.woman, child: o.child, grey: o.grey, old: o.old, h: 1 });
   if (!o.child && !o.guard && m.way < 0.0625) return q;
-  const was = L.skin; if (!o.soot) { L.skin = m.skin; if (L.sleeve === was) L.sleeve = m.skin; if (L.bracer === was) L.bracer = m.skin; if (L.trousers === was) L.trousers = m.skin; }
+  const was = L.skin; { L.skin = o.soot ? dim(m.skin, 0.62) : m.skin; if (L.sleeve === was) L.sleeve = m.skin; if (L.bracer === was) L.bracer = m.skin; if (L.trousers === was) L.trousers = m.skin; }
   L.hair = m.hair; if (L.beard) L.beard = m.hair; L.eyes = m.eyes; if (!o.child) build(L, o.woman, o.old, m.R());
   const hat = !!(w.hood || w.cap || w.felt || w.coif || w.kerchief || w.iron); locks(L, W, { woman: o.woman, child: o.child, old: o.old, hat, beard: o.beard, coat: w.fur ? 2 : w.shawl || w.ruff || w.hood ? 1 : 0 }, m.R);
   return { L, w: W, h: o.child ? h * HIGH.child : m.high, o };
@@ -52,10 +52,10 @@ export function bred(id, look, more = {}) {
 
 /* ---------------- drawn ---------------- a braid is a string of knots, each lying a little to the other side of the last */
 const chest = (y) => { const k = between((1.56 - y) / 0.1, 0, 1); return k <= 0 ? ['head', 1] : k >= 1 ? ['chest', 1] : ['head', 1 - k, 'chest', k]; };
-function braid(B, P, n, r0, r1, hex, lie) {
+function braid(B, P, n, r0, r1, hex, lie, on = chest) {
   for (let i = 0; i < n; i++) { const t = (i + 0.5) / n, j = t * (P.length - 1), k = Math.min(P.length - 2, Math.floor(j)), f = j - k, p = [0, 1, 2].map((a) => P[k][a] + (P[k + 1][a] - P[k][a]) * f), r = r0 + (r1 - r0) * t, s = (i % 2 ? 1 : -1) * r * 0.32; const len = Math.hypot(...[0, 1, 2].map((a) => P[k + 1][a] - P[k][a])) * (P.length - 1) / n;
-    B.ellipsoid([p[0] + s, p[1], p[2]], [r, len * 0.78, r * lie], dim(hex, i % 2 ? 1 : 0.8), chest(p[1]), { ws: 6, hs: 4 }); }
-  const e = P[P.length - 1]; B.ellipsoid([e[0], e[1] + 0.006, e[2]], [r1 * 1.05, 0.009, r1 * 1.05], 0x4a3322, chest(e[1]), { ws: 6, hs: 3 }); B.ellipsoid([e[0], e[1] - 0.02, e[2]], [r1 * 0.95, 0.026, r1 * 0.9], hex, chest(e[1]), { ws: 6, hs: 4 });
+    B.ellipsoid([p[0] + s, p[1], p[2]], [r, len * 0.78, r * lie], dim(hex, i % 2 ? 1 : 0.8), on(p[1]), { ws: 6, hs: 4 }); }
+  const e = P[P.length - 1]; B.ellipsoid([e[0], e[1] + 0.006, e[2]], [r1 * 1.05, 0.009, r1 * 1.05], 0x4a3322, on(e[1]), { ws: 6, hs: 3 }); B.ellipsoid([e[0], e[1] - 0.02, e[2]], [r1 * 0.95, 0.026, r1 * 0.9], hex, on(e[1]), { ws: 6, hs: 4 });
 }
 const OUT = [0.118, 0.142, 0.178];   /* how far before the breast a thing hangs clear of a coat, of a cape, of a fur */
 WORE.braids = (B, v, { L, HS }) => {
@@ -64,8 +64,8 @@ WORE.braids = (B, v, { L, HS }) => {
   else braid(B, [[0, at(1.68), 0.1 * HS], [0, 1.56, 0.128], [0, 1.47, out * 0.98], [0, 1.32, out * 1.02], [0, L.woman ? 1.08 : 1.28, out * 0.95]], L.woman ? 15 : 10, 0.028, 0.016, v.c, 0.8);
 };
 WORE.chin = (B, v, { L, HS }) => {
-  const k = Math.max(1, L.bulk), out = OUT[v.coat || 0] * k + 0.012, top = 1.548 + (1.592 - 1.56) * HS, z0 = -0.074 * HS, c = v.c, H = ['head', 1], M = (y) => (y > 1.5 ? H : ['head', 0.55, 'chest', 0.45]);
+  const k = Math.max(1, L.bulk), out = OUT[v.coat || 0] * k + 0.012, top = 1.548 + (1.592 - 1.56) * HS, z0 = -0.074 * HS, c = v.c, H = ['head', 1], M = (y) => (y > 1.5 ? H : ['head', 0.8, 'chest', 0.2]);
   const lock = (x, y1, r) => B.tube([{ p: [0, top, z0], ru: r * 1.5, rv: r * 0.8, w: H, c }, { p: [x * 0.4, top - 0.045, z0 - 0.026], ru: r * 1.6, rv: r, w: H, c: dim(c, 0.92) }, { p: [x * 0.8, (top + y1) / 2 - 0.01, -(out + 0.082 * HS + 0.026) / 2], ru: r * 1.2, rv: r * 0.8, w: M(1.49), c }, { p: [x, y1 + 0.03, -out], ru: r * 0.75, rv: r * 0.6, w: M(y1), c: dim(c, 0.9) }, { p: [x, y1, -out], ru: r * 0.2, rv: r * 0.2, w: M(y1), c }], { seg: 7 });
   if (v.kind === 'long') lock(0, 1.36, 0.036); else if (v.kind === 'fork') for (const s of [-1, 1]) lock(s * 0.04, 1.39, 0.024);
-  else { lock(0, 1.45, 0.034); const y = v.kind === 'plait' ? 1.33 : 1.4; braid(B, [[0, 1.475, -out], [0, 1.42, -out], [0, y, -out]], v.kind === 'plait' ? 6 : 3, 0.019, 0.012, c, 0.8); B.ellipsoid([0, 1.462, -out], [0.021, 0.011, 0.018], 0x9a7a3a, M(1.46), { ws: 7, hs: 3 }); }
+  else { lock(0, 1.45, 0.034); const y = v.kind === 'plait' ? 1.33 : 1.4; braid(B, [[0, 1.475, -out], [0, 1.42, -out], [0, y, -out]], v.kind === 'plait' ? 6 : 3, 0.019, 0.012, c, 0.8, M); B.ellipsoid([0, 1.462, -out], [0.021, 0.011, 0.018], 0x9a7a3a, M(1.46), { ws: 7, hs: 3 }); }
 };

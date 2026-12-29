@@ -2,6 +2,7 @@
 /* The watch fire, and who keeps it (Session 4017; world/mark-landing.js). The fire is three things: the game's own flames for one who stands by it, a tall flame drawn whole for one who does not, and a point of light
    that is seen from as far as the strait is, so that a ship has it before she has the city. It is never out.
      The keeper is a body with a day and no line: on the tower's head from dusk to morning, by the hearth at its foot while the sun is up. They change over only while nobody is by to see it */
+import { bred } from './markmen.js';
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { Actor } from '../actors/actor.js';
@@ -28,7 +29,7 @@ export function watchFire(g, x, y, z) { const f = tongues(), o = glow(); f.posit
 
 const LOOK = { woman: true, fair: 0.4, faceSeed: 11, skin: 0xc2906c, hair: 0xb9b4aa, hairStyle: 'tail', tunic: 0x5e4630, sleeve: 0x6a4f34, trousers: 0x3a2f24, dress: 0x4e3a28, skirt: 'long', boots: 0x3a2a1c, leather: 0x4a3420, trim: 0xc9b894, mantle: 0x6b4f35, apron: 0x3f2f22, bulk: 1.16, shoulders: 1.08 };
 export class Keeper extends Actor {
-  constructor(land, night, day) { super({ id: 'mark:landing:keeper', team: 'folk', name: '', zone: 'mark', x: night.x, z: night.z, hp: 999, scale: 1.0 }); this.at = { night, day }; this.land = land; this.rig = person(LOOK); this.anim = new HumanAnim(this.rig, { scale: 1.0, r: rng('mark:keeper') }); this.rig.root.name = 'mark:keeper'; this.now = null; this.rig.root.visible = false; G.scene.add(this.rig.root); }
+  constructor(land, night, day) { const own = bred('landing:keeper', LOOK, { grey: true }); super({ id: 'mark:landing:keeper', team: 'folk', name: '', zone: 'mark', x: night.x, z: night.z, hp: 999, scale: own.scale }); this.at = { night, day }; this.land = land; this.rig = person(own.look, own.o); this.anim = new HumanAnim(this.rig, { scale: own.scale, r: rng('mark:keeper') }); this.rig.root.name = 'mark:keeper'; this.now = null; this.rig.root.visible = false; G.scene.add(this.rig.root); }
   update(dt) {
     if (G.zone !== 'mark') { this.rig.root.visible = false; this.now = null; return; }
     const p = G.player, h = G.sky ? G.sky.hour : 12, want = h > 16 || h < 8.5 ? 'night' : 'day', far = this.now ? Math.hypot(p.pos.x - this.pos.x, p.pos.y - this.pos.y, p.pos.z - this.pos.z) : 1e9;
