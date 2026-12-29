@@ -54,9 +54,9 @@ export function* build(g, zone, out) {
   /* the cave: rock, wet once and now white with frost toward the ice */
   { const ring = (D) => { const n = 14, o = []; for (let j = 0; j <= n; j++) { const th = j / n * PI, c = Math.cos(th), w = wideAt(D), h = highAt(D), lump = 1 + 0.12 * smooth(17, 18.5, D) * (fbm(j * 0.6, D * 0.5, 2, 833) - 0.5) * 2; o.push([w * Math.sign(c) * Math.abs(c) ** 0.55 * lump, j === 0 || j === n ? Y - 0.3 : Y + h * Math.sin(th) ** 0.8 * lump, D]); } return o; };
     const Ds = [13.4, 14.4, 15.4, 16.2, 17, 17.8, 18.7, 19.6, 20.6, 21.6, 22.5, 23.4, 24.2], G = Ds.map(ring), n = 14; M.at(...((p) => [p[0], 0, p[1]])(at(0, 0)), yaw);
-    const f = (a, b, c, d) => M.quad(a, d, c, b), hue = (D, j) => { const k = 1.15 - (D - 13) * 0.13 + (fbm(j * 0.35, D * 0.4, 2, 843) - 0.5) * 0.9; return k > 0.75 ? 0xd3dfe8 : k > 0.5 ? 0xa9bcca : k > 0.25 ? 0x76838f : 0x4d5560; };
+    const f = (a, b, c, d) => M.quad(a, b, c, d), hue = (D, j) => { const k = 1.15 - (D - 13) * 0.13 + (fbm(j * 0.35, D * 0.4, 2, 843) - 0.5) * 0.9; return k > 0.75 ? 0xd3dfe8 : k > 0.5 ? 0xa9bcca : k > 0.25 ? 0x76838f : 0x4d5560; };
     for (let i = 0; i < Ds.length - 1; i++) for (let j = 0; j < n; j++) { M.ink(hue(Ds[i], j), SURF.plaster, 0.03); f(G[i][j], G[i + 1][j], G[i + 1][j + 1], G[i][j + 1]); }
-    { const L = G[G.length - 1], b = [0, Y + 1.1, 25.2]; for (let j = 0; j < n; j++) { M.ink(0x474e59, SURF.plaster, 0.05).tri(L[j + 1], L[j], b); } }
+    { const L = G[G.length - 1], b = [0, Y + 1.1, 25.2]; for (let j = 0; j < n; j++) { M.ink(0x474e59, SURF.plaster, 0.05).tri(L[j], L[j + 1], b); M.tri(L[n], L[0], b); } }
     /* its floor, and the rock round its mouth out to the cliff's own face */
     for (let i = 0; i < Ds.length; i++) { const a = Ds[i], b = Ds[i + 1] ?? 25.4, w = Math.max(wideAt(a), wideAt(Math.min(b, 24.6))) + 0.5; M.ink(a < 18 ? SNOW : a < 19.4 ? 0xb9cbd6 : a < 21 ? 0x8b99a5 : 0x5b636e, SURF.plain, 0.05).quad([-w, Y + 0.005, a], [w, Y + 0.005, a], [w, Y + 0.005, b], [-w, Y + 0.005, b]); }
     { const a = G[0], o = a.map((p) => [p[0] * 3.1, Math.min(Y + (p[1] - Y) * 1.9, roof - 0.9), 13.42]); for (let j = 0; j < n; j++) M.ink([0x5f6a76, 0x6d7985, 0x586270][j % 3], SURF.plaster, 0.05).quad(a[j], a[j + 1], o[j + 1], o[j]); }
