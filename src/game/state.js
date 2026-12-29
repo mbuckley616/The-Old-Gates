@@ -403,6 +403,8 @@ export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = 
 export function learn(k) { if (k !== 'swift' && k !== 'leap' && k !== 'glide' || S.c[k]) return false; S.c[k] = true; recalc(); G.emit('learnt', k); G.emit('save'); return true; }
 /* how well you know that the lock can be moved: at a count the small sign for it is shown no more (actors/lockon.js; Session 3857) */
 export function knowLock(n) { S.c.lockKnown = Math.min(99, (S.c.lockKnown || 0) + n); }
+/* the rooms behind doors you have been in, for their signs on the town's map (ui/townmap.js; Session 3975) */
+export function wentIn(id) { const r = S.c.rooms || (S.c.rooms = []); if (!r.includes(id)) r.push(id); }
 export const skill = (k) => S.c.skills[k][0];
 export const perk = (k, at) => S.c.skills[k][0] >= at;
 // the skill the hand is using: the weapon's, or Hand-to-hand with none

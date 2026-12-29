@@ -76,6 +76,8 @@ import { SEA } from '../world/sea.js';
 import './headshots.js';   /* G.heads */
 import '../fx/head-sounds.js';
 import '../world/headfield.js';
+import '../ui/minimap.js';   /* and the small map's ground, cut from the same drawing */
+import '../ui/townmap.js';   /* the towns as maps, and the signs on their doors (Session 3975) */
 import { iceboundSounds } from '../actors/icebound-sounds.js';
 import { roadSounds } from '../core/roadsounds.js';
 import { gateCastSounds } from '../core/gatecastsounds.js';
