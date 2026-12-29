@@ -39,7 +39,7 @@ export const Nav = {
   ready(deck, open) { if (this.of === deck) return true; if (!this.job || this.job.deck !== deck) this.job = { deck, go: this.lay(deck, open) }; const t = performance.now(); while (performance.now() - t < 2.5) if (this.job.go.next().done) { this.job = null; return true; } return false; },
   near(x, y, z, r = 1.6) { let b = null, d = r; for (const q of this.nodes) { const e = Math.hypot(q.x - x, q.z - z) + Math.abs(q.y - y) * 1.5; if (e < d) { d = e; b = q; } } return b; },
   /* whether a body goes straight from one place to another over planks that are all there */
-  straight(a, b) { const l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(l / 0.2); let y = a.y; for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, q = this.by(this.at, Math.round((x - X0) / STEP), Math.round((z - Z0) / STEP), y); if (!q) return false; y = q.y; } return Math.abs(y - b.y) < UP; },
+  straight(a, b) { const l = Math.hypot(b.x - a.x, b.z - a.z), n = Math.ceil(l / 0.2); let y = a.y; for (let i = 1; i <= n; i++) { const x = a.x + (b.x - a.x) * i / n, z = a.z + (b.z - a.z) * i / n, q = this.by(this.at, Math.round((x - X0) / STEP), Math.round((z - Z0) / STEP), y); if (!q) return false; const g = this.of ? this.of.body.groundAt(x, z, y + 0.35) : q.y; if (Math.abs(g - q.y) > UP) return false; /* (and a plank under the very line: a stair's edge is between two of these) */ y = q.y; } return Math.abs(y - b.y) < UP; },
   /* the way from a to b as corners, or null */
   way(a, b) {
     const s = this.near(a.x, a.y, a.z), e = this.near(b.x, b.y, b.z, 2.2); if (!s || !e) return null; const D = new Map([[s, 0]]), from = new Map(), Q = [[0, s]], done = new Set();
@@ -48,6 +48,9 @@ export const Nav = {
   },
 };
 export const shipOf = () => (G.sail && G.sail.on && G.sail.ship ? G.sail.ship.deck : null);
+
+/* whether one who is said to be at a place is not in it: half a metre along her, or half a deck up or down */
+export const strayed = (l, q) => Math.hypot(l.x - q.x, l.z - q.z) > 0.5 || Math.abs(l.y - q.y) > 0.5;
 
 /* ---- the body */
 export function shipmate(id, { name, title = '', look = id, plan, during = null, talk = id, muted = null }) {
@@ -58,9 +61,10 @@ export function shipmate(id, { name, title = '', look = id, plan, during = null,
   const need = (does) => { for (const k of NEEDS[does] || []) if (!c.props[k]) { const m = c.props[k] = prop(k); f.rig.root.add(m); } };
   const hide = () => { f.rig.root.visible = false; f.mute = true; for (const k in c.props) c.props[k].visible = false; };
   const sits = (q) => q && (q.seat !== undefined || q.rest || q.lie !== undefined);
-  /* the floor under a point: hers, and by her side her plank's and the quay's */
-  const floor = (deck, x, y, z) => { if (!f.aboard) return Zones[f.zone].groundAt(x, z, f.zone !== 'sea' && Zones[f.zone].open ? Math.max(y, heightAt(x, z) + 0.6) : y + 0.4); const h = deck.body.groundAt(x, z, y + 0.1); if (h > -5) return h; deck.world(x, y, z, _w); const g = Zones[deck.zone].groundAt(_w.x, _w.z, _w.y + 0.5); return Math.abs(g - _w.y) < 1.6 ? y + g - _w.y : y; };
-  const put = (deck, q) => { f.aboard = !!q.ship; f.zone = q.ship ? deck.zone : q.zone; l.set(q.x, q.y ?? 0, q.z); l.y = q.y !== undefined && !q.ship ? q.y : floor(deck, q.x, q.ship ? q.y + 0.2 : 50, q.z); f.lyaw = q.yaw; at = q; way = null; seated = sits(q) ? 1 : 0; f.anim.started = false; };
+  /* the floor under a point, or `else_` where there is none. Aboard it is hers and nothing else: asked of the world, a step off a stair's edge found the deck they were in from outside her, a
+     little higher each time, and one on the way down to supper was carried up through the stair to the main deck, and sat down there over his own chair (Session 4069) */
+  const floor = (deck, x, y, z, else_ = y) => { if (!f.aboard) return Zones[f.zone].groundAt(x, z, f.zone !== 'sea' && Zones[f.zone].open ? Math.max(y, heightAt(x, z) + 0.6) : y + 0.4); const h = deck.body.groundAt(x, z, y + 0.1); return h > -5 ? h : else_; };
+  const put = (deck, q) => { f.aboard = !!q.ship; f.zone = q.ship ? deck.zone : q.zone; l.set(q.x, q.y ?? 0, q.z); l.y = q.y !== undefined && !q.ship ? q.y : floor(deck, q.x, q.ship ? q.y + 0.2 : 50, q.z, q.y); f.lyaw = q.yaw; at = q; way = null; seated = sits(q) ? 1 : 0; f.anim.started = false; };
   f.busy = () => !!way || (seated > 0 && seated < 1); f.place = () => at; f.settle = () => { was = null; at = null; };
   /* which rooms are heard and seen from which: nobody is spoken to through a deck or the cabin's front */
   const room = (x, y, z) => (y < 0.9 ? 'low' : z > 5.4 && y < 3.2 ? 'cabin' : 'deck');
@@ -91,7 +95,9 @@ export function shipmate(id, { name, title = '', look = id, plan, during = null,
       const sit = sits(at), own = at.yaw, to = (w) => Math.atan2(-(w.x - l.x), -(w.z - l.z)), want = talking && f.face !== null && f.face !== undefined ? f.face : talking && !sit ? to(you) : near && d < 3.4 && at.turns !== false && !sit ? own + clamp(angDelta(own, to(you)), -0.9, 0.9) : own;
       f.lyaw = dampAngle(f.lyaw, want, talking ? 6 : 3, dt); if (!sit) seated = Math.max(0, seated - dt / EASE); else if (Math.abs(angDelta(f.lyaw, own)) < 0.3) seated = Math.min(1, seated + dt / EASE);
     }
-    if (!(way && way[0].off)) { if (at && at.y !== undefined && !at.ship) l.y = at.y; else { const y = floor(deck, l.x, l.y + 0.25, l.z); l.y = Math.abs(y - l.y) < 0.02 || !dt ? y : damp(l.y, y, 16, dt); } }
+    if (!(way && way[0].off)) { if (at && at.y !== undefined && !at.ship) l.y = at.y; else { const y = floor(deck, l.x, l.y + 0.25, l.z, l.y); l.y = Math.abs(y - l.y) < 0.02 || !dt ? y : damp(l.y, y, 16, dt); } }
+    /* THE RULE: nobody is at a place, with its seat and what its hands do, who is not there. Whatever brought them wrong, they are put right */
+    if (at && at.ship && f.aboard && strayed(l, at)) { put(deck, at); f.astray = (f.astray || 0) + 1; }
     /* put on the plank it stood on, wherever she has gone since */
     if (f.aboard) { f.zone = deck.zone; deck.world(l.x, l.y, l.z, f.pos); f.yaw = f.lyaw + deck.yaw; const cy = Math.cos(deck.yaw), sy = Math.sin(deck.yaw), a = vx; vx = a * cy + vz * sy; vz = -a * sy + vz * cy; } else { f.pos.copy(l); f.yaw = f.lyaw; }
     f.grounded = true; f.vel.set(0, 0, 0); const abed = at && at.lie !== undefined; f.asleep = !!abed && seated > 0.5; f.mute = !f.rig.root.visible || !!way || (f.asleep && !(f.wakes && f.wakes())) || !same || (muted ? !!muted(f) : false);
