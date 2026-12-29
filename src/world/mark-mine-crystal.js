@@ -46,14 +46,15 @@ export const adamant = redrawn('markadamant2', /* glsl */`
   c_ = mix(c_, vec3(0.2, 0.46, 0.29), pow(near_, 9.0) * 0.55 + 0.22 * rim_); c_ += vec3(0.012, 0.1, 0.05) * in_ * (0.3 + 0.7 * d_);
   vec3 l_ = reflect(V_, nn); float glint_ = pow(clamp(dot(l_, normalize(vec3(0.25, 0.85, 0.45))), 0.0, 1.0), 5.0) + 0.7 * pow(clamp(dot(l_, normalize(vec3(-0.7, 0.1, 0.7))), 0.0, 1.0), 6.0) + 0.5 * pow(clamp(dot(l_, normalize(vec3(0.9, 0.2, 0.3))), 0.0, 1.0), 8.0);
   diffuseColor.rgb = mix(c_, vec3(0.34, 0.6, 0.42), edge_ * (0.25 + 0.75 * clamp(glint_ * 2.0, 0.0, 1.0))); kEm = vec3(0.006, 0.07, 0.035) * in_ * d_ * 0.6 + edge_ * vec3(0.3, 0.6, 0.42) * 0.6 * glint_ + (1.0 - edge_) * vec3(0.1, 0.24, 0.16) * glint_ * 0.3;`);
-export const bedrock = redrawn('markbedrock', /* glsl */`
+const BED = /* glsl */`
   float b_ = wp.y + wp.x * 0.16 + sin(wp.x * 0.13 + wp.z * 0.19) * 2.2 + (n1 - 0.5) * 1.6, wide_ = texture2D(noiseTex, vec2(b_ * 0.052, 0.31)).r, thin_ = texture2D(noiseTex, vec2(b_ * 0.31 + n2 * 0.05, 0.73)).g, joint_ = fract(b_ * 0.42 + 0.2 * n1);
   float level_ = smoothstep(0.72, 0.9, nn.y), run_ = texture2D(noiseTex, vec2((abs(nn.x) > abs(nn.z) ? wp.z : wp.x) * 0.11, wp.y * 0.008)).r;
   float iron_ = smoothstep(0.5, 0.72, wide_ + 0.25 * (n2 - 0.5) + 0.3 * smoothstep(-16.0, -26.0, wp.x) * smoothstep(5.0, 12.0, wp.z) * smoothstep(-6.0, -2.0, wp.y));
   vec3 wall_ = mix(vec3(0.62, 0.64, 0.7), vec3(1.25, 1.22, 1.18), smoothstep(0.25, 0.75, wide_ * 0.6 + thin_ * 0.4)); wall_ = mix(wall_, vec3(1.32, 0.76, 0.52), iron_ * 0.85); wall_ *= 0.82 + 0.3 * n3; wall_ *= 1.0 - 0.38 * (1.0 - smoothstep(0.0, 0.07, joint_)) * (0.4 + n2);
   float damp_ = clamp(smoothstep(0.52, 0.8, run_) * 0.8 + smoothstep(-24.0, -36.0, wp.y) * 0.4, 0.0, 1.0); wall_ *= mix(vec3(1.0), vec3(0.5, 0.55, 0.6), damp_);
   vec3 floor_ = vec3(0.86, 0.83, 0.79) * (0.9 + 0.2 * n1) * (0.93 + 0.14 * n3); floor_ *= 1.0 - 0.3 * smoothstep(-20.0, -34.0, wp.y) * smoothstep(0.4, 0.75, n1); floor_ = mix(floor_, floor_ * vec3(1.14, 0.88, 0.74), iron_ * smoothstep(-14.0, -26.0, wp.x) * 0.7);
-  diffuseColor.rgb *= mix(wall_, floor_, level_);`);
+  diffuseColor.rgb *= mix(wall_, floor_, level_);`;
+export const bedrock = redrawn('markbedrock', BED), deeprock = redrawn('markbedrock2', BED);   /* the second is lit by what glows in the shut tunnel, and never by a lamp (mark-stones-tunnel.js) */
 
 /* rock is round where it is worn and sharp only where it broke: corners that share a place share a slope, unless they are more than sixty degrees apart. `plain`: only the bare rock, never the dressed stone */
 export function worn(M) {

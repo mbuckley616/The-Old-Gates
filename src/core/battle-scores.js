@@ -233,7 +233,45 @@ const chase = {
   ] },
 };
 
-export const PIECES = { skirmish, beast, duel, battle, dread, chase };
+// ───────────── 7. the giant who holds up the mountain (Session 4050) ─────────────
+// E minor, four in a bar, at the pace of something that size putting one hand after the other. Its tune is the Mark's own call (E B D B,
+// core/mark-scores.js), which the hall has hummed at whoever came in; here the horns say it out loud. The F over the E, the half-step
+// that rubs, is his stone moving. It grows by the parts of his fight (`from`; Battle.grow), and is written with a hole for each blow:
+// Battle.room takes the whole of it away as a hand comes down, and the hand is the drum.
+//   1  out of the floor   cellos and basses on a lame step (three, three and two), a great drum to a bar, horns.
+//   2  he gets up         violins and violas on the off-beats, trombones, the drum on one and three, the tune in the violins.
+//   3  two hands          the step at twice the pace, trumpets with the call over everything, a snare; what he has left, used harder.
+const GI = "e2!:.5 e2' b2 e2! e2' b2 e2! b2'", GI3 = "e2!:.25 e2' e2' b2 e2 e2' e2! e2' e2' b2 e2 e2' e2! b2' e2 b2'", GIO = "-:.5 e4+b4:.5 -:1 e4+b4:.5 -:1 e4+b4:.5";
+/* the roots, a bar each: twice round his home, then down through the rub, then the way out that is not one */
+const GIR = [0, 0, 8, 10, 0, 3, 5, 7, 0, 0, 1, 1, 8, 10, 0, 0, 8, 3, 10, 0, 5, 8, 7, 7], dn = (s) => (s > 7 ? s - 12 : s), lowC = (s) => (s > 7 ? s - 12 : s);
+const giChord = ['e3+b3', 'e3+b3', 'c3+g3', 'd3+a3', 'e3+b3', 'g2+d3', 'a2+e3', 'b2+f#3', 'e3+b3', 'e3+b3', 'f3+c4', 'f3+c4', 'c3+g3', 'd3+a3', 'e3+b3', 'e3+b3', 'c3+g3', 'g2+d3', 'd3+a3', 'e3+b3', 'a2+e3', 'c3+g3', 'b2+f#3', 'b2+f#3'];
+const GIA = 'e3:1.5 b3:2.5 d4:2 b3:2 c4:2 e4:1 c4 d4:3 a3:1 e4:2 b3 d4 b3:1 g3 a3:2 c4:1 e4 d4:3 b3:1', GIB = 'e3:4 -:2 g3:1 a3 c4:4 a3:2 f3 g3 c4 a3 d4 e3:1.5 b3:2.5 d4:1 b3:3', GIC = 'g4:2 c5 b4:3 d5:1 a4:2 d5 g5:3 e5:1 c5:2 e5 g5:3 e5:1 f#5:4 eb5:3 b4:1';
+const giant = {
+  name: 'The Giant', where: 'The giant who holds up the mountain. It grows by the parts of his fight, and leaves a hole for each blow of his hand. Its lift is the fight nearly won, or nearly lost.', key: 'E minor', bpm: 76, bar: 4, cut: 2, gain: 1, big: true,
+  intro: { beats: 12, staves: [['cb', 0.7, 'e1:12', { a: 0.5 }], ['gd', 0.85, 'e2!:4 e2 e2!'], ['hn', 0.8, '-:2 e3:2 b3:5 d4:1 b3:2', { a: 0.14 }], ['vc', 0.5, '-:6 e2+b2:6', { a: 0.6 }], ['roll', 0.5, '-:8 e3:4']] },
+  body: { beats: 96, staves: [
+    ['vcs', 0.78, by(GIR, (s) => tr(GI, lowC(s))), { till: 2 }],
+    ['vcs', 0.7, by(GIR, (s) => tr(GI3, lowC(s))), { from: 3 }],
+    ['cb', 0.66, by(GIR, (s) => tr('e2!:1.5 e2:1.5 e2:1', dn(s))), { a: 0.05, r: 0.15 }],
+    ['gd', 0.8, rep('e2!:4', 24), { till: 1 }], ['gd', 0.84, rep('e2!:2 e2:2', 24), { from: 2 }], ['tp', 0.5, by(GIR, (s) => tr("-:3 e3':.5 e3:.5", s === 7 ? -5 : 0))],
+    ['hn', 0.78, `${GIA} ${GIB} -:32`, { a: 0.07 }], ['vc', 0.6, `-:32 -:32 ${tr(GIC, -12)}`, { a: 0.09, till: 1 }],
+    ['vc', 0.42, by(giChord, (c) => c + ':4'), { a: 0.2, till: 1, lap: 1 }],
+    /* he is up */
+    ['vns', 0.56, by(GIR, (s) => tr(GIO, s > 7 ? s - 12 : s)), { from: 2 }], ['va', 0.5, by(giChord, (c) => tr(c, 12) + ':4'), { from: 2, a: 0.12 }],
+    ['tb', 0.62, by(giChord, (c) => c.replace('f3+c4', 'f3').replace(/^(\S+)\+(\S+)$/, '$1').replace('g2', 'g3') + '!:3 -:1'), { from: 2, a: 0.05 }],
+    ['vn', 0.7, `-:32 -:32 ${GIC}`, { from: 2, a: 0.08 }], ['hn', 0.6, `-:64 ${by(giChord.slice(16), (c) => c.replace('g2+d3', 'g3+d4').replace('a2+e3', 'a3+e4') + ':4')}`, { from: 2, a: 0.08 }],
+    /* two hands */
+    ['tr', 0.72, `${tr(GIA, 12)} -:32 ${GIC}`, { from: 3, a: 0.05 }], ['tu', 0.6, by(GIR, (s) => tr('e2!:3 -:1', dn(s))), { from: 3, a: 0.05 }], ['sn', 0.42, rep("-:1 c4:.5 c4' -:1 c4:.5 c4'", 24), { from: 3 }], ['cy', 0.4, rep('c4!:32', 3), { from: 3 }],
+  ] },
+  lift: [
+    ['vn', 0.6, 'b5:8 g5:4 a5 b5:8 c6:4 b5 b5:8 a5 g5:4 a5 b5:8 g5:4 b5 a5 b5 c6 g5 f#5:8', { a: 0.12 }], ['bd', 0.6, rep('-:2.5 e2:.5 e2:1', 24)],
+    ['tr', 0.5, 'e4:8 e4:4 d4 e4:8 c5:4 b4 e4:8 f4 e4:4 d4 e4:8 e4:4 d4 d4 e4 e4 e4 eb4:8', { till: 2, a: 0.08 }],
+  ],
+  /* he does not fall: it stops where he is, on the fifth, with nothing over it */
+  end: { beats: 14, staves: [['gd', 0.9, 'e2!:1'], ['cb', 0.7, 'e1:12', { a: 0.1, r: 1.6 }], ['vc', 0.6, 'e2+b2:12', { a: 0.12, r: 1.6 }], ['hn', 0.6, '-:3 e3:2 b3:7', { a: 0.16, r: 1.4 }], ['va', 0.4, '-:4 e3+b3:8', { a: 0.8, r: 1.4 }]] },
+};
+
+export const PIECES = { skirmish, beast, duel, battle, dread, chase, giant };
 export const PIECE_KEYS = Object.keys(PIECES);
 
 /* a part's staves as one list of notes in the order they begin: [beat, instrument, MIDI notes, beats, how hard, the
@@ -250,7 +288,7 @@ export function rowsOf(part) {
 /* what is wrong with the scores as written, if anything: a stave longer than its part, a note no instrument has.
    A check's question, and the renderer's (tools/music.mjs) */
 export function faults() {
-  const bad = [], RANGE = { vn: [52, 88], vc: [33, 68], hn: [43, 65], tb: [38, 56], vns: [56, 82], vcs: [33, 67], tp: [36, 52], bd: [0, 127], roll: [43, 53], choir: [45, 76], harp: [36, 84], bell: [50, 80] };
+  const bad = [], RANGE = { vn: [52, 88], vc: [33, 68], hn: [43, 65], tb: [38, 56], vns: [56, 82], vcs: [33, 67], tp: [36, 52], bd: [0, 127], roll: [43, 53], choir: [45, 76], harp: [36, 84], bell: [50, 80], cb: [28, 48], va: [48, 79], tr: [60, 86], tu: [28, 50], gd: [0, 127], sn: [0, 127], cy: [0, 127] };
   for (const [id, P] of Object.entries(PIECES)) for (const part of ['intro', 'held', 'body', 'lift', 'end']) {
     if (!P[part]) continue;
     const staves = part === 'lift' ? P.lift : P[part].staves, beats = part === 'lift' ? P.body.beats : P[part].beats;

@@ -221,7 +221,7 @@ export class Zone {
     if (this.decks) for (const d of this.decks) if (d.blocked(x, y, z, r)) return true;
     const a = this.grid.get(Math.floor(x / CELL) + ',' + Math.floor(z / CELL)); if (!a) return false;
     for (const it of a) {
-      if (it.dead || y < it.y0 || y > it.y1 || it.soft) continue;
+      if (it.dead || y < it.y0 || y > it.y1 || it.soft || (it.tree && this.past)) continue; /* (`past`: the view of one who rides by at speed asks, and a trunk that goes by is nothing to it: actors/player.js; Session 4064) */
       const dx = x - it.x, dz = z - it.z;
       if (it.t === 2) { if (insidePrism(it, x, z, r)) return true; }
       else if (it.t === 0) { if (dx * dx + dz * dz < (it.r + r) * (it.r + r)) return true; }
@@ -237,6 +237,12 @@ export class Zone {
       return lo;
     }
     return max;
+  }
+  /* every round thing standing within `r` of a place that a body there would meet, once each: `fn(it)` (a mount among trees: game/ride.js, `weave`; Session 4064) */
+  rounds(x, z, r, feet, height, fn) {
+    const n = this.asked = (this.asked || 0) + 1; for (let cz = Math.floor((z - r) / CELL); cz <= Math.floor((z + r) / CELL); cz++) for (let cx = Math.floor((x - r) / CELL); cx <= Math.floor((x + r) / CELL); cx++) {
+      const a = this.grid.get(cx + ',' + cz); if (a) for (const it of a) if (it.t === 0 && it.ask !== n && !it.dead && !it.cam && it.y1 >= feet + 0.35 && it.y0 <= feet + height) { it.ask = n; fn(it); }
+    }
   }
   /* (`step`: looked along as finely as that, and clear all the way: a lock's line; actors/sightline.js, Session 3896) */
   sight(ax, ay, az, bx, by, bz, step = 0) { const dx = bx - ax, dy = by - ay, dz = bz - az, d = Math.hypot(dx, dy, dz) || 1; return this.ray(ax, ay, az, dx / d, dy / d, dz / d, d, step || 0.6) >= (step ? d - 1e-3 : d - 0.6); }

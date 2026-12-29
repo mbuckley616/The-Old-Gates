@@ -134,8 +134,9 @@ export class Actor {
     /* what stands on the land (a cask, a boulder) never shoves a body into the rock: one who has come down inside it, off a
        jump, is let walk out of it instead (the cellar's casks stand against its walls) */
     const bx = p.x, bz = p.z;
+    if (z.rime && this.team === 'foe') z.rime.hold(this, ox, oz, dt);   /* the ice at The Spring's edge: a wall to an enemy and to nobody else (game/rimewall.js; Session 4065) */
     /* what is solid under a stair is a wall to feet left at the step's beginning, and none to feet that have gone up with it (`walkAt`; Session 4060); asked first only of a part so long that it can matter, so never at a sprint at sixty frames */
-    let g = this.grounded && d > KNEE ? z.walkAt(ox, oz, bx, bz, p.y) : null; z.resolve(p, this.radius, g !== null && z.gone && g > p.y ? g : p.y, this.height);
+    let g = this.grounded && d > KNEE ? z.walkAt(ox, oz, p.x, p.z, p.y) : null; z.resolve(p, this.radius, g !== null && z.gone && g > p.y ? g : p.y, this.height);
     if (z.land && (p.x !== bx || p.z !== bz) && landAt(z, p.x, p.z, p.y) > p.y + 0.6) { if (landAt(z, bx, bz, p.y) > p.y + 0.6) { p.x = ox; p.z = oz; } else { p.x = bx; p.z = bz; } }
     const E = z.wide || 1016; p.x = clamp(p.x, -E, E); p.z = clamp(p.z, -E, E);   /* `wide`: the sea open past the region's square, on the ship's test links alone (game/sail.js; Session 3698) */
     /* in a place cut out of rock (the crypt) a body shoved into a wall, by another body or a blow, is put back where it

@@ -120,6 +120,7 @@ export function grant(how, id = 'gaoth') {
      hall(o, t, mend, dt, out, last)   and through the moment; `out`: how far the lights have gone out
      moved, front, freed       what of its element goes through the air: at the hand, across the hall (`n(r)` is r a second), and as the wheel goes free
      seen(cut)                 told which view it is now; null, that it is over
+     pitch                     how high or low the view looks as it is given back (0.08, a little down, if nothing is said)
      off()                     you have left, and nothing of it stays
      say                       its own sounds for three moments: hall, haul, free */
 const WIND = {
@@ -258,7 +259,7 @@ export const Sealing = {
     const o = this.scene, p = G.player; if (this.hold) this.loose(); this.seeHim(false); if (G.post && G.post.over === over) G.post.over = null; if (this.music) { this.music = false; if (G.music === 'none') G.music = null; } if (!o) return; this.outside(null); if (p) { p.mood = null; }
     this.scene = null; if (K.seen) K.seen(null); G.corruptHeld = undefined; if (G.post) G.post.flash = 0; U.uPull.value.w = 0; G.cinematic = false; G.control = true; if (p) { p.rapt = false; if (p.pose === this.pose) p.pose = null; } this.show([]); Input.clear && Input.clear('interact');
     const s = K.seal.s; s.broke = o.how === 'mend' ? 9 : -1; s.free = o.how === 'mend' ? 1 : 0; s.pull = o.how === 'take' ? 1 : 0; s.sag = o.how === 'take' ? 1 : 0; s.out = 0; s.calm = s.mend = s.take = 0;
-    if (short) { hushPiece(0.6); if (G.cam && G.cam.cut) G.cam.release(); return; } p.pos.x = 0; p.pos.z = K.at.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = 0.08; G.cam.release(1.1); } this.given = o.gift; if (o.how === 'take') feel(p, 'pain', 1.5); G.emit('save');
+    if (short) { hushPiece(0.6); if (G.cam && G.cam.cut) G.cam.release(); return; } p.pos.x = 0; p.pos.z = K.at.z + 4.1; p.yaw = PI; if (G.cam) { G.cam.yaw = PI; G.cam.pitch = K.pitch ?? 0.08; G.cam.release(1.1); } this.given = o.gift; if (o.how === 'take') feel(p, 'pain', 1.5); G.emit('save');
   },
 
   // ---- the first use of it: its key and its name on the screen until it is cast, for the one who has just been given it. The hung rings are what there is to try it on (world/gatevanes.js)

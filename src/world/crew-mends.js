@@ -25,7 +25,7 @@ function pick() {
   if (st.hole && all.includes(st.hole) && st.hole !== yours) return st.hole; return all.find((q) => q !== yours) || null;
 }
 /* where he is wanted, or nothing: he is wherever he would be */
-const where = () => { const q = pick(); if (q !== st.hole) { st.hole = q; st.place = q ? at(q) : null; st.t = 0; } return st.place || undefined; };
+const where = () => { const q = pick(); if (q !== st.hole) { st.hole = q; st.place = q ? at(q) : null; st.t = 0; } return st.place || (G.lesson && G.lesson.stands() && hers('gervase') && !raided() ? G.crewmates.G_.wheel : undefined) /* (the first day out: game/firstday.js) */; };
 function tick(dt) {
   /* the length of timber he has before him on deck stays on deck */
   { const f = G.crewmates && G.crewmates.F.gervase; if (f && f.c.nail) f.c.nail.scale.setScalar(f.place() && f.place().hole ? 1e-4 : 1); }
