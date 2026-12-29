@@ -4,6 +4,7 @@
 import { RoomMesher, finish, surface, SURF } from './ironhaven-rooms-light.js';
 import { crystal, adamant, bedrock, worn, swell } from './mark-mine-crystal.js';
 import * as P from './mark-mine-plan.js';
+import { shutters } from './mark-mine-hole.js';
 
 const { FOOT, GALLERY, SHELF, LEDGE, CAGE, ROOM, PASS, OLD, STAIRS, DECK, SPUR } = P, TAU = Math.PI * 2;
 const lerp = (a, b, k) => a + (b - a) * k, frac = (v) => v - Math.floor(v), hash = (a, b = 0, c = 0) => frac(Math.sin(a * 12.9898 + b * 78.233 + c * 37.719) * 43758.5453);
@@ -122,7 +123,7 @@ export function* hall(g, zone) {
   { const z0 = PASS.z1 - 1.6, z1 = PASS.z0 + 0.1, n = 4, p = (i, k) => { const z = lerp(z0, z1, k / n), q = [[-1.75, 0], [-2.05, 1.5], [-1.3, 2.9], [0, 3.3], [1.35, 2.85], [2.0, 1.4], [1.75, 0]][i], w = 0.22 * (hash(i, k, 77) - 0.3); return [q[0] * (1 + w), FOOT + q[1] * (1 + (q[1] ? w * 0.6 : 0)), z]; }; for (let k = 0; k < n; k++) { for (let i = 0; i < 6; i++) { crag(M, p(i, k), p(i + 1, k), p(i + 1, k + 1), p(i, k + 1), [i < 2 ? 1 : i > 3 ? -1 : 0, i > 1 && i < 4 ? -1 : 0, 0]); } crag(M, [-2, FOOT, lerp(z0, z1, k / n)], [2, FOOT, lerp(z0, z1, k / n)], [2, FOOT, lerp(z0, z1, (k + 1) / n)], [-2, FOOT, lerp(z0, z1, (k + 1) / n)], [0, 1, 0]); }
     /* the wall of the hollow round the hole */
     for (let i = 0; i < 6; i++) { const R = [[-3.6, 0], [-3.8, 3], [-3, 6.2], [0, 6.4], [3, 6.2], [3.8, 3], [3.6, 0]], a = p(i, 0), b = p(i + 1, 0), c = R[i + 1], d = R[i]; crag(M, a, b, [c[0], FOOT + c[1], -26.3], [d[0], FOOT + d[1], -26.3], [0, 0, 1]); } }
-  old(M, zone, out);
+  shutters(W, zone, bar, tub); old(M, zone, out);
   yield;
   /* ---------------- lamps ---------------- */
   const POST = { 1: 0, 2: 0, 3: 0, 4: 0, 7: SHELF, 8: SHELF, 12: GALLERY, 13: GALLERY, 14: GALLERY, 15: FOOT, 16: FOOT, 17: FOOT, 18: FOOT, 19: FOOT };
