@@ -537,6 +537,7 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.low = this.lowAt(t); a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
+        if (d.lunge && d.hold && !a.released && G.schools && G.schools.earned && G.schools.way('blow') === 'cloch') a.lungeK = 0;   /* stone's crack goes from where one stands: the feet are set while it is gathered (a sword's step begins at the very moment its blow is held, and was taken for as long as it was: seven metres; Session 4070) */
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
         if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);

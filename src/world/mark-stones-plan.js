@@ -1,3 +1,6 @@
-/* What stone's places share (Session 4046; the Mark's piece 15). The stones are asleep until the gate of stone is ended. Nothing ends it yet, so they are awake on this piece's own links alone:
-   a jump-in sets `AWAKE`. When the gate can be ended, this is the one word that changes */
-export const AWAKE = 'mark:stones:awake';
+/* What stone's places share (Sessions 4046 and 4070; the Mark's piece 15). The stones are asleep until the gate of stone is ended, mended or taken, and they ask the gate itself: nothing is set to wake them.
+   This one line is where it is switched. Their links end the gate first, as a player will have (`ended`) */
+import { gateOf, setGate } from '../game/sealgates.js';
+import { setFlag } from '../game/state.js';
+export const awake = () => !!gateOf('cloch');
+export const ended = () => { setFlag('mark:gatehall:giant'); setGate('cloch', 'mend'); };
