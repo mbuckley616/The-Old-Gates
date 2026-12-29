@@ -292,6 +292,7 @@ export function wearing(M, s, Q, K, body) {
       const comb = (hi, wide, col, y0, y1) => { const n = far ? 6 : 14; M.grid(4, n, (i, j) => { const t = j / (n - 1), a = lerp(y0, y1, t), R = [cen[1] - 0.008, cen[2]], dir = [Math.cos(a), -Math.sin(a)], q = skull(Math.max(1.7, 1.705 + 0.095 * Math.max(0, dir[0])), a > 0 ? 0 : Math.PI, off), rr = dir[0] > 0.35 ? lerp(0.118, 0.105 * hk, dir[0]) : Math.hypot(q[1] - R[0], q[2] - R[1]), o = i === 1 || i === 2 ? hi * Math.sin(Math.PI * lerp(0.16, 0.9, t)) ** 0.6 : -0.012, x = (i < 2 ? 1 : -1) * wide; return { p: [x, R[0] + dir[0] * (rr + o), R[1] + dir[1] * (rr + o)], c: mul(col, i === 1 || i === 2 ? (j % 2 ? 1.25 : 0.95) : 0.7), w: H }; }, { wrap: true, capA: true, capB: true, inside: cen }); };
       if (s.helmCrest !== undefined) comb(great ? 0.032 : 0.062, great ? 0.0085 : 0.0125, C(s.helmCrest), 1.15, great ? -1.2 : -1.75);
       if (!far) { const b = cr(1.712); M.box([0, b[1] + 0.004, b[2] - 0.004], [0.052 * hk, 0.006, 0.004], mul(tr, 1.2), H); }
+      if (s.helmKnap) for (const [a, L, r] of far ? [[0.45, 0.12, 0.03]] : [[0.72, 0.115, 0.022], [0.2, 0.135, 0.025], [-0.32, 0.105, 0.022], [-0.8, 0.08, 0.019]]) { const e = [cen[1] - 0.008, cen[2]], q = [Math.cos(a), -Math.sin(a)], back = [Math.cos(a - 0.55), -Math.sin(a - 0.55)]; splint([0, e[0] + q[0] * 0.105, e[1] + q[1] * 0.108], [0, e[0] + q[0] * 0.105 + back[0] * L, e[1] + q[1] * 0.108 + back[1] * L], r, s.helmKnap, H); }   /* (Session 4015) a comb of splinters, leaning back */
       /* a wing or a horn from each temple: a blade that bends as it goes up */
       const fin = s.helmWing !== undefined ? s.helmWing : s.helmHorn; if (fin !== undefined && !far) { const f = C(fin), wing = s.helmWing !== undefined; for (const sx of [1, -1]) for (let k0 = 0; k0 < (wing ? 3 : 1); k0++) { const p0 = skull(1.735 - k0 * 0.018, sx * (1.5 + (wing ? 0.12 : -0.25)), off), L = wing ? 0.125 - k0 * 0.03 : 0.115; M.grid(6, 7, (i, j) => { const v = j / 6, a = (i / 6) * Math.PI * 2, r = (wing ? 0.034 - 0.006 * k0 : 0.0145) * (1 - v) ** 0.7 + 0.0006, up = L * (wing ? v : Math.sin(v * 1.35)), outw = wing ? 0.012 + 0.045 * v : 0.052 * Math.sin(v * 2.1), bk = wing ? 0.1 * v * v + 0.022 * k0 : -0.012 * v; return { p: [p0[0] + sx * (outw + Math.cos(a) * r * (wing ? 0.22 : 1)), p0[1] + up, p0[2] + bk + Math.sin(a) * r], c: mul(f, 0.8 + 0.4 * v), w: H }; }, { wrap: true, capA: true, capB: true, inside: [p0[0] + sx * 0.012, p0[1] + L / 2, p0[2] + (wing ? 0.02 : 0)] }); } }
     }
@@ -303,6 +304,9 @@ export function wearing(M, s, Q, K, body) {
     if (kind === 'cap') { const p = at(1.698, 0, off + 0.002); M.box([0, p[1], p[2] - 0.002], [0.011 * hk, 0.012 * hk, 0.004], c, H); }
   }
 
+  /* adamant's splinters (Session 4015): four faces to a point, standing on a plate from `a` to `b` */
+  const splint = (a, b, r, hex, w) => { const d = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], l = Math.hypot(...d), n = d.map((v) => v / l), u = Math.abs(n[2]) > 0.9 ? [1, 0, 0] : [-n[1], n[0], 0], m = Math.hypot(...u), U = u.map((v) => v / m), V = [n[1] * U[2] - n[2] * U[1], n[2] * U[0] - n[0] * U[2], n[0] * U[1] - n[1] * U[0]], g = C(hex);
+    for (let f = 0; f < 4; f++) { const at = (i, k, q) => { const t = (i + 0.2) * Math.PI / 2; return a.map((v, x) => v + d[x] * k + (U[x] * Math.cos(t) * 0.7 + V[x] * Math.sin(t)) * r * q); }, c = mul(g, [1.15, 0.62, 0.85, 0.42][f]); M.grid(2, 3, (i, j) => ({ p: at(f + i, [0, 0.24, 1][j], [0.7, 1, 0.03][j]), c, w }), { inside: a.map((v, x) => v + d[x] * 0.3) }); } };
   // ---- the arms: what the better gauntlets add, and a sleeveless coat's arm hole
   W.arm = (S, sx, arm) => {
     arms[S] = (y, c, sn) => arm(y, c, sn);
@@ -317,6 +321,7 @@ export function wearing(M, s, Q, K, body) {
         [[-0.017, 0.034, 0.0165], [-0.047, 0.036, 0.016], [-0.077, 0.034, 0.0145]].forEach(([ly, d, w], i) => M.box([sx * (ax + 0.036 - i * 0.001), 0.895 + ly, -0.002], [0.0055, w, d], mul(i % 2 ? g : pl, i % 2 ? 1 : 1.1), { ['hand' + S]: 1 }));
       }
     }
+    if (s.gauntlet && s.gauntletKnap && !far) for (const [y, l] of [[1.04, 0.05], [1.0, 0.042], [0.965, 0.034]]) splint(arm(y, sx, 0.15, 0.008), [arm(y, sx, 0.15, 0.03)[0] + sx * 0.012, y + l, 0.022], 0.0125, s.gauntletKnap, wArm(S, y));
     if (s.gauntlet && s.gauntletFold && !far) {
       /* a soft glove: its cuff turned back, and a strap at the wrist */
       const f = C(s.gauntletFold);
@@ -331,6 +336,7 @@ export function wearing(M, s, Q, K, body) {
       M.box([sx * (ax + 0.03), 0.874, -0.001], [0.006, 0.009, 0.036], mul(g, 0.7), { ['hand' + S]: 1 });
     }
     M.tag = 'body';
+    if (s.knap && s.pauldron !== undefined && !s.mantle) { const w = { ['arm' + S]: 0.5, chest: 0.5 }; for (const [x, z, X, Y, Z, r] of far ? [[0.03, 0, 0.13, 0.13, 0, 0.034]] : [[0.035, 0.012, 0.118, 0.115, 0.02, 0.031], [0.012, -0.045, 0.062, 0.1, -0.075, 0.026], [0.0, 0.058, 0.05, 0.085, 0.09, 0.025], [0.058, -0.02, 0.125, 0.04, -0.045, 0.024]]) splint([sx * (ax + x), 1.488 - x * 0.35, z], [sx * (ax + X), 1.488 + Y, Z], r, s.knap, w); }
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
     if (B && s.bracer === undefined && !s.gauntlet && !s.rags) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
@@ -346,6 +352,7 @@ export function wearing(M, s, Q, K, body) {
         ring([0.144, 0.14, 0.126, 0.122], [0.01, 0.019, 0.02, 0.01], (j) => mul(pl, j === 1 ? 1.15 : 0.9));
         /* the keel down the shin */
         M.grid(3, 6, (i, j) => { const y = lerp(0.465, 0.15, j / 5), p = leg(y, (i - 1) * 0.3, -1, i === 1 ? 0.03 : 0.014); return { p, c: mul(pl, i === 1 ? 1.2 : 0.9), w: wLeg(S, y) }; }, { inside: [sx * 0.095, 0.3, 0] });
+        if (s.greavesKnap) { splint(leg(0.47, sx * 0.25, -1, 0.008), [sx * 0.105, 0.6, leg(0.47, 0, -1, 0.05)[2]], 0.026, s.greavesKnap, wLeg(S, 0.45)); splint(leg(0.4, sx, -0.4, 0.004), [leg(0.4, sx, -0.4, 0.035)[0], 0.485, leg(0.4, sx, -0.4, 0.02)[2]], 0.017, s.greavesKnap, wLeg(S, 0.4)); }
         /* and a wing outside the knee */
         M.grid(6, 4, (i, j) => { const a = (i / 6) * Math.PI * 2, b = (j / 3) * 1.45; return { p: [sx * (0.095 + 0.066 * k + 0.02 * Math.cos(b)), 0.525 + 0.056 * Math.sin(b) * Math.sin(a), -0.004 + 0.05 * Math.sin(b) * Math.cos(a)], c: mul(pl, 1.05 - 0.2 * (j / 3)), w: { ['thigh' + S]: 0.5, ['shin' + S]: 0.5 } }; }, { wrap: true, capA: true, inside: [sx * 0.095, 0.525, 0] });
       }
