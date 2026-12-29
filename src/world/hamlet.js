@@ -80,6 +80,7 @@ export function boat(M, o, R) {
   for (const t of [-0.42, 0.05, 0.5]) M.ink(WOOD, SURF.wood, 0.1).box(0, sheer(t) - 0.22, t * L, hb(o, t) - 0.07, 0.035, 0.16);
   M.ink(WOODD, SURF.wood).box(0, sheer(-1) + 0.12, -L - 0.02, 0.06, 0.2, 0.08).box(0, sheer(1) + 0.08, L + 0.02, 0.06, 0.15, 0.08);
   M.ink(WOODD, SURF.wood).box(0, (sheer(1) - 0.55) / 2, L + 0.06, 0.04, (sheer(1) + 0.55) / 2, 0.2).box(0, sheer(1) - 0.05, L - 0.35, 0.03, 0.03, 0.45);   /* the rudder on the sternpost, and its tiller */
+  if (o.row) { for (const s of [-1, 1]) M.ink(0x8a6a46, SURF.wood, 0.06).log(s * hb(o, 0) * 1.25, sheer(0) + 0.02, -0.25, 0.03, 1.5, 5, s * 0.16).box(s * hb(o, 0) * 2.5, sheer(0) + 0.02, -0.25 - 0.26, 0.42, 0.012, 0.08, s * 0.16); return null; }   /* a ship's boat, for oars alone (world/sinking.js; Session 3973) */
   const mz = -L * (1 - HULL.mast * 0.95) , mh = o.len * 0.82;
   M.ink(0x5a4632, SURF.wood, 0.06).drum(0, fy, mz, 0.09, 0.06, mh, 6, true);
   /* the yard, slung a little aslant, and on it the sail furled; or, set, the sail hangs from it */

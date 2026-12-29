@@ -9,7 +9,7 @@
 // Each place is one object, in her own numbers: x across her, her bow to -z.
 import { G, say } from '../game/ctx.js';
 import { Input } from '../core/input.js';
-import { S, flag, setFlag } from '../game/state.js';
+import { S, fedK, flag, setFed, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { CREW, RIDERS, aboard, allyWaits, atSupper, hands, hers, onDeck, riding, round, setDown, tiedAt } from '../game/crew.js';
 import { SAID, SUPPERS } from '../game/crew-words.js';
@@ -22,6 +22,7 @@ import { Mesher, SURF } from './kit.js';
 import { HARBOURS, SMALL, THINGS } from './seachart.js';
 import { PLACES } from './seaplaces.js';
 import { ashore, atPot, said, wakes } from './crew-ashore.js';
+import { swing, lifted, SMALL as TACK } from '../actors/hammering.js';
 import { REST } from './ironhaven-roomfolk-poses.js';
 import { angDelta, smooth } from '../core/util.js';
 
@@ -33,13 +34,15 @@ LOOKS.idir_crew = { fair: 0.4, faceSeed: 17, skin: 0x7a4e30, hair: 0x17110d, hai
 
 /* ---- what the hands do that nothing else has */
 const beat = (t) => { const u = (t * 0.95) % 4; return u < 3 ? u % 1 : -1; };   /* three blows and a rest to listen */
-const lift = (u) => (u < 0 ? 0.12 : u < 0.62 ? smooth(0, 0.62, u) : 1 - smooth(0.62, 0.72, u));
+const lift = (u) => (u < 0 ? 0.12 : lifted(u));   /* (the face lands on the nail's head: actors/hammering.js) */
+const SEAM = [0.17, 0.19, -0.62], DOWN = [0, -1, 0], AHEAD = [0.1, 0, -1];
 /* on his knees at a seam, a hand flat by it; and between the threes he bends his ear to it */
-const hammer = (P, t, c) => { const u = c.beat = beat(t), k = c.lift = lift(u); P.rw = P.lw = 1; P.rh.set(0.16, 0.2 + 0.5 * k, -0.5 + 0.14 * k); P.rd.set(0, 0.1 + 0.8 * k, -1 + 0.5 * k); P.lh.set(-0.2, 0.09, -0.56); P.lean = 0.62 - 0.14 * k; P.head = u < 0 ? -0.1 : 0.05; if (u < 0) P.tilt = 0.3; };
+const hammer = (P, t, c) => { const u = c.beat = beat(t), k = c.lift = lift(u); P.rw = P.lw = 1; swing(P, TACK, SEAM, DOWN, AHEAD, k, 0.3, 1.0); P.lh.set(-0.2, 0.25, -0.52); P.lean = 1.2 - 0.25 * k; P.head = u < 0 ? -0.1 : 0.05; if (u < 0) P.tilt = 0.3; };
 /* the hammer itself, in his fist: its handle's end at the origin, and its head to -z */
-function tool() { const m = new Mesher(39540); m.at(0, 0, 0).ink(0x9a7a4c, SURF.wood, 0.05).box(0, 0, -0.1, 0.012, 0.016, 0.17); m.ink(0x4a4c52, SURF.plain, 0.05).box(0, -0.012, -0.27, 0.02, 0.055, 0.022); return m.mesh('ship:hammer'); }
-const _p = new V3(), _q = new V3();
-function inHand(c) { const on = c.at === true && c.lift !== undefined; let m = c.tool; if (!m) { m = c.tool = tool(); m.matrixAutoUpdate = true; c.rig.root.add(m); } m.visible = on; if (!on) return; _p.set(0, -0.075, -0.005).applyMatrix4(c.rig.bones.handR.matrixWorld); c.rig.root.worldToLocal(_p); m.position.copy(_p); m.quaternion.setFromUnitVectors(_q.set(0, 0, -1), _p.set(-0.12, 1.5 * c.lift - 0.35, -1).normalize()); }
+function tool() { const m = new Mesher(39540); m.at(0, 0, 0).ink(0x9a7a4c, SURF.wood, 0.05).box(0, 0, -0.1, 0.012, 0.016, 0.17); m.ink(0x4a4c52, SURF.plain, 0.05).box(0, 0, -0.24, 0.022, 0.06, 0.024); return m.mesh('ship:hammer'); }
+/* and what he is at: a length of new timber on the deck before him, and the nail in it */
+function nail() { const m = new Mesher(39541); m.at(0, 0, 0).ink(0xa9875a, SURF.wood, 0.05).box(-0.16, 0.08, 0, 0.36, 0.08, 0.075).ink(0x3a3b40, SURF.plain, 0).box(0, SEAM[1] - 0.003, 0, 0.011, 0.003, 0.011).box(0, SEAM[1] - 0.02, 0, 0.005, 0.02, 0.005); return m.mesh('ship:nail'); }
+function inHand(c) { const on = c.at === true && c.lift !== undefined; let m = c.tool; if (!m) { m = c.tool = tool(); m.matrixAutoUpdate = true; c.rig.bones.handR.add(m); m.position.set(0, -0.075, -0.005); c.nail = nail(); c.nail.matrixAutoUpdate = true; c.nail.position.set(SEAM[0], 0, SEAM[2]); c.rig.root.add(c.nail); } m.visible = c.nail.visible = on; }
 const shade = (P, t) => { const k = smooth(0.2, 0.6, Math.sin(t * 0.21)); P.lw = 1; P.lh.set(-0.3, 1.0, -0.36); P.rw = k; P.rh.set(0.07, 1.63, -0.2); P.rd.set(-0.9, 0.1, -0.2); P.lean = -0.06; };
 const flat = (P) => { P.rw = 1; P.rh.set(0.2, 1.02, -0.4); P.rd.set(0, -0.2, -1); };
 
@@ -65,15 +68,17 @@ const who = {
 const GUEST = { day: ship({ x: 1.75, y: D, z: -4.4, yaw: E, does: 'back' }), bed: ship({ x: -1.35, y: LF, z: -8.0, yaw: Math.PI, lie: 0.3, feet: 0 }) };
 
 /* ---- the bodies: made one a frame, and only when there is somebody to be */
+/* while she is going down, or lies on a bank: in her boat, and then on the quay by the shipwright (world/sinking.js; Session 3973) */
+const lost = (id) => (G.hull ? G.hull.sink.where(id) : undefined);
 const F = {}, NAMES = { gervase: ['Gervase', 'Ship’s Carpenter'], sera: ['Sera', 'Lookout'], idir: ['Idir', 'Cook, of Aurenne'] };
 const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor') };
 function body(id) {
   const [name, title] = NAMES[id], here = () => (hers(id) || (id === 'gervase' && round())) && !!shipOf();
-  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); if (here()) return fight() && !round() ? P.chair[id] : who[id](G.sky.hour); return id === 'gervase' ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
+  const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) return fight() && !round() ? P.chair[id] : who[id](G.sky.hour); return id === 'gervase' ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
   f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; F[id] = f; return f;
 }
 const extra = { finn: () => shipmate('finn_quay', { name: 'Finn', title: 'On Leave', plan: () => ashore.finn(), muted: () => !!(G.crewAshore && G.crewAshore.w.step === 'gone') }), renaud: () => shipmate('renaud_crew', { name: 'Renaud', title: 'Harbour Master', plan: () => ashore.renaud(), muted: () => true }) };
-function passenger(id) { const R = RIDERS[id], key = 'rider_' + id; if (R.look && !LOOKS[key]) LOOKS[key] = typeof R.look === 'string' ? LOOKS[R.look] : R.look; return shipmate(key, { name: R.name || '', title: R.title || 'Passenger', plan: () => { if (!flag('rider:' + id) || !shipOf()) return R.ashore ? R.ashore() : null; const h = G.sky.hour; return (R.where && R.where(h)) || (abed(h) ? GUEST.bed : atSupper() ? P.chair.guest : GUEST.day); }, during: R.during || null, muted: R.mute ? () => true : null }); }
+function passenger(id) { const R = RIDERS[id], key = 'rider_' + id; if (R.look && !LOOKS[key]) LOOKS[key] = typeof R.look === 'string' ? LOOKS[R.look] : R.look; return shipmate(key, { name: R.name || '', title: R.title || 'Passenger', plan: () => { const w = lost(id); if (w !== undefined) return w; if (!flag('rider:' + id) || !shipOf()) return R.ashore ? R.ashore() : null; const h = G.sky.hour; return (R.where && R.where(h)) || (abed(h) ? GUEST.bed : atSupper() ? P.chair.guest : GUEST.day); }, during: R.during || null, muted: R.mute ? () => true : null }); }
 
 /* ---- one who walks with you and has been told to wait on her: at supper they have the guest's chair, and at night the bed in the small room. They are set there and
    not walked there, and only while you are not looking: their legs are their own (actors/ally-way.js), and know nothing of a ship's stairs */
@@ -97,6 +102,8 @@ function set() {
   for (const id of CREW) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
   const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], key = whom.join('+'); for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom).mesh('ship:laid'); root.add(T.laid[key]); }
 }
+/* today's is eaten: as the character keeps it, so that a save taken up at table is not a second supper */
+const had = () => supper.done === S.w.day || !!(S.c.fed && S.c.fed.day === S.w.day);
 const gone = () => supper.done === S.w.day && supper.up > 25;
 
 /* ---- supper */
@@ -107,21 +114,23 @@ const NAME = (id) => (NAMES[id] ? NAMES[id][0] : id);
 /* the whole table as one talk: each line has the one who says it for its speaker, so that the view and the faces go round */
 function table() {
   const row = supper.row, nodes = {}; const go = (id) => { Talk.npc = F[id]; const p = G.player; p.faceTo = F[id].pos; };
-  row.say.forEach(([id, t], i) => { const last = i === row.say.length - 1; nodes['s' + i] = [t, last ? [...row.opts.map((o, k) => [o[0], 'a' + k]), ['(You eat.)', null]] : [['…', 's' + (i + 1)]], () => { go(id); return 0; }, i === 0 ? () => (hers('idir') ? 'He fills your bowl first, and watches it.' : 'There is one lamp, and it swings.') : null]; });
+  row.say.forEach(([id, t], i) => { const last = i === row.say.length - 1; nodes['s' + i] = [t, last ? [...row.opts.map((o, k) => [o[0], 'a' + k]), ['(You eat.)', null]] : [['…', 's' + (i + 1)]], () => { go(id); return 0; }, i === 0 ? () => (hers('idir') ? 'He fills your bowl first, and waits to hear what you think of it.' : 'There is one lamp, and it swings.') : null]; });
   row.opts.forEach((o, k) => { nodes['a' + k] = [o[2], [['(You eat.)', null]], () => { go(o[1]); return 0; }]; });
   return { id: 'crew_supper', root: () => 's0', nodes };
 }
 const seated = { on: false, from: null, t: 0, talk: false };
 export function sitDown() {
   const d = shipOf(), p = G.player; if (!d || seated.on) return; seated.on = true; seated.t = 0; seated.k = 0; seated.talk = false; seated.from = d.local(p.pos, new V3()).clone(); p.act = null; p.armed = false; p.block = false; p.sneak = false; p.target = null; p.vel.set(0, 0, 0); p.mode = 'rest'; p.restKind = 'sit'; p.restUp = false; p.restH = SEAT; p.rst.pose = REST.chair;
-  if (eats() && supper.done !== S.w.day) { supper.row = rowFor(); } else supper.row = null;
+  if (eats() && !had()) { supper.row = rowFor(); } else supper.row = null;
 }
+/* and what it does for you, in a line */
+function eaten() { const n = hands().filter((id) => F[id] && F[id].place() === P.chair[id]).length || 1; if (setFed(n)) G.emit('note', `You are well fed. Until supper tomorrow you have ${Math.round(fedK(n) * 100)}% more stamina, and it comes back faster.`, 'quest'); }
 export function getUp() { const p = G.player, d = shipOf(); if (!seated.on) return; seated.on = false; if (d && p.mode === 'rest') { d.world(CHAIRS.you.x + 0.62, LF, CHAIRS.you.z + 0.25, p.pos); p.mode = 'move'; p.vel.set(0, 0, 0); } p.rst.pose = null; }
 function sitting(dt) {
   if (!seated.on) return; const p = G.player, d = shipOf(); if (!d || p.dead || (p.mode !== 'rest' && p.mode !== 'talk')) { seated.on = false; return; } seated.t += dt; const k = smooth(0, 0.7, seated.t), q = CHAIRS.you;
   d.world(seated.from.x + (q.x - seated.from.x) * k, LF, seated.from.z + (q.z - seated.from.z) * k, p.pos); p.vel.set(0, 0, 0); p.yaw += angDelta(p.yaw, q.yaw + d.yaw) * Math.min(1, dt * 6);
   if (supper.row && !seated.talk && seated.t > 1.6) { seated.talk = true; const t = table(), f = F[supper.row.say[0][0]]; if (!f || !eats()) { supper.row = null; return; } supper.done = S.w.day; supper.up = 0; setFlag('crew:suppers', (Number(flag('crew:suppers')) || 0) + 1); G.talking = true; G.prompt = null; Talk.play(t, f); }
-  else if (seated.talk && !Talk.id && supper.row) { supper.row = null; G.emit('save'); }
+  else if (seated.talk && !Talk.id && supper.row) { supper.row = null; eaten(); G.emit('save'); }
   if (!Talk.id && seated.t > 1 && ['forward', 'back', 'left', 'right', 'jump'].some((a) => Input.down(a))) getUp();
 }
 
@@ -165,6 +174,6 @@ G.actors.push({ id: 'crew:aboard', team: 'folk', act: null, dead: true, zone: 'n
 /* asked with her other prompts (game/sail.js) */
 export function prompt() {
   const d = shipOf(), p = G.player; if (!d || seated.on || p.mode !== 'move' || !hands().length || !onDeck()) return null; d.local(p.pos, _v); if (_v.y > LF + 0.5) return null; if (Math.hypot(_v.x - CHAIRS.you.x, _v.z - CHAIRS.you.z) > 1.15) return null;
-  return { type: 'ship', label: eats() && supper.done !== S.w.day ? 'Sit down to supper' : 'Sit at the table', go: sitDown };
+  return { type: 'ship', label: eats() && !had() ? 'Sit down to supper' : 'Sit at the table', go: sitDown };
 }
 G.crewmates = { F, P, T, G_, S_, I_, GUEST, supper, seated, settle, prompt, sitDown, getUp, eats, called, last: null, table, set, said };
