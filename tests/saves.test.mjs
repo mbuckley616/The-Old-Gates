@@ -284,6 +284,8 @@ try {
     /* (the page keeps what it has inked: nothing has opened it since the reload) */
     
     const is = async (fn) => { for (let i = 0; i < 400 && !fn(); i++) await wait(50); return !!fn(); }, A = () => G.Panels.atlas, inked = (k) => A().sheets.some((s) => s.key === k && s.cvs.length), head = () => q('.pn-mapsp .pn-h').textContent;
+    /* (the ink has nine milliseconds of each frame, and a machine that shows two frames a second took it nearly three minutes: the frames come as fast as they are asked for here; Session 4088) */
+    const raf = window.requestAnimationFrame; window.requestAnimationFrame = (f) => setTimeout(() => f(performance.now()), 0);
     G.Panels.open('map'); await is(() => A() && inked('region:vale')); A().to('region', 'vale', true); await wait(80); o.first = [head(), q('.pn-you').hidden, inked('region:deepwood')].join();
     /* out to the island by a key, down to the Deepwood's name, and in: then out as far as it goes, where the world is one sheet and you are marked on it */
     key('Backspace'); await is(() => A().at === 'isle:home' && A().lit === null); o.isle = head() + ',' + q('.pn-you').hidden; for (let i = 0; i < 200 && A().lit !== 'region:deepwood'; i++) { key('ArrowDown'); await wait(50); }   /* (nothing is taken while the page is on its way) */
@@ -292,7 +294,7 @@ try {
     /* a finger: its first tap tells of the village and its second goes in (a finger that lifts leaves the page too; Session 4005) */
     { const tap = () => { const m = q('.at-map').getBoundingClientRect(), [x, z] = A().spot('town:ashenmoor'), c = A().cam, at = { bubbles: true, pointerType: 'touch', pointerId: 9, button: 0, clientX: m.left + ((x - c.x) / c.span + 0.5) * m.width, clientY: m.top + ((z - c.z) / c.span + 0.5) * m.height }; for (const k of ['pointerdown', 'pointerup', 'pointerleave']) q('.at-map').dispatchEvent(new PointerEvent(k, { ...at, bubbles: k !== 'pointerleave' })); };
       await is(() => !A().busy); tap(); o.tap = A().lit + ',' + A().at; tap(); o.taps = A().at; await is(() => !A().busy); }
-    G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).been.join(); o.errs = G.errs.length;
+    window.requestAnimationFrame = raf; G.Panels.close(); G.Save.write(); o.saved = JSON.parse(localStorage.getItem(G.Save.newest().key + '.c')).been.join(); o.errs = G.errs.length;
     return o;
   }, LAND);
   t.check('the map is of the region you are in, goes out from it to the island and the world and in at a town or another region you have set foot in, and not at one you have not (Session 3976); a sheet drawn for a region that is not loaded leaves the loaded land as it was; where you have been is saved',

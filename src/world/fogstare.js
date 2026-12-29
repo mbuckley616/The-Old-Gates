@@ -18,8 +18,8 @@ const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), _m = new THREE.Matrix4()
 export const STARE = { secs: [16, 29], first: 1.6, every: [1.9, 2.9], near: [8, 3], far: 13, apart: 1.35, touch: 0.95, gone: 5, few: 4, round: 12, most: 36 };
 
 /* is that place out of the picture: behind the eye or past its edges, by a body's width and more; or lost in the fog */
-export function unseen(x, y, z, wide = 0.9) {
-  const c = G.camera; _a.set(x, y + 1, z); const d = _a.distanceTo(c.position); if (d > 34) return true; _a.applyMatrix4(_m.copy(c.matrixWorld).invert()); const f = -_a.z; if (f < 0.2) return true;
+export function unseen(x, y, z, wide = 0.9, thick = 34) {
+  const c = G.camera; _a.set(x, y + 1, z); const d = _a.distanceTo(c.position); if (d > thick) return true; _a.applyMatrix4(_m.copy(c.matrixWorld).invert()); const f = -_a.z; if (f < 0.2) return true;
   const h = Math.tan(c.fov * Math.PI / 360), w = h * c.aspect; return Math.abs(_a.x) - wide > f * w || Math.abs(_a.y) - 1.4 > f * h;
 }
 
@@ -73,7 +73,7 @@ export function stares(f, dt, p) {
   if (unseen(f.pos.x, f.pos.y, f.pos.z, 0.6)) { const w = Math.atan2(f.pos.x - p.pos.x, f.pos.z - p.pos.z); f.yaw = dampAngle(f.yaw, w + (f.stareN % 3 - 1) * 0.22, 30, dt); }
 }
 /* the arms hang. The head is a little down, and the eyes come up from under it */
-const STAND = (f) => f.stood || (f.stood = (P) => { const k = f.stareN % 4; P.rw = P.lw = 0.85; P.rh.set(0.27, 0.8, -0.03); P.lh.set(-0.27, 0.8, -0.03); P.rd.set(0, -1, -0.1); P.lean = 0.03 * (k - 1); P.twist = 0.05 * (k - 1.5); });
+export const STAND = (f) => f.stood || (f.stood = (P) => { const k = f.stareN % 4; P.rw = P.lw = 0.85; P.rh.set(0.27, 0.8, -0.03); P.lh.set(-0.27, 0.8, -0.03); P.rd.set(0, -1, -0.1); P.lean = 0.03 * (k - 1); P.twist = 0.05 * (k - 1.5); });
 
 /* ---- the far ones: whoever is on his feet a good way off is one figure of one mesh, and his own body is put by */
 const INK = new Map(), inkOf = (id, look) => { let k = INK.get(id); if (!k) { const L = lookOf(id, look); INK.set(id, (k = inks(L, newLook(id, L)))); } return k; };
@@ -83,7 +83,7 @@ export class Few {
     const c = G.camera.position; this.far.begin(); this.t += dt; const near = [];
     for (const f of men) {
       if (f.gone) continue; const d = f.pos.distanceTo(c), feet = !f.dead && (!f.hands || f.hands === 'stare' && !f.cling || f.hands === 'crawl' && f.crk === 'flat'); f.eyeD = d; f.tiny = feet && !f.act && d > (f.tiny ? 13 : 15);
-      if (d > 52) { f.rig.root.visible = false; continue; } if (!f.tiny) { near.push(f); continue; } f.rig.root.visible = false; const v = Math.hypot(f.vel.x, f.vel.z); f.farPh = (f.farPh || f.stareN || 0) + v * dt * 3.2; this.far.put(f.pos.x, f.pos.y, f.pos.z, f.yaw, f.farPh, clamp(v / 2.2, 0, 1), inkOf(f.lookId, 'fog:' + f.crew), false);
+      if (d > (G.fog && G.fog.thick < 0.04 ? 110 : 52) /* (where it has opened they are seen from further; Session 4075) */) { f.rig.root.visible = false; continue; } if (!f.tiny) { near.push(f); continue; } f.rig.root.visible = false; const v = Math.hypot(f.vel.x, f.vel.z); f.farPh = (f.farPh || f.stareN || 0) + v * dt * 3.2; this.far.put(f.pos.x, f.pos.y, f.pos.z, f.yaw, f.farPh, clamp(v / 2.2, 0, 1), inkOf(f.lookId, 'fog:' + f.crew), false);
     }
     /* a face for the nearest, and the middle body for the rest of those about you */
     near.sort((a, b) => a.eyeD - b.eyeD); near.forEach((f, i) => { f.rig.detail = i < 5 || f.hands === 'hold' ? 2 : 1; }); this.far.end();

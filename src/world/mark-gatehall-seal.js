@@ -4,7 +4,7 @@
      the wheel  free, it does not swing. A ring at a time it turns a notch, drops, and locks, and the floor rings with it
      the end    is his (actors/titan-fight.js, `ends`). Mended, he goes back to the place he tore himself out of and takes the mountain up again.
                 Taken, his writing goes out and the mountain comes down over him; and from the loch the peak is seen to sink
-   The gate's spell is not made yet (docs/design/gate-casts.md has it: The Ring), so nothing is given and nothing stands here to try it on */
+   The gate's spell is The Ring (game/ringcast.js; Session 4071), given by the moment itself as at the other two seals. Nothing stands here to try it on */
 import { G, say } from '../game/ctx.js';
 import { Sealing, views, SPLITS, FRONT } from '../game/sealmoment.js';
 import { GATES, gateOf } from '../game/sealgates.js';
