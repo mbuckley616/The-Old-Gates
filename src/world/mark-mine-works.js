@@ -70,7 +70,7 @@ function struck() {
   weight.ring = 1; heard('mm_strike', SPUR.x, SPUR.top, SPUR.z); G.cam.shake(0.55); const F = G.fx; if (F) { F.burst({ x: SPUR.x, y: SPUR.top + 0.3, z: SPUR.z }, [0.5, 1.5, 0.95], 40, 7, 0.09); dust(SPUR.x, SPUR.top + 0.3, SPUR.z, 12, 2); }
   Falls.rain = RAIN; Falls.next = 2.6; const day = S.w.day;
   if (S.w.flags[DONE] === day) { G.emit('note', 'It rings, and nothing breaks. It wants a night to settle.'); return; }
-  setFlag(DONE, day); G.Drops.spill('mark:mine:shard:' + day, 8.5, FOOT, 5.6, ID, { loot: [['adamant_shard', 1], ['adamant_shard', 1], ['adamant_shard', 1]], up: 17 }); G.emit('note', 'Three pieces broke off, and fell to the bottom.');
+  setFlag(DONE, day); G.Drops.spill('mark:mine:shard:' + day, 10.4, FOOT, 6.8, ID, { loot: [['adamant_shard', 1], ['adamant_shard', 1], ['adamant_shard', 1]], up: 17 }); G.emit('note', 'Three pieces broke off, and fell to the bottom.');
 }
 
 /* ---------------- the roof ---------------- */
