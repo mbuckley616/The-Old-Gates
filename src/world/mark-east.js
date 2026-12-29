@@ -17,7 +17,7 @@ export const EAST = {
   id: 'east', order: 4, replaces: ['east'],
   *build(g, zone) {
     const D = begin(g, zone, { id: 'east' }), W = [0, 1, 2, 3, 4, 5, 6].map((k) => new Works(zone, k)), keep = (k) => UP.filter((q) => q[0] === k).map((q) => planks.keep(q[1])), P = new Works(zone, 0);
-    for (let k = 0; k < 7; k++) { const up = UP.find((q) => q[0] === k - 1); D.terrace({ k, s: [S0, k < 2 ? SEA + 2 : S1 + 1], gaps: up ? [planks.gap(up[1])] : [] }); }
+    for (let k = 0; k < 7; k++) { const up = UP.find((q) => q[0] === k - 1); D.terrace({ k, s: [S0, k < 2 ? SEA + 2 : S1], gaps: up ? [planks.gap(up[1])] : [] }); }
     for (const t of STAIRS) if (t.side && t.s < CITY.street) D.stair(t); yield;
     const house = (kind, id, k, s, o) => D.house({ kind, id, k, s, w: 'back', ...o }), row = (k, s, kinds, more, o) => D.row({ k, s, kinds, clutter: 0, ...o, keep: [...keep(k), ...(more || [])] }), thing = (k, what, s, u, face) => D.thing(what, { s, w: front(k) - 34 + u, y: DECK(k), face: face || 'cliff' });
 
@@ -26,7 +26,7 @@ export const EAST = {
 
     /* 0, fish */
     { const w = W[0]; D.house({ kind: 'tower', id: 'watch', s: 107, w: front(0) - 8, y: DECK(0), width: 10, tall: 25, face: 'cliff' }); w.frames(124, 9, 28.2); w.frames(176, 8, 28.2); w.smokehouse(127, 6); w.smokehouse(133.6, 6, 7.4); w.smokehouse(140.2, 6);
-      row(0, [S0 + 14, SEA], { shed: 2, house: 3, store: 3 }, [[122, 145]]); for (const [s, q] of [[214, 0], [221, 1]]) thing(0, 'boat', s, q ? 29 : 31.4); thing(0, 'nets', 163, 31.4); thing(0, 'nets', 168, 31.4); thing(0, 'fire', 167, 18, 'water'); thing(0, 'fire', 228, 31.8); edge('house', 'e0', 0, 249, { wood: 2 }); edge('shed', 'e0b', 0, 172.4); edge('shed', 'e0c', 0, 117.4); thing(0, 'heap', 118, 31.6); }
+      row(0, [S0 + 14, SEA], { shed: 2, house: 3, store: 3 }, [[122, 147.6]]); for (const [s, q] of [[214, 0], [221, 1]]) thing(0, 'boat', s, q ? 29 : 31.4); thing(0, 'nets', 163, 31.4); thing(0, 'nets', 168, 31.4); thing(0, 'fire', 167, 18, 'water'); thing(0, 'fire', 228, 31.8); edge('house', 'e0', 0, 249, { wood: 2 }); edge('shed', 'e0b', 0, 172.4); edge('shed', 'e0c', 0, 117.4); thing(0, 'heap', 118, 31.6); }
     yield;
     /* 1, ships */
     { const w = W[1]; w.stocks(118, 27.2); w.ropewalk(138, 206, 28); w.sail(214, 31.6); w.sail(224.6, 31.6, 3.4, 0x2f5f80, 0xcfc3a6); house('hall', 'loft', 1, 190, { opens: true, front: 'side', width: 22, wood: 2 });
@@ -56,7 +56,7 @@ export const EAST = {
     const T = new Mesher(4026); for (const [k, a] of UP) { const q = new Works(zone, k); q.M = T; const [x, z] = place(k, 0, 0); T.at(x, q.y0, z, YAW); plankStair(W[k], q, a); } { const m = T.mesh('mark:east:planks:stair'); m.castShadow = m.receiveShadow = true; g.add(m); } yield;
     const out = yield* D.done(); for (const w of W) { w.mesh(g); out.fires.push(...w.fires); out.smokes.push(...w.smokes); yield; }
     const chest = (id, k, s, u, o) => { const [x, z] = place(k, s, u); return { id: 'mark:east:' + id, x, z, y: DECK(k), yaw: YAW, reach: 2, ...o }; };
-    out.chests = [chest('smoke', 0, 151, 3.2, { reach: 1 }), chest('ridge', 1, 172, 28, { up: 4.95, reach: 3 })];
+    out.chests = [chest('smoke', 0, 145, 2.6, { reach: 1 }), chest('ridge', 1, 172, 28, { up: 4.95, reach: 3, yaw: YAW + Math.PI / 2 })];
     return out;
   },
   life: () => ({ stock: [[172, 0], [190, 1]].map(([s, i]) => { const [x, z] = place(6, s, 28.4); return { id: 'mark-east-pen' + i, x, z, hx: 6.4, hz: 2.6, rot: -0.302, ewe: 5 - i, ram: i, lamb: 2 }; }) }),
