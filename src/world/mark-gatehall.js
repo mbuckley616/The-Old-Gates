@@ -48,6 +48,14 @@ function* build(g, zone) {
 }
 /* the lamp in each weight's room lights that room's own stone, and goes where the weight goes: from across the hall it is lit windows (the shader's last three fires) */
 const lamps = () => H.weights.forEach((w, i) => FIRE_IN.uFires.value[15 + i].set(w.row.x, w.y - 3.4, w.row.z, 13));
+/* a weight that was still on its way down when the game was left hangs at the top again (what is kept is that it has come down), and whoever rode it would wake in the
+   room inside it, where they never went: they are set down on the walk beside it. The height that was kept tells them from one who was in that room (a load has stood them on its floor by now) */
+const BESIDE = [[88, UP, 82, 0.22], [-86, MID, 68, -Math.PI / 2], [60, NORTH, -92, Math.PI]], _r = new THREE.Vector3();
+function rider(p) {
+  const at0 = S.w.y !== undefined && Math.hypot(S.w.x - p.pos.x, S.w.z - p.pos.z) < 0.6 ? S.w.y : p.pos.y;
+  [H.first, H.second, H.third].forEach((L, i) => { const w = H.weights[i], y = at0 - w.y, l = w.deck.local(p.pos, _r); if (L.stage || y > -0.6 || at0 < w.row.top[1] - 1 || !w.within(l.x, l.z, 1.02)) return;
+    if (Math.abs(y + 8.4) < 0.5 || y > -8.4 && l.z < -5.4) return; const [x, at, z, yaw] = BESIDE[i]; p.pos.set(x, at, z); p.vel.set(0, 0, 0); p.yaw = yaw; });
+}
 /* whoever comes in finds him here, and the weights as they were left */
 function arrive() { Hands.reset(); H.first.reset(); H.second.reset(); H.third.reset(); H.load.set([FLAG, FLAG2, FLAG3].filter((f) => flag(f)).length); H.warned = false; Him.stand({ zone: ID, group: H.group, floor: 0, load: H.foot.y }); Him.sleep(); for (let i = 0; i < H.load.n; i++) Him.wake(FACES[i], true); H.shown = false; Him.bears = (y) => H.load.at(Math.min(y, LOAD.at[3])); H.left = false; guide(0, true); }
 /* the order his faces wake in: the one that looks at the doors, the one to the right of it, and the blind one last */
@@ -56,7 +64,7 @@ G.on('titan-weight', (n) => { if (G.zone === ID) Him.wake(FACES[n - 1]); });
 /* which weight is next, and what of it */
 function guide(dt, now) { const L = [H.first, H.second, H.third], n = L.findIndex((w) => w.stage === 0), going = L.some((w) => w.stage === 1); H.third.on = n === 2; const at = n < 0 ? null : L[n].next; H.guide.step(dt, going ? 3 : n < 0 ? 3 : n, L.reduce((a, w) => a + w.done, 0), at && { x: at.x, y: at.y + 0.6, z: at.z }, going, now); }
 function tick(p, real, room) {
-  if (!room.out) return; if (H.fresh || HIS.zone !== ID) { H.fresh = false; arrive(); H.t = G.t; }
+  if (!room.out) return; if (H.fresh || HIS.zone !== ID) { H.fresh = false; arrive(); rider(p); H.t = G.t; }
   const dt = Math.min(0.1, Math.max(0, G.t - H.t)); H.t = G.t; if (!(dt > 0)) return; Hands.begin(); H.first.step(dt, p); H.second.step(dt, p); H.third.step(dt, p); Hands.end(dt, p); guide(dt); lamps(); for (const b of H.bars) b.step(dt, p);
   room.wake = rested() ? WOKEN : DOOR;
   /* his shape may come a moment after one is in here: he is stood up as soon as it has, and not before he can be */
