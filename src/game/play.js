@@ -10,7 +10,7 @@ import { REGIONS, loadRegion, regionOf, wayAt, nearing, landing, edgeWind } from
 import { LATE, whenLate } from './late.js';
 import { Loading } from '../ui/loading.js';   /* a page to read over a long wait (Session 3961) */
 import { Mesher, SURF } from '../world/kit.js';
-import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait } from './state.js';
+import { S, ITEMS, CARVED, newGame, recalc, give, take, count, earn, rarity, flag, setFlag, perk, gain, takeLevel, dateLine, cool, rekindle, cure, setWait, wentIn } from './state.js';
 import { aimFrom, markFrom } from '../actors/sightline.js';
 import { Talk, SPELLS, setStage, stage, wireQuests } from './quests.js';
 import { strike } from './combat.js';
@@ -224,7 +224,7 @@ export function place(p, x, z, yaw, y) {
 export function showZone(name) {
   loadRegion(regionOf(name)); if (G.rooms && G.rooms[name] && G.rooms[name].raise) G.rooms[name].raise();   /* a room built when it is first gone into (world/ironhaven-rooms.js; Session 3569) */
   if (name === 'gate' && G.hall && G.hall.raise) G.hall.raise();   /* and the Old Gate's hall is carved (world/gateornate.js; Session 3831) */
-  setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
+  if (G.rooms && G.rooms[name]) wentIn(name); setZone(name); G.player.zone = name; Shots.clear(); drawZone(name); syncProps();
 }
 /* which of the zones is drawn, and nothing else: whoever is in one stays in it. (A scene that looks out of the gate for a few seconds, at the land: game/sealmoment.js; Session 3932) */
 export function drawZone(name) {
@@ -357,6 +357,8 @@ export function restNow(where) {
 }
 /* a place's spot as the scan holds it, by its id, and one added after the places were built (game/rest.js) */
 export const spotOf = (id) => spots.find((s) => s.id === id) || null;
+/* every spot there is, for a map that signs the doors (ui/townmap.js; Session 3975): read, never written */
+export const allSpots = () => spots;
 G.at = { spots, spotOf, asleep };   /* for what marks a place (game/questmarks.js, ui/worldmarks.js; Session 3977) */
 export const addSpot = (s) => { spots.push(s); return s; };
 /* the zone one who has died will wake in, near enough for the page over a long wait (ui/loading.js): `respawn` decides */
