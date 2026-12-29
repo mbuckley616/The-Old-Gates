@@ -50,6 +50,12 @@ try {
   await begin('raid-mildred');
   const hail = await page.evaluate(() => { const said = []; G.on('note', (n) => { if (/Mildred/.test(n)) said.push(G.raid.phase + ' ' + n); }); run(14); return [said.length, /^hunt A raider/.test(said[0]), /^hunt Mildred/.test(said[1])].join(','); });
   t.check('raiders shout to Mildred before they are in reach, once', hail === '2,true,true', hail);
+  await begin('raid-rematch');
+  const second = await page.evaluate(() => {
+    const R = G.raid; run(9); const c = R.men.find((f) => f.captain), out = [c.name, c.cap.id]; c.hp = 1; c.onDie(G.player, 0, 0); out.push(c.dead, R.phase); run(1); for (let i = 0; i < 12 && !T.id; i++) { const p = G.player; p.pos.set(c.pos.x + 1.4, c.pos.y + 0.05, c.pos.z); p.deck = c.deck; p.vel.set(0, 0, 0); run(1); }
+    out.push(T.id); T.pick(2); G.run(6, 1 / 30); T.pick(0); G.run(6, 1 / 30); run(1); out.push(!!St.flag('crew:rematch')); return out.join(',');
+  });
+  t.check('Mildred comes back at sea if Wilf has the bunk, cannot be killed, and it is settled once', second === 'Mildred,mildred,false,yield,raid:mildred,true', second);
   const thrown = [...errs, ...await page.evaluate(() => G.errs)]; t.check('nothing was thrown', !thrown.length, thrown.slice(0, 3).join(' | '));
 } catch (e) { t.fail(e); } finally { await game.close(); }
 t.done();

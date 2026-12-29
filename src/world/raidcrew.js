@@ -46,8 +46,8 @@ const REAVER = {
     /* his arrow goes up and comes down on you, over the rail between: `mark` is where on you it is meant for (searaid.js, `volleys`) */
     const loose = f.shoot.bind(f); f.shoot = (tg, df) => { if (df !== SHOT || !tg) return loose(tg, df); const h = f.anim.hand(-1, new V3()), m = f.mark || [0, 1.1, 0]; Shots.loose(f, h, Shots.aim(h, new V3(tg.pos.x + m[0], tg.pos.y + m[1], tg.pos.z + m[2]), df.speed, new V3(), df.fall), df, 1); say('bow_loose', f.pos, 0.8); };
     /* a blow while he hangs there, and he is in the water */
-    /* and a blow of yours on one who has given up is told to the raid, whatever comes of him (Session 4001) */ const die = f.onDie.bind(f); f.onDie = (from, kx, kz, ...r) => { die(from, kx, kz, ...r); f.raid.struck(f, from); };
-    const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { f.raid.struck(f, from); hurt(from, def, kx, kz); if (caught(f) && !f.dead) { f.hp = 0; f.onDie(from, kx, kz); } /* their captain, once you have refused him, asks for his own life in time (game/raidyield.js; Session 3972) */ else if (f.captain && f.raid.refused && !f.raid.broken && f.raid.phase === 'lashed' && !f.dead && f.hp > 0 && f.hp < f.hpMax * YIELD.ask) f.raid.give(); };
+    /* and a blow of yours on one who has given up is told to the raid, whatever comes of him (Session 4001) */ const die = f.onDie.bind(f); f.onDie = (from, kx, kz, ...r) => { if (f.cap && f.cap.lives) { spared(f); return; } die(from, kx, kz, ...r); f.raid.struck(f, from); };
+    const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => { f.raid.struck(f, from); hurt(from, def, kx, kz); if (caught(f) && !f.dead && !(f.cap && f.cap.lives) /* (she holds on) */) { f.hp = 0; f.onDie(from, kx, kz); } /* their captain, once you have refused him, asks for his own life in time (game/raidyield.js; Session 3972) */ else if (f.captain && (f.raid.refused || f.cap && f.cap.lives && !crossing(f)) && !f.raid.broken && f.raid.phase === 'lashed' && !f.dead && f.hp > 0 && f.hp < f.hpMax * YIELD.ask) f.raid.give(); };
   },
   think(f, dt, tg) {
     const R = f.raid; if (!R) return true; if (crossing(f)) { f.mode = 'move'; f.act = null; return true; }
@@ -91,6 +91,8 @@ export const CREW = [
   { look: 'reaver3', at: [0.45, 1.0], hands: 'haul', face: -Math.PI / 2 }, { look: 'reaver5', rail: 1.2, iron: true, hands: 'fist' }, { look: 'reaver2', at: [-0.55, -10.2], hands: 'fist' }, { look: 'reaver4', at: [0.05, 10.95], face: 0, hands: 'oar' }, { look: 'reaver5', at: [0.6, 8.9], hands: 'fist' },
   { look: 'reavercaptain', at: [-0.7, 9.0], captain: true },
 ];
+/* one whom no blow kills: she has had enough, and is on her own planks again if she was in the sea */
+function spared(f) { const R = f.raid; f.dead = false; f.hp = 1; if (crossing(f) || f.wet > 0.6) { const D = R.hers.deck, y = D.body.groundAt(f.spot[0], f.spot[1], R.hers.floor(f.spot[1]) + 0.3); f.cross = null; f.mode = 'move'; D.world(f.spot[0], y, f.spot[1], f.pos); f.vel.set(0, 0, 0); f.wet = 0; f.deck = D; f.deckK = 1; f.on = R.hers; f.grounded = true; } if (R.phase === 'lashed') R.give(); }
 export function enlist(R, i, side) {
   const C = R.cap, q = (R.crew || CREW)[i] /* (another boat's: world/quayraid.js; Session 3999) */, o = q.captain ? { ...q, look: C.look } : q, b = R.q.b, H = b.H, e = -side, z = o.at ? o.at[1] : o.rail, x = o.at ? o.at[0] : e * (H.half(z / H.L) - 0.66), y = b.deck.body.groundAt(x, z, H.deckAt(z / H.L) + 0.3), v = b.deck.world(x, y, z, new V3());
   const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : REAVER, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, ...(R.grade ? { grade: R.grade } : {}), zone: b.deck.zone, x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;

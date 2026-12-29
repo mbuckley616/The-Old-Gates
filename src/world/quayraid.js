@@ -43,8 +43,6 @@ const MEN = [
   { look: 'reaver1', rail: 6.3, hands: 'fist' }, { look: 'reaver2', rail: 3.8, hands: 'fist' }, { look: 'reaver5', rail: -3.5, hands: 'fist' }, { look: 'reaver3', rail: -6.1, hands: 'fist' }, { look: 'reaver4', at: [0.05, 10.95], face: 0, hands: 'oar' },
   { at: [-0.7, 9.0], captain: true },
 ];
-/* whose boat it is: never rolled, because it is always her. She fights as the plain one of the five does (world/raidcaptains.js) */
-const HER = { ...CAPTAINS.trade, name: 'Mildred', look: 'mildred_crew', fight: { hp: 190 } };
 /* sat at the mast with a rope round him, his hands behind him */
 const TIED = { kind: 'sit', k: 1, h: 0.02, feet: 0, pose(P, an, e, h, hy) { an.f0.set(0.14, 0.07, -0.72); an.f1.set(-0.1, 0.07, -0.78); P.lw = P.rw = 1; P.lh.set(-0.2, 0.18, 0.26); P.rh.set(0.2, 0.18, 0.26); P.rd.set(-0.4, -0.2, 0.8); P.lean = -0.06; P.twist = 0; P.head = -0.12; return lerp(hy, 0.1, e); } };
 const MAST = [0.08, -1.12];   /* where he sits, before the foot of it */
@@ -66,7 +64,7 @@ class Guard extends Ally {
 
 const B = { fires: {}, b: null, wilf: null, sera: null, wait: 0, t: 0, told: false, warnT: 0, ending: false };
 export const Quay = Object.assign(Object.create(Raid), {
-  on: false, w: null, phase: '', men: [], crew: MEN, cap: HER, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
+  on: false, w: null, phase: '', men: [], crew: MEN, cap: { ...CAPTAINS.mildred, fight: { hp: 190 } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
   yield: { who: null, downs: 0, home() {}, waits: () => false, turned() {} },
   note(t) { if (!G.player.dead) G.emit('note', t); },
   cry(id, far, vol) { if (G.sound && this.q) G.sound.play(id, { at: this.q.b.deck.world(0, 4, 0, new V3()), vol, carry: FAR[far] }); },
@@ -99,7 +97,7 @@ export const Quay = Object.assign(Object.create(Raid), {
       Object.assign(f, { raid: this, on: this.hers, spot: MAST, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'idle', woke: true, iframe: true, team: 'beaten', farLock: 0, job: 'beaten', knee: TIED, bound: true }); f.anim.hold(null, null); const u = f.update.bind(f); f.update = (dt) => { f.iframe = true; u(dt); if (f.bound) { f.yaw = f.lead ? f.yaw : b.deck.yaw; } }; B.wilf = f; this.tie(true); }
   },
   /* Mildred: no blow kills her, and none puts her in the water */
-  lead(f) { f.voice = ['woman', 0.95]; f.unique = false; f.onDie = () => { f.dead = false; f.hp = 1; if (this.phase === 'lashed' && !f.cross) this.give(); }; const hurt = f.onHurt; f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); if (this.phase === 'lashed' && !f.cross && f.hp < f.hpMax * COMES.yields) this.give(); }; },
+  lead(f) { f.unique = false; f.onDie = () => { f.dead = false; f.hp = 1; if (this.phase === 'lashed' && !f.cross) this.give(); }; const hurt = f.onHurt; f.onHurt = (from, def, kx, kz) => { hurt(from, def, kx, kz); if (this.phase === 'lashed' && !f.cross && f.hp < f.hpMax * COMES.yields) this.give(); }; },
   alive() { return this.men.filter((f) => !f.dead && !f.gone); },
   captain() { return this.men.find((f) => f.captain); },
   give() {
