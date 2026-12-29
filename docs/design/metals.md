@@ -1,27 +1,28 @@
-# Five metals
+# Six metals
 
 His note, 28 Dec 2026: "Bronze > Iron > Steel > Mithril > Orichalcum etc., same applies for weapons. These should have rarity grades that determine
 how likely they are to be dropped / be in chests. They should also be impossible to find until certain levels are reached." The look is OG-019's.
 Built in Session 3950. The table is `src/game/metals.js`, the rule is in `src/game/loot.js`. Every number is a first guess.
+The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each island. It is the Mark's (Session 4015).
 
 ## The steps
 
-| | Bronze | Iron | Steel | Mithril | Orichalcum |
-|---|---|---|---|---|---|
-| Found from level | 1 | 2 | 5 | 10 | 18 |
-| Rarity | Common | Fine | Rare | Prized | Prized |
-| A find comes up this good or better | always | 1 in 2 | 1 in 5 | 1 in 14 | 1 in 50 |
-| Sword, dagger, greatsword: damage | 15 | 17 | 21 | 24 | 27 |
-| Axe | 16 | 18 | 22 | 25 | 28 |
-| Mace | 13 | 15 | 19 | 22 | 25 |
-| Bow | 15 (hunting) | 17 (yew) | 19 (war) | 21 | 23 |
-| Staff (damage always 15) | the old one | wider light | cheaper light | both | both, more |
-| Wand (damage always 15) | the old one | reaches further | gathers faster | both | both, more |
-| Shield lets through | 70% | 65% | 55% | 48% | 42% |
-| Body armour | 19.5% | 25% | 29% | 33.5% | 36% |
-| Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 |
-| A sword is worth | 32 | 60 | 180 | 460 | 700 |
-| Sold | Bram | Bram, Ironhaven | Bram, Ironhaven | nowhere | nowhere |
+| | Bronze | Iron | Steel | Mithril | Orichalcum | Adamant |
+|---|---|---|---|---|---|---|
+| Found from level | 1 | 2 | 5 | 10 | 18 | 24 |
+| Rarity | Common | Fine | Rare | Prized | Prized | Prized |
+| A find comes up this good or better | always | 1 in 2 | 1 in 5 | 1 in 14 | 1 in 50 | never |
+| Sword, dagger, greatsword: damage | 15 | 17 | 21 | 24 | 27 | 30 |
+| Axe | 16 | 18 | 22 | 25 | 28 | 31 |
+| Mace | 13 | 15 | 19 | 22 | 25 | 28 |
+| Bow | 15 (hunting) | 17 (yew) | 19 (war) | 21 | 23 | 25 |
+| Staff (damage always 15) | the old one | wider light | cheaper light | both | both, more | both, more again |
+| Wand (damage always 15) | the old one | reaches further | gathers faster | both | both, more | both, more again |
+| Shield lets through | 70% | 65% | 55% | 48% | 42% | 37% |
+| Body armour | 19.5% | 25% | 29% | 33.5% | 36% | 38.5% |
+| Helm, gauntlets, greaves (%) | 4.5, 3.5, 4.5 | 6, 5, 6 | 7, 6, 7 | 7, 6, 7 | 8, 7, 8 | 9, 8, 9 |
+| A sword is worth | 32 | 60 | 180 | 460 | 700 | 950 |
+| Sold | Bram | Bram, Ironhaven | Bram, Ironhaven | nowhere | nowhere | nowhere |
 
 - **Mithril is light.** It stops about what the Crown's own mail does, and is the one metal that costs a roll nothing. Orichalcum stops the most,
   and weighs what iron does. So the last two are a choice and not only a step.
@@ -40,6 +41,10 @@ Built in Session 3950. The table is `src/game/metals.js`, the rule is in `src/ga
 4. A smith does not show a metal before its level.
 5. An enemy who fights with metal (outlaws, archers, the dead) now sometimes leaves a piece: 3 in 100 of the plainest, 5, 10, 30 and 50 in 100 up
    the grades. The same rule holds. Nothing in the crypt a new character wakes in does.
+
+6. Adamant is in no chest, on no enemy and in no shop. Under the iron mine of the Mark a weight dropped on the great blade breaks three shards from it, once a day, and the
+   breaker at the bench there makes them into the piece you choose: two shards for a small thing, three for most, four for a greatsword or a breastplate, and 120 to 280
+   gold. She makes nothing for one under level 24. Her prices are `PRICE` in `src/world/mark-mine-folk.js`.
 
 The backlog's "loot follows the place, nothing grows with your level" (1.10, 5.5) still holds for enemies and for which chest is the good one. His word
 changes it for what can be found.
@@ -65,11 +70,12 @@ By its outline, before its colour. One hand runs through all that is made of one
 | Steel | Drawn out to points, with hoops and a little gilt |
 | Mithril | Slight, with openings that light comes through, a pair of wings and a blue stone |
 | Orichalcum | Heaviest at its far end. A sun with rays, and a ring |
+| Adamant | Knapped. No fire softens it, so it is broken to shape as flint is: every edge of it is a row of teeth |
 
 The first staff, wand and bow have no metal in them and stay plain wood. A new kind of weapon gets one shape for each row of this table.
 
 ## Owed
 
 - The light steps above steel, and robes as a line.
-- OG-019 has five more: adamant green, obsidian black, violet and two past them. Nothing is built for them; a sixth row in `STEPS` is where one would go.
+- OG-019 has four more: obsidian black, violet and two past them. Each comes with an island, as the next row in `STEPS`, with `only: '<region>'` so that no chest elsewhere rolls it.
 - Smithing (backlog 5.5).
