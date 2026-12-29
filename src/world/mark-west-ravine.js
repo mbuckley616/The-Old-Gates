@@ -24,7 +24,7 @@ export function begin() {
 export function sides({ K, b, r }, open) {
   for (let k = 0; k < CITY.n; k++) for (const e of [-1, 1]) {
     const y = deckOf(k), z0 = zOf(k), n = 4; K.at(0, 0, 0); const at = (a, c) => (e < 0 ? [-c, -a] : [a, c]);
-    { const [x0, x1] = at(LIP - 0.4, LIP + 5); K.hold(x0, x1, z0, z0 + CITY.deep, y); }
+    { const [x0, x1] = at(LIP - 0.4, LIP + 11); K.hold(x0, x1, z0, z0 + CITY.deep, y); }
     for (let i = 0; i < n; i++) { const a = z0 + CITY.deep * i / n, c = z0 + CITY.deep * (i + 1) / n, lo = Math.min(bed(a), bed(c)) - 1.2; if (y - lo < 1.4) continue; const [x0, x1] = at(LIP - 0.4, LIP + 0.6); b.ink(r() < 0.5 ? STONE : STONE2, M.block, 0.03); 
       /* its foot stands out a little, the more the deeper */
       const deep = y - lo, foot = deep > 9 ? lo + deep * 0.4 : lo; if (foot > lo) { const [f0, f1] = at(LIP - 1.1, LIP + 0.6); b.box(f0, f1, lo, foot, a, c, ALL, 0.62); K.hard(f0, f1, lo, foot, a, c); b.ink(SNOW, M.snow, 0); const [g0, g1] = at(LIP - 1.08, LIP - 0.4); b.box(g0, g1, foot, foot + 0.12, a, c, ALL, 0.95).ink(STONE, M.block, 0.03); }
@@ -33,6 +33,12 @@ export function sides({ K, b, r }, open) {
     let run = [[z0 + 0.1, z0 + CITY.deep]]; for (const o of open) if (o.k === k && o.side === e) run = run.flatMap(([p, q]) => (o.z1 <= p || o.z0 >= q ? [[p, q]] : [[p, o.z0], [o.z1, q]])).filter(([p, q]) => q - p > 0.3);
     for (const [p, q] of run) { if (deckOf(k) - bed(q) < 1.6) continue; const [x0, x1] = at(LIP - 0.3, LIP + 0.4), m = Math.max(1, Math.round((q - p) / 1.8)); b.ink(0x6c7078, M.block, 0.03).box(x0, x1, y - 0.1, y + 0.98, p, q, ALL, 0.86); K.hard(x0, x1, y - 0.1, y + 1.05, p, q); K.hold(x0, x1, p, q, y + 1.12); b.ink(SNOW, M.snow, 0.015); for (let i = 0; i < m; i++) b.box(x0 - 0.03, x1 + 0.03, y + 0.98, y + 0.98 + lerp(0.1, 0.24, r()), lerp(p, q, i / m), lerp(p, q, (i + 1) / m), ALL, 0.94); }
   }
+}
+
+/* a floor of its own over the front of each terrace, from the ravine's lip out to `from(k)` and `to`, and over the third terrace's back at its west end: the land under the paving lies lower
+   there than the paving can be found over (`land`, world/mark-west.js, which says why) */
+export function fronts({ K }, from, to) {
+  K.at(0, 0, 0); for (let k = 0; k < CITY.n; k++) { const z = zOf(k), y = deckOf(k); K.hold(from(k) - S, -LIP, z, z + 11, y); K.hold(LIP, to - S, z, z + 11, y); if (k === 2) K.hold(515 - S, 550 - S, z + 22, z + CITY.deep, y); }
 }
 
 /* the three bridges. One round arch from wall to wall, its springing lower the deeper the ravine is there; the highest has a second arch under it, thinner, as if the first
@@ -71,6 +77,13 @@ export function prop({ K, b, t }, h, e, half, r, short = 6.4) {
   for (let i = 0; i < 9; i++) { const l = lerp(0.25, 1.3, r() * r()); t.ink(0xbcd8e8, M.ice, 0.05).drum(e * (out - 0.2), yb + 0.3 - l, Z + lerp(-half, half, r()), 0.01, lerp(0.03, 0.08, r()), l, 4, false); }
 }
 
+/* the lowest terrace comes down to the ravine's floor by a few broad steps, either side, at its back */
+export function ramp({ K, b }, e, z0, z1) {
+  K.at(0, 0, 0); const y = deckOf(0), x0 = LIP - 1.1, x1 = 6.4, wall = LIP - 0.4, lo = Math.min(bed(z0, e * x1), bed(z1, e * x1)) + 0.02, n = Math.max(2, Math.round((y - lo) / 0.24)), at = (x) => lerp(lo, y, Math.min(1, Math.max(0, (x - x1) / (x0 - x1))));
+  for (let i = 0; i < n; i++) { const p = lerp(x1, x0, i / n), [a, c] = e < 0 ? [-wall, -p] : [p, wall], t = lerp(lo, y, (i + 1) / n); b.ink(i & 1 ? 0x767a81 : 0x6c7077, M.plain, 0.05).box(a, c, lo - 1.5, t - 0.04, z0, z1, ALL, 0.8).ink(SNOW, M.snow, 0.01).box(a, c, t - 0.04, t, z0, z0 + 0.7, ALL, 0.95); }
+  const m = e * (wall + 0.2 + x1) / 2, h = (wall + 0.2 - x1) / 2; K.hold(m - h, m + h, z0, z1, (lx) => at(e * lx) + 0.02);
+}
+
 /* the head of a stair out of the ravine: a floor of stone on the wall, railed toward the drop */
 export function landing({ K, b }, e, z0, z1, y) {
   K.at(0, 0, 0); const x = (a, c) => (e < 0 ? [-c, -a] : [a, c]), [x0, x1] = x(8.6, LIP + 0.2); b.ink(STONE2, M.block, 0.03).box(x0, x1, y - 1.6, y - 0.02, z0, z1, ALL, 0.75); b.flag = 200; b.ink(SNOW, M.trod, 0).T(x0, x1, z0, z1, y); b.flag = 0; K.hard(x0, x1, y - 1.6, y - 0.1, z0 + 1, z1); K.hold(x0, x1, z0, z1, y);
@@ -80,7 +93,8 @@ export function landing({ K, b }, e, z0, z1, y) {
 /* the beck: it comes down the middle in the open and most of it is ice, with black water where it runs quickest, and stones in it with snow on their heads */
 export function beck({ K, b, lie, r }, z0, z1) {
   const n = Math.round((z1 - z0) / 2.4), mid = (z) => Math.sin(z * 0.11) * 1.6 + Math.sin(z * 0.043 + 1) * 1.4, wide = (z) => 2.1 + 0.8 * Math.sin(z * 0.19 + 2); K.at(0, 0, 0);
-  for (let i = 0; i < n; i++) { const a = lerp(z0, z1, i / n), c = lerp(z0, z1, (i + 1) / n), ya = bed(a) + 0.14, yc = bed(c) + 0.14, X = (z, u) => mid(z) + u * wide(z); for (const [u, v, hex, m] of [[-1, -0.36, 0xc3dcea, M.ice], [-0.36, 0.3, Math.sin(a * 0.31) > 0.25 ? 0x1d2f3a : 0x9cc3d8, M.ice], [0.3, 1, 0xd6e8f2, M.ice]]) lie.ink(hex, m, 0.03).quad(X(a, u), ya, a, X(c, u), yc, c, X(c, v), yc, c, X(a, v), ya, a).quad(X(a, v), ya, a, X(c, v), yc, c, X(c, u), yc, c, X(a, u), ya, a);
+  for (let i = 0; i < n; i++) { const a = lerp(z0, z1, i / n), c = lerp(z0, z1, (i + 1) / n), ya = bed(a) + 0.14, yc = bed(c) + 0.14, X = (z, u) => mid(z) + u * wide(z); const dark = (z) => 0.42 * Math.max(0, Math.sin(z * 0.27) - 0.1), two = (u0, u1, v0, v1, hex) => lie.ink(hex, M.ice, 0.03).quad(X(a, u0), ya, a, X(c, u1), yc, c, X(c, v1), yc, c, X(a, v0), ya, a).quad(X(a, v0), ya, a, X(c, v1), yc, c, X(c, u1), yc, c, X(a, u0), ya, a), p = dark(a), q = dark(c);
+    two(-1, -1, -p - 0.12, -q - 0.12, 0xc3dcea); two(p + 0.12, q + 0.12, 1, 1, 0xd6e8f2); two(-p - 0.12, -q - 0.12, -p, -q, 0x9cc3d8); two(p, q, p + 0.12, q + 0.12, 0x9cc3d8); if (p + q > 0.01) two(-p, -q, p, q, 0x1d2f3a);
     if (r() < 0.6) { const e = r() < 0.5 ? -1 : 1, x = mid(a) + e * (wide(a) + lerp(0.1, 1.2, r())), R = lerp(0.35, 1.1, r() * r()), y = bed(a, x); if (Math.abs(x) > 5.4) continue; b.ink([0x4c5057, 0x5b5f67, 0x43474d][Math.floor(r() * 3)], M.rubble, 0.05).drum(x, y - 0.4, a, R * 1.05, R * 0.72, 0.4 + R * 0.7, 7, false).ink(SNOW, M.snow, 0).drum(x, y + R * 0.7, a, R * 0.8, R * 0.3, R * 0.3, 7); K.round(x, a, R * 0.9, y - 0.5, y + R * 0.95); } }
 }
 /* where it comes from: a fall down the crag at the ravine's head, frozen from top to bottom */

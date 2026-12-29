@@ -5,7 +5,7 @@
      The stair's ground begins at s 340 (piece 3). Until its row has replaced the grey `street`, the bare terrace from 306 to 340 is laid here, so that there is no hole */
 import { begin } from './mark-kit.js';
 import { PARTS } from './mark.js';
-import { CITY, STAIRS, level, front, on } from './mark-plan.js';
+import { CITY, STAIRS, level, front, on, off } from './mark-plan.js';
 import { rng } from '../core/util.js';
 import * as Ravine from './mark-west-ravine.js';
 
@@ -23,6 +23,17 @@ const LEAN = [
 /* the way up the ravine: flights of it on the inward side of the beck, [from, to] metres north of the line; between two of them it is trodden snow. And the two stairs out, along the walls */
 const PATH = 5.6, FLIGHTS = [[128, 150], [166, 188], [204, 226], [242, 264], [284, 306]], OUT = [[2, -1, 151.5], [4, 1, 210]];
 
+const BOX = (() => { const Q = [[EDGE - 2, -82], [END + 2, -82], [END + 2, -324], [EDGE - 2, -324]].map(([s, w]) => on(s, w)), X = Q.map((p) => p[0]), Z = Q.map((p) => p[1]); return [Math.min(...X), Math.max(...X), Math.min(...Z), Math.max(...Z)]; })();
+function sunk(x, z, h) {
+  const [s, w] = off(x, z), into = -w - CITY.shore, k = Math.floor(into / CITY.deep), e = Math.abs(s - S); if (k < 0 || k >= CITY.n || s < (k > 1 ? EDGE : CITY.harbour[1]) - 1 || s > END + 1) return h;
+  const b = into - k * CITY.deep, y = level(k);
+  /* the ravine's banks go straight down behind its walls, not leaning out through them */
+  if (e < 15.6) return Math.min(h, -6 + Math.max(0, into - 3) * 0.36);
+  if (e < 22) return Math.min(h, y - 0.36);
+  if (s > 516 && s < 552 && ((k === 2 && b > 24) || (k === 3 && b < 3.6))) return Math.min(h, level(2) - 0.36);
+  return b < 9 && h <= y + 0.6 ? Math.min(h, y - 0.36) : h;
+}
+
 function* build(g, zone) {
   const D = begin(g, zone, { id: 'west' }), V = Ravine.begin(), r = rng('mark:west:lean'), open = [], stair = PARTS.find((p) => p.id === 'street');
   const bare = !(stair && (stair.replaces || []).includes('street'));
@@ -38,6 +49,8 @@ function* build(g, zone) {
     h.s = s; h.w_ = w; Ravine.prop(V, h, side, half, r, drop); const z = -w; open.push({ k, side, z0: z - half - 0.05, z1: z + half + 0.05 });
   }
   yield;
+  for (const side of [-1, 1]) { open.push({ k: 0, side, z0: 112.6, z1: 117.4 }); Ravine.ramp(V, side, 112.8, 117.2); }
+  Ravine.fronts(V, (k) => (k > 1 ? (bare ? CITY.street : EDGE) : CITY.harbour[1]), END);
   Ravine.sides(V, open); yield; Ravine.bridges(V); yield; Ravine.beck(V, 108, 326); Ravine.head(V, 326, 368); yield;
 
   /* ---- the way up through it ---- */
@@ -45,12 +58,14 @@ function* build(g, zone) {
   for (const [a, b] of FLIGHTS) fl(S + PATH, a, b, bed(a, PATH) - 0.06, bed(b, PATH) - 0.06, 1.5);
   for (const [k, e, z0] of OUT) { const z1 = -front(k) + CITY.deep - 4; fl(S + e * 10.7, z0, z1, bed(z0, e * 10.7) - 0.06, level(k), 1.5); Ravine.landing(V, e, z1 - 0.1, z1 + 3.4, deckOf(k)); }
 
+  D.thing('fire', { s: S + 6.6, w: -314, y: bed(314, 6.6) + 0.05 }); D.thing('bench', { s: S + 8.6, w: -316, y: bed(316, 8.6) + 0.05, face: 'out' });   /* (somebody sits up here under the ice) */
+
   /* ---- by hand, a terrace at a time ---- */
   const at = (k, back) => front(k) - back, y = deckOf;
   /* the lowest: fish, stores and boats, and the ravine's mouth with boats drawn up in it */
   for (const [s, b] of [[374, 9], [398, 7], [428, 12], [486, 8], [520, 8]]) D.thing('fish', { s, w: at(0, b), y: y(0) });
   D.house({ kind: 'tower', id: 'tower:0', s: 547, w: at(0, 8), y: y(0), width: 10, tall: 24, face: 'cliff' });
-  for (const [x, z, e] of [[-6, 113, 'cliff'], [3.4, 118, 'cliff']]) D.thing('boat', { s: S + x, w: -z, y: bed(z, x) + 0.05, face: e });
+  for (const [x, z, e] of [[-7, 106, 'cliff'], [5.6, 104.5, 'cliff']]) D.thing('boat', { s: S + x, w: -z, y: bed(z, x) + 0.05, face: e });
   /* the second: iron, and boats being mended */
   D.house({ kind: 'smithy', id: 'smithy', s: 407, w: 'back', k: 1, opens: true }); for (const s of [390, 420, 484, 514]) D.thing('boat', { s, w: at(1, 6.5), y: y(1), face: 'cliff' }); D.thing('nets', { s: 402, w: at(1, 2), y: y(1), face: 'cliff' });
   /* the third: the inn, that stands across the terrace's end and has the ravine at its back */
@@ -67,12 +82,18 @@ function* build(g, zone) {
 
   /* ---- and the rest in rows ---- */
   const KINDS = [{ store: 4, house: 3, tall: 2 }, { house: 5, store: 2, tall: 3 }, { tall: 5, house: 4 }, { house: 5, tall: 3, hall: 2 }, { house: 4, hall: 2, store: 2, tall: 2 }, { tall: 3, house: 4, hall: 3 }, { hall: 5, house: 2 }];
-  for (let k = 0; k < CITY.n; k++) D.row({ k, s: [k > 1 ? EDGE : CITY.harbour[1] + 4, END - 1], kinds: KINDS[k], clutter: k === 6 ? 0.3 : 0.45 });
+  for (let k = 0; k < CITY.n; k++) D.row({ k, s: [k > 1 ? EDGE : CITY.harbour[1] + 4, END - 1], kinds: KINDS[k], clutter: k === 6 ? 0.3 : 0.45, keep: k ? [] : [[430, 474]] });   /* (the lowest is left open at the back by the ravine: the ramps down are there) */
   const out = yield* D.done(); yield* Ravine.finish(V, g, zone); return out;
 }
 
 export const WEST = {
   id: 'west', order: 4, replaces: ['west'], build,
+  /* the land lies a hand and a half lower under the paving where it leans: the front of each terrace, and the third one's back at the end where the hill comes down. A body with the land within
+     0.3 m under its feet is on the land, whatever floor it stands on, and slid along the terraces' edges as down a cliff (`steepAt`, actors/actor.js); what holds one there is `Ravine.fronts` */
+  land: [{ box: BOX, y: sunk }],
+  /* the ravine's floor is snow and stone, not the city's paving */
+  paint(T) { T.g.globalCompositeOperation = 'source-over'; T.fill([on(S - 12.4, -76), on(S + 12.4, -76), on(S + 12.4, -372), on(S - 12.4, -372)], '#4c3c00'); },
+  views: [{ jump: 'mark-west', name: 'The Mark, the houses over the ravine' }, { jump: 'mark-west-beck', name: 'The Mark, up the ravine' }],
   jumps(kit) {
     const get = () => { kit.glider(200); }, spot = (s, w, s2, w2) => { const [x, z] = on(s, w), [a, b] = on(s2, w2); return [x, z, Math.atan2(-(a - x), -(b - z))]; };
     return {
