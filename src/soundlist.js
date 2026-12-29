@@ -28,6 +28,7 @@ air_stop The air stops
 air_go The wind comes back
 spring_rise A spring rises
 spring_sink It sinks away
+water_catch An arrow taken by the standing water
 spring_douse It puts out a fire
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
@@ -441,6 +442,8 @@ lv_fill Its sails fill
 lv_gust The wind it throws
 lv_empty It breathes out, before it draws you in
 lv_inhale It draws you in
+lv_rail A length of the railing torn away
+lv_stone A length of the railing shifts, and holds
 um_wind It comes apart
 um_iron The Warden’s armour comes apart
 um_water The ice horse comes apart
@@ -491,6 +494,12 @@ wk_crack@0.8 You hit a leg
 wk_knock You hit the shell
 wk_plank You hit the planks
 wk_soft You hit the soft part
+wk_bunch Its back plates rattle
+wk_slap Its hind body lashes out
+wk_hooks Its hooked legs lift
+wk_raking Its hooked legs rake
+wk_rear A leg rears up
+wk_kick A leg kicks down
 wk_mend It pulls planks over itself
 wk_end It dies`],
 ['Enemies', 0, 'What lives in the drowned dungeon', `
