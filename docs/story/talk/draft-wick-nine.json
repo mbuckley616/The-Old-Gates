@@ -31,7 +31,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Get down. They look up when they’re bored."
+     "text": "Get down. The outlaws look up here when they’re bored."
     }
    ],
    "does": [],
@@ -62,7 +62,7 @@
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -116,7 +116,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Did Sorcha look in it?\n\nNo. She wouldn’t. It’s only my good shoes."
+     "text": "Did Sorcha look inside?\n\nNo. She wouldn’t. It’s only my good shoes."
     }
    ],
    "does": [],
@@ -169,13 +169,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Go down at night and take their bread. They blame each other. There was a fight about a cheese."
+     "text": "I go down at night and take the outlaws’ bread. They blame each other. They had a fight about a cheese."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -235,7 +235,7 @@
      "act": false
     },
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -282,13 +282,13 @@
    "say": [
     {
      "when": "New",
-     "text": "People going. I thought I kept missing them on the way back."
+     "text": "People going north. I never saw any of them come back. I thought I must keep missing them."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -342,13 +342,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Is the wheel going?"
+     "text": "Is her mill wheel turning?"
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "It’s going.",
+     "label": "It’s turning.",
      "to": "going",
      "when": "the wheel is mended",
      "does": [],
@@ -373,13 +373,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Since when? You can’t hear it from here. I try, when the wind’s right.\n\nThen she’s managing."
+     "text": "Since when? I can’t hear it from here. I do try, when the wind’s right.\n\nThen she’s managing without me."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -433,13 +433,13 @@
    "say": [
     {
      "when": "New",
-     "text": "I left the sluice up. I woke in the night and heard it breaking, and I lay there and listened.\n\nShe told everybody it was an accident. She told them so loudly."
+     "text": "That was me. I left the sluice open, and it flooded. I woke in the night and heard the wheel breaking, and I lay there and listened.\n\nShe told everybody it was an accident. She told them so loudly that they all knew it was me."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -497,13 +497,13 @@
     },
     {
      "when": "New · the wheel is mended",
-     "text": "I might. Don’t say I might."
+     "text": "I might. Don’t tell her I said so."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -556,7 +556,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Give Sorcha that. Then she can stop fretting.\n\nDon’t tell my mother. She’d come, and she’s never been quiet in her life."
+     "text": "Give Sorcha this. Then she’ll know whose bundle it is, and she can stop worrying.\n\nDon’t tell my mother. She’d come up here to find me, and she’s never been quiet in her life."
     }
    ],
    "does": [
@@ -607,13 +607,13 @@
    "say": [
     {
      "when": "New",
-     "text": "Two went by this morning. One of them was singing."
+     "text": "Two people went by this morning, going north. One of them was singing."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],
@@ -667,13 +667,13 @@
    "say": [
     {
      "when": "New",
-     "text": "It was red over the pass all night. I thought it was morning. I’d got up."
+     "text": "The sky was red over the pass all night. I thought it was morning. I got up."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "You’re number nine.",
+     "label": "You left bundle number nine at the inn.",
      "to": "nine",
      "when": "you have asked Sorcha about it, and not said this",
      "does": [],

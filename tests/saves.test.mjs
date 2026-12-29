@@ -542,6 +542,14 @@ try {
   }, LAND);
   t.check('the burned village stands only while its flag is set: with it the houses, their floors, the lights and the people of the village are put by, and without it every one of them is back as it was, and the land is never touched',
     burned.back === '' && burned.swapped >= 8 && burned.land && burned.left === 0 && burned.errs === 0, JSON.stringify(burned));
+  /* and one made at sea is taken up at sea in a page where nobody has sailed yet: it stood its owner in the vale, at the sea's numbers (Session 4110). */
+  await page.evaluate(() => { const key = G.Save.newest().key, w = JSON.parse(localStorage.getItem(key + '.w')); Object.assign(w, { zone: 'sea', x: 0, y: 36.5, z: 3.1, yaw: 0, sea: [620, -5250, 652.9, -5217.1, 2.36], flags: { ship: 'helm', sea: true } }); delete w.aboard; delete w.restAt; localStorage.setItem(key + '.w', JSON.stringify(w)); });
+  await reload();
+  const sea = await page.evaluate(async () => {
+    G.testing = true; if (G.Panels.current) G.Panels.close(); G.emit('continue'); for (let i = 0; i < 100 && !G.started; i++) await new Promise((r) => setTimeout(r, 50)); G.paused = false; G.noDraw = true; G.run(30, 1 / 30);
+    const { THINGS } = await import('/src/world/seachart.js'), p = G.player, o = G.crossing.o; return { zone: G.zone, at: [o[0] - THINGS.light.x, o[1] - THINGS.light.z, Math.hypot(p.pos.x, p.pos.z - 3.1) < 1, Math.abs(p.pos.y - 36.5) < 0.6].join(), ship: G.crossing.on, errs: G.errs.length };
+  });
+  t.check('a save made at sea is taken up at sea in a page just opened: on the lighthouse’s gallery, with the ship there', sea.zone === 'sea' && sea.at === '0,0,true,true' && sea.ship && !sea.errs, JSON.stringify(sea));
 
 } catch (e) {
   t.fail(e);

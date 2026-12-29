@@ -53,6 +53,8 @@ const past = (id, x, z) => { const o = REGIONS[id].origin; return Math.max(Math.
 export const Crossing = {
   far: 700,   /* metres from the middle of the numbers that she may be at sea before they are brought to her */
   on: false, how: 'mist', m: 0, just: null, work: null, held: null, ease: 0, log: [], white: 0, looked: 0, banks: null, bed: null,
+  /* the sea made for a save that was made on it, in a page where nobody has sailed yet: the ship herself follows at the first step (`Sail.sync`), and puts you where you were (Session 4110) */
+  raise(q) { if (!flag('ship') || !flag('sea') || !Array.isArray(q) || q.length !== 5 || !q.every(Number.isFinite)) return; Seas.build(); if (!this.on) { SEA.origin[0] = q[0]; SEA.origin[1] = q[1]; } },
   /* the ship is put to sea by a link (`Sail.begin`): what only a crossing needs is made */
   begin(sail) {
     this.sail = sail; this.on = true; this.world = S.w; this.m = 0; this.just = null; this.ease = 0; this.held = null; this.work = null; this.log = []; this.white = this.looked = 0; this.shut();
