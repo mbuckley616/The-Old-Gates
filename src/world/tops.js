@@ -5,19 +5,20 @@
    They are kept by the square, `TILE` metres to a side: some hundred thousand faces are a few thousand floors so, each answering with the highest face that is not over the feet that ask. They are `high`
    floors (world/collide.js): they hold feet that are on them, and nothing under them is changed by them. Not for what moves, hangs, burns, is leaves or is a far copy: by the mesh's name, in `NOT` and in a
    region's own `not`. A mesh that is hidden holds nobody (a town burned, one mended), but one that is `:near` is hidden only by the distance, and holds.
+   What goes anywhere (a deck, a place in the sea) has it in its own numbers: `frame`, what they are in the world, and `land`, the ground there in the same.
    `not`: a pattern of names more. `skip(x, y, z, name)`: a face there is left alone (a place that is meant to be shut) */
 import * as Land from './land.js';
 
 const OVER = 1.2, UP = 0.35, LEAST = 0.03, HELD = 0.3, LIP = 0.02, TILE = 4;
-export const NOT = /snow$|slide|cracks|water|sea|foam|smoke|glow|flame|fire|spark|lamp|dressing|trim|masts|wake|folk|oar|flag|banner|cloth|rag|sail|hull|roll|ship|boat|rope|chain|wheel|hoist|reel|lift|cage|tub|drum|crank|load|leaf|hang|balls|point|grass|flora|\btree|pine|far$|life|paving|:crowns?$|:hedges|:ivy|:vines|:cedars|:roses|:crops|:lavender|:plants|:greens?\b|:yew|:coals|:olive|:orange|:fig|:plane:|:cypress|thorn$|^nests|^lid$/i;
+export const NOT = /snow$|slide|cracks|water|\bsea$|sea:isle|sea:far|sea:ring|foam|smoke|glow|flame|fire|spark|lamp|dressing|trim|masts|wake|folk|oar|flag|banner|cloth|rag|sail|hull|roll|ship|boat|rope|chain|wheel|hoist|reel|lift|cage|tub|drum|crank|load|leaf|hang|balls|point|grass|flora|\btree|pine|far$|life|paving|:crowns?$|:hedges|:ivy|:vines|:cedars|:roses|:crops|:lavender|:plants|:greens?\b|:yew|:coals|:olive|:orange|:fig|:plane:|:cypress|thorn$|^nests|^lid$/i;
 
-export function* topSteps(g, zone, { not = null, skip = null } = {}) {
-  const all = [], q = new Float64Array(9), H = Land.heightAt; let asks = 0, todo = 0, laid = 0, area = 0; const by = {};
+export function* topSteps(g, zone, { not = null, skip = null, land = Land.heightAt, frame = null } = {}) {
+  const all = [], q = new Float64Array(9), H = land, rel = new THREE.Matrix4(); let asks = 0, todo = 0, laid = 0, area = 0; const by = {};
   g.updateMatrixWorld(true);
   g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !NOT.test(m.name) && !(not && not.test(m.name)) && m.geometry.attributes.position?.array && !Array.isArray(m.material) && !m.material.transparent) all.push(m); });
-  const T = [], clock = [performance.now()]; yield* capped(all, zone); clock.push(performance.now()); yield;
+  const T = [], clock = [performance.now()]; if (!frame) yield* capped(all, zone); clock.push(performance.now()); yield;
   for (const m of all) {
-    const A = m.geometry.attributes.position.array, w = m.geometry.attributes.position.itemSize, I = m.geometry.index && m.geometry.index.array, N = I ? I.length : A.length / w, e = m.matrixWorld.elements;
+    const A = m.geometry.attributes.position.array, w = m.geometry.attributes.position.itemSize, I = m.geometry.index && m.geometry.index.array, N = I ? I.length : A.length / w, e = (frame ? rel.copy(frame).invert().multiply(m.matrixWorld) : m.matrixWorld).elements;
     const e0x = e[0], e1x = e[1], e2x = e[2], e4 = e[4], e5 = e[5], e6 = e[6], e8 = e[8], e9 = e[9], e10 = e[10], tx = e[12], ty = e[13], tz = e[14];
     for (let i = 0; i < N; i += 3) {
       if (++todo > 6000) { todo = 0; yield; }
