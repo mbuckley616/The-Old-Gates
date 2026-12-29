@@ -52,7 +52,7 @@ export const TINE = { reach: { dagger: 5.5, great: 7.5, any: 6.5 }, strong: 1.15
 /* `chill` is how much of the way to frozen each kind of blow takes a foe; `slow` how much of its pace is gone at the last of it */
 export const UISCE = { chill: { light: 0.27, heavy: 0.45, dart: 0.15, snap: 0.24, full: 0.42, burst: 0.5, bolt: 0.62, wave: 0.35 }, slow: 0.78, frozen: 2.8, shatter: 2.5, after: 5, keep: 3.5, thaw: 0.16,
   fan: { wide: 4.8, line: 8, arc: 0.72, slim: 0.2, speed: 17, dmg: 0.35 },
-  skate: { pace: 11.5, fast: 13.5, top: 24, push: 15, slope: 19, turn: 2.6, water: 5, land: 3 }, sea: { pace: 14, fast: 17.5, top: 27, low: 0.55, wave: 3.4, get: 1.5, span: 3, steep: 0.066, fling: 3.2, lift: 26, toll: 22 }, wave: { cost: 45, wide: 3.6, far: 24, speed: 14, dmg: 0.9 } };
+  skate: { pace: 11.5, fast: 13.5, top: 24, push: 15, slope: 19, turn: 2.6, water: 5, land: 3 }, sea: { pace: 14, fast: 17.5, top: 27, low: 0.55, wave: 3.4, get: 1.5, span: 3, steep: 0.066, fling: 3.2, lift: 26, toll: 8, least: 0.5, most: 1.6 /* what a slope makes of the price: dearer up it, cheaper down it, and never nothing (Session 3969; until then the sea was a tenth of the lake's price and paid some back) */ }, trips: [0.66, 0.86] /* how far into the last third a foot goes through */, trip: 0.45 /* what is left of your pace */, wave: { cost: 45, wide: 3.6, far: 24, speed: 14, dmg: 0.9 } };
 /* a gust: how far and how wide, by a blow that goes across you and one that goes ahead, light and strong */
 export const GAOTH = { out: 13, up: 6.5, again: 4.5, wall: 12, gust: { speed: 25, wide: [4.6, 8], line: [6, 11.5], arc: 1.15, slim: 0.36, dmg: [0.12, 0.35], shove: 9 }, whirl: { cost: 45, reach: 18, r: 8.5, secs: 5, tall: 45, lift: 6 } };
 export const SCATH = { after: 0.42, part: 0.5, lost: { secs: 1.5, big: 0.9, r: 18, k: 1.6 }, step: { far: 12, lit: 20, dark: 8, wait: 0.35 }, dark: { start: 8, drain: 6.5, near: 2.5, know: 2 } };
@@ -425,7 +425,7 @@ export const Schools = {
     if (this.own && I.pressed('power')) { G.emit('note', this.mix.on ? 'Each power is on the action you chose it for. P opens the page' : this.lit === id ? Field.own(id) : 'Press ' + (Field.keyOf(id)) + ' to light it first'); return true; }
     if (I.pressed('power')) {
       if (id === 'tine') { if (p.grounded) { G.emit('note', 'Fire’s flight begins in the air: jump or glide, then hold V.'); say('deny'); return true; } if (this.free || p.mp >= TINE.fly.start) { this.fly(p); return true; } G.emit('nomp'); say('deny'); return true; }
-      if (id === 'uisce') { if (p.icy) this.icy(false); else if (this.free || p.mp > 4) this.icy(true); else G.emit('nomp'); return true; }
+      if (id === 'uisce') { if (p.icy) this.icy(false); else if (this.free || p.mp > 4) { this.icy(true); if (p.skate) p.skate.keep = true; /* (by its own key it stays till that is pressed again) */ } else G.emit('nomp'); return true; }
       if (id === 'scath') { this.shadowStep(p, has ? Math.atan2(-wx, -wz) : G.cam.yaw, has); return true; }
       if (id === 'solas') { this.putPane(p, zone); return true; }
       G.emit('note', id === 'cloch' ? 'Stone’s way of moving is the charge: with stone lit, hold sprint. Hold jump and let go for the great jump.' : 'Wind’s way of moving is the sprint: hold sprint and run. Hold jump in the air to glide.'); return true;
@@ -443,7 +443,13 @@ export const Schools = {
   ownWay(p, wx, wz, has, z) {
     const I = Input, page = this.mix.page, sprint = this.way('sprint'), air = this.way('air');
     if (page && !p.grounded && I.pressed('jump')) this.mix.fresh = true; else if (p.grounded || !I.down('jump')) this.mix.fresh = false;
-    if (sprint === 'uisce') { const go = I.down('sprint') && has; if (go) { this.iceAt = G.t; if (!p.icy && (p.grounded || p.wet > 0.2 || (page && !p.gliding && p.vel.y < 0 && p.pos.y - waterTop(z, p.pos.x, p.pos.z) < 1.2 && waterTop(z, p.pos.x, p.pos.z) > z.ground(p.pos.x, p.pos.z) + 0.3)) && (this.free || p.mp > 4)) this.icy(true); } else if (p.icy && G.t - (this.iceAt || 0) > 0.6 && waterTop(z, p.pos.x, p.pos.z) < z.ground(p.pos.x, p.pos.z) + 0.3) this.icy(false); }
+    if (sprint === 'uisce') {
+      /* the hand's own: held, there is ice; let go of, there is none a moment later, on deep water as on land (until Session 3969 it stayed under you there, and no key took it away). Once the magicka has
+         run out it is not begun again till the key has been let go: held on, you swim or run as hard as anybody */
+      const down = I.down('sprint'), go = down && has; if (!down) this.iceOut = false; if (down && p.icy) this.iceAt = G.t; if (go) { if (!p.icy && !this.iceOut && p.vel.y > -9 && (p.grounded || p.wet > 0.2 || (page && !p.gliding && p.vel.y < 0 && p.pos.y - waterTop(z, p.pos.x, p.pos.z) < 1.2 && waterTop(z, p.pos.x, p.pos.z) > z.ground(p.pos.x, p.pos.z) + 0.3)) && (this.free || p.mp > 4) && this.takes(p)) this.icy(true); } else if (p.icy && !(p.skate && p.skate.keep) && G.t - (this.iceAt || 0) > 0.45) this.icy(false);
+      /* and one who drops from a height drops into the water: ice would be a floor to break on */
+      if (p.icy && !p.grounded && p.vel.y < -13 && waterTop(z, p.pos.x, p.pos.z) > z.ground(p.pos.x, p.pos.z) + 1.5) this.icy(false);
+    }
     if (page && this.mix.asked(p, wx, wz, has, z)) return true;
     if (air === 'tine') { if (!I.down('jump') || p.grounded) this.noFly = false; if (I.down('jump') && !p.grounded && !this.noFly && !this.mix.spout && !this.mix.four.from /* a jump held for its own power first */ && ((p.airT > 0.18 && p.vel.y < 2.5) || this.mix.fresh /* a second press is plain asking */) && (this.free || p.mp >= TINE.fly.start)) { this.noFly = true; this.fly(p); return true; } }
     if (this.way('dodge') === 'scath' && I.buffered('dodge', 0.2)) { this.shadowStep(p, has ? Math.atan2(-wx, -wz) : G.cam.yaw, has); return true; }
@@ -517,7 +523,20 @@ export const Schools = {
   },
 
   /* ---- water: ice underfoot, and the wave */
-  icy(on) { const p = G.player; if (!p || !!p.icy === on) return; p.icy = on; if (on) this.rinkUnder(p, 0); else { this.unrink(); p.glue = false; } p.skate = on ? { ph: 0, k: 0, turn: 0, low: 0 } : null; if (on) { if (p.wet > 0.2) { p.pos.y = p.waterY + 0.03; p.wet = 0; } G.sound?.play('ice_form', { vol: 0.7, pitch: 1.2, at: p.pos }); } else G.sound?.play('ice_crack', { vol: 0.6, pitch: 0.8, at: p.pos }); },
+  /* will ice take here? Not while something in the water has you or has just broken it (`iceOff`: world/sea-dead.js; Session 3969).
+     Asked for so, it is seen and heard to begin, and to break */
+  takes(p) {
+    if (G.t >= (p.iceOff || 0)) return true; if (G.t > (this.brokeT || 0)) { this.brokeT = G.t + 1.6; G.sound?.play('ice_crack', { vol: 0.55, pitch: 1.5, at: p.pos }); if (p.grounded || p.wet > 0.2) this.rooster(p, 8, 0.45); } return false;
+  },
+  /* THE LAST OF THE MAGIC (Session 3969; Michael, 28 Dec 2026: "I also want someone to feel a bit of panic if their magic starts to run low and they realize they may not make it"). `thin`, 0 to 1, is
+     how far into the last third of the bar one is. Nothing is written: the light in the ice under the feet dims and fails for a moment at a time, the ice is narrower and full of holes (fx/skateice.js),
+     the edge on it is heard thin and high and in snatches, and cracks; and twice, near the end, a foot goes through: most of your pace, and never you */
+  waning(p, dt, on) {
+    const q = p.skate, m = this.free ? 1 : p.mp / Math.max(1, p.mpMax), k = q.thin = clamp((1 / 3 - m) * 3, 0, 1); q.age = (q.age || 0) + dt; if (!k) { q.gut = 1; q.trips = 0; return; }
+    const t = q.age, f = Math.sin(t * 23) * Math.sin(t * 7.3 + 1) + 0.6 * Math.sin(t * 3.1); q.gut = f > 1.15 - 1.5 * k ? 0.12 : 1 - 0.45 * k; const was = q.hold; q.hold = q.gut < 0.5; if (q.hold && !was && on) G.sound?.play('ice_crack', { vol: 0.35 + 0.5 * k, pitch: 1.35 - 0.4 * k, at: p.pos });
+    if (!on || !p.grounded || p.mode !== 'move') return; const at = UISCE.trips[q.trips || 0]; if (at === undefined || k < at) return; q.trips = (q.trips || 0) + 1; p.vel.x *= UISCE.trip; p.vel.z *= UISCE.trip; this.rooster(p, 26, 0.9); p.anim?.flinch?.(p.fx, p.fz, 1.5); G.cam?.shake(0.22); say('step_water', p.pos, 1); G.sound?.play('ice_crack', { vol: 1, pitch: 0.8, at: p.pos });
+  },
+  icy(on) { const p = G.player; if (!p || !!p.icy === on) return; p.icy = on; if (on) this.rinkUnder(p, 0); else { this.unrink(); p.glue = false; if (p.grounded) p.offIce = G.t + 1; /* let down into the water where it goes, not thrown under it (game/diving.js, `plunge`; Session 3969) */ } p.skate = on ? { ph: 0, k: 0, turn: 0, low: 0 } : null; if (on) { if (p.wet > 0.2) { p.pos.y = p.waterY + 0.03; p.wet = 0; } G.sound?.play('ice_form', { vol: 0.7, pitch: 1.2, at: p.pos }); } else G.sound?.play('ice_crack', { vol: 0.6, pitch: 0.8, at: p.pos }); },
   /* the ice that is stood on: a small floor at the water's top that goes where your feet go */
   rinkUnder(p, dt) {
     const z = Zones[p.zone]; let q = this.rink; if (q && q.zone !== z) { this.unrink(); q = null; } const x = p.pos.x + p.vel.x * dt, zz = p.pos.z + p.vel.z * dt, sea = this.rough(p), y = sea ? null : Math.max(waterTop(z, x, zz) + 0.03, -1e8);
@@ -526,7 +545,7 @@ export const Schools = {
   },
   unrink() { const q = this.rink; if (!q) return; this.rink = null; const i = q.zone.floors.indexOf(q.f); if (i >= 0) q.zone.floors.splice(i, 1); },
   /* ---- on the open sea (Session 3825). The ice is the sea's own shape, wave by wave, and the sea does the work: you run down the back of one and labour up
-     the face of the next, and what the climb costs the run down gives back. From the top of a steep one you are thrown */
+     the face of the next, and the climb costs more than the run down. From the top of a steep one you are thrown */
   rough(p) { return p.zone === 'sea' && Swell.k > 0; },
   surf(p, dt, wx, wz, has, sprint) {
     const K = UISCE.sea, q = p.skate; let sp = Math.hypot(p.vel.x, p.vel.z); const u = sp > 0.5 ? [p.vel.x / sp, p.vel.z / sp] : [p.fx, p.fz], x = p.pos.x, z = p.pos.z, a = Swell.at(x + u[0] * K.span, z + u[1] * K.span), b = Swell.at(x - u[0] * K.span, z - u[1] * K.span);
@@ -571,13 +590,13 @@ export const Schools = {
     const q = p.skate; if (!q) return; const drive = q.has && p.grounded && p.mode === 'move' && !(p.iceDown > 0.06 && sp > UISCE.skate.pace + 1);
     q.k = damp(q.k, drive ? 1 : 0, 5, dt); q.low = clamp(sp / 13, 0, 1); q.sp = sp; const was = q.ph; q.ph = (q.ph + dt / lerp(1.35, 0.98, q.low) * (q.k > 0.15 ? 1 : 0)) % 1;
     if (drive && q.k > 0.4) for (const at of [0.44, 0.94]) if ((was < at && q.ph >= at) || (was > q.ph && at > was)) { G.sound?.play('skate_push', { vol: 0.4 + 0.45 * q.low, pitch: at < 0.5 ? 1 : 1.1, at: p.pos }); Looks.carve(p, at < 0.5 ? 1 : -1); }
-    if (p.grounded && sp > 0.8) { G.sound?.hold('skate', clamp(sp / 9, 0.12, 1) * (on ? 1 : 0.7), clamp(sp / 20, 0, 1)); q.far = (q.far || 0) + sp * dt; if (q.far > (q.next || 2)) { q.far = 0; q.next = (on ? 1.6 : 3) + Math.random() * 3.2; G.sound?.play('ice_crack', { vol: (on ? 0.5 : 0.3) * (0.6 + 0.4 * Math.random()), pitch: 0.7 + 0.6 * Math.random(), at: p.pos }); } }
+    if (p.grounded && sp > 0.8) { { const w = on ? q.thin || 0 : 0; G.sound?.hold('skate', clamp(sp / 9, 0.12, 1) * (on ? 1 : 0.7) * (1 - 0.55 * w) * (w ? 0.35 + 0.65 * q.gut : 1), clamp(sp / 20 + 0.7 * w, 0, 1.3)); } q.far = (q.far || 0) + sp * dt; if (q.far > (q.next || 2)) { q.far = 0; q.next = (on ? 1.6 : 3) + Math.random() * 3.2; G.sound?.play('ice_crack', { vol: (on ? 0.5 : 0.3) * (0.6 + 0.4 * Math.random()), pitch: 0.7 + 0.6 * Math.random(), at: p.pos }); } }
   },
   ice(p, z, dt) {
     if (p.skate && this.rough(p)) { const q = p.skate; if (q.flung && p.grounded) { q.flung = false; this.rooster(p, 40, 1.5); say('step_water', p.pos, 0.9); } if (p.grounded && !p.deck) { const v = Math.hypot(p.vel.x, p.vel.z); q.thrown = (q.thrown || 0) + dt * (Math.max(0, v - 11) * 60 + Math.max(0, Math.abs(q.edge || 0) - 0.1) * v * 80); if (q.thrown >= 1) { const n = Math.min(40, Math.floor(q.thrown)); q.thrown %= 1; this.rooster(p, n, 0.55 + v / 40); } } }
     if (p.mode === 'down' || p.mode === 'rest' || p.mode === 'ride' || p.zone !== 'vale' && !z.open) { this.icy(false); return; }
-    const on = p.grounded && p.pos.y <= waterTop(z, p.pos.x, p.pos.z) + 0.08, sp = Math.hypot(p.vel.x, p.vel.z), K = UISCE.skate; this.stride(p, sp, dt, on);
-    if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = clamp(p.mp - (on ? K.water * (this.rough(p) ? clamp(0.1 + (p.skate ? p.skate.slope || 0 : 0) * UISCE.sea.toll, -0.8, 1.2) : 1) : K.land) * dt, 0, Math.max(p.mp, p.mpMax)); p.mpT = G.t; if (on || !(p.iceDown > 0.35)) Looks.plates(p, on, sp); /* (a sheet lies level: down a steep one it stood up before the eye; Session 3809) */ if (p.mp <= 0) { this.icy(false); G.emit('nomp'); } }
+    const on = p.grounded && p.pos.y <= waterTop(z, p.pos.x, p.pos.z) + 0.08, sp = Math.hypot(p.vel.x, p.vel.z), K = UISCE.skate; this.waning(p, dt, on); this.stride(p, sp, dt, on);
+    if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = clamp(p.mp - (on ? K.water * (this.rough(p) ? clamp(1 + (p.skate ? p.skate.slope || 0 : 0) * UISCE.sea.toll, UISCE.sea.least, UISCE.sea.most) : 1) : K.land) * dt, 0, Math.max(p.mp, p.mpMax)); p.mpT = G.t; if (on || !(p.iceDown > 0.35)) Looks.plates(p, on, sp); /* (a sheet lies level: down a steep one it stood up before the eye; Session 3809) */ if (p.mp <= 0) { this.icy(false); this.iceOut = true; G.emit('nomp'); } }
   },
   /* the wave has gone out, or another is begun: whoever it carries is let go of. (Cast again while the first still ran, the first was
      forgotten and never told to stop, and carried its soldiers over the bay for as long as they lived: his note of 25 Dec) */

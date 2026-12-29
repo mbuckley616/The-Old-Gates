@@ -245,6 +245,8 @@ const LEAVES = {
   pine: [[0.035, 0.095, 0.05], [0.045, 0.11, 0.05]],
   bush: [[0.09, 0.17, 0.04], [0.13, 0.19, 0.05], [0.07, 0.14, 0.05]],
   great: GREAT_LEAVES,
+  /* and in a cold country (a region’s `flora.cold`; the Mark's; Session 4008) */
+  coldPine: [[0.022, 0.05, 0.042], [0.03, 0.062, 0.05]], coldBush: [[0.035, 0.05, 0.035], [0.05, 0.05, 0.035]],
 };
 
 /* What is scattered goes by the land that is loaded (its heights, its woods, its roads) and by a few rules that are a
@@ -260,6 +262,7 @@ const RULES = {
   /* great trees (Session 3426; render/greattree.js): `great(x, z)` is how likely one is to stand at a place, 0..1, and
      a region that has none leaves it out; `thin`, the share of its small trees that give way where great ones stand
      thickest; `bushFar`, metres beyond which a bush is not drawn at all (a dot of two pixels), 0 for never */
+  cold: false,             // a cold country: every tree a pine, and dark (Session 4008)
   great: null, thin: 0, bushFar: 0, hide: 2, hideFar: 0,   // `hide`, `hideFar`: a small tree where `great` is over `hide` is not drawn from beyond `hideFar` metres: it is under a roof of crowns
 };
 /* the great trees' grid: one cell holds one at most, in its middle three fifths, so no two stand nearer than 6 m */
@@ -274,7 +277,7 @@ const SHADE = { cast: [0.04, 0, 0.14], open: 0.6, high: [0.5, 0.85, 0.1], reach:
 /* a tree's three materials, near and far, a great tree's with `great` (and render/primer.js asks for one of each; Session 3669) */
 export const trunkMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'trunk', vpars: WIND_PARS, vmain: WIND, fcolor: 'if (uBurnK > 0.0) diffuseColor.rgb *= 1.0 - 0.85 * burnAt(vWPos.xz, 0.5, 0.5);' }); if (great) m.defines = { GREAT: 1 }; return m; };
 export const farMaterial = (great) => { const m = lambert({ vertexColors: true }, { key: 'treelo', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT }); if (great) m.defines = { GREAT: 1 }; return m; };
-export const rockMaterial = () => lambert({ vertexColors: true }, { key: 'rock', fcolor: 'if (uRust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(2.15, 1.17, 0.74), 0.9 * uRust);' /* what has fallen from Ironhaven’s red cliffs is red (Session 3577) */ });
+export const rockMaterial = () => lambert({ vertexColors: true }, { key: 'rock', fcolor: 'if (uRust > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(2.15, 1.17, 0.74), 0.9 * uRust); if (uFrost > 0.0) diffuseColor.rgb = mix(diffuseColor.rgb, dot(diffuseColor.rgb, vec3(0.34)) * vec3(0.62, 0.68, 0.78), 0.9 * uFrost);' /* what has fallen from Ironhaven’s red cliffs is red (Session 3577) */ });
 export function leafMaterial(map, great) {
   const m = lambert({ map, alphaTest: 0.45, alphaToCoverage: true, side: THREE.DoubleSide, vertexColors: true }, {
     key: 'leaf', vpars: WIND_PARS, vmain: WIND, fcolor: LEAF_COLOR, flight: LEAF_LIGHT,
@@ -350,9 +353,10 @@ export class Flora {
   *scatter(shapes) {
     const out = [], cell = 8, half = 1000, rule = this.rule, high = this.high, underRoof = rule.roofed;
     const place = (x, z, sp, h, hid) => {
+      if (rule.cold && sp !== 'bush') sp = 'pine';
       const r = rng(`tree:${Math.round(x)}:${Math.round(z)}`);
       const v = Math.floor(r() * shapes[sp].length);
-      let pal = LEAVES[sp];
+      let pal = rule.cold ? (sp === 'bush' ? LEAVES.coldBush : LEAVES.coldPine) : LEAVES[sp];
       if (sp === 'oak' && r() < rule.autumn(x, z)) pal = LEAVES.autumn;
       const c = r.pick(pal), j = 0.85 + r() * 0.3;
       const big = sp === 'great', s = big ? GREAT.s[0] + r() * GREAT.s[1] : sp === 'bush' ? 0.8 + r() * 0.9 : 0.8 + r() * 0.55, tilt = big ? GREAT.tilt : 0.08;

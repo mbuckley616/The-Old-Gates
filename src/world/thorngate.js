@@ -30,7 +30,7 @@ import { smooth, lerp, fbm, rng, spline, distToPath, dampAngle } from '../core/u
 import { giantAt } from './greatwood.js';
 import { buildHuman, heldItem } from '../actors/rig.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610) */
-import { HumanAnim } from '../actors/anim.js';
+import { HumanAnim, folded } from '../actors/anim.js';
 import { LOOKS } from '../actors/folk.js';
 
 /* `gx`: the road's line through the gate. `zn`, `zs`: the middle of the north and the south wall. `x0`, `x1`: the inner
@@ -502,7 +502,7 @@ const ROOMS = [
   { x0: T.x0, x1: T.x1, z0: T.zn, z1: T.zs, doors: [{ x: T.south[0], z: T.zs, nx: 0, nz: 1, w: T.south[1] }, { x: T.gx, z: T.zn, nx: 0, nz: -1, w: T.gate[0] }] },
 ];
 /* arms folded; and, for a moment after one comes close, a nod */
-const stand = (w) => (P, t) => { P.rw = 1; P.lw = 1; P.rh.set(-0.1, 1.2, -0.2); P.lh.set(0.1, 1.17, -0.21); P.rd.set(-1, 0.1, 0); const k = (G.t - w.nodT) / 0.9; if (k > 0 && k < 1) P.head = (P.head || 0) - 0.42 * Math.sin(k * Math.PI); void t; };
+const stand = (w) => (P, t) => { folded(P); const k = (G.t - w.nodT) / 0.9; if (k > 0 && k < 1) P.head = (P.head || 0) - 0.42 * Math.sin(k * Math.PI); void t; };
 const _v = new THREE.Vector3();
 export const Garrison = {
   list: [],
