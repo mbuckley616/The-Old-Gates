@@ -44,7 +44,7 @@ export function at(w, k, x, z) {
   const ax = x - w.x, az = z - w.z, l = ax * w.dx + az * w.dz, s = Math.abs(ax * w.dz - az * w.dx);
   if (l < (w.way > 0 ? -1 : -GALE.beyond) || l > w.t * GALE.front) return 0; return k * (1 - smooth(...GALE.half, s)) * (1 - smooth(...GALE.reach, l));
 }
-export function reset(e) { e.gale = null; e.tip = 0; e.over1 = false; e.bo = null; e.brace = 0; HOLD.gale = null; }
+export function reset(e) { e.gale = null; e.tip = 0; e.over1 = e.went = false; e.bo = null; e.brace = 0; HOLD.gale = null; }
 
 /* what it does to one body this frame: metres a second, or null. `also`: what else blows there */
 export function blows(e, p, dt, also) {
@@ -63,12 +63,13 @@ const quit = (p) => { if (p.act || p.mode === 'attack') { p.act = null; p.mode =
 /* against a rail with nothing behind it: up, and over */
 function tip(e, p, x, z, dt) {
   const v = Math.hypot(x, z); if (v < 3 || p.dead || p.down || p.mode === 'roll') { e.tip = 0; return; } const ux = x / v, uz = z / v, y = p.pos.y;
-  if (!p.grounded) { if (!e.over1 && y < -0.6 && e.gale) { e.over1 = true; G.emit('blownOff', p); return; } if (e.over1 && p.vel.y < 1 && Zones.gate.groundAt(p.pos.x, p.pos.z, y) < y - 5) e.over1 = false; return; }
+  if (p.grounded) e.went = false;   /* (told of once a fall) */
+  if (!p.grounded) { if (!e.went && y < -0.6 && e.gale) { e.went = true; G.emit('blownOff', p); } if (e.over1 && p.vel.y < 1 && Zones.gate.groundAt(p.pos.x, p.pos.z, y) < y - 5) e.over1 = false; return; }
   const goes = v + p.vel.x * ux + p.vel.z * uz, Z = Zones.gate, own = Math.abs(y) < 1 && Math.abs(p.pos.x) < 17 && p.pos.z < -171 && p.pos.z > -197 /* (the platform's own railing holds while it stands, and is torn off: world/gateapron.js; Session 4003) */;
   /* felt for to each side of the wind's way as well: it seldom blows square at a rail, and one it slid along was held by it for good */
   const rail = !own && goes > 1.2 && TURNS.some((r) => { const a = Math.atan2(uz, ux) + r, c = Math.cos(a), s = Math.sin(a); return Z.blocked(p.pos.x + c * (p.radius + 0.25), y + 0.6, p.pos.z + s * (p.radius + 0.25), 0.1) && !Z.blocked(p.pos.x + c * 0.8, y + 1.7, p.pos.z + s * 0.8, 0.2) && Z.groundAt(p.pos.x + c * 1.5, p.pos.z + s * 1.5, y + 0.5) < y - 5; });
   e.tip = rail ? (e.tip || 0) + dt : 0; if (e.tip < GALE.tip.after) return;
-  e.tip = 0; e.over1 = true; p.block = false; quit(p); p.vel.y = GALE.tip.up; p.grounded = false; p.airT = 0; say('jump', p.pos, 0.8); G.cam?.shake(0.25); G.emit('blownOff', p);
+  e.tip = 0; e.over1 = e.went = true; p.block = false; quit(p); p.vel.y = GALE.tip.up; p.grounded = false; p.airT = 0; say('jump', p.pos, 0.8); G.cam?.shake(0.25); G.emit('blownOff', p);
 }
 
 /* the air that stands round the apron, for one who is falling past it and not gliding. True while it has them */
