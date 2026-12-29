@@ -5,6 +5,7 @@
 import { G } from '../game/ctx.js';
 import { U } from '../render/shared.js';
 import { NOISE } from './schoolbits.js';
+import { RingLooks } from './ringfx.js';
 import { Shots } from '../game/shots.js';
 import { Zones } from '../world/collide.js';
 import { CELL, EDGE, SIDE } from '../world/spill.js';
@@ -66,6 +67,7 @@ function lay(L) {
 export const Looks = {
   touch: 0,
   begin(L) {
+    if (L.row.look) return;   /* (it draws itself: fx/ringfx.js) */
     if (!skin) make(); last = null; drops = 0; const s = G.fx.soft;
     if (L.id === 'still') {   /* what the wind was carrying stops in it: dust and seed, that hang until it ends */
       this.k = 0; skin.position.set(L.x, L.y + 0.9, L.z);
@@ -73,7 +75,7 @@ export const Looks = {
     } else { this.k = 0; turn = -1; lay(L); for (let i = 0; i < 40; i++) { const a = Math.random() * TAU, v = 1.6 + Math.random() * 2; s.emit(L.x + Math.cos(a) * 0.3, L.y + 0.15, L.z + Math.sin(a) * 0.3, Math.cos(a) * v, 1.6 + Math.random() * 2, Math.sin(a) * v, 0.7, 0.07, 0.6, 0.85, 0.9, 0.55, 9, 0.6); } }
   },
   end(L) {
-    last = L; if (L.id !== 'still') return; const s = G.fx.soft, w = U.uWind.value;   /* and the wind comes back all at once */
+    if (L.row.look) return; last = L; if (L.id !== 'still') return; const s = G.fx.soft, w = U.uWind.value;   /* and the wind comes back all at once */
     for (let i = 0; i < 90; i++) { const a = Math.random() * TAU, d = L.r * Math.sqrt(Math.random()), v = 7 + Math.random() * 6; s.emit(L.x + Math.cos(a) * d, L.y + 0.3 + Math.random() * 2.6, L.z + Math.sin(a) * d, w.x * v + rnd(), rnd(0.6), w.y * v + rnd(), 0.8 + Math.random() * 0.5, 0.05, 1, 0.97, 0.88, 0.5, 0, 0.6); }
   },
   /* a body that the spring is mending: a few bright drops going up it */
@@ -81,9 +83,9 @@ export const Looks = {
   /* a shot the standing water has taken: it goes up in spray, and rings run out under it */
   took(p, v, y) { const s = G.fx.soft, k = 0.05; for (let i = 0; i < 26; i++) s.emit(p.x + rnd(0.15), p.y + rnd(0.2), p.z + rnd(0.15), v.x * k + rnd(1.3), 1 + Math.random() * 2.4, v.z * k + rnd(1.3), 0.6 + Math.random() * 0.3, 0.06, 0.7, 0.92, 0.98, 0.65, 9, 0.5); for (let i = 0; i < 12; i++) { const a = i / 12 * TAU; s.emit(p.x, y + 0.12, p.z, Math.cos(a) * 1.8, 0.3, Math.sin(a) * 1.8, 0.5, 0.05, 0.7, 0.9, 0.95, 0.5, 2, 0.6); } },
   steam(x, y, z, r) { for (let i = 0; i < 46; i++) G.fx.soft.emit(x + rnd(r), y + 0.15, z + rnd(r), rnd(0.5), 1.2 + Math.random() * 1.8, rnd(0.5), 1.4 + Math.random() * 1.2, 0.26, 0.62, 0.65, 0.68, 0.15, -0.2, 0.9, 1.1); },
-  clear() { last = null; this.k = 0; if (skin) skin.visible = pool.visible = rim.visible = ripples.visible = false; },
+  clear() { RingLooks.clear(); last = null; this.k = 0; if (skin) skin.visible = pool.visible = rim.visible = ripples.visible = false; },
   update(L, dt) {
-    if (!skin) return; const s = L || last; if (!s) { skin.visible = pool.visible = rim.visible = ripples.visible = false; return; }
+    RingLooks.after(dt); if (L && L.row.look) L = null; if (!skin) return; const s = L || last; if (!s) { skin.visible = pool.visible = rim.visible = ripples.visible = false; return; }
     this.k = damp(this.k || 0, L ? 1 : 0, L ? (s.id === 'still' ? 7 : 3.2) : 4, dt); if (!L && this.k < 0.03) { this.clear(); return; }
     const here = G.zone === s.zone; skin.visible = here && s.id === 'still'; pool.visible = here && s.id === 'spring';
     if (skin.visible) { if (s.follow) skin.position.set(s.x, s.y + 0.9, s.z); const u = skin.material.uniforms, left = L ? s.secs - s.t : 0; u.uA.value = this.k * (L && left < 1.2 ? 0.6 + 0.4 * Math.sin(left * 16) : 1); u.uK.value = L ? 1 - smooth(0, 0.5, s.t) : 0; skin.scale.setScalar(s.r * (L ? 0.15 + 0.85 * this.k : 1 + 0.12 * (1 - this.k))); }

@@ -309,7 +309,7 @@ export const Schools = {
      you or ahead of you as the blade went. Fire, wind and shadow are paid for by the swing, and so is a strong blow of water or
      stone; a light one of those two is paid for when it lands (`landed`) */
   swing(p) {
-    const a = p.act, id = this.lit; if (this.sw && this.sw.a !== p.act) { this.sw.t1 = this.sw.t1 ?? G.t; this.sw = null; } if (!id || !a || p.mode !== 'attack') return; const d = a.def; if (d.word || d.shot || d.noHit || !d.hit) return;
+    const a = p.act, id = this.lit || (this.earned && a && a.def && this.way('blow') === 'cloch' && this.strong(a.def, a) ? 'cloch' : null) /* stone's strong blow, chosen for itself (Session 4070) */; if (this.sw && this.sw.a !== p.act) { this.sw.t1 = this.sw.t1 ?? G.t; this.sw = null; } if (!id || !a || p.mode !== 'attack') return; const d = a.def; if (d.word || d.shot || d.noHit || !d.hit) return;
     if (a.sw === undefined) {
       if (a.t < d.hit[0] - 0.07 || !p.anim.blade(_a, _b)) return; const big = this.strong(d, a), swung = id === 'tine' || id === 'gaoth' || id === 'scath' || (big && (id === 'uisce' || id === 'cloch'));
       a.sw = swung && this.pay(big ? STRONG : HIT) ? { a, id, big, across: ACROSS.has(d.name), y0: 9, y1: -9, p0: 9, p1: -9, last: null, first: 0 } : null; if (a.sw) this.begun(p, a, a.sw);
@@ -419,6 +419,7 @@ export const Schools = {
   /* ---- the keys that act, asked first of all things a free hand may do (actors/player.js) */
   asked(p, dt, wx, wz, has) {
     const I = Input, id = this.sel, zone = Zones[p.zone];
+    if (this.own && this.way('rise') === 'cloch' && Stone.pillar(p, zone)) return true;   /* before the great jump, whose key it borrows only while the guard is held (Session 4046) */
     if (this.own && (this.mix.on || this.lit) && this.ownWay(p, wx, wz, has, zone)) return true;
     if (this.earned) return Stone.shove(p);   /* (a blow struck behind the wall is the wall's: Session 4046) */   /* the moves alone: no big act, and F and V are what they were */
     if (id === 'cloch' && Stone.shove(p)) return true;
@@ -595,7 +596,7 @@ export const Schools = {
     if (p.skate && this.rough(p)) { const q = p.skate; if (q.flung && p.grounded) { q.flung = false; this.rooster(p, 40, 1.5); say('step_water', p.pos, 0.9); } if (p.grounded && !p.deck) { const v = Math.hypot(p.vel.x, p.vel.z); q.thrown = (q.thrown || 0) + dt * (Math.max(0, v - 11) * 60 + Math.max(0, Math.abs(q.edge || 0) - 0.1) * v * 80); if (q.thrown >= 1) { const n = Math.min(40, Math.floor(q.thrown)); q.thrown %= 1; this.rooster(p, n, 0.55 + v / 40); } } }
     if (p.mode === 'down' || p.mode === 'rest' || p.mode === 'ride' || p.zone !== 'vale' && !z.open) { this.icy(false); return; }
     const on = p.grounded && p.pos.y <= waterTop(z, p.pos.x, p.pos.z) + 0.08, sp = Math.hypot(p.vel.x, p.vel.z), K = UISCE.skate; this.waning(p, dt, on); this.stride(p, sp, dt, on);
-    if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = clamp(p.mp - (on ? K.water * (this.rough(p) ? clamp(1 + (p.skate ? p.skate.slope || 0 : 0) * UISCE.sea.toll, UISCE.sea.least, UISCE.sea.most) : 1) : K.land) * dt, 0, Math.max(p.mp, p.mpMax)); p.mpT = G.t; if (on || !(p.iceDown > 0.35)) Looks.plates(p, on, sp); /* (a sheet lies level: down a steep one it stood up before the eye; Session 3809) */ if (p.mp <= 0) { this.icy(false); this.iceOut = true; G.emit('nomp'); } }
+    if (p.grounded && (on || sp > 0.6)) { if (!this.free) p.mp = clamp(p.mp - (on ? K.water * (this.rough(p) ? clamp(1 + (p.skate ? p.skate.slope || 0 : 0) * UISCE.sea.toll, UISCE.sea.least, UISCE.sea.most) : 1) : K.land) * dt, 0, Math.max(p.mp, p.mpMax)); p.mpT = G.t; Looks.plates(p, on); if (p.mp <= 0) { this.icy(false); this.iceOut = true; G.emit('nomp'); } }
   },
   /* the wave has gone out, or another is begun: whoever it carries is let go of. (Cast again while the first still ran, the first was
      forgotten and never told to stop, and carried its soldiers over the bay for as long as they lived: his note of 25 Dec) */
