@@ -8,8 +8,8 @@ import * as Land from './land.js';
 import { G } from '../game/ctx.js';
 import { begin } from './mark-kit.js';
 import { berth } from './seaships-kinds.js';
-import { clamp, lerp } from '../core/util.js';
-import { Works, plankWay, OAK, PALE, TAR } from './mark-port-works.js';
+import { clamp, lerp, rng } from '../core/util.js';
+import { Works, plankWay, hung, perch, flight, OAK, PALE, TAR } from './mark-port-works.js';
 import * as B from './mark-port-build.js';
 
 const PI = Math.PI;
@@ -29,7 +29,7 @@ const LANES = [
 const HOUSES = [
   ['hull', 474, 673, 40, {}], ['hull', 488, 690, 62, {}], ['hull', 470, 696, 18, {}], ['store', 487, 667, 60, {}],
   ['hull', 497, 708, 4, {}], ['hull', 476, 711, 8, {}], ['hull', 552, 703, 178, { width: 19 }], ['shed', 566, 698, 120, {}],
-  ['hull', 515, 733, 186, { id: 'alehouse', opens: true, width: 23, depth: 8, tall: 4.6, lit: 1, smoke: true }], ['hull', 490, 735, 176, {}], ['hull', 556, 732, 184, {}], ['shed', 573, 735, 190, {}],
+  ['hull', 515, 733, 186, { id: 'alehouse', opens: true, width: 23, depth: 8, tall: 4.6, lit: 1, smoke: true }], ['hull', 490, 735, 176, { id: 'west', width: 18 }], ['hull', 556, 732, 184, { id: 'keel', width: 19, tall: 4.4 }], ['shed', 573, 735, 190, {}],
   ['shed', 512, 746.5, -4, {}], ['shed', 523, 747, 3, {}], ['store', 551, 746, 0, {}], ['shed', 561, 747, -3, {}],
   ['hull', 575, 703, -60, { width: 16 }], ['store', 571, 672, -20, {}], ['store', 540, 638, 170, {}], ['hull', 519, 641, 74, { width: 15 }],
   ['shed', 458, 731, 60, { id: 'wright', opens: true, width: 9, depth: 7 }], ['hull', 449, 742, 82, { width: 17 }], ['hull', 455, 712, 60, { width: 16 }], ['shed', 483, 752, 200, {}],
@@ -55,6 +55,30 @@ const LAND = [
   { box: [514, 542, 670, 704], y: (x, z, h) => lerp(8.3, h, clamp((Math.hypot(x - 527.6, z - 688) - 6) / 5, 0, 1)) },
 ];
 
+const laneD = (x, z) => { let best = 1e9, to = null; for (const l of LANES) for (let i = 1; i < l.pts.length; i++) { const [ax, az] = l.pts[i - 1], [bx, bz] = l.pts[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz), 0, 1), d = Math.hypot(x - ax - dx * t, z - az - dz * t) - l.half; if (d < best) { best = d; to = [ax + dx * t, az + dz * t]; } } return [best, to]; };
+/* what the kit does not know is there: [x, z, radius] */
+const KEEP = [[551, 655, 0], [HAND.x, 688, 9.5], [PROWAT.x, PROWAT.z, 8.5], [GATE.x, GATE.z, 9], [SLIP.x, SLIP.z, 13], [KETTLE.x, KETTLE.z, 6], [450, 753, 5], [573, 727.5, 3.5], [537, 672, 6], [474, 733, 5]];
+/* small hulls, sheds and stores put wherever one goes in: near a lane, its front to it or its end, off whatever stands. The same ones every time */
+function fill(D) {
+  const r = rng('mark:port:fill'); let n = 0; for (let i = 0; i < 1500 && n < 27; i++) {
+    const x = 436 + r() * 164, z = 632 + r() * 118, k = r(), kind = k < 0.5 ? 'hull' : k < 0.86 ? 'shed' : 'store', w = kind === 'hull' ? 11.5 + r() * 4 : 4.2 + r() * 2.4, d = kind === 'hull' ? 5 + r() * 1.2 : 4 + r() * 1.6, [near, to] = laneD(x, z); if (near > 15 || near < 3.4) continue;
+    const yaw = Math.atan2(to[0] - x, to[1] - z) + (r() < 0.28 ? PI / 2 : 0) + (r() - 0.5) * 0.5, c = Math.cos(yaw), s = Math.sin(yaw), P = []; for (const u of [-1, -0.5, 0, 0.5, 1]) for (const v of [-1, 0, 1]) P.push([x + u * (w / 2 + 0.6) * c + v * (d / 2 + 0.5) * s, z - u * (w / 2 + 0.6) * s + v * (d / 2 + 0.5) * c]);
+    if (P.some(([a, b]) => laneD(a, b)[0] < 1 || rampAt(a, b)[0] < 9 || !D.free(a, b, 0.55) || KEEP.some(([X, Z, R]) => R && Math.hypot(a - X, b - Z) < R) || (Math.abs(a - 551) < 31 && b > 643 && b < 672) || b > 749.5)) continue; const Y = P.map(([a, b]) => Land.heightAt(a, b)), hi = Math.max(...Y); if (hi - Math.min(...Y) > 1.9 || hi > 13) continue;
+    D.house({ kind, x, z, yaw, width: w, depth: d, id: 'fill' + n++, ...(kind === 'hull' ? { tall: 2.9 + r() * 0.7 } : {}), smoke: r() < 0.3 });
+  }
+}
+/* ---------------- the way over the roofs ---------------- from the light's first floor by a hung bridge to a stand on posts, over two ships' keels and the lane between them, and down at the west */
+function upper(q, D) {
+  const at = (h, u) => [h.x + u * Math.cos(h.yaw), h.z - u * Math.sin(h.yaw)], a = D.find('keel'), b = D.find('alehouse'), c = D.find('west'), ya = a.top + 0.35, yb = b.top + 0.35, yc = c.top + 0.35, s0 = [586.15, 4.95 + B.PROW.p1, 726.5], p = [572.6, 10.2, 727.6];
+  perch(q, p[0], p[1], p[2], 0, 1.3, 1.2, p[1] - Land.heightAt(p[0], p[2]) + 0.8, [0, 2]); hung(q, [p[0] + 1.3, p[1], p[2]], s0, 0.72, 0.02);
+  const deck = (h, y) => perch(q, h.x, y, h.z, 0, 2.6, 1.35, 1.0, [0, 2]); deck(a, ya); deck(b, yb); deck(c, yc); void at;
+  hung(q, [a.x + 2.6, ya, a.z], [p[0] - 1.3, p[1], p[2]], 0.72, 0.02); hung(q, [b.x + 2.6, yb, b.z], [a.x - 2.6, ya, a.z], 0.72, 0.035); hung(q, [c.x + 2.6, yc, c.z], [b.x - 2.6, yb, b.z], 0.72, 0.025);
+  /* and down */
+  const x1 = c.x - 2.6, g = Land.heightAt(x1 - 8.6, c.z) + 0.1; q.at(x1, 0, c.z, 0); flight(q, q.b, 1, -8.6, 0, g, yc, 0, 0.75); for (const u of [-3, -6]) for (const e of [-1, 1]) q.b.ink(TAR[1], 4).spar([u, 2, e * 0.8], [u, yc + (g - yc) * -u / 8.6 - 0.1, e * 0.8], 0.11, 0.1, 6);
+}
+const MASTS = [[518.5, 693, 15, 0x7e2a20, 0.4], [497.5, 664, 12, 0x2a2830, 1.2], [532, 745.5, 14, 0x7e2a20, 0.2], [603.6, 753.2, 13, 0x7e2a20, -0.3], [544, 687, 11, 0x2a2830, 2.2], [467, 744, 12, 0x7e2a20, 0.9]];
+const LINES = [[546, 710.5, -8, 5, 0], [522, 712, 25, 4.4, 1], [503, 686, 70, 5, 1], [484, 727, 4, 5, 0], [570, 690, -30, 4.5, 1], [479, 742.5, 10, 6, 0], [566, 712, 5, 4.5, 0], [548, 680.5, -10, 4, 1]];
+
 /* ---------------- all of it raised ---------------- */
 let trims = [], moored = [];
 function* raise(g, zone) {
@@ -73,8 +97,10 @@ function* raise(g, zone) {
   /* her crews' ships, tied up with their bows to the sea, and a plank to each */
   for (const [i, s] of SHIPS.entries()) { const S = berth('raider', 'mark', 41 + i); yield; S.root.matrix.makeRotationY(s.yaw).setPosition(s.x, 0, s.z); S.root.matrixWorldNeedsUpdate = true; S.trim(0, 0, 0); S.deck.zone = 'mark'; S.deck.set(s.x, 0, s.z, s.yaw, 0, 0, true); S.deck.lay(); g.add(S.root); moored.push({ S, s }); for (const [x, Y, z] of S.lamps) out.lit.push([s.x - x, Y, s.z - z, 1, 0.3, 0.16, 7]); }
   yield* own('planks', 59, (q) => { for (const s of SHIPS) { const z = s.z + 3.8; B.gangplank(q, s.from, z, s.side, 2.25, 0.98, 2.0, 3.1, 0.86); B.ties(q, s); } });
-  /* the houses, and all that lies about */
+  /* the houses, and all that lies about; then as many more as there is room for beside the lanes */
   const D = begin(g, zone, { id: 'port' }), rad = (d) => d * PI / 180; for (const [kind, x, z, a, more] of HOUSES) D.house({ kind, x, z, yaw: rad(a), ...more }); for (const [what, x, z, a, up] of THINGS) D.thing(what, { x, z, yaw: rad(a), ...(up ? { y: WHARF.y } : {}) });
+fill(D); yield;
+  yield* own('upper', 60, (q) => upper(q, D)); yield* own('masts', 61, (q) => { for (const [x, z, h, hex, t] of MASTS) { q.at(x, z > WHARF.z0 ? WHARF.y : y(x, z), z, 0); B.mast(q, h, hex, t); } for (const [x, z, a, l, k] of LINES) { q.at(x, y(x, z), z, rad(a)); B.line(q, l, k); } });
   const kit = yield* D.done(); for (const k of ['fires', 'smokes', 'lamps', 'lit']) out[k].push(...kit[k]); out.kit = kit.kit; out.houses = kit.houses; out.door = door;
   out.chests.push({ id: 'mark:port:nest', x: nest.x, z: nest.z, y: nest.y, yaw: nest.yaw, reach: 2 });
   return out;
