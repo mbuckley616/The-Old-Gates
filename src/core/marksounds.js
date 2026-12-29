@@ -64,7 +64,7 @@ function knocks(ctx) {
 
 /* ---------------- the bed ---------------- */
 /* each part's level at 1, against the others: set by the meter */
-export const PART = { snow: 1, brash: 1.2, fall: 1.4, lap: 1.3, rig: 2, work: 1.2 };
+export const PART = { snow: 1.7, brash: 1.7, fall: 1.5, lap: 1.5, rig: 2.4, work: 2 };
 const KEYS = Object.keys(PART), none = () => Object.fromEntries(KEYS.map((k) => [k, 0]));
 let N = null, B = null, want = none();
 /* what each part is made of; put up the first time it is wanted, and all of it taken down with the bed */

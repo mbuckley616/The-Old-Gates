@@ -28,17 +28,18 @@ const hold = (cs, bar, fn) => { const o = []; for (const c of cs) { const w = fn
 /* ---------------- the open snow ---------------- 44, four in a bar, 48 bars, 4:22. Of its six parts two are nearly empty */
 const COLD = 'b2:3 e3:1 | g3:4 | f#3:3 d3:1 | e3:3 -:1 | c3:3 e3:1 | b3:4 | a3:2 f#3:2 | e3:3 -:1', COLD_CH = line('Em G D Em C G D Em');
 const snow = {
-  name: 'The open snow', where: 'The Mark, anywhere outside its towns. A low note, one far horn, and long silences.', key: 'E minor', bpm: 44, bar: 4, gain: 0.9, beats: 192, cycle: 2, big: true, marks: [0, 32, 64, 96, 128, 160],
+  name: 'The open snow', where: 'The Mark, anywhere outside its towns. A low note, one far horn, and long silences.', key: 'E minor', bpm: 44, bar: 4, gain: 1.5, beats: 192, cycle: 2, big: true, marks: [0, 32, 64, 96, 128, 160],
   staves: [
     /* the ground: one low note that comes and goes */
-    ['cb', 0.42, seq('e1:6 -:10 e1:6 -:10', 'e1:7 -:1 g1:7 -:1 a1:7 -:1 f#1:7 -:1', 'e1:6 -:26', hold(COLD_CH, 4, (c) => bass(c, 28)), 'e1:6 -:10 c2:6 -:10', 'e1:7 -:9 e1:7 -:9'), { a: 1.2, r: 1.4 }],
+    ['cb', 0.42, seq('e1:6 -:10 e1:6 -:10', 'e1:7 -:1 g1:7 -:1 a1:7 -:1 f#1:7 -:1', 'e1:9 -:7 f#1:9 -:7', hold(COLD_CH, 4, (c) => bass(c, 28)), 'e1:6 -:10 c2:6 -:10', 'e1:7 -:9 e1:7 -:9'), { a: 1.2, r: 1.4 }],
     /* one high line, very quiet, as light on ice */
     ['vn', 0.27, seq('-:4 b5:6 -:6 -:4 a5:6 -:6', 32, 32, 32, 'g5:6 -:2 f#5:6 -:2 e5:6 -:10', 32), { a: 1.6, r: 1.8, day: true }],
     /* the horn, and what is left of the chord under it */
     ['hn', 0.42, seq(32, 'e3:2 b3:3 d4:1 b3:2 | -:8 | a3:2 g3:2 a3:3 -:1 | f#3:3 -:5', 128), { a: 0.18, r: 0.7, solo: true }],
     ['vc', 0.3, seq(32, 'e2+b2:7 -:1 g2+b2:7 -:1 a2+e3:7 -:1 a2+d3:7 -:1', 128), { a: 0.9, r: 1.2 }],
     /* a few drops of a harp, a long way apart */
-    ['hp', 0.4, seq(64, 'b4:1 e5:1 b5:6 | -:8 | a4:1 d5:1 a5:6 | -:8', 64, 32), { on: [0] }],
+    ['hp', 0.64, seq(64, 'b4:1 e5:1 b5:6 | -:4 e5:4 | a4:1 d5:1 a5:6 | -:4 d5:4', 64, 32), { on: [0] }],
+    ['va', 0.25, seq(68, 'b3+e4:8 -:8 a3+d4:8 -:4', 96), { a: 1.6, r: 1.8 }],
     ['cl', 0.34, seq(64, '-:4 e4:2 b4:2 | d5:2 b4:2 -:4 | -:4 a4:2 g4:1 e4:1 | f#4:3 -:5', 96), { on: [1], a: 0.2, r: 0.6 }],
     /* the one tune there is, eight bars, alone but for two violas */
     ['vc', 0.56, seq(96, COLD, 64), { a: 0.22, r: 0.5, solo: true }], ['va', 0.28, seq(96, hold(COLD_CH, 4, (c) => up(c, 55, 2)), 64), { a: 0.8, r: 0.9 }],
