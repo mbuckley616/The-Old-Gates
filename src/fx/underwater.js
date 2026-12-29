@@ -105,12 +105,12 @@ export const Under = {
     if (on) { this.kept = { far: cam.far, col: r.getClearColor(new THREE.Color()).clone(), a: r.getClearAlpha() }; cam.far = SEE; } else { cam.far = this.kept.far; r.setClearColor(this.kept.col, this.kept.a); this.eyeIn = 0; }
     /* what stands over the water is not drawn from under it: the sky, the sea's own sheet, and a million triangles of grass and trees.
        (In another place than the vale these are that place's to show or not, and are left as it has set them) */
-    if (G.zone === 'sea') { G.sky.dome.visible = G.water.mesh.visible = !on; } else if (on || G.zone === 'vale') { G.sky.dome.visible = G.water.mesh.visible = G.grass.group.visible = G.flora.group.visible = !on; }
+    if (G.zone === 'sea' || G.zone === 'coast') { G.sky.dome.visible = G.water.mesh.visible = !on; } else if (on || G.zone === 'vale') { G.sky.dome.visible = G.water.mesh.visible = G.grass.group.visible = G.flora.group.visible = !on; }
     cam.updateProjectionMatrix();
   },
   off() { if (!this.built) return; this.set(false); if (G.water.mesh.material === this.poolMat) G.water.mesh.material = G.water.mat; this.bs.fill(0); },
   frame(dt, D, p) {
-    const cam = G.camera, c = cam.position, sea = G.zone === 'sea', on = (G.zone === 'vale' || sea) && c.y < (sea ? D.top(c) : 0) && !(sea && Zones.sea && Zones.sea.dry && Zones.sea.dry(c.x, c.y, c.z)); /* (nor in a ship that lies low: her water is her own; world/sinking.js, Session 3973) */ if (!this.built) return;
+    const cam = G.camera, c = cam.position, open = G.zone === 'sea', wreck = G.zone === 'coast' && !!G.diving /* (by your ship off Portclare; Session 4059) */, sea = open || wreck, on = (G.zone === 'vale' || sea) && c.y < (sea ? D.top(c) : 0) && !(sea && Zones[G.zone].dry && Zones[G.zone].dry(c.x, c.y, c.z)); /* (nor in a ship that lies low: her water is her own; world/sinking.js, Session 3973) */ if (!this.built) return;
     if (G.zone !== 'vale' && !sea) { this.set(false); return; }
     const L = U.uFogColor.value, lum = L.r * 0.3 + L.g * 0.55 + L.b * 0.15, day = sat(lum / 0.42), night = U.uNight.value || 0;   /* (before the haze is made the water's, below) */
     this.day.value = damp(this.day.value, (1 - night) * (1 - 0.7 * (U.uCloud.value || 0)), 6, dt || 1);

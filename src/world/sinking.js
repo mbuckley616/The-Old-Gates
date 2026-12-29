@@ -129,7 +129,7 @@ export const Sinking = {
   price() { return SINK.price; },
   /* what his divers bring up, all of it that lies there but their third */
   divers() { const at = S.w.wreck && S.w.wreck.at, L = (S.w.sunk || {})[at]; if (!L || !L.length) return 0; let own = Math.floor(this.goods() / SINK.share), n = 0; const back = L.map((q) => [...q]).sort((a, b) => b[1] - a[1]); for (let i = 0; own > 0; i = (i + 1) % back.length) if (back[i][1] > 0) { back[i][1]--; own--; } for (const [id, k] of back) if (k) { give(id, k, true); n += k; } S.w.sunk[at] = []; return n; },
-  raised(id) { const s = G.sail, C = G.crossing; S.w.wreck = null; this.drift = null; Hull.whole(); this.show(false); if (s.on && C.on) { C.put(...berthAt(id)); Gangway.wake(id, s); } else { S.w.sea = [0, 0, ...berthAt(id)]; setFlag('tied', id); } G.emit('afloat'); if (G.crewmates) G.crewmates.settle(); },
+  raised(id) { const s = G.sail, C = G.crossing; S.w.wreck = null; this.drift = null; Hull.whole(); if (s.ship) this.show(false); if (s.on && C.on) { C.put(...berthAt(id)); Gangway.wake(id, s); } else { S.w.sea = [0, 0, ...berthAt(id)]; setFlag('tied', id); } G.emit('afloat'); if (G.crewmates) G.crewmates.settle(); },
 
   /* ---------------- each step (world/hull.js) ---------------- */
   update(dt) {
@@ -148,7 +148,7 @@ export const Sinking = {
   /* another save's ship, or none: dry again, and her boat and casks put away */
   clear() { this.w = null; this.drift = this.boat = null; this.who = []; this.busy = false; for (const m of [this.mesh, this.pile]) if (m) m.visible = false; if (this.wrecked && G.sail && G.sail.ship) this.show(false); },
   /* how she lies, over what the swell does with her */
-  lay(s) { const k = this.k, w = this.wreck && !this.drift; if (w) { s.y = -LIES.low; s.pitch = LIES.pitch; s.roll = LIES.roll; return; } s.roll = lerp(s.roll - Hull.list, LIES.roll + s.roll * 0.4, k); s.pitch = lerp(s.pitch, LIES.pitch + s.pitch * 0.4, k); s.y -= lerp(Hull.low, LIES.low, k); },
+  lay(s) { const k = this.k, w = this.wreck && !this.drift; if (w) { s.y = -LIES.low; s.pitch = LIES.pitch; s.roll = LIES.over; return; } s.roll = lerp(s.roll - Hull.list, LIES.roll + s.roll * 0.4, k); s.pitch = lerp(s.pitch, LIES.pitch + s.pitch * 0.4, k); s.y -= lerp(Hull.low, LIES.low, k); },
   foam(dt, s, k) { if (!dt || G.noDraw || !G.fx) return; this.spit = (this.spit || 0) + dt * 60 * k; while (this.spit >= 1) { this.spit--; const z = Math.random() * 24 - 13, e = Math.random() < 0.62 ? 1 : -1; s.ship.deck.world(e * 3.9, 0, z, _b); const y = Swell.at(_b.x, _b.z); G.fx.soft.emit(_b.x, y + 0.05, _b.z, (Math.random() - 0.5) * 0.7, 0.5 + Math.random() * 1.1, (Math.random() - 0.5) * 0.7, 0.8, 0.09 + Math.random() * 0.12, 0.85, 0.9, 0.92, 0.4, 5, 0.4, 0.5); } },
   /* a wreck or a ship: the sea comes into her or it does not, her lower deck is shut, and under the water she is seen as what lies under it is */
   show(on) {
@@ -166,11 +166,13 @@ export const Sinking = {
     const [x, y, z] = this.lie(q); this.pile.material = seen() || kitMaterial(); this.pile.visible = true; this.pile.position.set(x, y, z);
   },
   lie(q) { const [bx, bz, yaw] = q.berth, c = Math.cos(yaw), s = Math.sin(yaw), x = bx + 8.8 * c - 4 * s, z = bz - 8.8 * s - 4 * c, o = REGIONS[q.region || 'sea'].origin; return [x + q.x - o[0], groundOf(q, x, z) - 0.06, z + q.z - o[1]]; },
-  gather(q) { const L = S.w.sunk[q.id]; let n = 0; for (const [id, k] of L) { give(id, k, true); n += k; } S.w.sunk[q.id] = []; say('chest', G.player.pos); G.emit('note', n > 1 ? 'You have your goods again, all ' + n + '.' : 'You have your goods again.'); G.emit('save'); },
+  /* where what she had in her lies, in the Coast's own numbers */
+  port() { return this.lie(HOME); },
+  gather(q) { const L = S.w.sunk[q.id]; let n = 0; for (const [id, k] of L) { give(id, k, true); n += k; } S.w.sunk[q.id] = []; say('chest', G.player.pos); G.emit('goods'); G.emit('note', n > 1 ? 'You have your goods again, all ' + n + '.' : 'You have your goods again.'); G.emit('save'); },
 
   /* ---------------- what interact would do (game/sail.js asks) ---------------- */
   prompt() {
-    const p = G.player; if (!Hull.has || p.down || p.act || this.busy) return null; const q = this.near(); if (q) { const [x, y, z] = this.lie(q); if (Math.hypot(p.pos.x - x, p.pos.z - z) < 2.6 && Math.abs(p.pos.y + 0.6 - y) < 3) return { type: 'ship', label: 'Take back your goods', go: () => this.gather(q) }; }
+    const p = G.player; if (!Hull.has || p.down || p.act || this.busy) return null; const q = this.near(); if (q) { const [x, y, z] = this.lie(q); if ((p.mode === 'dive' || p.pos.y < -1.6) && Math.hypot(p.pos.x - x, p.pos.z - z) < 2.6 && Math.abs(p.pos.y + 0.6 - y) < 3) return { type: 'ship', label: 'Take back your goods', go: () => this.gather(q) }; }
     const b = this.boat; if (!b || p.mode !== 'move') return null; const her = this.inHer(p); if (her && G.Below) { const e = G.Below.prompt(); if (e) return e; if (G.Below.has(p)) return null; } if (Math.hypot(b.x - p.pos.x, b.z - p.pos.z) > (her ? 6.8 : 4.8)) return null;
     if (b.ferry) return this.ferry === 'wreck' ? { type: 'ship', label: 'Be rowed back to the quay', go: () => this.rowed(false) } : null;
     const id = this.wreck ? this.wreck.quay : this.quay(); return { type: 'ship', label: (this.who.length ? 'Go with the boat to ' : 'Take the boat to ') + HARBOURS[id].say, go: () => this.leave() };

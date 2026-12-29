@@ -14,7 +14,7 @@ import { clamp, fbm, lerp, rng, smooth } from '../core/util.js';
 
 const TAU = Math.PI * 2, CELL = 3, HALF = 90, N = HALF * 2 / CELL;
 /* how she lies on one: her middle this far under where she floats, her bow down, and over to her right. And how the sand lies under her for it */
-export const LIES = { low: 2.0, pitch: -0.07, roll: -0.1 };
+export const LIES = { low: 2.0, pitch: -0.07, roll: -0.1, over: -0.26 /* and off Portclare, where the town is to see it */ };
 const KEEL = -3.95;
 /* `dry`: the parts that stand out of the water, [x, z, half long, half wide, turn, how high] */
 export const SHOALS = [
@@ -27,7 +27,7 @@ export const SHOALS = [
   { id: 'beacon', name: 'the bank with the fallen beacon', x: 1560, z: -6650, berth: [-17, 6, -0.6], dry: [[20, -8, 14, 11, 0.3, 1.1]], put: beacon },
 ];
 /* and where every lost ship is brought: the shallows off Portclare's south arm, in plain sight of its quay and of the way to the harbour office (Session 4059). Its ground is the Coast's own, so nothing is drawn for it */
-export const HOME = { id: 'port', name: 'the shallows off Portclare', region: 'coast', x: 1635, z: -1388, berth: [0, 0, 0.75], dry: [] };
+export const HOME = { id: 'port', name: 'the shallows off Portclare', region: 'coast', x: 1642, z: -1485, berth: [0, 0, 0.75], dry: [] };
 export const shoal = (id) => (id === 'port' ? HOME : SHOALS.find((q) => q.id === id));
 /* the nearest to a place in the world */
 export const nearest = (X, Z) => SHOALS.reduce((a, q) => (!a || Math.hypot(q.x - X, q.z - Z) < Math.hypot(a.x - X, a.z - Z) ? q : a), null);
