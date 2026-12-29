@@ -399,7 +399,8 @@ export class Player extends Actor {
        hand holds is never put away by it */
     /* a chain that has been put down is put down for good by a roll, a guard, a jump, a drink or a blow taken; what it owes runs on (END) */
     if (this.owe > G.t + 3) this.owe = -9;   /* (the clock was set back: a new game, a measured run) */
-    if (this.links && (this.linkOf !== this.hand /* (another weapon taken up) */ || G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
+    if (this.links && this.linkOf !== this.hand) { this.links = 0; this.owe = -9; }   /* another weapon taken up: a chain put down with the last one is not its debt */
+    if (this.links && (G.t >= this.owe && !(this.act && !this.act.paid) || (this.mode !== 'move' && this.mode !== 'attack') || this.block || !this.grounded || (this.act && this.act.def === MOVES.drink))) this.links = 0;
     if (ctl && I.pressed('sheath') && this.weapon && this.mode === 'move' && this.grounded && !I.down('block')) this.sheath(!this.armed);
     this.atkHeld = ctl && (I.down('attack') || I.down('heavy')) ? this.atkHeld + dt : 0; if (!(this.atkHeld > 0)) this.winded = false;
     if (!(this.atkHeld > 0)) this.asked = false; else if ((I.pressed('attack') || I.pressed('heavy')) && !this.mayStrike()) this.asked = true;
@@ -566,6 +567,7 @@ export class Player extends Actor {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
           if (t) { a.low = this.lowAt(t); a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
+        if (d.lunge && d.hold && !a.released && G.schools && G.schools.earned && G.schools.way('blow') === 'cloch') a.lungeK = 0;   /* stone's crack goes from where one stands: the feet are set while it is gathered (a sword's step begins at the very moment its blow is held, and was taken for as long as it was: seven metres; Session 4070) */
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
         if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.lead))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);

@@ -21,7 +21,7 @@ import { RoomMesher, finish } from './ironhaven-rooms-light.js';
 import { adamant, bedrock, crystal, deeprock, swell, worn } from './mark-mine-crystal.js';
 import { GREEN, bar, crag, lump, rock, seen } from './mark-mine-hall.js';
 import * as P from './mark-mine-plan.js';
-import { AWAKE } from './mark-stones-plan.js';
+import { awake } from './mark-stones-plan.js';
 
 const { ID, GALLERY: Y, TUN, SHUT } = P, V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _s = new V3(), _e = new THREE.Euler();
 export const OPEN = 'mark:stones:tunnel', ROOF = { pace: 12, lead: 8, slow: 4, gathers: 1.6 /* seconds from the one pace to the other: room to start at the noise of it once */, hurt: 0.15 };
@@ -76,7 +76,7 @@ export function* build(g, zone, out) {
   { const S0 = new RoomMesher(4160, 2), c = Math.cos(RAM.yaw), s = Math.sin(RAM.yaw), at = (u, h, v) => [RAM.x + u * c + v * s, Y + h, RAM.z - u * s + v * c]; for (const v of [-0.62, 0.62]) { bar(S0, at(-2.5, 0.16, v), at(2.3, 0.16, v), 0.13, WOOD[2]); bar(S0, at(2.3, 0.16, v), at(3.0, 0.62, v), 0.11, WOOD[2]); } for (const u of [-2.1, -1.1, 0, 1.1, 2]) bar(S0, at(u, 0.34, -0.85), at(u, 0.34, 0.85), 0.09, WOOD[0]);
     for (const v of [-0.6, 0.6]) { let p = at(3.0, 0.5, v); for (let i = 1; i < 9; i++) { const q = at(3 + i * 0.42, 0.05, v * (1 + 0.35 * Math.sin(i * 1.4 + v)) + 0.25 * Math.sin(i * 0.9)); bar(S0, p, q, 0.035, 0x8a7a5e, SURF.plain); p = q; } }
     const m = finish(S0, 'mark:stones:sledge', { lamps: HALL, panes: [], occ: [], base: [0.1, 0] }, rock); g.add(m); zone.box(RAM.x, RAM.z, 2.6, 0.8, RAM.yaw, Y - 1, Y + 0.42); }
-  stone = earnStone({ id: 'mark:stones:charge', zone: ID, x: RAM.x, z: RAM.z, y: Y + 0.36, yaw: RAM.yaw, move: 'cloch:sprint', form: 'small', grown: 0.25, r: 3.1, when: () => !!flag(AWAKE), then: () => G.emit('note', 'Run at the fall, from a way off') });
+  stone = earnStone({ id: 'mark:stones:charge', zone: ID, x: RAM.x, z: RAM.z, y: Y + 0.36, yaw: RAM.yaw, move: 'cloch:sprint', form: 'small', grown: 0.25, r: 3.1, when: awake, then: () => G.emit('note', 'Run at the fall, from a way off') });
   put();
 }
 /* where they were shut in: a hole they went on making. Three graves of stones with a pick at the head of each; a coat on the fourth pick, which stands in the rock by the door */

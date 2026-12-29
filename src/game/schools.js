@@ -309,7 +309,7 @@ export const Schools = {
      you or ahead of you as the blade went. Fire, wind and shadow are paid for by the swing, and so is a strong blow of water or
      stone; a light one of those two is paid for when it lands (`landed`) */
   swing(p) {
-    const a = p.act, id = this.lit; if (this.sw && this.sw.a !== p.act) { this.sw.t1 = this.sw.t1 ?? G.t; this.sw = null; } if (!id || !a || p.mode !== 'attack') return; const d = a.def; if (d.word || d.shot || d.noHit || !d.hit) return;
+    const a = p.act, id = this.lit || (this.earned && a && a.def && this.way('blow') === 'cloch' && this.strong(a.def, a) ? 'cloch' : null) /* stone's strong blow, chosen for itself (Session 4070) */; if (this.sw && this.sw.a !== p.act) { this.sw.t1 = this.sw.t1 ?? G.t; this.sw = null; } if (!id || !a || p.mode !== 'attack') return; const d = a.def; if (d.word || d.shot || d.noHit || !d.hit) return;
     if (a.sw === undefined) {
       if (a.t < d.hit[0] - 0.07 || !p.anim.blade(_a, _b)) return; const big = this.strong(d, a), swung = id === 'tine' || id === 'gaoth' || id === 'scath' || (big && (id === 'uisce' || id === 'cloch'));
       a.sw = swung && this.pay(big ? STRONG : HIT) ? { a, id, big, across: ACROSS.has(d.name), y0: 9, y1: -9, p0: 9, p1: -9, last: null, first: 0 } : null; if (a.sw) this.begun(p, a, a.sw);
@@ -419,6 +419,7 @@ export const Schools = {
   /* ---- the keys that act, asked first of all things a free hand may do (actors/player.js) */
   asked(p, dt, wx, wz, has) {
     const I = Input, id = this.sel, zone = Zones[p.zone];
+    if (this.own && this.way('rise') === 'cloch' && Stone.pillar(p, zone)) return true;   /* before the great jump, whose key it borrows only while the guard is held (Session 4046) */
     if (this.own && (this.mix.on || this.lit) && this.ownWay(p, wx, wz, has, zone)) return true;
     if (this.earned) return Stone.shove(p);   /* (a blow struck behind the wall is the wall's: Session 4046) */   /* the moves alone: no big act, and F and V are what they were */
     if (id === 'cloch' && Stone.shove(p)) return true;
