@@ -2,17 +2,23 @@
 
      set      it lies a metre deep. While somebody stands or walks on it, it is loaded (`load`, 0 to 1), and rock that stands through it, or any ground off it, takes the load off again
      warn     loaded past what it bears: a thump under the feet, cracks that open across it, balls of snow running down it. THE SIGN. `S.warn` seconds of it, always, wherever one stands
-     run      it goes, from the top crack down, as one mass with a front; ahead of the front it still lies as it did. Whoever the mass reaches is carried down in it, unhurt
+     run      it goes, from the top crack down, as one mass with a front; ahead of the front it still lies as it did. Whoever the mass reaches is carried down in it, and struck against what lies under it (KNOCK)
      rest     it lies in heaps at the foot. Whoever was carried is in it to the waist, and digs out by pressing attack. The slope is bare ice, and the hollow in it stands open
      settle   snow gathers again, over some minutes, and it is `set`
 
    WHAT IS FAIR, and is measured (tests: the session's devlog): one who runs for the nearest rock or edge when the sign comes is never reached, from any place on it. That is `warn`, the front's pace
    (`pace`, `gather`) and where the rocks stand (`S.rocks`), together: change one and measure again.
-   It kills nobody and costs no health. Timed by the game's clock (`dt` summed), never by frames. Nothing is saved: a world that is loaded finds the snow lying */
+   WHAT IT COSTS (Session 4076; Michael, 29 Dec 2026: "Slope is cool, but needs to do damage as it carries you down"). Rock lies under the snow: every score of metres or so the one who is carried strikes it, is thrown
+   over by it, and pays by how fast they go. A ride from the top is about half of a full bar, one from low down a blow or two, and somebody hurt already can die of it. The keys push across the slope while it carries:
+   out over its side one is loose, and at a rock that stands through it one takes hold and is out of it. Nothing says so but the first blow.
+   Timed by the game's clock (`dt` summed), never by frames. Nothing is saved: a world that is loaded finds the snow lying */
 import { G, say } from '../game/ctx.js';
-import { bind, canTake, hold, loose, take } from '../actors/taken.js';
+import { theirs } from '../game/challenge.js';
+import { bind, canTake, free as drop, hold, loose, take } from '../actors/taken.js';
 import { clamp, fbm, lerp, rng, sat, smooth, vnoise } from '../core/util.js';
 import { lambert } from '../render/shared.js';
+import { Input } from '../core/input.js';
+import { Zones } from './collide.js';
 import * as Land from './land.js';
 import { S, natural, sillY } from './mark-heights-plan.js';
 
@@ -20,6 +26,9 @@ import { S, natural, sillY } from './mark-heights-plan.js';
    how long it lies in heaps, and how long it takes to gather; digging out: how many seconds of quick presses, and after how long it lets go by itself */
 const M4 = new THREE.Matrix4(), V_ = new THREE.Vector3(), W_ = new THREE.Vector3(), Q_ = new THREE.Quaternion(), E_ = new THREE.Euler();
 export const RULE = { bears: 7.5, eases: 2.2, warn: 3.4, pace: 14, gather: 1.5, long: 40, deep: 2.5, rest: 60, settle: 150, dig: 3, most: 14 };
+/* metres carried before the first blow, then from one to the next, about; what one costs at the front's full pace, as a share of a full bar, and at the least; how high it throws one, metres, and for how long; and how fast
+   the keys push across, metres a second. First guesses, all but the whole, which was measured */
+export const KNOCK = { first: 6, every: 23, hurt: 0.08, least: 0.035, up: 1.5, secs: 0.75, push: 5.5 };
 /* its corners stand on the land's own, two metres apart, so that no land shows through where it lies thin */
 const STEP = 2, U0 = -6, V0 = -54, NU = (S.run + 8 - U0) / STEP, NV = -V0 * 2 / STEP, LUMPS = 260, W = NU + 1;
 const at = (u, v) => [S.x + u, S.z + v];
@@ -129,18 +138,34 @@ export class Snow {
     if (this.speed > 1) for (let i = 0; i < 7; i++) { const a = (Math.random() * 2 - 1) * (S.half - 3), f = this.front - Math.random() * 7, [x, z] = at(f, a), y = this.top(x, z); if (y > -1e8) this.puff(x, y + 0.8, z, 1, 3 + Math.random() * 3, this.speed * 0.8); }
     const d = Math.hypot(u - this.front, 0); if (this.speed > 2) G.cam?.shake(0.05 + 0.16 * smooth(60, 5, d));
     if ((this.roar = (this.roar || 0) + dt) > 1.5 && this.speed > 3) { this.roar = 0; say('snow_roar', this.who.pos, 0.9); }
-    if (!this.held && u < this.front + 0.5 && u > this.tail + 3 && Math.abs(v) < S.half - 1 && !rockAt(u, v, 0.35) && p.zone === 'mark') { const y = this.top(p.pos.x, p.pos.z); if (y > Land.heightAt(p.pos.x, p.pos.z) + 0.7 && p.pos.y < y + 0.35 && canTake(p) && take(p, this.who, 'held')) { this.held = { u, v, at: 0, down: 0, lag: this.front - u, y: p.pos.y }; p.down.most = 60; this.caught = (this.caught || 0) + 1; say('body_land', p.pos, 0.8); G.emit('slide', 'caught'); } }
+    if (!this.held && u < this.front + 0.5 && u > this.tail + 3 && Math.abs(v) < S.half - 1 && !rockAt(u, v, 0.35) && p.zone === 'mark') { const y = this.top(p.pos.x, p.pos.z); if (y > Land.heightAt(p.pos.x, p.pos.z) + 0.7 && p.pos.y < y + 0.35 && canTake(p) && take(p, this.who, 'held')) { this.held = { u, v, u0: u, at: 0, down: 0, next: KNOCK.first, up: 9, hard: 0, blows: 0, lag: this.front - u, y: p.pos.y }; p.down.most = 60; this.caught = (this.caught || 0) + 1; say('body_land', p.pos, 0.8); G.emit('slide', 'caught'); } }
     if (F > S.run + R.long + EASE * 2.6) { this.to('rest'); this.k = 0; this.lay(); this.placeLumps(); }
   }
   /* one who is in it: borne along a little slower than its front, turned over as it goes, then held in the heap to the waist until they have dug themselves out */
   carry(dt, p) {
     const h = this.held; if (!h) return; const d = p.down; if (!d || d.by !== this.who || p.dead || G.zone !== 'mark') { this.held = null; return; }
-    if (this.state === 'run' && !h.stop) { h.u = Math.min(S.run - 13, h.u + this.speed * 0.93 * dt); h.v = clamp(h.v, -S.half + 6, S.half - 6); if (h.u >= S.run - 13.01 || (this.speed < 1.2 && this.front > S.run - 20)) h.stop = true; } else h.stop = true;
-    const [x, z] = at(h.u, h.v), y = Math.max(this.top(x, z), Land.heightAt(x, z)); h.at += dt;
-    if (!h.stop) { hold(p, this.who, x, y + 0.28 + 0.28 * Math.sin(h.at * 5), z); return; }
+    if (this.state === 'run' && !h.stop) { h.u = Math.min(S.run - 13, h.u + this.speed * 0.93 * dt); const w = p.dying ? 0 : this.across(p); h.v += w * KNOCK.push * dt; if (!w || Math.abs(h.v) < S.half - 6) h.v = clamp(h.v, -S.half + 6, S.half - 6);
+      if (Math.abs(h.v) > S.half + 0.5) { const [x, z] = at(h.u, h.v); h.y = Math.max(this.top(x, z), Land.heightAt(x, z)); G.emit('slide', 'out'); this.free(p); return; }
+      for (const [a, b, r] of S.rocks) { const e = Math.hypot(h.u - a, h.v - b); if (e > r + 0.9) continue;
+        if (w && !p.dying) { const k = r * 0.62 / Math.max(e, 0.1), [x, z] = at(a + (h.u - a) * k, b + (h.v - b) * k); p.pos.x = x; p.pos.z = z; h.y = Zones.mark.groundAt(x, z, 1e9); say('body_land', p.pos, 0.9); G.cam?.shake(0.3); G.emit('slide', 'rock'); this.free(p); return; }
+        /* one who does nothing is struck on it, and goes by it on the side they were on */
+        if (h.rock !== a) { h.rock = a; if (h.up > 0.8) this.knock(p, h); } h.v = b + (h.v < b ? -1 : 1) * Math.max(Math.abs(h.v - b), Math.sqrt(Math.max(0, (r + 0.9) ** 2 - (h.u - a) ** 2))); }
+      if (h.u - h.u0 > h.next) this.knock(p, h); if (h.u >= S.run - 13.01 || (this.speed < 1.2 && this.front > S.run - 20)) h.stop = true; } else h.stop = true;
+    const [x, z] = at(h.u, h.v), y = Math.max(this.top(x, z), Land.heightAt(x, z)); h.at += dt; h.up += dt;
+    if (!h.stop) { const k = sat(h.up / KNOCK.secs); hold(p, this.who, x, y + 0.28 + 0.28 * Math.sin(h.at * 5) + KNOCK.up * 4 * k * (1 - k) * h.hard, z); return; }
+    if (p.dying) { this.held = null; h.y = y; drop(p, this.who); return; }   /* a death under it is a death where it lays them down */
     h.down += dt; if (!d.bound && h.down > 0.9) { bind(p, this.who, { secs: RULE.dig, rate: 6, drain: 0.08, idle: 0.6 }); G.emit('slide', 'buried'); }
     const v = d.bound ? d.bound.v : 0; h.y = y; if (d.bound && d.bound.n !== h.n) { h.n = d.bound.n; this.puff(x, y, z, 2, 0.7); if (h.n % 3 === 1) say('snow_dig', p.pos, 0.6); }
     hold(p, this.who, x, y + 0.18 + 0.42 * v, z); if (h.down > RULE.most) this.free(p);
+  }
+  /* the way the keys push, across the slope: the view's own way, as on foot */
+  across(p) { const m = [0, 0]; if (!G.control || !Input.move(m)) return 0; const c = G.cam.yaw, w = -Math.cos(c) * m[1] - Math.sin(c) * m[0]; return Math.abs(w) > 0.3 ? clamp(w, -1, 1) : 0; }
+  /* a blow against the rock beneath: seen, heard, and the body goes over it */
+  knock(p, h) {
+    const k = sat(this.speed / RULE.pace), q = rng('mark:slide:' + this.runs + ':' + h.blows); h.blows++; h.next = h.u - h.u0 + KNOCK.every * q.range(0.8, 1.2); h.up = 0; h.hard = 0.45 + 0.55 * k; const [x, z] = at(h.u, h.v), y = Math.max(this.top(x, z), Land.heightAt(x, z));
+    say('rock_hit', p.pos, 0.5 + 0.4 * k); say('body_slam', p.pos, 0.6 + 0.3 * k); G.cam?.shake(0.35 + 0.3 * k); this.puff(x, y + 0.6, z, 9, 1.6, this.speed * 0.5);
+    if (G.fx) for (let i = 0; i < 14; i++) G.fx.soft.emit(x + q.range(-0.5, 0.5), y + 0.7, z + q.range(-0.5, 0.5), this.speed * 0.6 + q.range(-3, 3), q.range(2, 6), q.range(-3.5, 3.5), q.range(0.6, 1.1), q.range(0.07, 0.2), 0.16, 0.17, 0.2, 1, 9, 0.1, 0.05);
+    p.anim?.rag?.kick(q.range(-1, 1), q.range(-1, 1), 1); if (p.dying) return; p.hp -= p.hpMax * Math.max(KNOCK.least, KNOCK.hurt * k * q.range(0.88, 1.12)) * theirs(); p.combatT = G.t; G.emit('playerHurt'); if (p.hp <= 0) p.onDie(this.who, 0, 0); else say('hurt', p.pos);
   }
   free(p) { const h = this.held; this.held = null; if (h) p.pos.y = h.y + 0.05; loose(p, this.who); }
   /* powder */
