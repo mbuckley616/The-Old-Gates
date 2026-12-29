@@ -36,7 +36,7 @@ function door(g, zone) {
 export const STONES = {
   id: 'stones', order: 20, replaces: [], names: [[DOOR.x, DOOR.z, 12, 'The First Miners’ Tunnel'], [Beacon.B.x, Beacon.B.z, 24, 'The Beacon'], [Cove.C.x, Cove.C.z, 45, 'The Frozen Cove']], land: [Beacon.LAND, Cove.LAND], paint: Cove.paint, clear: [{ x: Cove.C.x, z: Cove.C.z - 6, r: 46 }, { x: Beacon.B.x, z: Beacon.B.z, r: 15 }],
   *build(g, zone) { portal = door(g, zone); yield; const a = yield* Wedge.build(g, zone); yield; const b = yield* Beacon.build(g, zone); yield; const c = yield* Cove.build(g, zone); for (const q of [b, c]) for (const k in q) a[k] = [...(a[k] || []), ...q[k]]; return a; },
-  tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); Beacon.tick(dt, p); Cove.tick(dt, p); Hint.end(); },
+  tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); Beacon.tick(dt, p); Cove.tick(dt, p); if (G.zone === 'mark') Hint.end(); },
   views: [{ jump: 'mark-stones-wall', name: 'The Mark: the hut under the slope' }, { jump: 'mark-stones-pillar', name: 'The Mark: the beacon under the north road' }, { jump: 'mark-stones-crack', name: 'The Mark: the ship in the ice' }],
   jumps(kit) {
     const set = () => { kit.seasoned(); kit.S.c.level = 24; stillFalls(); ended(); cageFrom(false); }, W = Wedge.at, Q = Beacon.B, I = Cove.at;

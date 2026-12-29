@@ -10,7 +10,7 @@
    The ship and her people are mark-stones-ship.js */
 import { G, say } from '../game/ctx.js';
 import { S as Save, flag, setFlag } from '../game/state.js';
-import { earnStone } from '../game/earned.js';
+import { earnStone, hasMove } from '../game/earned.js';
 import { lambert } from '../render/shared.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 import * as Land from './land.js';
@@ -20,6 +20,7 @@ import { bar } from './mark-mine-hall.js';
 import { looseMesh } from './mark-harbour-plan.js';
 import { TUCK, boat as fisher } from './mark-ships-draw.js';
 import { awake } from './mark-stones-plan.js';
+import { Hint, Lit } from './mark-stones-hint.js';
 import { Ship } from './mark-stones-ship.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new V3(1, 1, 1);
@@ -42,7 +43,7 @@ export const LAND = { box: [C.x - 74, C.x + 74, C.z - 62, C.z + 84], y(x, z, h) 
 export const paint = (T) => { const Q = []; for (let v = -48; v <= 60; v += 4) Q.push([C.x - wide(v) - 9 - 2 * Math.sin(v * 0.4), C.z + v]); for (let v = 60; v >= -48; v -= 4) Q.push([C.x + wide(v) + 9 + 2 * Math.sin(v * 0.37), C.z + v]); T.fill(Q, '#a80000', 4); };
 
 /* ---------------- the ice: pieces of it that fit each other ---------------- */
-const STEP = 4.4, U0 = -40, V0 = -40, NU = 19, NV = 20; let cells = [], grid = [], ice = null, poles = null, cracks = [], boat = null, stone = null, fire = null, smoke = null, floor = null;
+const STEP = 4.4, U0 = -40, V0 = -40, NU = 19, NV = 20; let lits = [], cells = [], grid = [], ice = null, poles = null, cracks = [], boat = null, stone = null, fire = null, smoke = null, floor = null;
 const T = { who: null, lines: [0, 0, 0, 0], said: 0, state: 'held', t: 0, seen: false };
 export const Ice = { T, cells: () => cells, get stone() { return stone; } };
 /* the sheet: a piece to each seed, cut where it is nearer to its neighbour's than to its own */
@@ -113,10 +114,14 @@ export function* build(g, zone) {
   /* one who is in the water there can climb out on to it */
   (zone.landings || (zone.landings = [])).push({ x: C.x, z: C.z, r: 60 });
   drawLines(g); yield;
+  /* and beside each line of holes a line of writing in the ice, lit while that line is wanted, with a ring where one is to stand at either end (Session 4098) */
+  lits = LINES.map((L) => { const l = new Lit(2.2, 9), n = len(L), y = () => C.ice + 0.035, A = [C.x + L.a[0], 0, C.z + L.a[1]], Z = [C.x + L.b[0], 0, C.z + L.b[1]], k = 1.7 / n, P = (q) => [lerp(A[0], Z[0], q), 0, lerp(A[2], Z[2], q)]; l.line(P(k), P(1 - k), 0.36, 0.72, { y }); for (const e of [A, Z]) l.ring(e[0], e[2], y, 1.35, 0.07); l.mesh('mark:stones:lit', g);
+    /* it is cut deep: pale writing is not seen on pale ice, but it is on the dark of a groove */
+    const M = new Mesher(4206), w = 0.5, dx = (Z[0] - A[0]) / n * w, dz = (Z[2] - A[2]) / n * w, Y0 = C.ice + 0.022, a = P(k * 0.8), z = P(1 - k * 0.8); M.ink(0x123644, SURF.plain, 0).quad([a[0] - dz, Y0, a[2] + dx], [z[0] - dz, Y0, z[2] + dx], [z[0] + dz, Y0, z[2] - dx], [a[0] + dz, Y0, a[2] - dx]); for (const e of [A, Z]) for (let i = 0; i < 36; i++) { const q = (j, r) => [e[0] + Math.cos(j / 36 * 6.2832) * r, Y0, e[2] + Math.sin(j / 36 * 6.2832) * r]; M.quad(q(i, 1.2), q(i + 1, 1.2), q(i + 1, 1.5), q(i, 1.5)); } l.bed = M.mesh('mark:stones:groove'); l.bed.receiveShadow = true; g.add(l.bed); return l; }); yield;
   { const B = fisher(), m = looseMesh(g, B.hull, 'dinghy'); m.name = 'mark:stones:dinghy'; m.scale.setScalar(TUCK); m.rotation.order = 'YXZ'; const [x, z] = at(DINGHY.u, DINGHY.v); m.position.set(x, 0, z); boat = { m, x, z, box: zone.box(x, z, 0.85, 4.1, DINGHY.yaw, -1, 0.72), k: 0 }; }
   const M = new Mesher(4204), R = rng('mark:stones:cove'); shoreThings(M, R, zone); { const m = M.mesh('mark:stones:cove'); m.castShadow = m.receiveShadow = true; g.add(m); } yield;
   yield* Ship.build(g, zone);
-  { const [x, z] = at(...STONE); stone = earnStone({ id: 'mark:stones:blow', zone: 'mark', x, z, y: Land.heightAt(x, z) - 0.05, yaw: Math.PI, move: 'cloch:blow', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => G.emit('note', 'Go to the pole with the red rag, by the boat, and look along the line') }); }
+  { const [x, z] = at(...STONE); stone = earnStone({ id: 'mark:stones:blow', zone: 'mark', x, z, y: Land.heightAt(x, z) - 0.05, yaw: Math.PI, move: 'cloch:blow', form: 'small', grown: 0.35, r: 3.2, when: awake, then: () => {} }); }
   if (!T.wired) { T.wired = true; G.on('ridge', struck); } put(); return { fires: [], smokes: [] };
 }
 /* on the beach: their gear carried ashore, and snow in the lee of the rocks */
@@ -131,7 +136,7 @@ function shoreThings(M, R, zone) {
 function struck(q) {
   if (q.zone !== 'mark' || !cells.length || Ship.state !== 'held') return; const u = q.x - C.x, v = q.z - C.z; if (Math.abs(u) > 46 || v < -46 || v > 50) return;
   let near = 9; for (const [i, L] of LINES.entries()) { if (T.lines[i] || (L.boat && flag(BOAT))) continue; for (const e of [0, 1]) { const [a, b] = e ? [L.b, L.a] : [L.a, L.b], l = len(L), d = Math.hypot(u - a[0], v - a[1]), c = ((b[0] - a[0]) * q.dx + (b[1] - a[1]) * q.dz) / l; near = Math.min(near, d); if (d < 3.4 && c > 0.93) { q.far = 1.2; run(i, e); return; } } }
-  if (under(u, v) || near < 6) { G.sound?.play('ice_crack', { vol: 0.5, pitch: 0.7, at: _a.set(q.x, C.ice, q.z) }); if (G.t - (T.told || -99) > 6) { T.told = G.t; G.emit('note', near < 6 ? 'It must go along the line of poles' : 'The ice holds. It must begin at a tall pole'); } }
+  if (under(u, v) || near < 6) { G.sound?.play('ice_crack', { vol: 0.5, pitch: 0.7, at: _a.set(q.x, C.ice, q.z) }); if (G.t - (T.told || -99) > 6) { T.told = G.t; G.emit('note', near < 6 ? 'It must go along the lit line' : 'The ice holds. It must begin at a tall pole'); } }
 }
 function run(i, from) { T.lines[i] = 1e-3; cracks[i].from = from; cracks[i].at = 0; G.sound?.play('ice_crack', { vol: 1, pitch: 0.55, at: _a.set(...((e) => [C.x + e[0], C.ice, C.z + e[1]])(from ? LINES[i].b : LINES[i].a)) }); G.cam?.shake(0.35); }
 /* a line has run its length */
@@ -156,8 +161,19 @@ function burn(on) {
 function ride(t) { const k = boat.k; boat.m.position.y = lerp(0.34, 0.03 + 0.03 * Math.sin(t * 1.3), k); boat.m.rotation.set(lerp(0.05, 0.012 * Math.sin(t * 0.9), k), DINGHY.yaw, lerp(0.16, 0.03 * Math.sin(t * 1.1 + 1), k)); }
 const splash = (q, n) => { for (let i = 0; i < n; i++) { const a = Math.random() * 6.28, r = q.r * (0.6 + 0.4 * Math.random()); G.fx?.soft.emit(C.x + q.u + q.du + Math.cos(a) * r, 0.15, C.z + q.v + q.dv + Math.sin(a) * r, Math.cos(a) * 0.8, 1.2 + Math.random() * 1.8, Math.sin(a) * 0.8, 0.5 + Math.random() * 0.4, 0.16, 0.85, 0.93, 0.97, 0.5, 6, 0.5, 0.6); } };
 
+/* what is asked, and where: which lines are wanted are lit, and one who stands at an end of one is told the key, and which way */
+function guide(dt, p, u, v, d) {
+  const can = awake() && hasMove('cloch', 'blow') && T.state === 'held', want = (i) => can && !T.lines[i] && (i ? !!flag(BOAT) : !flag(BOAT)); let best = 1e9, who = -1, end = 0; LINES.forEach((L, i) => { if (want(i)) [L.a, L.b].forEach((e, n) => { const k = Math.hypot(u - e[0], v - e[1]); if (k < best) { best = k; who = i; end = n; } }); });
+  /* where two lines end at one pole, the one that is looked along */
+  if (who > 0 && best < 3) { let c = -2; LINES.forEach((L, i) => { if (!want(i) || !i) return; [[L.a, L.b], [L.b, L.a]].forEach(([a, b], n) => { if (Math.hypot(u - a[0], v - a[1]) > 3) return; const q = ((b[0] - a[0]) * p.fx + (b[1] - a[1]) * p.fz) / len(L); if (q > c) { c = q; who = i; end = n; } }); }); }
+  const sum = T.lines.filter((k) => k === 2).length; T.wait = can && sum === T.sum && d < 60 ? (T.wait || 0) + dt : 0; T.sum = sum; lits.forEach((l, i) => { l.bed.visible = !T.lines[i] && T.state === 'held'; }); lits.forEach((l, i) => l.call(want(i), who === i ? best : 20, dt, T.wait));
+  if (T.state === 'broken' && Ship.state === 'free' && !Ship.holds(p) && d < 55) return Hint.ask(...(Ship.near ? ['Space', 'A', 'Jump at her side'] : ['', '', 'She is loose. Run for the ship'])); if (!can || who < 0 || d > 62) return;
+  const L = LINES[who], [a, b] = end ? [L.b, L.a] : [L.a, L.b], turned = ((b[0] - a[0]) * p.fx + (b[1] - a[1]) * p.fz) / len(L) > 0.93; if (best > 2.6) { if (!who || !T.lines.slice(1).some((k) => k)) Hint.ask('', '', who ? 'Three lit lines go round the ship. Stand at an end of one' : 'Stand in the ring at the end of the lit line'); return; }
+  if (!turned) Hint.ask('Mouse', 'RS', 'Look along the lit line'); else Hint.ask('Hold left click', 'Hold RB', 'Then let go: the ice opens along the line');
+}
 export function tick(dt, p) {
   if (!ice || G.zone !== 'mark') return; if (T.who !== Save.w) put(); const u = p.pos.x - C.x, v = p.pos.z - C.z, d = Math.hypot(u, v); Ship.tick(dt, p); if (d > 260) { if (T.state === 'broken' && Ship.state !== 'free') { T.state = 'open'; put(); } return; }
+  guide(dt, p, u, v, d);
   /* the cracks that are running */
   for (const [i, c] of cracks.entries()) if (T.lines[i] > 0 && T.lines[i] < 2) { c.at = Math.min(c.l, c.at + dt * 19); const n = Math.round(c.at / c.l * c.n) * 6, all = c.n * 6; c.m.visible = n > 0; c.m.geometry.setDrawRange(c.from ? all - n : 0, n); const k = c.from ? 1 - c.at / c.l : c.at / c.l, [a, b] = along(LINES[i], k); for (let m = 0; m < 5; m++) G.fx?.soft.emit(C.x + a, C.ice + 0.1, C.z + b, (Math.random() - 0.5) * 2, 1.5 + Math.random() * 2.5, (Math.random() - 0.5) * 2, 0.7, 0.14, 0.92, 0.96, 1, 0.7, 6, 0.4, 0.8); c.tick = (c.tick || 0) - dt; if (c.tick < 0) { c.tick = 0.22; G.sound?.play('ice_crack', { vol: 0.7, pitch: 0.7 + Math.random() * 0.3, at: _a.set(C.x + a, C.ice, C.z + b) }); } if (c.at >= c.l) met(i); }
   const t = G.t, on = p.grounded && !p.deck && !p.dead && p.pos.y < 1.2 ? under(u, v) : null; let moved = false; T.t += dt; const broken = T.state === 'broken', h = Ship.among();
