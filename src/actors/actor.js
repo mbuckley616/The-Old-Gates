@@ -155,6 +155,7 @@ export class Actor {
     }
     if (!this.grounded) {
       this.airT += dt; this.vel.y -= 24 * dt;
+      if (this.vel.y < -6 && z.leafy && z.leaves(p.x, p.y, p.z)) this.vel.y = Math.min(-6, this.vel.y + 160 * dt);   /* leaves break a fall, and hold nobody (Session 4085) */
       // a glider's fall is braked to its sink, and held there (actors/player.js); in rising air (`lift`, game/lifts.js)
       // it is carried up at the air's own pace less that sink
       if (this.sink > 0 && this.vel.y < this.lift - this.sink) this.vel.y = Math.min(this.lift - this.sink, this.vel.y + 60 * dt);

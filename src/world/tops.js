@@ -16,6 +16,7 @@ export const NOT = /snow$|slide|cracks|water|\bsea$|sea:isle|sea:far|sea:ring|fo
 export function* topSteps(g, zone, { not = null, skip = null, land = Land.heightAt, frame = null } = {}) {
   const holds = holder(zone), within = solids(zone), decks = zone.decks || [], plain = zone.rock || zone.roof ? () => false : (x, z) => { for (let i = 0; i < decks.length; i++) if (!decks[i].far(x, z)) return false; return true; } /* (no more to ask than those two know) */, all = [], q = new Float64Array(9), H = land, rel = new THREE.Matrix4(); let asks = 0, todo = 0, laid = 0, area = 0; const by = {};
   g.updateMatrixWorld(true);
+  if (!frame) yield* leaves(g, zone);
   g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && !NOT.test(m.name) && !(not && not.test(m.name)) && m.geometry.attributes.position?.array && !Array.isArray(m.material) && !m.material.transparent) all.push(m); });
   const T = [], clock = [performance.now()]; if (!frame) yield* capped(all, zone); clock.push(performance.now()); yield;
   for (const m of all) {
@@ -100,6 +101,17 @@ function* capped(all, zone) {
     }
   }
   for (const s of tall) { const y = Math.min(...s.over.map((o) => (o.y > Land.heightAt(o.x, o.z) + 0.3 ? o.y : 1e9))); if (y < 1e8) s.y1 = Math.max(y, s.y0); delete s.over; }
+}
+/* Leaves hold nobody, but they break a fall (Session 4085): how low and how high they are drawn over each square metre, kept on the zone as `leafy`, and asked by `Zone.leaves` (collide.js) of one who is
+   falling fast. Hedges and crowns a place has built; not what lies flat on a wall, and not the woods, which are drawn in many copies */
+const LEAFY = /:hedges$|:crowns?$|:cedars$|:roses$|:greens?$|:yew$|:olive|:orange|:fig:|:plane:|:cypress$|:orchard$/i;
+function* leaves(g, zone) {
+  const by = zone.leafy || (zone.leafy = new Map()), all = [], v = new THREE.Vector3(); let todo = 0;
+  g.traverse((m) => { if (m.isMesh && !m.isSkinnedMesh && !m.isInstancedMesh && LEAFY.test(m.name) && m.geometry.attributes.position?.array) all.push(m); });
+  for (const m of all) { const P = m.geometry.attributes.position; for (let i = 0; i < P.count; i++) {
+    if (++todo > 12000) { todo = 0; yield; }
+    v.fromBufferAttribute(P, i).applyMatrix4(m.matrixWorld); const k = Math.floor(v.z) * 8192 + Math.floor(v.x), r = by.get(k); if (!r) by.set(k, [v.y, v.y]); else if (v.y < r[0]) r[0] = v.y; else if (v.y > r[1]) r[1] = v.y;
+  } }
 }
 const seen = (m, g) => { for (; m && m !== g; m = m.parent) if (!m.visible) return false; return true; };
 /* one square of them */

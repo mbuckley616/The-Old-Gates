@@ -215,6 +215,8 @@ export class Zone {
   }
   /* whether a point is where no water comes though it lies under the water's top: inside a ship (world/deck.js; Session 3861) */
   dry(x, y, z) { if (this.decks) for (const d of this.decks) if (d.dry && d.dry(x, y, z)) return true; return false; }
+  /* whether a point is in a hedge or a crown a place has built, which slows whoever falls through it (world/tops.js; Session 4085) */
+  leaves(x, y, z) { const r = this.leafy && this.leafy.get(Math.floor(z) * 8192 + Math.floor(x)); return !!r && y > r[0] - 0.5 && y < r[1] + 0.2 && r[1] - r[0] > 0.3; }
   blocked(x, y, z, r = 0.12) {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
     if (this.roof && y > this.roof(x, z) - 0.15) return true;
