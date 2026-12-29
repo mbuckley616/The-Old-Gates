@@ -1,0 +1,711 @@
+{
+ "name": "The stranger at water’s seal",
+ "title": "Draft, 29 Dec. The end of water’s great gate, just after you have mended the seal or taken its light. The same man as at the Wind gate, and he knows what you did there.",
+ "kind": "draft",
+ "order": 151,
+ "build": "",
+ "at": "2026-12-29T12:00:00.000Z",
+ "src": "docs/story/talk/draft-varek-gate-water.json",
+ "starts": [
+  {
+   "when": "You mended it",
+   "to": "m1"
+  },
+  {
+   "when": "You took its light",
+   "to": "t1"
+  },
+  {
+   "when": "You have given back what you took: once",
+   "to": "undone"
+  },
+  {
+   "when": "You have taken what you had mended: once",
+   "to": "redone"
+  }
+ ],
+ "nodes": {
+  "m1": {
+   "tell": [
+    {
+     "when": "",
+     "text": "It is the man you saw in the light. He is standing by the way out, and the water has come up to the edge of the floor all round him."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You pulled the black stone out. I came to see who would."
+    },
+    {
+     "when": "You mended the gate of wind",
+     "text": "That’s two you’ve mended. I told myself the first one was luck."
+    },
+    {
+     "when": "You took the light of the gate of wind",
+     "text": "You took the light at the gate of wind. And here you mend the wheel. I had you wrong."
+    },
+    {
+     "when": "You changed your mind at the gate of wind",
+     "text": "At the gate of wind you went back and changed what you had done. I wondered which you’d do here."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did you jam this one too?",
+     "to": "m1a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It works again. Look at it.",
+     "to": "m1b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You go for your weapon.)",
+     "to": "mdraw",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "m1a": {
+   "say": [
+    {
+     "when": "",
+     "text": "Yes. A wedge is the only way I have to stop one. You can take the light right out, and you won’t."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did you come here to stop me?",
+     "to": "m2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m1b": {
+   "say": [
+    {
+     "when": "",
+     "text": "I am looking. It’s beautiful. I never said it wasn’t."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did you come here to stop me?",
+     "to": "m2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mdraw": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Your hand closes on nothing. Your weapon is in his, and he is already holding it out to you."
+    },
+    {
+     "when": "Your hands are empty",
+     "text": "You step at him, and you are standing where you were. He has not moved."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "No. But I don’t blame you for it."
+    },
+    {
+     "when": "You went for him at a gate before",
+     "text": "Again? I don’t mind. It’s good to know you haven’t changed."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You stay where you are.)",
+     "to": "m2",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "m2": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks you over, slowly, as if for something broken."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "I came to look at you. For two hundred years I have crept past that thing in the pool on my toes. You killed it, and here you stand."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It nearly killed me.",
+     "to": "m2a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It was in my way.",
+     "to": "m2b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You sound worried.",
+     "to": "m2c",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m2a": {
+   "say": [
+    {
+     "when": "",
+     "text": "Then be more careful. I mean that. I’ve only just found you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you want from me?",
+     "to": "m3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m2b": {
+   "say": [
+    {
+     "when": "",
+     "text": "It was in mine. I never once thought of that as something one could change."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you want from me?",
+     "to": "m3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m2c": {
+   "say": [
+    {
+     "when": "",
+     "text": "I am, a little. There’s only one of you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you want from me?",
+     "to": "m3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m3": {
+   "say": [
+    {
+     "when": "",
+     "text": "Take the light out of the next gate.\n\nThere is a price. The land round a dark gate goes bad, and the people who live there go hungry. But the gates keep everything as it is. Ask anybody up there what has changed since they were born. They won’t be able to tell you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Those people never agreed to go hungry.",
+     "to": "m4a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Maybe they like things as they are.",
+     "to": "m4b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would change?",
+     "to": "m4c",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m4a": {
+   "say": [
+    {
+     "when": "",
+     "text": "No. They never agreed to this, either. Nobody asked them."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m not going to help you.",
+     "to": "mlast",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m4b": {
+   "say": [
+    {
+     "when": "",
+     "text": "Some do. They’re mostly the ones with a warm house."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m not going to help you.",
+     "to": "mlast",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "m4c": {
+   "say": [
+    {
+     "when": "",
+     "text": "I don’t know. It’s a long time since I could say that about anything."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m not going to help you.",
+     "to": "mlast",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mlast": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He smiles, a little late, as if he had to remember how."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Not today. I’ll be at the next one. I find I look forward to it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You let him go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "t1": {
+   "tell": [
+    {
+     "when": "",
+     "text": "It is the man you saw in the light. He is standing by the way out, and looking past you at the dark wheel."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You took it. I came to see if anybody would."
+    },
+    {
+     "when": "You mended the gate of wind",
+     "text": "You mended the gate of wind, and I gave you up. And now look what you’ve done."
+    },
+    {
+     "when": "You took the light of the gate of wind",
+     "text": "That’s two. It was easier this time, wasn’t it?"
+    },
+    {
+     "when": "You changed your mind at the gate of wind",
+     "text": "At the gate of wind you went back and changed what you had done. I wondered which you’d do here."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I wanted it.",
+     "to": "t1a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I didn’t do it for you.",
+     "to": "t1b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You go for your weapon.)",
+     "to": "tdraw",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "t1a": {
+   "say": [
+    {
+     "when": "",
+     "text": "Good. Most people would have told me it was for somebody else."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did you come all this way to say so?",
+     "to": "t2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "t1b": {
+   "say": [
+    {
+     "when": "",
+     "text": "No. I’d have been disappointed if you had."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Then why are you here?",
+     "to": "t2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tdraw": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Your hand closes on nothing. Your weapon is in his, and he is already holding it out to you."
+    },
+    {
+     "when": "Your hands are empty",
+     "text": "You step at him, and you are standing where you were. He has not moved."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "No. But I don’t blame you for it."
+    },
+    {
+     "when": "You went for him at a gate before",
+     "text": "Again? I don’t mind. It’s good to know you haven’t changed."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You stay where you are.)",
+     "to": "t2",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "t2": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks you over, slowly, as if for something broken."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "I came to look at you. For two hundred years I have crept past that thing in the pool on my toes. You killed it, and here you stand."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It nearly killed me.",
+     "to": "t2a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It was in my way.",
+     "to": "t2b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You sound worried.",
+     "to": "t2c",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "t2a": {
+   "say": [
+    {
+     "when": "",
+     "text": "Then be more careful. I mean that. I’ve only just found you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happens to the lake now?",
+     "to": "t3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "t2b": {
+   "say": [
+    {
+     "when": "",
+     "text": "It was in mine. I never once thought of that as something one could change."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happens to the lake now?",
+     "to": "t3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "t2c": {
+   "say": [
+    {
+     "when": "",
+     "text": "I am, a little. There’s only one of you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What happens to the lake now?",
+     "to": "t3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "t3": {
+   "say": [
+    {
+     "when": "",
+     "text": "It goes bad. The fish will die, and the people who live round it will go hungry. They pay for what’s in your hand. You ought to hear that from somebody.\n\nI’d still ask you to take the next one. The gates keep everything as it is. Put them out, and things can change."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Then it isn’t worth it.",
+     "to": "t4a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s wrong with how things are?",
+     "to": "t4b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I could give it back.",
+     "to": "t4c",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "t4a": {
+   "say": [
+    {
+     "when": "",
+     "text": "Go up and ask them if they’re happy. Then tell me that again."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You close your hand on the light.)",
+     "to": "tlast",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "t4b": {
+   "say": [
+    {
+     "when": "",
+     "text": "Ask anybody up there what has changed since they were born. They won’t be able to tell you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You close your hand on the light.)",
+     "to": "tlast",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "t4c": {
+   "say": [
+    {
+     "when": "",
+     "text": "You could. They’d eat. And their grandchildren would be sitting in the same boats."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You close your hand on the light.)",
+     "to": "tlast",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "tlast": {
+   "say": [
+    {
+     "when": "",
+     "text": "You look cold. Go and eat something. I’ll be at the next one. I find I look forward to it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You let him go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "undone": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The man you saw in the light is watching the water come up round the floor."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You gave it back. They’ll eat, up there, and never know why. I’d want to tell them, if I were you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You let him go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "redone": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The man you saw in the light is standing quite still, listening to how quiet it is."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You had it running, and you stopped it. I thought I’d be happier."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You let him go.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}

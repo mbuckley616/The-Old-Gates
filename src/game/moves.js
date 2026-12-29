@@ -575,7 +575,8 @@ export const LONGER = { steel: { after: 'light3', blow: 'light4', skill: 'blade'
    another blow can begin. Everything but a blow is free in it: you walk, guard, roll, jump and drink, and none of those shortens it.
      - A press in it is kept if it comes in its last `keep` seconds, and a button still down as it ends begins the held blow.
      - The last blow of a chain is the one whose `next` is a chain's first (`ends`). One put down after one or two blows owes `cut` of the whole, one and two. While
-       that runs a press takes the chain up again where it was, so to tap slowly is never refused; a roll, a guard, a jump or a blow taken in the body breaks it off.
+       that runs a press takes the chain up again where it was, so to tap slowly is never refused; a roll, a guard or a jump breaks it off. A blow taken
+       breaks it off too, and wipes out what it owed: that was price enough.
      - A held blow, an answer and a blow off a jump are no chain's end and owe nothing: they put off what is owed from a chain they were thrown out of, and no
        more. But a second held blow on the heels of the first (`heavy` seconds) is a chain of two, and owes the whole. A cast that is held is paid for in magicka, and is not counted so.
      - A blow turned with a parry, and an answer, wipe out what is owed. The bow has none of this: its string is its own pause.

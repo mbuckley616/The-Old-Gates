@@ -115,10 +115,23 @@ Walk back in with nothing done, and you are on the pool's floor as before. Walk 
 dry. The third view is the Vault from its roof, its writing lit outward from the gate, or hauled in to it; the sixth is the lake and the gate in it, going grey.
 The Vault's writing stays dark after a taking. **First use:** four dry bowls. The Spring fills whichever it reaches, and each sings.
 
-**He does not come to talk.** He has just been met, and a second visit so soon would make him somebody who turns up. He has *been*. In the touch he
-is seen as he is at the Wind gate, before the ring of light (Session 3994; it was a gap in the writing in the shape of a man, and it looked comical), and when it is over nobody is there. And at the edge of the way, within reach of anybody who walks by, stands a piece of his black stone, its face to one who
-is leaving, that can be read. It says one of three things, by what was done to the wind's: mended, *I want to see whether you do it twice*; taken, *I would ask you to notice that it is
-easier*; neither, *I will come and look*. Each is two breaths long and none says who he is. All three are drafts. So the figure is still nearer at the next gate where he stands.
+**He comes** (Session 4083; until then only a stone of his stood there). Michael, 28 Dec 2026: he "should appear either way". In the touch he is seen as he is at
+the Wind gate, and when it is over he stands on the way out, on the dry floor. A piece of his black stone still stands at the edge of the way and can be read before anything is
+done: it says he has been to look at what you did at the wind's.
+
+## What he says at each (Session 4083)
+
+He has met you before and knows it: his first line turns on what stands done at the gates before this one. What he wants is said more plainly each time, and he is a
+little fonder of you than is comfortable. Once in each talk he is surprised by something you truly did.
+
+| Gate | He knows | He is surprised by | The hard thing he says |
+|---|---|---|---|
+| Wind | nothing yet | that the seal moved for you | it turns, and things stay as they are |
+| Water | what you did at the wind's; whether you went back on it | the thing in the pool, dead | who goes hungry for a gate gone dark: said whichever you did |
+| Stone | both: mended, taken, or one of each | the giant, beaten | he had put the mountain down for once in his life, and you sent him back to work; or, the city's walls will crack |
+
+Every line is a draft: `docs/story/talk/draft-varek-gate-water.json` and `draft-varek-gate-stone.json`, and `src/game/varek-water-words.js` and `varek-stone-words.js`.
+Try: `varek-water-mend`, `varek-water-take`, `mark-varek-mend`, `mark-varek-take`.
 
 ## What a new gate must hand over
 
@@ -133,9 +146,9 @@ What is shared needs no change in kind: the holds, the clock of the moment, who 
 | 5 | its element in the air | the wind's streaks and dust in `air()` (`game/sealmoment.js`) become a wave, heat, weight, by the table above |
 | 6 | its music | `<element>-great.mp3` is there for each; `<element>-taken.mp3` is made by `tools/elementpieces.py --sour=<element>`. Without one the great piece is played slow and low |
 | 7 | its spell | a row in `game/gatecast.js`, answered by `G.gateGives(id, how)` |
-| 8 | his talk | a file of words, its page in `docs/story/talk/`, and `Stranger.add(id, { words, zone, at, yaw, past })` (`game/gatetalk.js`). He knows you by the second: it should read what you answered at the last |
+| 8 | his talk | a file of words, its page in `docs/story/talk/`, and `Stranger.add(id, { words, zone, at, yaw, past, before })` (`game/gatetalk.js`); `before` is the gates he has met you at, and what he can know of them is the list `before()` there |
 
-Two are built, the wind's and water's (Session 3960). What differs is one object, a *kit*, whose fields are listed over `WIND` in
+Three are built, the wind's, water's (Session 3960) and stone's (Session 4036). What differs is one object, a *kit*, whose fields are listed over `WIND` in
 `game/sealmoment.js`; `Sealing.kits[<zone>]` is where a gate puts its own, and `makeSeal(at, q)` (`world/gateseal.js`) makes it a seal
 of the one design. `views(at, hall, land)` gives it the shared shots, and asks for the two that are its own.
 
