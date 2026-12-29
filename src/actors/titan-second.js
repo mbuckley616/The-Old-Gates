@@ -15,7 +15,7 @@ const V3 = THREE.Vector3, M4 = THREE.Matrix4, W = Walk.W, _a = new V3(), _b = ne
 export const T2 = {
   need: 130, near: 26, far: 80, reach: [26, 71], half: 1.0, gap: [0.7, 1.4],
   rise: { hands: 1.6, tear: 3.6, out: 8 }, stamp: { up: 25, tell: 2.4, heard: 1.4, lock: 1.02 /* how long before it falls it stops following: measured, by one who sees it a quarter of a second late and runs */, fall: 0.26, lies: 4.4, follow: 13, lead: 0.4 }, rake: { tell: 1.7, past: 13, fall: 0.25, wait: 0.75, secs: 1.0, lies: 3.2 },
-  pound: { first: 2.15, second: 3.85, lock: 0.98, fall: 0.24, stuck: 5.6 }, hark: { secs: 9, heard: 0.5 }, drop: { tell: 2.0, fall: 0.3, r: 17, lies: 3.6 }, charge: { tell: 1.9, lock: 0.7, secs: 2.3, v: 17, pace: 1.9, wide: 12, lies: 5.4 }, down: { fall: 1.2, lies: 12, up: 2.4 },
+  pound: { first: 2.35, second: 4.2, lock: 1.2, fall: 0.24, stuck: 5.6 }, hark: { secs: 9, heard: 0.5 }, drop: { tell: 2.25, fall: 0.3, r: 16, lies: 3.6 }, charge: { tell: 1.9, lock: 0.7, secs: 2.3, v: 17, pace: 1.9, wide: 12, lies: 5.4 }, down: { fall: 1.2, lies: 12, up: 2.4 },
 };
 export function second(K) {
   const { HANDS, chest, heads, TF, send, turned, hear, world, place, on, boom, lands, under, ringFrom, mark, next, R, browAt, headAt, lean, hurl, wound, polar, bear } = K;
@@ -119,7 +119,7 @@ export function second(K) {
   /* where he goes between blows: to have you before his hands. The blind one, to where it last heard you */
   function go(dt, f, e, P) {
     const Q = e.face === 2 ? e.heardAt : P, x = Q.x - W.x, z = Q.z - W.z, l = Math.hypot(x, z); if (!e.act) { W.want = Math.atan2(x, z); W.stand = false; W.fast = e.over || e.onHim ? 0 : l > 60 ? Walk.GO.v : l < 40 ? -4 : 1.5; if (e.over) W.stand = true; } else if (!['rise', 'charge'].includes(e.act.name)) { W.stand = true; W.fast = 0; }
-    /* (a wrist he walks on is lit a little, while it is down) */ if (!e.act) for (const h of W.hands) { const H = HANDS[h.k]; H.weight = !h.up && !e.over; H.lit = H.weight ? 0.4 : 0; }
+    /* (a wrist he walks on is lit a little, while it is down) */ if (!e.act) for (const h of W.hands) { const H = HANDS[h.k]; H.weight = !h.up && !e.over; H.lit = H.weight ? 0.4 * (h.k === W.nx ? 1 - W.say : 1) /* it goes dark as his weight leaves it: that one is next */ : 0; }
     Walk.go(dt, HANDS, chest, turned, DOWN, (what, h) => { const N = HANDS[h.k].now.P; if (what === 'tell') { dust(14, N.x, N.y, N.z, 5); hear('giant_drag', world(N, _a), 0.5, 0.6); } else if (what === 'lift') { hear('giant_lift', world(N, _a), 0.6, 0.5); dust(10, N.x, N.y - 1, N.z, 5); } else { _p.copy(h.P).setY(h.P.y + 2); boom(_p, 0.42); HANDS[h.k].now.P.copy(_p); if (!e.over) under(f, h.k, STEP); } }, Walk.ROOM.body);
   }
   return { ACTS, choose, go, done, still: () => Walk.still() };
