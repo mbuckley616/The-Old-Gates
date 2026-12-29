@@ -105,7 +105,7 @@ export function struck(f, p, from, big) {
 /* the spread blades of its fan and its two hooked legs, as they are drawn on this frame: is a point in one (Session 4067: a blade seen to go into them did nothing) */
 const FAN = [-0.9, -0.6, -0.3, 0, 0.3, 0.6, 0.9];
 export function fringe(an, p, pad) {
-  if (!an.lz || an.sag < 0.6) return false; for (const h of an.hind) if (segP(p, h.hip, h.knee) < 0.2 + pad || segP(p, h.knee, h.tip) < 0.16 + pad) return true;
+  if (!an.lz || an.sag < 0.6) return false; for (const h of an.hind) { if (segP(p, h.hip, h.knee) < 0.24 + pad) return true; _b.set(0, 0.36, -HIND[1] * 0.5).applyMatrix4(an.body.at[J.hind(h.i, 1)]); /* the shin is bowed */ if (segP(p, h.knee, _b) < 0.22 + pad || segP(p, _b, h.tip) < 0.2 + pad) return true; }
   if (p.distanceTo(an.soft[N]) > 3.2) return false; const s = an.body.u.spread.value; _c.copy(p).applyMatrix4(_m.copy(an.body.at[J.soft(N)]).invert()); for (const w of FAN) { const a = w * (0.55 + 0.75 * s), l = 2.2 - 0.55 * w * w; _a.set(0, 0.05, -0.2); _b.set(Math.sin(a) * l, 0.4 + 0.45 * s * l, Math.cos(a) * l - 0.2); if (segP(_c, _a, _b) < 0.15 + pad) return true; } return false;
 }
 const segP = (p, a, b) => { _x.subVectors(b, a); _y.subVectors(p, a); const u = clamp(_x.dot(_y) / (_x.lengthSq() || 1), 0, 1); return _y.addScaledVector(_x, -u).length(); };

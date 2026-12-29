@@ -251,7 +251,7 @@ class Stance {
     const e = this.f ? this.f.wk : null, s = e ? e.side : 1, k = smooth(0.82, 1, tip); layHatches(A, A[J.hull], s, k, this.f ? this.f.pos.y : 0);
   }
 }
-const _d2 = new V3(), _q0 = new V3(), _u = new V3(), _w = new V3(), _x = new V3(), _y = new V3(), _z = new V3();
+const _d2 = new V3(), _q0 = new V3(), _q1 = new V3(), _u = new V3(), _w = new V3(), _x = new V3(), _y = new V3(), _z = new V3();
 /* where a gangway starts (the hatch's lower edge) and ends, in the world, when the ship lies on side `s` */
 export function gangway(M, s, i, gy, top, end) { const h = HULL.hatch[i], z = (h.z0 + h.z1) / 2; top.set(s * h.w, deckY(z) + 0.16, z).applyMatrix4(M); _w.set(0, 1, 0).transformDirection(M); _w.y = 0; _w.normalize(); const l = h.w * 2 - 0.12, y = heightAt(top.x + _w.x * 5, top.z + _w.z * 5) - 0.05, dy = clamp(top.y - y, 0.05, l * 0.9), run = Math.sqrt(l * l - dy * dy); end.set(top.x + _w.x * run, top.y - dy, top.z + _w.z * run); return run; void gy; }
 export function layHatches(A, M, s, k, gy) {
@@ -541,6 +541,11 @@ function touch(f, p, pad, blade = false) {
     let limb = null; for (let i = 0; i < LEGS; i++) { const q = an.feet[i]; if (q.out < 0.5 || q.gone) continue; if (segD(p, an.knee[i], an.ankle[i]) < (blade && p.y < q.y + 4 ? 0.74 : 0.42) /* a blade is met a hand further out */ + pad) { if (!e.tip && !(e.mv && e.mv.k === 'stab' && e.mv.i === i && e.mv.t < MOVES.stab.at)) return 'leg' + i; limb = 'limb'; } else if (p.distanceTo(an.knee[i]) < 0.6 + pad) limb = 'limb'; } if (limb) return limb;
     if (p.distanceTo(an.face) < 1.3 + pad) return 'face'; for (let i = 0; i < 2; i++) if (segD(p, an.wrist[i], an.tipAt[i]) < (i ? 0.62 : 1.15) + pad) return e.torn[i] ? 'shell' : 'claw' + i; _c.set(0, 0.1, -1.5).applyMatrix4(A[J.body]); if (p.distanceTo(_c) < 2.4 + pad) return open(f) && _d2.copy(p).applyMatrix4(_m.copy(A[J.body]).invert()).y < 0.1 ? 'soft' : 'shell';
   } else for (let i = 0; i < 2; i++) if (segD(p, an.wrist[i], an.tipAt[i]) < (i ? 0.6 : 1.3) + pad) return 'shell';
+  return plank(f, p, pad);
+}
+/* its ship: a plank of her here, or nothing */
+function plank(f, p, pad) {
+  const e = f.wk, A = f.anim.body.at;
   _c.copy(p).applyMatrix4(_m.copy(A[J.hull]).invert()); const z = _c.z, z1 = e.half ? HULL.len : HULL.bow; if (z < -0.6 || z > z1 || _c.y < keel(Math.max(z, 0)) - 0.3 - pad || _c.y > deckY(z) + 0.3 + pad) return null; const w = secX(clamp(_c.y, keel(Math.max(0, z)) + 0.05, deckY(z)), z), x = Math.abs(_c.x); if (x > w + 0.12 + pad) return null;
   /* on its side one may be within: only the planks themselves then */
   if (e.tip >= 1) { if (x > w - 0.35) return 'shell'; if (Math.abs(_c.y - deckY(z)) < 0.25 && !HULL.hatch.some((h) => z > h.z0 && z < h.z1 && x < h.w)) return 'shell'; return null; } return 'shell';
@@ -558,12 +563,14 @@ function clearShot(f, tg) {
 /* where one with a blade in the hand is turned while it is down: the nearest of its skin to them, of the soft of it, its belly and its face, that no plank stands before;
    and with nothing locked, of what they look toward. It was the middle of a joint of it, or from outside its belly or its face wherever one looked: a third
    of the blows struck at the soft of it through the hatch were turned off it (Session 4067) */
+/* does its hull stand between one who strikes and what their blade has got to, on its far side of a plank? The edge of a hatch that a blade clips is not that */
+const walled = (f, att, v) => { if (!open(f)) return false; for (const h of [1.2, 1.75, 0.6]) { _q1.set(att.pos.x, att.pos.y + h, att.pos.z); let n = 0; for (let i = 1; i < 10; i++) if (plank(f, _q0.lerpVectors(_q1, v, i / 10), 0)) n++; if (n < 3) return false; } return true; };   /* (from the breast, the eyes and the belt alike: what shows over a hatch's lip can be struck over it) */
 const PICK = Array.from({ length: SOFT + 1 }, () => ({ at: new V3(), cost: 0 }));
 function skinOf(f, tg, o) {
   const an = f.anim, c = _d.set(tg.pos.x, tg.pos.y + 1.15, tg.pos.z), look = tg === G.player && !tg.target ? G.cam.yaw : null; let n = 0;
   const add = (q, d) => { const P = PICK[n++]; P.at.copy(q); P.cost = Math.max(0, d) + (look === null || d < 0.2 ? 0 : 2.4 * Math.max(0, Math.abs(angDelta(look, yawTo(c.x, c.z, q.x, q.z))) - 0.25)) + 0.6 * Math.max(0, Math.abs(q.y - c.y) - 0.7); };
   skins(an, c, add); _d2.subVectors(c, an.face); { const l = _d2.length() || 1; add(_b.copy(an.face).addScaledVector(_d2, Math.min(1, 1.15 / l)), l - 1.15); } add(an.belly, an.belly.distanceTo(c) - 0.3);
-  const L = PICK.slice(0, n).sort((a, b) => a.cost - b.cost); for (const P of L) { let clear = true; for (let i = 1; i < 5 && clear; i++) { const k = touch(f, _q0.lerpVectors(c, P.at, i / 5), 0); if (k === 'soft' || k === 'face') break; if (k === 'shell') clear = false; } if (clear) return o.copy(P.at); } return o.copy(L[0].at);
+  const L = PICK.slice(0, n).sort((a, b) => a.cost - b.cost); for (const P of L) { if (P.cost > L[0].cost + 2.5) break; /* (never off to a far part of it for a plank's sake) */ let clear = true; for (let i = 1; i < 5 && clear; i++) { const k = touch(f, _q0.lerpVectors(c, P.at, i / 5), 0); if (k === 'soft' || k === 'face') break; if (k === 'shell') clear = false; } if (clear) return o.copy(P.at); } return o.copy(L[0].at);
 }
 function spot(f, tg) {
   const m = f.aimAt || (f.aimAt = new V3()), an = f.anim, e = f.wk, h = G.lock && G.lock.chosen(f, _a); if (h) { m.lerp(_a, 0.4); return; }
@@ -599,7 +606,7 @@ export function attach(f) {
   const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy_ = p.y; e.hz = p.z; };
   f.within = (x, y, z, pad = 0) => { _d.set(x, y, z); const k = touch(f, _d, pad); if (k) felt(k, _d); return !!k; };
   const rank = (k) => (k === 'soft' ? 5 : k === 'face' ? 4 : k[0] === 'c' ? 2.5 : k === 'limb' ? 1 : k === 'shell' ? 0 : 3);
-  f.swept = (att, b0, t0, b1, t1, q) => { let best = null; const v = new V3(), w = new V3(), down = open(f); for (let s = 1; s <= 3; s++) for (let n = 0; n <= 7; n++) { v.lerpVectors(b0, b1, s / 3); w.lerpVectors(t0, t1, s / 3); v.lerp(w, n / 7 * 1.1); const k = touch(f, v, 0.14, true); if (k && (!best || rank(k) > rank(best))) { best = k; q.copy(v); if (rank(k) > 2) { felt(k, q); return true; } } if (down && k === 'shell') break; /* nothing is struck through a plank */ }
+  f.swept = (att, b0, t0, b1, t1, q) => { let best = null; const v = new V3(), w = new V3(), down = open(f); let wood = false; for (let s = 1; s <= 3; s++, wood = false) for (let n = 0; n <= 7; n++) { v.lerpVectors(b0, b1, s / 3); w.lerpVectors(t0, t1, s / 3); v.lerp(w, n / 7 * 1.1); const k = touch(f, v, 0.14, true); if (k && (!best || rank(k) > rank(best)) && !(wood && rank(k) > 2 && walled(f, att, v))) { best = k; q.copy(v); if (rank(k) > 2) { felt(k, q); return true; } } if (k === 'shell') wood = true; }
     /* down, its planks do not use a blow up: they are knocked, once, and it goes on to what is behind them. A blow that brushed the hatch's edge was done with there (Session 4067) */
     if (best && down) { if (e.knock !== att.act) { e.knock = att.act; say('wk_knock', q, 0.7); Sands.splinter(q, 2); } return false; } if (best) felt(best, q); return !!best; };
   Object.defineProperty(f, 'onSkin', { get: () => open(f), configurable: true });

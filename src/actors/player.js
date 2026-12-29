@@ -287,11 +287,14 @@ export class Player extends Actor {
     /* a shot goes the camera's way: at the locked foe, or with no lock at whatever the mark is on, tapped or drawn, from a bow, a staff or a wand (his notes, 28 Dec 2026: "bows should
        always aim where you aim, even when just rapid firing"; Sessions 3896 and 3956). Nothing pulls it to an enemy */
     if (def.shot) { a.mark = this.target; a.aim = this.target; a.aimYaw = G.cam.yaw; if (def.drawn) say(def.word ? 'gather' : 'bow_draw', this.pos, 0.7); }
-    if (t && def.lunge) a.lungeK = this.stepK(t, def);
+    if (t && def.lunge) a.lungeK = this.stepK(t, def); a.low = this.lowAt(t);
     return true;
   }
   // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
   stepK(t, def) { return clamp((this.dist(t) - girth(t) - (this.hand.near || 1.05)) / def.lunge[2], 0.08, 1); }
+  /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
+     over that again (Session 4067). The body is drawn bending to it (actors/anim.js), and it is the drawn blade that strikes */
+  lowAt(t) { return t && t.onSkin && t.aimAt ? clamp((1.05 - (t.aimAt.y - this.pos.y)) / 0.8, 0, 1) * ((this.hand.near || 1.05) < 0.8 ? 1.7 : 1) /* a short blade is taken lower */ : 0; }
   // draw the weapon and keep it out, or put it away. A named act: it is the hand's, and a host could send it on
   sheath(out) { this.armed = out; this.keepOut = out; if (!out) this.block = false; say('equip', this.pos, 0.6); G.emit('sheath', this, out); }
   /* what a move costs in breath: a shot from the Swallowtail Bow, nothing (`easy`: game/treasures.js; Session 3909) */
@@ -532,7 +535,7 @@ export class Player extends Actor {
            the axe and the mace: "the power attacks not lunging forward") */
         if (d.lunge && !a.stepped && a.t + dt * a.rate >= d.lunge[0] && !(d.hold && !a.released)) {
           a.stepped = true; const t = this.target || (a.aim && !a.aim.dead ? a.aim : this.assist(this.yaw));
-          if (t) { a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
+          if (t) { a.low = this.lowAt(t); a.lungeK = this.stepK(t, d); if (!a.aim || a.aim.dead) a.aim = t; } else a.lungeK = 1;
         }
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
         if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.hit[0] - d.fall))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
