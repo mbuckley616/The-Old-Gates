@@ -55,7 +55,7 @@ import { ENGINE, engineAt } from '../world/engine.js';   /* the old war engine a
 import { columnsAt } from '../world/columns.js';
 import { WOODCUT } from '../world/woodcut.js';   /* the woodcutters' clearing, on a line of its own (Session 3550) */
 import { chapelFoes } from '../world/chapelkeep.js';   /* who is at the chapel in the wood, by the hour, on a line of its own (Session 3590) */
-import { crannogFoes, barnFoes, denFoes, boutFoes, mineFoes, fileFoes } from '../world/fieldkeep.js';   /* who is at the old mine head and at the rockfall, on a line of its own (Session 3742) */
+import { crannogFoes, barnFoes, denFoes, boutFoes, mineFoes, fileFoes, scaffoldFoes, holdFoes } from '../world/fieldkeep.js';   /* who is at the old mine head and at the rockfall, on a line of its own (Session 3742) */
 import { stageFoes, caravanFoes, theatreFoes } from '../world/towerstage.js';   /* who keeps the round tower and the old theatre, on a line of its own (Session 3653) */
 import { fourFoes } from '../world/valefour.js';   /* what lives in the ring fort, the whale, the swallow hole and the oak, on a line of its own (Session 3565) */
 import { farmFoes } from '../world/farmstead.js';
@@ -1059,6 +1059,7 @@ function table() {
   /* and after them the crannog's outlaws, the tithe barn's five and the bear under the hunting lodge (the same file; Session 3841) */
   T.push(...crannogFoes(), ...barnFoes(), ...denFoes());
   T.push(...boutFoes());   /* and after them the three who hold bouts at the old tiltyard (the same file; Session 3875) */
+  T.push(...scaffoldFoes(), ...holdFoes());   /* and after them the unfinished keep's outlaws and the cliff stair's (the same file; Session 4038) */
   /* and after them the chapel's: its grave robbers by day, its dead by night (world/chapelkeep.js; Session 3590) */
   T.push(...chapelFoes(G.sky ? G.sky.hour : S.w.hour || 0));
   /* and after them, so that nobody's place in the table moves at dusk: the two that keep the foot of the hilltop shrine by

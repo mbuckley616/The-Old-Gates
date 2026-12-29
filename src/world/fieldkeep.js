@@ -21,6 +21,11 @@
 //     alone fights you; when he is down the next walks round and takes his place, and the third, the best of them, has the
 //     purse. Lay a hand on one who is looking on and that is over: whoever is left comes at once. On some days
 //     a Duelist looks on with them, and has the last bout (Session 3925).
+//   the unfinished keep (Session 4038; owed since Session 3889): the one climb where height is no refuge. Three outlaws are camped among the cut
+//     stone; when somebody is up on the scaffold, two of them come up its boards behind them and the third shoots from the bailey. The gap in the
+//     boards stops the two, so the running jump is the way out of it. The best of them is up by the crane with the chest, and has not looked down.
+//   the cliff stair (Session 4038; owed since Session 3883): it is held, and fought for from below: one man on the second landing, one with a
+//     shield at the head of the fifth flight, who lets you land from the gallery's jump before he comes down, and two on the ledge.
 // Nothing is saved of the first two: the outlaws are out again whenever the vale's bodies are made anew (a rest, a load), and
 // the wolves' place is read off the clock. Of the rest only the day the bear fell is. The rows are the vale's, called in actors/foes.js (`table`). Every number is a first guess.
 import { G, say } from '../game/ctx.js';
@@ -34,6 +39,8 @@ import { CRANNOG, crannogAt } from './crannog.js';
 import { BARN, barnAt, barnBase } from './barn.js';
 import { HUNTLODGE, lodgeAt, lodgeBase } from './huntlodge.js';
 import { TILTYARD, tiltAt } from './tiltyard.js';
+import { KEEPWORKS, keepAt, keepBase, walkPlan } from './keepworks.js';
+import { CLIFFSTAIR, stairPlan } from './cliffstair.js';
 import { place } from './valefour.js';
 import { Zones } from './collide.js';
 
@@ -257,3 +264,80 @@ export function boutFoes() {
 SEATS.tiltyard = { at: lastBout, route: [[...tiltAt(...BOUTS.rail[3])]], slot: [0, 0], stay: true, band: 'tiltyard' };
 export function lastBout(f, hour, out, dl, tg) { if (!f.last) { f.last = true; f.seat = 'tiltyard'; f.boutN = 3; f.k.overs = BOUTS.overs; } return boutAt(f, hour, out, dl, tg); }
 place('tiltyard', { x: TILTYARD.x, z: TILTYARD.z, r: 60, at: () => [[-31, 5], [-18, 5], [-4.05, 5], [-4.05, 1.5], [-4.05, -1.5], [-4.05, -5], [12.15, 5], [12.15, 1.5], [12.15, -1.5], [12.15, -5], [24, 5], [24, -5], [-18, -5], [-31, -5], [-31, 0], [31, 0], [-35.9, 0], [35.9, 0], [-41, 0], [41, 0], [0, 10.9], [0, 15], [-41, 15], [41, 15], [41, -16], [24, -16.5], [-41, -16]].map(([u, v]) => { const [x, z] = tiltAt(u, v); return [x, z, Zones.vale.groundAt(x, z, Land.heightAt(x, z) + 1)]; }) });
+
+/* ---- the unfinished keep's four (Session 4038), in its own frame. `men`: what each carries, where, and what he looks at; `sight`: how far
+   they look over the grass; `up`: this far over the keep's base, and within `near` of its middle, is on the scaffold, and seen from `seen` metres;
+   `top`: this far over the base is on the stepped courses that lead to the man at the crane, who knows of nobody lower, and `stays`: how far down he still minds one he has fought */
+export const SCAFFOLD = { men: [['sword', [-13.5, 17.5], [-9, 6]], ['axe', [-15.5, 13.5], [-9, 4]], ['bow', [-18.5, 9.5], [-8, 0]]], sight: 11, up: 1.0, near: 11, seen: 34, far: 44,
+  boss: { on: [2.3, -2.5], face: [4.9, -1.2], weapon: 'sword', shield: true, hp: 180, power: 14, posture: 100, scale: 1.06 }, top: 11.8, stays: 9.6, watch: 9 };
+const overBase = (p) => p.pos.y - (SCAFFOLD.base ?? (SCAFFOLD.base = keepBase()));
+const byKeep = (p) => Math.hypot(p.pos.x - KEEPWORKS.x, p.pos.z - KEEPWORKS.z) < SCAFFOLD.near;
+export function scaffoldAt(f, hour, out = {}, dl, tg) {
+  const C = SCAFFOLD, i = f.scafN ?? (f.scafN = +f.id.split(':').pop()), boss = i === C.men.length, [on, to] = boss ? [C.boss.on, C.boss.face] : C.men[i].slice(1);
+  [out.x, out.z] = keepAt(...on); out.pace = 0; out.yaw = facing(out.x, out.z, keepAt(...to));
+  /* (`waits`: one who is not on their floor is not woken by the others' shouts either, which carry by the plan and not the height) */
+  if (boss) { if (!f.scafK) { f.scafK = true; f.k = { ...f.k, ...BOUTS.men[2].fights }; } const here = !!tg && byKeep(tg) && overBase(tg) > (f.ai === 'fight' ? C.stays : C.top); f.waits = !here; if (tg && !tg.dead && !tg.sneak && byKeep(tg) && overBase(tg) > C.stays) out.yaw = f.yawTo(tg); /* he watches whoever is on the wall's top, and lets them come */ f.sight = here ? f.ai === 'fight' ? f.k.sight : C.watch : 0; }
+  else if (!f.kept) f.sight = tg && byKeep(tg) && overBase(tg) > C.up ? C.seen : C.sight;
+  return out;
+}
+band('keepworks', { zone: 'vale', at: [KEEPWORKS.x, KEEPWORKS.z], far: SCAFFOLD.far, horn: null, gap: 0.5, lost: (p) => byKeep(p) && overBase(p) > SCAFFOLD.stays });
+export function scaffoldFoes() {
+  const C = SCAFFOLD, B = C.base = keepBase();
+  const T = C.men.map(([weapon, on, to], i) => { const [x, z] = keepAt(...on), bow = weapon === 'bow'; return { id: 'keepworks:' + i, kind: bow ? 'archer' : 'bandit', x, z, y: Land.heightAt(x, z), yaw: facing(x, z, keepAt(...to)), shield: !i, weapon: bow ? undefined : weapon, sight: C.sight, stay: true, route: [[x, z]], slot: [0, 0], at: scaffoldAt, band: 'keepworks' }; });
+  { const { on, face, ...o } = C.boss, [x, z] = keepAt(...on); T.push({ id: 'keepworks:' + C.men.length, kind: 'bandit', x, z, y: B + KEEPWORKS.keep.top.n, yaw: facing(x, z, keepAt(...face)), sight: 0, lead: true, stay: true, alone: true, route: [[x, z]], slot: [0, 0], at: scaffoldAt, ...o }); }
+  return T;
+}
+/* the scaffold's boards run by run, the east wall's top and the working floor, and the grass from the camp to the scaffold's foot */
+/* whoever is over the gap is come after as far as its near edge */
+const EDGE = { x: 0, y: 0, z: 0 };
+const overGap = (b, e) => {
+  if (+e.id.split(':').pop() === SCAFFOLD.men.length || b.y === undefined || Math.hypot(b.x - KEEPWORKS.x, b.z - KEEPWORKS.z) > SCAFFOLD.near || b.y - SCAFFOLD.base < KEEPWORKS.walk.l1 - 0.6) return null;
+  const c = Math.cos(KEEPWORKS.yaw), s = Math.sin(KEEPWORKS.yaw), u = (b.x - KEEPWORKS.x) * c - (b.z - KEEPWORKS.z) * s, v = (b.x - KEEPWORKS.x) * s + (b.z - KEEPWORKS.z) * c;
+  if (u < -KEEPWORKS.keep.h && v > KEEPWORKS.walk.gap[1]) return null;
+  const [x, z] = keepAt(-7.1, KEEPWORKS.walk.gap[1] + 0.7); EDGE.x = x; EDGE.z = z; EDGE.y = SCAFFOLD.base + KEEPWORKS.walk.l1; return EDGE;
+};
+place('keepworks', { x: KEEPWORKS.x, z: KEEPWORKS.z, r: 30, aim: overGap, at: () => {
+  const { base: B, runs, band: [i0, i1] } = walkPlan(), m = (i0 + i1) / 2, up = runs.flatMap((r) => [0.12, 0.5, 0.88].map((k) => { const a = r.from + (r.to - r.from) * k; return [...(r.ax === 'z' ? [r.side * m, a] : [a, r.side * m]), r.y0 + (r.y1 - r.y0) * k]; }));
+  up.push([-m, -m, KEEPWORKS.walk.l1], [m, -m, KEEPWORKS.walk.l2]);
+  const e = KEEPWORKS.keep.h - KEEPWORKS.keep.t / 2, T = KEEPWORKS.keep.top; up.push([e, 5, T.e], [e, 2.6, T.e], [e, 0.6, T.e], [e, -0.9, 12], [e, -2.2, 12.5], [e, -3.4, T.n], [2.9, -2.2, T.n], [2.1, -2.8, T.n], [1, -3.1, T.n], [-0.3, -2.6, T.n]);   /* (and round the chest) */
+  const grass = [[-m, 11.5], [-m, 13.5], [-11, 15], [-11, 8], [-11, 0], [-11, -10], [0, -11], [11, -10], [11, 0], [11, 10], [0, 11], [-15, 9]];
+  return [...up.map(([u, v, y]) => { const [x, z] = keepAt(u, v); return [x, z, Zones.vale.groundAt(x, z, B + y + 0.4)]; }), ...grass.map(([u, v]) => { const [x, z] = keepAt(u, v); return [x, z, Land.heightAt(x, z)]; })];
+} });
+
+/* ---- the cliff stair's four (Session 4038), in the world's own numbers. Each knows of nobody but one who is on his own stretch, told by its height:
+   `from` and `to`, in flights over the foot; `past`: and only once he is this far west, over the gallery's gap; `tire`: how long he stays once they are off it */
+export const HOLD = { men: [
+  { weapon: 'axe', land: 2, from: 0.9, to: 3.3 },
+  { weapon: 'sword', shield: true, land: 6, from: 3.9, to: 6.2, past: 824.6, hp: 68 },
+  { weapon: 'bow', on: [839.5, -437.5], face: [826, -434], from: 5.9, to: 9 },
+  { weapon: 'axe', on: [829.5, -441], face: [822, -434], from: 5.9, to: 9, lead: true, hp: 84, power: 11 },
+], sight: 26, tire: 2.5, r: 34 };
+export function holdAt(f, hour, out = {}, dl, tg) {
+  const m = f.holdM || (f.holdM = HOLD.men[f.id.split(':').pop()]), P = stairPlan(), dt = Math.min(0.1, Math.max(0, G.t - (f.holdT ?? G.t))); f.holdT = G.t;
+  out.x = f.row.x; out.z = f.row.z; out.yaw = f.row.yaw; out.pace = 0;
+  const k = tg ? (tg.pos.y - P.y0) / P.h : -1, mine = !!tg && Math.hypot(tg.pos.x - 836, tg.pos.z + 425) < HOLD.r && k > m.from && k < m.to && !(m.past && k < 4.3 && tg.pos.x > m.past);
+  if (m.lead && !f.holdK) { f.holdK = true; f.k = { ...f.k, ...BOUTS.men[1].fights }; }
+  f.waits = !mine;   /* nor does a shout from another landing wake him: it carries by the plan, and they stand over one another */
+  if (mine) f.holdU = 0; else f.holdU = (f.holdU || 0) + dt;
+  if (!f.kept) f.sight = mine ? HOLD.sight : f.ai === 'fight' && f.holdU < HOLD.tire ? HOLD.sight : 0;
+  return out;
+}
+band('cliffstair', { zone: 'vale', at: [832, -440], far: 40, horn: null, gap: 0.6, lost: (p) => p.grounded && p.pos.y < stairPlan().top - 3 });
+export function holdFoes() {
+  const P = stairPlan();
+  return HOLD.men.map(({ weapon, land, on, face, from, to, past, ...o }, i) => {
+    const L = land && P.landings[land - 1], [x, z] = L ? [(L.xa + L.xb) / 2, L.z + L.d / 2] : on, bow = weapon === 'bow';
+    /* on a landing he looks down the flight that comes up to it */
+    const F = land && P.flights[land - 1], yaw = facing(x, z, F ? [F.T[0].x, F.T[0].z] : face);
+    return { id: 'cliffstair:' + i, kind: bow ? 'archer' : 'bandit', x, z, y: L ? L.y : Land.heightAt(x, z), yaw, weapon: bow ? undefined : weapon, sight: 0, stay: true, alone: !!land, route: [[x, z]], slot: [0, 0], at: holdAt, ...(land ? {} : { band: 'cliffstair' }), ...o };
+  });
+}
+/* the flights and their landings, and the ledge */
+place('cliffstair', { x: 836, z: -425, r: HOLD.r, at: () => {
+  const P = stairPlan(), W = CLIFFSTAIR.wide / 2, on = (x, z, y) => [x, z, Zones.vale.groundAt(x, z, y + 0.4)], o = [];
+  for (const f of P.flights) for (const k of [0, 0.5, 1]) { const t = f.T[Math.round((f.T.length - 1) * k)]; o.push(on(t.x + f.v[0] * W, t.z + f.v[1] * W, t.y)); }
+  for (const L of P.landings) o.push(on((L.xa + L.xb) / 2, L.z + 0.6, L.y), on((L.xa + L.xb) / 2, L.z + L.d - 0.65, L.y));
+  for (const x of [819.5, 823.5]) o.push(on(x, P.gallery.z + 0.6, P.gallery.y));
+  for (const [x, z] of [[819.2, -436], [824, -437], [830, -438], [836, -438], [842, -438]]) o.push([x, z, Land.heightAt(x, z)]);
+  return o;
+} });
