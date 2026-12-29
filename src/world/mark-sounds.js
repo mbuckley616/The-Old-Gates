@@ -38,9 +38,9 @@ export function music(x, z, hour) { const h = seven(hour), k = placeOf(x, z); re
 
 /* ---------------- where things stand ---------------- */
 const put = (s, w, y) => { const [x, z] = on(s, w); return [x, y, z]; };
-const HORN = put(150, front(6) - 29.6, level(6) + 4), CARRY = { half: 150, end: 1400, far: 260 };
+const HORN = put(150, front(6) - 2, level(6) + 4), CARRY = { half: 150, end: 1400, far: 260 };
 /* the iron terrace's three furnaces, and which of them has a hammer going */
-const IRON = [150, 190, 222].map((s) => put(s, front(4) - 9, level(4) + 1.5));
+const IRON = [150, 190, 222].map((s) => put(s, front(4) - 27, level(4) + 1.5));
 const FALL = put(CITY.river, front(0) + 2, 14);
 /* the ships and the boats, for their ropes: the harbour's jetties, the landing over the water, the port's quay */
 const SHIPS = [put(282, -112, 3), put(312, -112, 3), put(344, -112, 3), put(424, 88, 2), [P.PORT.x + 34, 3, P.PORT.z + 40]];
@@ -72,7 +72,7 @@ export function heardAt(x, y, z, h, wild = 0, fight = false) {
 const wildness = () => (G.weather ? clamp(G.weather.now.rain, 0, 1) : 0), fighting = () => G.foes.some((f) => !f.dead && f.ai === 'fight' && f.zone === 'mark' && f.dist(G.player) < 30);
 function mix(m) {
   const p = G.player.pos, o = AIR.last = heardAt(p.x, p.y, p.z, G.sky ? G.sky.hour : 12, wildness(), fighting()); tuneMark(o); m.mark = Object.values(o).some((v) => v > 0) ? 1 : 0;
-  m.wind = (m.wind || 0) * 0.35; m.birds = 0; m.night = 0; return m;
+  m.wind = (m.wind || 0) * 0.35; m.river = (m.river || 0) * (1 - archK(p.x, p.y, p.z)) /* (the street's river is over the roof) */; m.birds = 0; m.night = 0; return m;
 }
 
 /* ---------------- what sounds now and then ---------------- */
@@ -92,14 +92,14 @@ const smith = IRON.map((_, i) => [1 + i * 2.3, 5]);
 function hammers(dt, c, h) {
   if (!between(h, HOURS.work)) return;
   smith.forEach((s, i) => {
-    if ((s[0] -= dt) > 0) return; s[0] = s[1]-- > 0 ? 0.92 + i * 0.17 : 7 + Math.random() * 12; if (s[1] < 0) s[1] = 4 + Math.floor(Math.random() * 7);
+    if ((s[0] -= dt) > 0) return; s[0] = s[1]-- > 0 ? 0.92 + i * 0.17 : 9 + Math.random() * 15; if (s[1] < 0) s[1] = 4 + Math.floor(Math.random() * 7);
     const t = toward(c, IRON[i]); if (t.d > 420) return;
     if (t.d < 45) play(i === 1 ? 'iron_hammer' : 'iron_anvil', ...IRON[i], 0.75, 0.9 + i * 0.08); else play('iron_hammer_far', ...t.at, 0.42 * Math.pow(1 - t.d / 420, 1.6), 0.9 + i * 0.08);
   });
 }
 function tick(dt, p, h) {
   if (G.zone !== 'mark' || !G.camera) { was = null; blast = []; return; }
-  if (!(dt > 0)) return; const c = G.camera.position, o = AIR.last, wild = wildness(), shut = G.under ? 0.4 : 1; horn(dt, h, c); if (G.under && G.under.id !== 'mark:harbour') return; hammers(dt, c, h);
+  if (!(dt > 0)) return; const c = G.camera.position, o = AIR.last, wild = wildness(), shut = G.under ? 0.4 : 1; horn(dt, h, c); if (G.under && !archK(p.pos.x, p.pos.y, p.pos.z)) return; /* (in the mine, or in the cave behind the fall) */ hammers(dt, c, h);
   const out = (lo, hi) => { const a = Math.random() * 6.283, r = lo + Math.random() * (hi - lo); return [c.x + Math.cos(a) * r, c.z + Math.sin(a) * r]; };
   /* gulls by the water and over the fish; ravens everywhere else, and over the crag */
   if (o.brash + o.lap * 0.7 > 0.1 && between(h, HOURS.gulls) && due('gull', dt, 8 + 9 * wild, 24 + 20 * wild)) { const [x, z] = out(25, 65); play('gull', x, Math.max(14, c.y + 6) + Math.random() * 12, z, shut, 0.86 + Math.random() * 0.14); }
@@ -127,10 +127,10 @@ export const SOUNDS = {
     const setup = () => { kit.glider(200); }, face = (s, w, s2, w2) => { const [x, z] = on(s, w), [a, b] = on(s2, w2); return [x, z, Math.atan2(-(a - x), -(b - z))]; };
     const row = (name, what, hour, say, at_, more) => ({ name: 'The Mark, heard: ' + name, what, hour, zone: 'mark', say, at: at_, setup, ...more });
     return {
-      'mark-hear-horn': row('the great horn', 'on the top street of the snowy city, a few seconds before the great horn beside you is blown for dusk. It is blown twice, and the city’s day music gives way to its night music as it sounds', 18.488, 'Wait for the horn. Then stay half a minute for the change of music.', face(166, front(6) - 25, 150, front(6) - 29.6), { y: level(6) + 0.4 }),
-      'mark-hear-iron': row('the iron street by day', 'on the street of the furnaces, by day: hammers, a bellows, and the city’s day music, low strings and a drum at a rower’s pace', 10.4, 'Walk along to the furnaces, then away from them.', face(206, front(4) - 3.6, 150, front(4) - 3.6), { y: level(4) + 0.4 }),
+      'mark-hear-horn': row('the great horn', 'on the top street of the snowy city, a few seconds before the great horn beside you is blown for dusk. It is blown twice, and the city’s day music gives way to its night music as it sounds', 18.488, 'Wait for the horn. Then stay half a minute for the change of music.', face(158.5, front(6) - 12, 150, front(6) - 4), { y: level(6) + 0.4 }),
+      'mark-hear-iron': row('the iron street by day', 'on the street of the furnaces, by day, between two of them: hammers, a bellows, and the city’s day music, low strings and a drum at a rower’s pace', 10.4, 'Walk along to the furnaces, then away from them.', face(204, front(4) - 12, 190, front(4) - 27), { y: level(4) + 0.4 }),
       'mark-hear-harbour': row('under the arches', 'on the quay under the harbour’s great arches: ropes, small water, and a river falling past the arch. Your steps echo there', 9.4, 'Walk to the arches and listen to the river. Then go up the stair, out of the echo.', face(340, -141.5, 310, -90), { y: P.QUAY.y + 0.02 }),
-      'mark-hear-night': row('the city by night', 'by the fire on the third street of the city, after dark. The night music is one small tune, for a fiddle first and then a cello', 21.4, 'Stay by the fire for a minute, until the fiddle has had the tune.', face(CITY.street - 14, front(3) - 14, CITY.street - 20, front(3) - 20), { y: level(3) + 0.4 }),
+      'mark-hear-night': row('the city by night', 'by a fire under a wide roof in the middle of the city, after dark. The night music is one small tune, for a fiddle first and then a cello', 21.4, 'Stay by the fire for a minute, until the fiddle has had the tune.', face(CITY.street - 14, front(3) - 14, CITY.street - 20, front(3) - 20), { y: level(3) + 0.4 }),
       'mark-hear-keep': row('the captains’ keep', 'in the court of the keep over the city. The music is the lowest instruments there are, slow, with horns over them', 11, 'Listen for a minute. Then go down the stair: the city’s own music takes over.', face(CITY.street, P.KEEP.door - 8, CITY.street, P.KEEP.door - 40), { y: P.KEEP.y + 0.02 }),
       'mark-hear-snow': row('the open snow', 'on the road over the moor behind the city, in the morning: the wind, a raven, and music with very few notes in it', 9.6, 'Stand still for a minute. Most of it is silence.', [-160, -410, 1.9]),
     };
