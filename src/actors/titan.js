@@ -195,7 +195,7 @@ class Body extends Deck {
 //   sprint          springs from hold to hold, and Space does it once, further. Neither costs stamina: what costs it is holding on while he shakes (actors/titan-fight.js) and striking.
 /* `take`: how far from the chest a face is taken by one who runs or falls at it. `wide`: the same for one who has been stopped by it. `off`: how far out the body hangs. `up`, `side`, `down`: metres a second.
    `spring`: how far a leap goes with sprint held, how often, and by Space. `far`: the furthest the hands find the next hold by themselves */
-const GRAB = { take: 0.75, wide: 1.5, push: 0.09, chest: 1.12, off: 0.36, up: 1.5, side: 1.2, down: 1.6, spring: [1.7, 0.62, 2.6], far: 3.4 }, mv = [0, 0];
+const GRAB = { take: 0.75, wide: 1.5, push: 0.09, chest: 1.12, off: 0.36, up: 1.75, side: 1.2, down: 1.6, spring: [1.7, 0.62, 2.6], far: 3.4 }, mv = [0, 0];
 const _r = new V3(), _t = new V3(), _g = new V3(), _f = new V3(), SIDES = [0.6, 1.15, 1.7];
 export const Grip = {
   on: false, s: -1, c: new V3(), n: new V3(), m: new V3(0, 0, 1), q: new V3(), wait: 0, push: 0, o: new V3(), way: null, leap: null, still: 0, side: 1, veer: 0, veerT: -9, felt: 0, sprung: 0, quit: false, o0: -1, left: Infinity, low: Infinity, led: null, v: -1,
@@ -208,7 +208,7 @@ export const Grip = {
   hold(p, q, at = _a) { const F = Him.body.F; this.c.copy(at); this.n.set(F[q.o + 9], F[q.o + 10], F[q.o + 11]); this.s = F[q.o + 18]; this.o0 = q.o; this.left = Him.body.left(q.o, at); void p; },
   take(p, q) {
     this.hold(p, q); this.o.copy(this.c); this.m.copy(this.n); this.on = true; this.leap = null; this.push = 0; this.k = 0; this.veer = 0; this.led = null; this.low = this.left; this.climbsDown = false; this.quit = false; this.sprung = G.t; this.x0 = p.pos.clone().sub(this.o); if (p.riding) p.riding = null; Object.assign(p, { mode: 'ride', act: null, block: false, armed: false, keepOut: false, target: null, sneak: false, gliding: false, leaping: false, charge: -1 }); p.vel.set(0, 0, 0);
-    this.way = wayOf({ p: [[0, -4, 0], [0, 4, 0]], out: [0, 1], y0: 0, step: 0.52, kind: 'face', frame: this.frame }); Input.clear('jump'); Input.clear('attack'); G.sound && G.sound.play('step_stone', { at: p.pos, vol: 0.7 });
+    this.way = wayOf({ p: [[0, -4, 0], [0, 4, 0]], out: [0, 1], y0: 0, step: 0.57 /* (two holds to a reach: longer reaches, not quicker hands) */, kind: 'face', frame: this.frame }); Input.clear('jump'); Input.clear('attack'); G.sound && G.sound.play('step_stone', { at: p.pos, vol: 0.7 });
   },
   /* a top within the hands' reach is gone over: `up` metres over the feet, straight on from a face that looks (hx, hz). `room`: only if there is more of it than a foot's breadth */
   over(p, hx, hz, up, room) {
@@ -270,8 +270,14 @@ export const Grip = {
   step(d, by) { const B = Him.body, F = B.F, n = this.n; _t.copy(this.c).addScaledVector(d, by); const q = B.nearestTo(_t.x, _t.y, _t.z, 0.5, (ny, o) => this.may(ny) && F[o + 9] * n.x + ny * n.y + F[o + 11] * n.z > 0.15 /* (round a corner, but never from a shelf to the roof over it and back: that is a reach) */, _g); if (!q) return 0; const got = _r.subVectors(_g, this.c).dot(d); if (got < by * 0.4 || this.hid(q.o, _g)) return 0; this.hold(null, q, _g); return got; },
   /* carried: the place held goes where its stone has gone */
   carried(d) { this.c.applyMatrix4(d); this.n.transformDirection(d); this.m.transformDirection(d); this.o.applyMatrix4(d); if (this.leap) { this.leap.from.applyMatrix4(d); this.leap.out.transformDirection(d); } },
+  /* within the skin of his trunk or his heads, however one came there (they are hollow, and overlap): out, on to the nearest corner of him that is in the open */
+  freed(p, dt) {
+    if (p.stone < 0 && !this.on || p.dead || this.leap || (this.inT = (this.inT || 0) + dt) < 0.4) return false; this.inT = 0; const B = Him.body, at = B.within(p.pos.x, p.pos.y + 1.1, p.pos.z); this.ins = /^(hips|chest|head)$/.test(at) ? (this.ins || 0) + 1 : 0; if (this.ins < 2 || !(this.on || this.free(p))) return false;
+    if (!this.on) { this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.s = p.stone; } let v = -1, best = 1e9; const M = Him.map; if (!M.next) return false; for (let i = 0; i < M.next.length; i++) { if (M.next[i] === 65535) continue; _t.fromArray(M.pos, i * 3).applyMatrix4(B.bones[M.stone[i * 4]].matrixWorld); const d = _t.distanceToSquared(this.c); if (d < best) { best = d; v = i; _g.copy(_t); } } if (v < 0) return false; const q = B.nearestTo(_g.x, _g.y, _g.z, 0.5, null, _a); if (!q) return false;
+    const o = q.o; if (!this.on) { this.take(p, q); this.c.set(p.pos.x, p.pos.y + GRAB.chest, p.pos.z); this.o.copy(this.c); this.x0.set(0, -GRAB.chest, 0); this.k = 1; } this.ins = 0; this.out = (this.out || 0) + 1; this.fly(_g, o, 0.3, 0); return true;
+  },
   update(dt) {
-    const p = G.player, B = Him.body; if (!this.on) { if (p.zone === HERE.zone) this.look(p, dt); return; }
+    const p = G.player, B = Him.body; this.freed(p, dt); if (!this.on) { if (p.zone === HERE.zone) this.look(p, dt); return; }
     if (p.mode !== 'ride' || p.dead || p.down || p.zone !== HERE.zone) { this.on = false; p.hung = null; return; }
     const has = G.control && !G.paused && Input.move(mv), run = Input.down('sprint'), y0 = this.c.y, was = _p.copy(this.c), w0 = this.gone || 0; this.k = Math.min(1, (this.k || 0) + dt / 0.2);
     if (this.leap) {
@@ -284,7 +290,7 @@ export const Grip = {
         if (this.climbsDown) _d.set(0, -1, 0).addScaledVector(this.n, this.n.y).normalize(); else this.steer(ux, uy, _d); const up = _d.y, to = _f.copy(_d), pace = (up > 0.5 ? GRAB.up : up < -0.5 ? GRAB.down : GRAB.side) * (run ? 1.2 : 1) * this.k * (this.climbsDown ? 1.6 : 1), by = pace * dt;
         /* a top within the hands' reach is gone over; and down is down on to whatever floor the feet meet */
         if (up > 0.35 && this.over(p, hx, hz, 1.6, this.n.y < 0.7)) return;
-        if (up < -0.35) { B.under = -1; const g = B.ground(p.pos.x, p.pos.z, p.pos.y + 0.25, HERE.floor); if (g > p.pos.y - (this.climbsDown ? 3 : 0.12)) { const s = B.under; this.letGo(p); this.quit = false; if (g > p.pos.y - 0.3) { p.pos.y = g; p.grounded = true; p.airT = 0; } if (s >= 0) p.stone = s; return; } }
+        if (up < -0.35) { B.under = -1; const g = B.ground(p.pos.x, p.pos.z, p.pos.y + 0.25, HERE.floor); if (g > p.pos.y - (this.climbsDown ? (this.n.y < -0.3 ? 10 : 3) /* (the last of it is dropped, and more where the slab leans in under them) */ : 0.12)) { const s = B.under; this.letGo(p); this.quit = false; if (g > p.pos.y - 0.3) { p.pos.y = g; p.grounded = true; p.airT = 0; } else p.softFall = true; if (s >= 0) p.stone = s; return; } }
         if (Input.buffered('jump', 0.13)) { const o = up > -0.4 ? this.next(to, 1.5, GRAB.far + 0.6) : -1; if (o >= 0) { this.fly(_g, o, 0.42, 0.3); return this.hang(p, dt); } if (up <= -0.4) { this.letGo(p, hx * 3.4, 3.6, hz * 3.4); return; } }
         /* sprint held: from hold to hold by springs, wherever the stone runs on */
         if (run && up > -0.3 && this.k >= 1 && !this.veer && G.t - this.sprung > GRAB.spring[1] - 0.3) { this.sprung = G.t; const o = this.next(to, GRAB.spring[0], GRAB.spring[0]); if (o >= 0) { this.fly(_g, o, 0.34, 0.16); return this.hang(p, dt); } }
