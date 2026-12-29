@@ -19,7 +19,7 @@ const WAY = { from: 2.6, ahead: 1.1, line: 1.15, clear: 1.45, quick: 9, back: 2.
 const aside = new Map(), _q = { x: 0, y: 0, z: 0 };
 /* everyone on foot in the horse's region with a body to move, each once: `fn(body)`, a body being { pos, rig } */
 function everyone(m, fn) {
-  const zone = m.zone, x = m.pos.x, z = m.pos.z, near = (p) => Math.abs(p.x - x) < WAY.near && Math.abs(p.z - z) < WAY.near && Math.abs(p.y - m.pos.y) < 2.5;
+  const zone = m.zone, x = m.pos.x, z = m.pos.z, R = Math.max(WAY.near, 2 + m.v * 1.2), near = (p) => Math.abs(p.x - x) < R && Math.abs(p.z - z) < R && Math.abs(p.y - m.pos.y) < 2.5;
   for (const o of G.actors) { if (o.team !== 'folk' || o.dead || o.inside || o.away || !o.rig || o.zone !== zone || !o.rig.root.visible || !near(o.pos)) continue; fn(o); }
   for (const o of Patrol.posts) if (o.zone === zone && o.men) for (const w of o.men) if (w.on && !w.away && w.rig && near(w.pos)) fn(w);
   for (const k in Patrol.pairs) for (const w of Patrol.pairs[k]) if (w.seen && !w.away && w.rig && w.rig.root.visible && near(w.pos)) fn(w);

@@ -12,6 +12,7 @@ import { burnt, rider, town } from '../game/wick.js';
 import { GODRIC } from '../game/wick-folk-words.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { TRADER } from './hearthwick.js';
+import { HungCoat, lay } from './hungcoat.js';
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { between, box, ease, floorAt, resident, thing } from './wickprops.js';
@@ -35,10 +36,10 @@ const turns = (P, t) => { const e = T.e(), k = ease(0.2, TURN[0], e) * (1 - ease
 LINE_MOOD.godric = { '*': 'pleased', first: 'pleased', ask: 'wary', loft: 'wary', boots: 'afraid', any: 'pleased', sold: 'pleased', kept: 'tired', ridersold: 'sad', blankets: 'wary' };
 LOOKS.godric = { fair: 0.42, faceSeed: 6, skin: 0xc79474, hair: 0x54381f, hairStyle: 'short', beard: 0x54381f, tunic: 0x3f5a4c, sleeve: 0xc8b48c, trousers: 0x3a3028, boots: 0x2e1e14, leather: 0x4a3020, trim: 0x8a6a34, bulk: 1.16, shoulders: 1.0, skirt: 'long' };
 SCALE.godric = 0.97;
-/* a coat on a peg: its shoulders at the top, its skirts a little open, two sleeves that hang */
-function coat(M, x, y, z, hex, s) { M.ink(hex, SURF.cloth, 0.1); M.box(x, y - 0.1, z, 0.045, 0.06, 0.19 * s).box(x, y - 0.38, z, 0.055, 0.26, 0.17 * s).box(x, y - 0.8, z, 0.07, 0.2, 0.2 * s); for (const k of [-1, 1]) M.box(x, y - 0.4, z + k * 0.225 * s, 0.045, 0.3, 0.045); M.ink(0x2c221a, SURF.wood, 0.05).box(x, y + 0.02, z, 0.012, 0.05, 0.012); }
+/* a coat on its hook */
+const coat = (M, x, y, z, hex, k) => { lay(M, x, y - 0.03, z, hex, 1 + k * 3.7, 0.94 + (k % 3) * 0.05); M.ink(0x2c221a, SURF.wood, 0.05).box(x, y + 0.012, z, 0.01, 0.045, 0.01); };
 let PL = null;
-const settle = (T) => { if (!T.coats) return; T.coats.visible = town() === 'sell'; T.rail.dead = town() !== 'sell'; T.pile.visible = burnt(); };
+const settle = (T) => { if (!T.coats) return; T.coats.visible = T.last.visible = town() === 'sell'; T.rail.dead = town() !== 'sell'; T.pile.visible = burnt(); };
 export const T = resident('godric', {
   name: 'Godric', title: 'Trader', start: STAND,
   make(T) {
@@ -47,7 +48,8 @@ export const T = resident('godric', {
     T.held = T.add(thing([[box(0.29, 0.026, 0.22, 0, 0, 0), 0x7a4a36], [box(0.285, 0.024, 0.205, 0.003, 0.025, 0.006), 0x84523c], [box(0.13, 0.014, 0.2, -0.02, 0.044, 0.004, 0.06), 0x5a3628], [box(0.29, 0.3, 0.018, 0, -0.14, -0.112), 0x7a4a36], [box(0.075, 0.38, 0.03, 0.09, -0.17, -0.13, 0, 0.04), 0x6e4230], [box(0.075, 0.34, 0.03, -0.08, -0.15, -0.13, 0, -0.05), 0x6e4230]]));
     const boot = (s) => [[box(0.075, 0.2, 0.09, s * 0.05, 0.12, 0.03), 0x5a3a22], [box(0.075, 0.065, 0.2, s * 0.05, 0.036, -0.02), 0x5a3a22], [box(0.08, 0.014, 0.21, s * 0.05, 0.007, -0.02), 0x2a1c12], [box(0.081, 0.025, 0.096, s * 0.05, 0.21, 0.03), 0x7a5636]];
     T.boots = T.add(thing([...boot(-1), ...boot(1), [box(0.05, 0.02, 0.002, 0, 0.196, 0.077), 0xd8caa4]])); T.boots.position.set(BOOTS[0], shelf, BOOTS[1]);
-    const M = new Mesher(3966); M.at(fx, sy, fz, fy).ink(0x4a3320, SURF.wood, 0.08).box(0, 2.0, 0.45, 1.55, 0.03, 0.03); [0x3c4a5a, 0x6a4a34, 0x4e5440, 0x7a3e30, 0x54483c, 0x40403e, 0x6e5c3c].forEach((h, i) => coat(M, -1.26 + i * 0.42, 1.95, 0.45, h, 0.9 + (i % 3) * 0.08)); T.coats = T.add(M.mesh('hearthwick:coats'));
+    const M = new Mesher(3966); M.at(fx, sy, fz, fy).ink(0x4a3320, SURF.wood, 0.08).box(0, 2.0, 0.45, 1.55, 0.03, 0.03); [0x3c4a5a, 0x6a4a34, 0x4e5440, 0x7a3e30, 0x54483c, 0x40403e].forEach((h, i) => coat(M, -1.26 + i * 0.42, 1.95, 0.45, h, i)); T.coats = T.add(M.mesh('hearthwick:coats'));
+    { const E = T.end = new HungCoat(0x6e5c3c, 5); T.last = T.add(E.mesh); T.last.name = 'hearthwick:coat'; T.last.position.set(fx + 1.26 * Math.cos(fy) + 0.45 * Math.sin(fy), sy + 1.92, fz - 1.26 * Math.sin(fy) + 0.45 * Math.cos(fy)); T.last.rotation.y = fy; }   /* the end one is by itself: somebody tries it on (world/wickstreet-crowd.js; Session 3980) */
     { const s = Math.sin(fy), c = Math.cos(fy); T.rail = Z.box(fx + 0.45 * s, fz + 0.45 * c, 1.5, 0.26, fy, sy - 1, sy + 2.0); }
     const B = new Mesher(3967), py = topAt(...PILE); B.at(PILE[0], py, PILE[1], 0.12); for (const [i, h] of [0x7c7466, 0x6a5e4c, 0x8a8474, 0x5c5a54, 0x7a6e58].entries()) B.ink(h, SURF.cloth, 0.08).box((i % 2) * 0.012, 0.035 + i * 0.07, 0, 0.27 - (i % 3) * 0.008, 0.034, 0.2 + (i % 2) * 0.01, i * 0.05); T.pile = T.add(B.mesh('hearthwick:blankets'));
     settle(T);
