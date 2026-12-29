@@ -88,11 +88,11 @@ function hinds(an, dt, A, g, live, st) {
 }
 /* and what comes out of it where it was struck, for a second after */
 function spill(an, dt) {
-  const F = G.fx && G.fx.soft; if (!F) return; for (const h of an.hits) if (h.t < 1.1) { _a.copy(h.p).applyMatrix4(an.body.at[J.soft(h.i)]); for (let n = Math.floor(dt * 70 * (1.1 - h.t) + Math.random()); n > 0; n--) F.emit(_a.x + (Math.random() - 0.5) * 0.25, _a.y, _a.z + (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 1.2 - h.k.x * 0.8, 0.5 * Math.random(), (Math.random() - 0.5) * 1.2 - h.k.z * 0.8, 0.8, 0.07 + Math.random() * 0.1, 0.4, 0.025, 0.035, 0.95, 9, 0.3, 0.4); }
+  const F = G.fx && G.fx.soft; if (!F) return; for (const h of an.hits) if (h.t < 1.1) { _a.copy(h.p).applyMatrix4(an.body.at[J.soft(h.i)]); for (let n = Math.floor(dt * 70 * (1.1 - h.t) + Math.random()); n > 0; n--) F.emit(_a.x + (Math.random() - 0.5) * 0.25, _a.y, _a.z + (Math.random() - 0.5) * 0.25, (Math.random() - 0.5) * 1.2 - h.k.x * 0.8, 0.5 * Math.random(), (Math.random() - 0.5) * 1.2 - h.k.z * 0.8, 0.8, 0.07 + Math.random() * 0.1, 0.17, 0.008, 0.012, 0.95, 9, 0.3, 0.4); }
 }
 /* struck in the soft of it: `p`, where; it is marked there, it starts, it reddens and it spills */
 export function struck(f, p, from, lost) {
-  const an = f.anim; G.fx?.burst(p, [0.5, 0.04, 0.05], 14, 3.4, 0.1); if (!an.lz) return; let k = -1, b = 1e9; for (let i = 0; i < SOFT; i++) { const d = p.distanceTo(an.soft[i]) - TAIL.r[i]; if (d < b) { b = d; k = i; } } an.fury = Math.min(1, an.fury + 0.7); if (b > 0.8) return;   /* its belly, and not this */
+  const an = f.anim; G.fx?.burst(p, [0.24, 0.012, 0.018], 14, 3.4, 0.1); if (!an.lz) return; let k = -1, b = 1e9; for (let i = 0; i < SOFT; i++) { const d = p.distanceTo(an.soft[i]) - TAIL.r[i]; if (d < b) { b = d; k = i; } } an.fury = Math.min(1, an.fury + 0.7); if (b > 0.8) return;   /* its belly, and not this */
   const m = an.body.at[J.soft(k)], q = _a.copy(p).applyMatrix4(_m.copy(m).invert()), r = Math.hypot(q.x, q.y) || 1; if (r > TAIL.r[k]) { q.x *= TAIL.r[k] / r; q.y *= TAIL.r[k] / r; } q.z = clamp(q.z, -0.6, 0.6); const w = an.body.u.sore.value[an.sores++ % SORES]; w.set(q.x, q.y, q.z + k * TAIL.step, 1);
   const d = into(f, p, new V3()).sub(an.lz[k]).multiplyScalar(-1).normalize(), kx = from && from.pos ? _b.subVectors(p, from.pos).setY(0).normalize().clone() : new V3(); d.y = Math.max(d.y, -0.2); an.hits.push({ i: k, d, p: q.clone(), k: kx, t: 0 }); if (an.hits.length > 5) an.hits.shift(); void lost;
 }
