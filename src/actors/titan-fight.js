@@ -23,15 +23,15 @@ import { angDelta, clamp, damp, lerp, rng, sat, smooth, TAU } from '../core/util
 const V3 = THREE.Vector3, M4 = THREE.Matrix4, Q = THREE.Quaternion;
 const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _s = new V3(), _p = new V3(), _x = new V3(), _y = new V3(), _z = new V3(), _m = new M4(), _m1 = new M4(), _m2 = new M4(), _q = new Q();
 export const TF = {
-  hp: 1500, gap: [0.9, 1.6], wrist: 0.35, fold: 130, harder: 45 /* what a wrist takes before the arm folds, and how much more each time */, rock: 62 /* how far the rock has gone up */,
-  palm: { up: 21, follow: 11, tell: 2.45, lock: 0.5, fall: 0.26, lies: 5.2 }, caught: { after: 1.7, up: 4.2, look: 7, warn: 1.3 }, sweep: { tell: 1.9, secs: 1.15, half: 0.62, r: [62, 78] },
-  fists: { up: 1.5, first: 2.2, second: 3.55, lock: 0.42, fall: 0.24, stuck: 6.6, v: 17, far: 34 }, feel: { lay: 1.7, wait: 9, run: 2.7, heard: 0.5, quick: 0.95, creep: 3.2 }, slap: { after: 6.5, tell: 1.7, lock: 0.5, fall: 0.2, self: 150 }, shrug: { tell: 1.15 }, stone: { at: 84, tell: 1.6, fly: 1.7, r: 3.4 },
-  down: { fall: 1.15, lies: 10.5, up: 3 },
+  hp: 2250, dropped: 0.3 /* what a fall off him takes, of a whole health */, gap: [0.9, 1.6], wrist: 0.35, fold: 130, harder: 45 /* what a wrist takes before the arm folds, and how much more each time */, rock: 62 /* how far the rock has gone up */,
+  palm: { up: 21, follow: 11, tell: 2.5, lock: 0.72, lead: 0.42 /* it hangs so far ahead of one who only runs, in seconds of their run */, fall: 0.26, lies: 5.2 }, caught: { after: 1.7, up: 4.2, look: 7, warn: 1.3 }, sweep: { tell: 1.9, secs: 1.15, half: 0.62, r: [62, 78] },
+  fists: { up: 1.5, first: 2.2, second: 3.7, lock: 0.62, fall: 0.24, stuck: 6.6, v: 17, far: 34 }, feel: { lay: 1.7, wait: 15, fold: 70 /* a hand that listens folds sooner: one gets a blow or two in at a time */, run: 2.7, heard: 0.5, quick: 0.95, creep: 3.2 }, slap: { after: 6.5, tell: 1.7, lock: 0.5, fall: 0.2, self: 150 }, shrug: { tell: 1.15 }, stone: { at: 84, tell: 1.6, fly: 1.7, r: 3.4 },
+  down: { fall: 1.15, lies: 12, up: 3 },
 };
 export const TITAN_KIND = { hp: TF.hp, power: 26, posture: 1e9, armor: 0.8, poise: 1, radius: 1, height: 3, mass: 1e4, walk: 0, run: 0, fight: 0, turn: 0, sight: 200, leash: 1e9, keep: 4, gap: [1, 1], moves: [], staggerDur: 2, idle: 'stand', voice: null, dies: 'giant_fall', bloodless: true, metal: true, name: 'The Three', unique: true, loot: [], gold: [0, 0], think: mind };
 export const titanRow = () => ({ id: 'titan:0', kind: 'titan', zone: ZONE, x: 0, z: 47, y: 0, yaw: 0 });
 const no = { unblockable: true, parry: false, big: true, heavy: true };
-const PALM = { ...no, name: 'ti_palm', dmg: 1.9, post: 3, stop: 0.14 }, SWEEP = { ...no, name: 'ti_sweep', dmg: 1.6, post: 3, stop: 0.12 }, FIST = { ...no, name: 'ti_fist', dmg: 2.2, post: 3, stop: 0.16 }, RING = { ...no, name: 'ti_ring', dmg: 0.7, post: 1, stop: 0.05 }, GRAB = { ...no, name: 'ti_pat', dmg: 1.7, post: 3, stop: 0.14 }, STONE = { ...no, name: 'ti_stone', dmg: 1.3, post: 2, stop: 0.1 }, FALL = { ...no, name: 'ti_down', dmg: 1.6, post: 3, stop: 0.14 };
+const PALM = { ...no, name: 'ti_palm', dmg: 1.45, post: 3, stop: 0.14 }, SWEEP = { ...no, name: 'ti_sweep', dmg: 1.2, post: 3, stop: 0.12 }, FIST = { ...no, name: 'ti_fist', dmg: 1.6, post: 3, stop: 0.16 }, RING = { ...no, name: 'ti_ring', dmg: 0.5, post: 1, stop: 0.05 }, GRAB = { ...no, name: 'ti_pat', dmg: 1.4, post: 3, stop: 0.14 }, STONE = { ...no, name: 'ti_stone', dmg: 1.1, post: 2, stop: 0.1 }, FALL = { ...no, name: 'ti_down', dmg: 1, post: 3, stop: 0.14 };
 const KNOCK = { fling: 9, up: 5, lie: 0.7, rise: 0.9 }, LIGHT = { fling: 5, up: 3.6, lie: 0.4, rise: 0.8 };
 const hear = (n, v, vol, pitch) => G.sound && G.sound.play(n, { at: { x: v.x, y: v.y, z: v.z }, vol, pitch, carry: [70, 320] });
 
@@ -101,17 +101,17 @@ function boom(P, k, size = 1) {
 function lands(f, p, def, T, kx, kz, from) { const e = f.ti; if (p.dead || p.down) return 'none'; world(from, _b); const how = strike(f, p, def, { n: ++f.swingN, charge: 1 }, p.centre(new V3()), _b.x, _b.z); if (how === 'hit' && !p.dead && !p.dying && T) { const l = Math.hypot(kx, kz) || 1; throwDown(p, f, kx / l, kz / l, T); } void e; return how; }
 /* off him, whoever is on him: out, and with the air to open a glider in. What it takes is never the last of them */
 function shed(f, p, out, share) {
-  const x = out.x, z = out.z, l = Math.hypot(x, z) || 1; if (Grip.on) Grip.letGo(p, x / l * 11, 6, z / l * 11); else { p.vel.set(x / l * 11, 6, z / l * 11); p.grounded = false; p.airT = 0.1; if (p.mode === 'mantle') p.mode = 'move'; } p.stone = -1; p.act = null; p.softFall = true; Grip.wait = G.t + 1.2; const was = p.hp; p.hp = Math.max(Math.min(was, p.hpMax * 0.08), was - p.hpMax * share); G.emit('playerHurt'); G.cam.shake(0.8); hear('hurt', p.pos, 1); f.ti.sheds = (f.ti.sheds || 0) + 1;
+  const x = out.x, z = out.z, l = Math.hypot(x, z) || 1; if (Grip.on) Grip.letGo(p, x / l * 11, 6, z / l * 11); else { p.vel.set(x / l * 11, 6, z / l * 11); p.grounded = false; p.airT = 0.1; if (p.mode === 'mantle') p.mode = 'move'; } p.stone = -1; p.act = null; p.softFall = true; f.ti.glided = f.ti.off = true; /* (it has been paid for: the landing costs nothing more) */ Grip.wait = G.t + 1.2; const was = p.hp; p.hp = Math.max(Math.min(was, p.hpMax * 0.08), was - p.hpMax * share); G.emit('playerHurt'); G.cam.shake(0.8); hear('hurt', p.pos, 1); f.ti.sheds = (f.ti.sheds || 0) + 1;
 }
 /* where a point is in a hand's own frame: x across it, z along its fingers */
 const inHand = (k, q, out) => out.copy(q).sub(HANDS[k].now.P).applyQuaternion(_q.copy(HANDS[k].now.q).invert());
 /* a hand has come down on the floor: whoever is under it */
 function under(f, k, def, fist) {
-  const p = G.player, h = HANDS[k]; if (p.zone !== ZONE || p.dead || on(p)) return false; place(p, _d); const y = _d.y; inHand(k, _d, _e); const hit = fist ? Math.hypot(_e.x, _e.z - 1) < 5.6 : Math.abs(_e.x) < 4.7 && _e.z > -5.6 && _e.z < 9.9; if (!hit || y > h.now.P.y + 1.2) return false;
+  const p = G.player, h = HANDS[k]; if (p.zone !== ZONE || p.dead || on(p)) return false; place(p, _d); const y = _d.y; inHand(k, _d, _e); const hit = fist ? Math.hypot(_e.x, _e.z - 1) < 5 : Math.abs(_e.x) < 4.5 && _e.z > -5.4 && _e.z < 9.6; if (!hit || y > h.now.P.y + 1.2) return false;
   /* out from under it by the nearer side */
   const s = _e.x < 0 ? -1 : 1, way = new V3(s, 0, 0).applyQuaternion(h.now.q); way.y = 0; way.normalize(); const how = lands(f, p, def, KNOCK, way.x, way.z, h.now.P); const by = Math.max(0, (fist ? 6.2 : 5.3) - Math.abs(_e.x)); p.pos.x += way.x * by; p.pos.z += way.z * by; return how === 'hit';
 }
-const ringFrom = (f, P) => f.ti.rings.push({ x: P.x, y: P.y, z: P.z, r: 5, hit: false });
+const ringFrom = (f, P, far = TF.fists.far) => f.ti.rings.push({ x: P.x, y: P.y, z: P.z, r: 5, far, hit: false });
 /* the floor's height where someone stands, as a hand would find it */
 const floorOf = (p) => (p.grounded ? place(p, _d).y : Math.max(0, Him.body.ground(p.pos.x, p.pos.z, p.pos.y, 0)));
 
@@ -119,7 +119,7 @@ const floorOf = (p) => (p.grounded ? place(p, _d).y : Math.max(0, Him.body.groun
 const ACTS = {
   palm(f, e, a, dt, at, P, r, b) {
     const T = TF.palm, k = a.k, h = HANDS[k]; if (at(0)) { a.P = P.clone(); a.g = floorOf(G.player); hear('giant_lift', world(h.now.P, _a), 1.1, 0.34); send(k, _a.copy(a.P).setY(a.g + T.up), polar(1, b, 0, new V3()), DOWN, 1.5, { curl: 0.1, arc: 5 }); }
-    if (a.t < T.tell - T.lock) { a.g = floorOf(G.player); _a.subVectors(P, a.P).setY(0); const l = _a.length(), m = Math.min(l, T.follow * dt * (a.t < 1.2 ? 2.4 : 1)); if (l > 1e-3) a.P.addScaledVector(_a, m / l); const R0 = Math.hypot(a.P.x, a.P.z); if (R0 > 85) a.P.multiplyScalar(85 / R0); a.b = bear(a.P); h.to.P.set(a.P.x, a.g + T.up, a.P.z); turned(polar(1, a.b, 0, new V3()), DOWN, h.to.q); leanTo(need(k, wristAt(k, _d.set(a.P.x, a.g + 2.2, a.P.z), h.to.q, new V3())), 2.4); }
+    if (a.t < T.tell - T.lock) { a.g = floorOf(G.player); _a.subVectors(P, a.P).setY(0); { const v = G.player.vel; _a.x += v.x * T.lead; _a.z += v.z * T.lead; } const l = _a.length(), m = Math.min(l, T.follow * dt * (a.t < 1.2 ? 2.4 : 1)); if (l > 1e-3) a.P.addScaledVector(_a, m / l); const R0 = Math.hypot(a.P.x, a.P.z); if (R0 > 85) a.P.multiplyScalar(85 / R0); a.b = bear(a.P); h.to.P.set(a.P.x, a.g + T.up, a.P.z); turned(polar(1, a.b, 0, new V3()), DOWN, h.to.q); leanTo(need(k, wristAt(k, _d.set(a.P.x, a.g + 2.2, a.P.z), h.to.q, new V3())), 2.4); }
     if (at(T.tell - T.lock)) { hear('giant_hum', world(h.now.P, _a), 0.8, 0.5); chest.rate = 5; }
     if (at(T.tell)) send(k, _a.set(a.P.x, a.g + 2.1, a.P.z), null, null, T.fall, { hard: true });
     if (at(T.tell + T.fall)) { boom(h.now.P, 1); a.hit = under(f, k, PALM); h.lit = 1; h.weight = true; }
@@ -154,8 +154,8 @@ const ACTS = {
   },
   /* blind: the hand is laid down and listens through its fingers */
   feel(f, e, a, dt, at, P, r, b) {
-    const T = TF.feel, k = a.k, h = HANDS[k]; if (at(0)) { const s = ARMS[k].s; a.P = polar(clamp(r, 58, 80), b - s * 14 / Math.max(r, 40), 0, new V3()); a.g = floorOf(G.player); a.quiet = 0; e.noise = 0; a.P.y = a.g + 2; send(k, a.P, polar(1, bear(a.P), 0, new V3()), DOWN, T.lay, { arc: 6, curl: 0.05 }); leanTo(need(k, wristAt(k, a.P, turned(polar(1, bear(a.P), 0, new V3()), DOWN, new Q()), new V3())), 2); hear('giant_lift', world(h.now.P, _a), 0.6, 0.3); }
-    if (at(T.lay)) { boom(h.now.P, 0.25); h.lit = 1; h.weight = true; e.listens = true; a.took0 = h.took; }
+    const T = TF.feel, k = a.k, h = HANDS[k]; if (at(0)) { const s = ARMS[k].s; a.P = polar(clamp(r, 58, 80), b - s * 9 / Math.max(r, 40), 0, new V3()); a.g = floorOf(G.player); a.quiet = 0; e.noise = 0; a.P.y = a.g + 2; send(k, a.P, polar(1, bear(a.P), 0, new V3()), DOWN, T.lay, { arc: 6, curl: 0.05 }); leanTo(need(k, wristAt(k, a.P, turned(polar(1, bear(a.P), 0, new V3()), DOWN, new Q()), new V3())), 2); hear('giant_lift', world(h.now.P, _a), 0.6, 0.3); }
+    if (at(T.lay)) { boom(h.now.P, 0.25); h.lit = 1; h.weight = true; e.listens = true; a.took0 = h.took; h.need = Math.min(h.need, h.took + T.fold); }
     if (a.t < T.lay) return; if (!a.pat) {
       /* its fingers stir at what it hears */
       h.to.curl = 0.05 + 0.5 * sat(e.noise / T.heard) * (0.6 + 0.4 * Math.sin(a.t * 17)); h.from.curl = h.to.curl; if (e.noise > 0.15 && Math.random() < dt * 5) hear('step_stone', world(h.now.P, _a), 0.8, 0.5);
@@ -186,7 +186,7 @@ const ACTS = {
   down(f, e, a, dt, at) {
     const T = TF.down, k = a.k, i = a.face; if (at(0)) { a.b = gapOf(k); e.folds++; hear('giant_crack', world(HANDS[k].now.P, _a), 1.8, 0.35); hear('giant_hum', _a, 1.2, 0.35); a.L = angDelta(i * A3, a.b); for (let j = 0; j < 6; j++) if (j !== k && !HANDS[j].dead) letGo(j); const q = polar(56, a.b + Math.sign(angDelta(a.b, shB[k])) * 0.6, 6, new V3()); send(k, q, polar(1, bear(q), 0, new V3()), DOWN, T.fall, { hard: true, curl: 0.9 }); }
     if (a.t < T.fall + T.lies) { const D = a.D || (a.D = lying(a.b)); leanTo({ x: Math.sin(a.b) * D.a, z: Math.cos(a.b) * D.a, tw: 0 }, 3.4); heads.want = D.nod; heads.wantB = a.b; heads.rate = 4; Him.look += angDelta(Him.look, a.L) * (1 - Math.exp(-5 * dt)); }
-    if (at(T.fall)) { browAt(i, 0, _p); boom(_p.clone().setY(1), 1.4, 1.6); hear('giant_fall', world(_p, _a), 1.4, 0.4); const p = G.player; place(p, _d); if (!on(p) && Math.hypot(_d.x - _p.x, _d.z - _p.z) < 12 && Math.abs(angDelta(bear(_d), a.b)) < 0.35 && Math.hypot(_d.x, _d.z) > 40) lands(f, p, FALL, LIGHT, Math.cos(a.b), -Math.sin(a.b), _p.clone()); ringFrom(f, _p.setY(0)); }
+    if (at(T.fall)) { browAt(i, 0, _p); boom(_p.clone().setY(1), 1.4, 1.6); hear('giant_fall', world(_p, _a), 1.4, 0.4); const p = G.player; place(p, _d); if (!on(p) && Math.hypot(_d.x - _p.x, _d.z - _p.z) < 12 && Math.abs(angDelta(bear(_d), a.b)) < 0.35 && Math.hypot(_d.x, _d.z) > 40) lands(f, p, FALL, LIGHT, Math.cos(a.b), -Math.sin(a.b), _p.clone()); ringFrom(f, _p.setY(0), 13); }
     e.brow[i] = a.t > T.fall && a.t < T.fall + T.lies + 0.4 ? 1 : 0; if (at(T.fall + T.lies - 1.4)) { hear('giant_drag', world(browAt(i, 0, _p), _a), 1.4, 0.4); } if (a.t > T.fall + T.lies - 1.4) e.shiver = 0.2;
     if (at(T.fall + T.lies)) { e.shiver = 0; upright(1.5); heads.want = 0; heads.rate = 1.6; hear('giant_lift', world(browAt(i, 0, _p), _a), 1.4, 0.3); } if (a.t > T.fall + T.lies + T.up) return done(f, e, k);
   },
@@ -214,15 +214,20 @@ export const Fight = {
   end() { if (Him.mind === this) { Him.mind = null; Him.lift(0); for (const n of ['uWrist', 'uBrow', 'uEye']) LIT[n].value.fill(0); LIT.uAlive.value.fill(1); } for (const s of this.e.stones) if (s.m) s.m.parent?.remove(s.m); this.e.stones.length = 0; },
   step(dt) {
     const e = this.e, f = this.f, p = G.player; if (!f || f.gone) { this.end(); return; } place(p, _d); const r = Math.hypot(_d.x, _d.z), b = bear(_d), P = _d.clone();
+    if (p.act && !Grip.on) Grip.wait = Math.max(Grip.wait || 0, G.t + 0.7);   /* one who is striking at his wrist does not take hold of it */
+    /* a fall from him, thrown or carried or their own fault, takes a third at the most and never the last: he is there to be climbed */
+    if (on(p)) { e.offY = P.y; e.off = true; } else if (e.off && !p.gliding && !p.grounded && e.offY > 7) { p.softFall = true; e.offY = Math.max(e.offY, P.y); } else if (e.off && p.grounded) { const h = e.offY - P.y; e.off = false; if (h > 4) e.landT = G.t; if (h > 11 && !p.dead && !e.glided) { const was = p.hp; p.hp = Math.max(Math.min(was, p.hpMax * 0.08), was - p.hpMax * TF.dropped * sat((h - 6) / 24)); G.emit('playerHurt'); hear('hurt', p.pos, 1); G.cam.shake(0.6); } e.glided = false; } if (e.off && p.gliding) { e.glided = true; e.offY = P.y; p.softFall = false; }
     /* what the blind face can hear: a running step, a roll, a blow */
     const sp = Math.hypot(p.vel.x, p.vel.z), loud = !on(p) && p.grounded && !p.sneak && sp > TF.feel.run || p.mode === 'roll' || !!p.act; if (loud && r < 100) { e.noise = Math.min(1, e.noise + dt * (p.mode === 'roll' || p.act ? 1.6 : 0.9)); e.heardAt.copy(P); } else e.noise = Math.max(0, e.noise - dt * 0.5);
     if (e.awake && !p.dead) {
       /* whose side you are on: a little past the line before it changes, and never to one that is out */
       if (!e.act) { let best = 1e9, bi = e.face; for (let i = 0; i < 3; i++) if (!e.out[i]) { const d = Math.abs(angDelta(i * A3, b)) - (i === e.face ? 0.16 : 0); if (d < best) { best = d; bi = i; } } e.face = bi; }
       const n = on(p); e.onT = n && n !== 'hips' ? e.onT + dt : n && G.t - e.struckHim < 4 ? e.onT + dt * 0.7 : Math.max(0, e.onT - dt * 2);
-      if (e.act) { const a = e.act, t0 = a.t; a.t += dt; ACTS[a.name](f, e, a, dt, (T) => t0 < T && a.t >= T || T === 0 && t0 < 0, P, r, b); if (e.act === a && a.name !== 'down' && a.name !== 'dark') { for (let k = 0; k < 6; k++) { const h = HANDS[k]; if (h.weight && h.took >= h.need) { h.need += TF.harder; h.took = 0; h.lit = 0; h.weight = false; next(e, 'down', { k, face: OF(k) }); break; } } } }
-      else if (!e.over && (e.cool -= dt) <= 0) this.choose(f, e, P, r, b, n);
-      if (!e.over && (!e.act || e.act.name !== 'dark')) for (let i = 0; i < 3; i++) if (e.got[i] >= f.hpMax / 3) { for (let k = 0; k < 6; k++) HANDS[k].weight = false; next(e, 'dark', { face: i }); break; }
+      /* who is in the air off him, or down, or has only just come to the ground, is waited for: a blow that has not yet been let go hangs, and none is begun */
+      const mercy = e.off && !n || p.down || G.t - (e.landT ?? -9) < 1.3, H = { palm: 1.7, fists: 1.7, sweep: 1.3, stone: 0.85 };
+      if (e.act) { const a = e.act, t0 = a.t; a.t += mercy && a.t > 0.02 && a.t < (H[a.name] || 0) ? Math.min(dt, Math.max(0, H[a.name] - 0.02 - a.t)) : dt; ACTS[a.name](f, e, a, dt, (T) => t0 < T && a.t >= T || T === 0 && t0 < 0, P, r, b); if (e.act === a && a.name !== 'down' && a.name !== 'dark') { for (let k = 0; k < 6; k++) { const h = HANDS[k]; if (h.weight && h.took >= h.need) { h.need += TF.harder; h.took = 0; h.lit = 0; h.weight = false; next(e, 'down', { k, face: OF(k) }); break; } } } }
+      else if (!e.over && !mercy && (e.cool -= dt) <= 0) this.choose(f, e, P, r, b, n);
+      if (!e.over && (!e.act || e.act.name !== 'dark')) if (f.hp <= f.hpMax * 2 / 3 + 0.5) { /* a third of him is gone: the face that has lost the most goes out */ for (let k = 0; k < 6; k++) HANDS[k].weight = false; next(e, 'dark', { face: e.got.indexOf(Math.max(...e.got)) }); }
       /* the face that has you turns after you, as far as its neck goes */
       if (!e.act || e.act.name !== 'down') { const want = clamp(angDelta(e.face * A3, b), -0.6, 0.6) * (n === 'head' || e.over ? 0 : 1); Him.look += clamp((want - Him.look) * 0.9, -0.32, 0.32) * dt; }
     }
@@ -238,7 +243,7 @@ export const Fight = {
   after(dt) {
     const e = this.e, f = this.f, p = G.player; if (!f) return; const y = on(p) ? 99 : place(p, _d).y;
     for (let i = e.rings.length - 1; i >= 0; i--) { const w = e.rings[i], was = w.r; w.r += TF.fists.v * dt; if (!w.hit && !p.dead && p.zone === ZONE && y < 90) { place(p, _d); const d = Math.hypot(_d.x - w.x, _d.z - w.z); if (d > was - 0.5 && d < w.r + 0.3 && p.grounded) { w.hit = true; lands(f, p, RING, LIGHT, _d.x - w.x, _d.z - w.z, _e.set(w.x, 0, w.z)); } }
-      if (G.fx && !G.noDraw) for (let j = 0; j < 26; j++) { const a = Math.random() * TAU; world(_b.set(w.x + Math.cos(a) * w.r, 0, w.z + Math.sin(a) * w.r), _a); G.fx.soft.emit(_a.x, w.y > 5 ? w.y - 2 : 0.3, _a.z, Math.cos(a) * 5, 3.4 + Math.random() * 1.5, Math.sin(a) * 5, 0.7, 0.75, 0.42, 0.42, 0.43, 0.55, 3, 1, 1); } if (w.r > TF.fists.far) e.rings.splice(i, 1); }
+      if (G.fx && !G.noDraw) for (let j = 0; j < 26; j++) { const a = Math.random() * TAU; world(_b.set(w.x + Math.cos(a) * w.r, 0, w.z + Math.sin(a) * w.r), _a); G.fx.soft.emit(_a.x, w.y > 5 ? w.y - 2 : 0.3, _a.z, Math.cos(a) * 5, 3.4 + Math.random() * 1.5, Math.sin(a) * 5, 0.7, 0.75, 0.42, 0.42, 0.43, 0.55, 3, 1, 1); } if (w.r > w.far) e.rings.splice(i, 1); }
     for (let i = e.stones.length - 1; i >= 0; i--) { const s = e.stones[i]; s.t += dt; const u = sat(s.t / TF.stone.fly), q = _p.lerpVectors(s.from, s.to, u); q.y += 26 * 4 * u * (1 - u) * 0.5; if (s.m) { world(q, s.m.position); s.m.rotation.set(s.t * 4, s.t * 2, 0); } if (u < 1) continue; if (s.m) { s.m.parent?.remove(s.m); s.m.geometry.dispose(); } e.stones.splice(i, 1); boom(s.to, 0.7, 0.6); place(p, _d); if (!on(p) && Math.hypot(_d.x - s.to.x, _d.z - s.to.z) < TF.stone.r) lands(f, p, STONE, KNOCK, _d.x - s.to.x, _d.z - s.to.z, s.to); }
     this.stab(dt, p, f, e);
   },
@@ -254,7 +259,7 @@ const say2 = (n, at) => G.sound && G.sound.play(n, { at, vol: 0.8 });
 // ---- what the shared files ask of him (actors/colossus.js has the list)
 /* what a point touches: a lit wrist, a brow that is lit or that one has climbed to, or his stone */
 function touch(e, x, y, z, pad) {
-  _p.set(x, y, z).applyMatrix4(Him.inv); for (let k = 0; k < 6; k++) { const h = HANDS[k]; if (h.lit && h.band.distanceTo(_p) < 5.3 + pad) return ['wrist', k]; } for (let i = 0; i < 3; i++) if (!e.out[i] && (e.brow[i] || on(G.player)) && browNear(i, _p, _e) < 1.7 + pad) return ['brow', i];
+  _p.set(x, y, z).applyMatrix4(Him.inv); for (let k = 0; k < 6; k++) { const h = HANDS[k]; if (h.lit && Math.abs(h.band.y - _p.y) < 6 && Math.hypot(h.band.x - _p.x, h.band.z - _p.z) < 5.3 + pad) /* (from the floor up to the top of the writing: a blade reaches what is over it) */ return ['wrist', k]; } for (let i = 0; i < 3; i++) if (!e.out[i] && (e.brow[i] || on(G.player)) && browNear(i, _p, _e) < 1.7 + pad) return ['brow', i];
   const q = Him.body.nearestTo(x, y, z, 0.2 + pad, null, _e); return q && nameOf(Him.body.F[q.o + 18]) !== 'floor' ? ['stone', -1] : null;
 }
 export function attachTitan(f) {
