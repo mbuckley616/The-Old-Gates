@@ -62,15 +62,16 @@ export const Input = {
     cv.addEventListener('contextmenu', (e) => e.preventDefault());
     addEventListener('mousemove', (e) => { if (this.locked) { this.lookX += e.movementX; this.lookY += e.movementY; } });
     addEventListener('wheel', (e) => { if (this.locked) this.wheel += Math.sign(e.deltaY); }, { passive: true });
-    document.addEventListener('pointerlockchange', () => { this.locked = document.pointerLockElement === cv; if (!this.locked) for (const c of ['Mouse0', 'Mouse1', 'Mouse2']) set(c, false); this.onLock?.(this.locked); });
+    /* (asked for, and let go before the browser had given it: it is given all the same, a moment later, and is handed straight back; Session 4054) */
+    document.addEventListener('pointerlockchange', () => { if (document.pointerLockElement === cv && !this._want) document.exitPointerLock(); this.locked = document.pointerLockElement === cv; if (!this.locked) for (const c of ['Mouse0', 'Mouse1', 'Mouse2']) set(c, false); this.onLock?.(this.locked); });
   },
   /* A browser that a script drives (`navigator.webdriver`: the suites, tools/curve.mjs, tools/look.mjs) has no hand on a
      mouse and is never given the pointer. Headless Chromium does grant the lock, when the asking falls within five
      seconds of the script's own call (that call counts as a gesture), and from then on its browser process sends the
      page mouse moves without end: a page kept busy stepping the game queues every one, a million in seven seconds, and
      both processes grow by gigabytes until one is killed (Session 3323) */
-  capture() { if (canvas && !this.locked && !navigator.webdriver) { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } },
-  release() { if (document.pointerLockElement) document.exitPointerLock(); },
+  capture() { this._want = true; if (canvas && !this.locked && !navigator.webdriver) { const p = canvas.requestPointerLock?.(); if (p && p.catch) p.catch(() => {}); } },
+  release() { this._want = false; if (document.pointerLockElement) document.exitPointerLock(); },
   down: (a) => held.has(a),
   pressed: (a) => justDown.has(a),
   released: (a) => justUp.has(a),
