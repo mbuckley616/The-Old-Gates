@@ -28,7 +28,7 @@ export const C = { x: -285, z: 902, ice: 0.3, thick: 0.8, deep: -6.5 }, DONE = '
 export const SHIP = { u: 3, v: 6, lift: 0.5, heel: 0.045, L: 13, W: 2.7 };
 /* the lines of holes: the first is the boat's, the other three meet round her */
 export const POLES = [[-16, -12], [22, -12], [3, 37]], LINES = [{ a: [-27.5, -28.5], b: [-13, -21.5], boat: true }, { a: POLES[0], b: POLES[1] }, { a: POLES[1], b: POLES[2] }, { a: POLES[2], b: POLES[0] }];
-export const DINGHY = { u: -20.4, v: -22.4, yaw: 1.15 }, FIRE = [-6.6, 1.2], STONE = [-31, -35.5];
+export const DINGHY = { u: -20.4, v: -22.4, yaw: 1.15 }, FIRE = [-6.6, 1.2], STONE = [-30, -38.5];
 export const at = (u, v) => [C.x + u, C.z + v];
 /* half the cove's breadth at a distance out: wide by the shore and narrow at its mouth */
 const wide = (v) => lerp(36, 25, smooth(-6, 44, v)) + 1.6 * Math.sin(v * 0.21) + 0.9 * Math.sin(v * 0.53 + 1);
@@ -85,19 +85,19 @@ const topOf = (q, u, v) => C.ice + q.y + q.tx * (u - q.u - q.du) + q.tz * (v - q
 const along = (L, k) => [lerp(L.a[0], L.b[0], k), lerp(L.a[1], L.b[1], k)], len = (L) => Math.hypot(L.b[0] - L.a[0], L.b[1] - L.a[1]);
 const off = (L, u, v) => { const dx = L.b[0] - L.a[0], dz = L.b[1] - L.a[1], k = clamp(((u - L.a[0]) * dx + (v - L.a[1]) * dz) / (dx * dx + dz * dz), 0, 1); return Math.hypot(u - L.a[0] - dx * k, v - L.a[1] - dz * k); };
 function drawLines(g) {
-  const M = new Mesher(4201), R = rng('mark:stones:holes'), P = []; for (const [n, L] of LINES.entries()) {
+  const R = rng('mark:stones:holes'), P = []; for (const [n, L] of LINES.entries()) {
+    const M = new Mesher(4201 + n * 10);
     const l = len(L), N = Math.round(l / 1.7); for (let i = 0; i <= N; i++) { const [u, v] = along(L, i / N), [x, z] = at(u, v); M.at(x, C.ice + 0.012, z).ink(0x14303c, SURF.plain, 0).drum(0, -0.02, 0, 0.16, 0.16, 0.03, 9).ink(0xe8eff4, SURF.plain, 0.03); for (let k = 0; k < 3; k++) M.box(R.range(-0.4, 0.4), 0, R.range(-0.4, 0.4), 0.09, 0.05, 0.09, R() * 3); if (i % 3 === 0 && i && i < N) P.push({ u, v, h: R.range(1.5, 2.1), a: R.range(-0.12, 0.12), b: R.range(-0.12, 0.12) }); }
     /* the crack: a ragged ribbon, let out along its length */
     const V = [], W = 0.17, n2 = Math.round(l / 0.55), dx = (L.b[0] - L.a[0]) / l, dz = (L.b[1] - L.a[1]) / l, pt = (i) => { const [u, v] = along(L, i / n2), s = i && i < n2 ? (Math.sin(i * 2.4 + n) + 0.6 * Math.sin(i * 5.1)) * 0.17 : 0; return [C.x + u - dz * s, C.z + v + dx * s]; };
     for (let i = 0; i < n2; i++) { const a = pt(i), b = pt(i + 1), w = (k) => W * (0.65 + 0.45 * Math.abs(Math.sin(k * 1.7 + n))), y = C.ice + 0.03, A = w(i), B = w(i + 1), c = [[a[0] + dz * A, y, a[1] - dx * A], [b[0] + dz * B, y, b[1] - dx * B], [b[0] - dz * B, y, b[1] + dx * B], [a[0] - dz * A, y, a[1] + dx * A]]; for (const k of [0, 2, 1, 0, 3, 2]) V.push(...c[k]); }
-    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(V.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const m = new THREE.Mesh(q, lambert({ color: 0x0e2a36 }, { key: 'mark:crack' })); m.name = 'mark:stones:crack'; m.visible = false; m.receiveShadow = true; g.add(m); cracks.push({ m, n: n2, l });
+    const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); q.setAttribute('normal', new THREE.Float32BufferAttribute(V.map((_, i) => (i % 3 === 1 ? 1 : 0)), 3)); const m = new THREE.Mesh(q, lambert({ color: 0x0e2a36 }, { key: 'mark:crack' })); m.name = 'mark:stones:crack'; m.visible = false; m.receiveShadow = true; g.add(m); const holes = M.mesh('mark:stones:holes'); holes.receiveShadow = true; g.add(holes); cracks.push({ m, holes, n: n2, l });
   }
-  const m = M.mesh('mark:stones:holes'); m.receiveShadow = true; g.add(m);
   /* the poles: ash, some of them, and tall ones with a red rag where the lines meet and end */
   for (const [u, v] of [...POLES, LINES[0].a, LINES[0].b]) P.push({ u, v, h: 3.3, a: 0.03, b: -0.04, tall: true });
   const b = new Mesher(4202); bar(b, [0, -0.6, 0], [0, 1, 0], 0.04, 0x8a7452); const r = new Mesher(4203); r.ink(0xa02a20, SURF.cloth, 0.06); for (let i = 0; i < 4; i++) r.quad([0.04 + i * 0.22, 0.98 - i * 0.03, 0.03 * Math.sin(i)], [0.26 + i * 0.22, 0.95 - i * 0.03, 0.03 * Math.sin(i + 1)], [0.26 + i * 0.22, 0.83 - i * 0.01, 0.05 * Math.sin(i + 1)], [0.04 + i * 0.22, 0.86 - i * 0.01, 0.05 * Math.sin(i)]);
   const inst = (M_, n, name) => { const k = new THREE.InstancedMesh(M_.mesh('p').geometry, lambert({ color: 0xffffff, vertexColors: true }, { key: 'mark:pole' }), n); k.name = name; k.castShadow = true; k.frustumCulled = false; g.add(k); return k; }, tall = P.filter((p) => p.tall);
-  poles = { P, stick: inst(b, P.length, 'mark:stones:poles'), rag: inst(r, tall.length, 'mark:stones:rags'), holes: m }; let t = 0; for (const p of P) { p.t = p.tall ? t++ : -1; p.q = null; }
+  poles = { P, stick: inst(b, P.length, 'mark:stones:poles'), rag: inst(r, tall.length, 'mark:stones:rags') }; let t = 0; for (const p of P) { p.t = p.tall ? t++ : -1; p.q = null; }
   stick();
 }
 /* each pole stands in the piece it was put in, and goes where that goes */
@@ -136,7 +136,7 @@ function struck(q) {
 function run(i, from) { T.lines[i] = 1e-3; cracks[i].from = from; cracks[i].at = 0; G.sound?.play('ice_crack', { vol: 1, pitch: 0.55, at: _a.set(...((e) => [C.x + e[0], C.ice, C.z + e[1]])(from ? LINES[i].b : LINES[i].a)) }); G.cam?.shake(0.35); }
 /* a line has run its length */
 function met(i) {
-  T.lines[i] = 2; const L = LINES[i]; for (const q of cells) if (L.boat ? Math.hypot(q.u - DINGHY.u, q.v - DINGHY.v) < 6.2 : off(L, q.u, q.v) < 3.4) q.loose = 1; say('spell_hit', _a.set(C.x + L.b[0], 0, C.z + L.b[1]), 0.5);
+  T.lines[i] = 2; cracks[i].m.visible = cracks[i].holes.visible = false; /* what was a line is water between two edges now */ const L = LINES[i]; for (const q of cells) if (L.boat ? Math.hypot(q.u - DINGHY.u, q.v - DINGHY.v) < 6.2 : off(L, q.u, q.v) < 3.4) q.loose = 1; say('spell_hit', _a.set(C.x + L.b[0], 0, C.z + L.b[1]), 0.5);
   if (L.boat) { setFlag(BOAT); G.emit('note', 'Their boat floats. Now the ship: three lines, and they must meet'); G.emit('save'); return; }
   const n = T.lines.slice(1).filter((k) => k === 2).length; if (n === 1) { Ship.rouse(); G.emit('note', 'The ice is loose along the line. Do not stand still on it'); } else if (n === 2) { for (const q of cells) q.loose = Math.max(q.loose, 0.45); G.emit('note', 'One more, and they meet'); }
   if (n === 3) { setFlag(DONE); T.state = 'broken'; T.t = 0; for (const q of cells) { q.loose = 1; q.load = Math.min(q.load, 0); } G.cam?.shake(0.7); G.sound?.play('ice_crack', { vol: 1, pitch: 0.4, at: _a.set(C.x + SHIP.u, 0, C.z + SHIP.v) }); say('spell_hit', _a, 1); Ship.free(); G.emit('note', 'She is loose. Run for her side'); G.emit('save'); }
@@ -144,9 +144,9 @@ function met(i) {
 
 /* as the save has it: whole; or gone, and what is left of it lying in under the rocks */
 function put() {
-  T.who = Save.w; T.lines = [flag(BOAT) ? 2 : 0, 0, 0, 0]; T.state = flag(DONE) ? 'open' : 'held'; T.t = 0; const open = T.state === 'open'; for (const c of cracks) c.m.visible = false; if (flag(BOAT) && !open) { cracks[0].m.visible = true; cracks[0].m.geometry.setDrawRange(0, Infinity); }
+  T.who = Save.w; T.lines = [flag(BOAT) ? 2 : 0, 0, 0, 0]; T.state = flag(DONE) ? 'open' : 'held'; T.t = 0; const open = T.state === 'open'; for (const [i, c] of cracks.entries()) { c.m.visible = false; c.holes.visible = !open && !(i === 0 && flag(BOAT)); }
   for (const q of cells) { Object.assign(q, { y: 0, tx: 0, tz: 0, du: 0, dv: 0, k: 1, loose: 0, load: 0, gone: false }); if (open) { const rim = wide(q.v) - Math.abs(q.u); q.gone = !(q.stays < (rim < 5 ? 0.5 : rim < 9 ? 0.16 : 0.03)) || q.v > 30 || (Math.abs(q.u - SHIP.u) < 7 && q.v > -10); q.k = 0.8; q.loose = 1; } else if (flag(BOAT) && Math.hypot(q.u - DINGHY.u, q.v - DINGHY.v) < 6.2) q.loose = 1; lay(q); } laid();
-  for (const p of poles.P) p.q = null; stick(); poles.holes.visible = !open; Ship.put(open); burn(!open); boat.k = flag(BOAT) ? 1 : 0; ride(0);
+  for (const p of poles.P) p.q = null; stick(); Ship.put(open); burn(!open); boat.k = flag(BOAT) ? 1 : 0; ride(0);
 }
 function burn(on) {
   const [x, z] = at(...FIRE); if (on && !fire && G.fx) { fire = { x, y: C.ice + 0.42, z, r: 0.75, zone: 'mark' }; G.fx.fires.push(fire); smoke = { x, y: C.ice + 1.3, z, k: 1.1, zone: 'mark' }; G.fx.smokes.push(smoke); }
@@ -170,7 +170,7 @@ export function tick(dt, p) {
     if (broken) { /* they part, and are pushed off by her */ const a = Math.atan2(q.v - SHIP.v, q.u - SHIP.u), s = 0.16 * smooth(0, 3, T.t) * (T.t < 40 ? 1 : 0); q.du += Math.cos(a) * s * dt * (0.5 + q.by); q.dv += (Math.sin(a) * s + 0.1) * dt * (0.5 + q.by); if (h) { const dx = q.u + q.du - h.u, dz = q.v + q.dv - h.v, c = Math.cos(h.yaw), n = Math.sin(h.yaw), lx = dx * c - dz * n, lz = dx * n + dz * c, w = SHIP.W + q.r * 0.75; if (Math.abs(lz) < SHIP.L + 1 && Math.abs(lx) < w && h.v > SHIP.v + 0.5) { const e = (lx < 0 ? -1 : 1) * (w - Math.abs(lx)) * Math.min(1, dt * 3); q.du += c * e; q.dv += -n * e; } } }
     lay(q); moved = true;
   }
-  if (moved) { laid(); stick(); poles.holes.visible = T.state === 'held'; if (broken) for (const c of cracks) c.m.visible = false; }
+  if (moved) { laid(); stick(); }
   if (broken && fire && T.t > 2.5) burn(false);
   boat.k = Math.min(1, boat.k + (T.lines[0] === 2 || T.state !== 'held' ? dt * 0.6 : 0)); if (d < 160) ride(t);
 }

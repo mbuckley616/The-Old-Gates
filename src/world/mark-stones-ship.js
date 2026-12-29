@@ -3,7 +3,7 @@
    you or without you, and lies ever after along the grass under the quay west of the harbour's arches, with a stair hung on the wall to her. Her people sit at a fire on the ice, go up her side when the first
    crack runs, and are aboard from then on. Nobody says anything */
 import { G } from '../game/ctx.js';
-import { fadeTo } from '../game/play.js';
+import { addSpot, fadeTo } from '../game/play.js';
 import { Actor } from '../actors/actor.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
@@ -57,13 +57,22 @@ export const Ship = {
     this.deck = new Deck('mark:stones:ship', 'mark', { out: null, reach: SHIP.L + 6, low: FLOOR }); this.deck.out = solid(this.deck.body, SHIP.L, SHIP.W);
     /* the pan their fire is in */
     { const M = new Mesher(4213), x = C.x + FIRE[0], z = C.z + FIRE[1]; M.at(x, C.ice, z).ink(0x2b2623, SURF.plain, 0.1).drum(0, 0.18, 0, 0.42, 0.62, 0.2, 12, false).drum(0, 0.2, 0, 0.42, 0.42, 0.03, 12); for (let i = 0; i < 3; i++) { const a = i * 2.1; bar(M, [Math.cos(a) * 0.5, 0, Math.sin(a) * 0.5], [Math.cos(a) * 0.4, 0.24, Math.sin(a) * 0.4], 0.035, 0x2b2623, SURF.plain); } for (let i = 0; i < 6; i++) { const a = i * 1.1; bar(M, [Math.cos(a) * 0.42, 0.34 + i * 0.03, Math.sin(a) * 0.42], [-Math.cos(a) * 0.4, 0.4 + i * 0.03, -Math.sin(a) * 0.4], 0.055, 0x4a3a2a); } this.panM = M.mesh('mark:stones:pan'); this.panM.castShadow = true; g.add(this.panM); }
-    this.men = MEN.map((_, i) => new Hand(i)); yield; this.stair = stairs(g, zone); yield;
+    this.men = MEN.map((_, i) => new Hand(i)); yield; this.stair = stairs(g, zone); this.spot = { id: 'mark:stones:aboard', zone: 'mark', x: 0, y: 0, z: 0, r: 1.6, label: 'Climb aboard', when: () => this.near, act: () => this.climb(G.player) }; addSpot(this.spot); this.spot = G.at.spotOf('mark:stones:aboard') || this.spot; yield;
   },
   pan(on) { if (this.panM) this.panM.visible = on; },
   put(home) { this.fresh = true; this.v = 0; this.up = 0; this.t = 0; this.on = 0; this.state = home ? 'home' : 'held'; this.u = SHIP.u; this.w = SHIP.v; this.yaw = 0; this.loose = 0; for (const m of this.men) { m.way = home ? 'aboard' : 'fire'; if (!home) m.sat(); } if (this.stair) this.stair.set(home); this.lies(0); },
   /* the first crack: they are up and over her side */
   rouse() { this.men.forEach((m, i) => { if (m.way === 'fire') { m.way = 'go'; m.wait = 0.5 + i * 0.7; } }); },
   free() { this.rouse(); this.state = 'free'; this.t = 0; this.on = 0; G.sound?.play('mark_ice_groan', { vol: 1, at: _a.set(C.x + SHIP.u, 1, C.z + SHIP.v) }); },
+  /* is somebody standing on her? (one who only stands beside a deck is already carried by it) */
+  holds(p) { if (p.deck !== this.deck || !p.grounded) return false; const l = this.deck.local(p.pos); return l.y > FLOOR - 0.15 && this.deck.out(l.x, l.z) < 0.1; },
+  /* over her side, from the ice, the grass or the water: by the word on the screen, or by a jump at her. `side`: the place of her side by you */
+  side(p) {
+    this.near = false; if (p.dead || p.mode !== 'move' || this.state === 'gone' || this.holds(p) || p.pos.y > 1.1) return; const l = this.deck.local(p.pos), o = this.deck.out(l.x, l.z); if (o > 1.5 || Math.abs(l.z) > SHIP.L * 0.62) return;
+    this.near = true; const s = Math.sign(l.x) || 1; this.deck.world(s * wide(SHIP.W)(l.z / SHIP.L), l.y + 0.2, l.z, _b); this.spot.x = _b.x; this.spot.y = p.pos.y; this.spot.z = _b.z;
+    if (o < 0.95 && !p.grounded && p.vel.y > 0.5) { const dx = _b.x - p.pos.x, dz = _b.z - p.pos.z, d = Math.hypot(dx, dz) || 1; if ((dx * p.fx + dz * p.fz) / d > 0.5) this.climb(p); }
+  },
+  climb(p) { const D = this.deck, l = D.local(p.pos), s = Math.sign(l.x) || 1, z = clamp(l.z, -7.5, 7.5), w = wide(SHIP.W)(z / SHIP.L); D.world(s * (w - 0.75), FLOOR + 0.03, z, _b); p.mantle({ x: _b.x, y: _b.y, z: _b.z }, Math.atan2(-(_b.x - p.pos.x), -(_b.z - p.pos.z))); p.man.rise = gun(z / SHIP.L) - FLOOR + 0.25; p.man.secs = 1.05; },
   /* where she is among the ice, in the cove's metres; or nothing, when she is not */
   among() { return this.state === 'free' || this.state === 'sail' ? { u: this.u, v: this.w, yaw: this.yaw } : null; },
   /* set where she stands now */
@@ -74,14 +83,14 @@ export const Ship = {
     this.deck.set(x, y, z, yaw, pitch, roll, this.fresh); this.fresh = false; this.root.matrix.copy(this.deck.m); this.root.matrixWorldNeedsUpdate = true; void dt;
   },
   tick(dt, p) {
-    if (!this.deck) return; const hour = G.sky ? G.sky.hour : 12, guest = p.deck === this.deck; this.t += dt; if (this.state === 'gone') { this.root.visible = false; this.deck.lift(); for (const m of this.men) m.rig.root.visible = false; this.lamp.dim = 0; if (Math.hypot(p.pos.x - C.x, p.pos.z - C.z) > 260 || this.t > 90) this.home(); return; }
+    if (!this.deck) return; const hour = G.sky ? G.sky.hour : 12, guest = this.holds(p); this.t += dt; if (this.state === 'gone') { this.root.visible = false; this.deck.lift(); for (const m of this.men) m.rig.root.visible = false; this.lamp.dim = 0; if (Math.hypot(p.pos.x - C.x, p.pos.z - C.z) > 260 || this.t > 90) this.home(); return; }
     if (this.state === 'free') { this.loose = smooth(0, 2.2, this.t); if (guest) this.on += dt; const ready = this.men.every((m) => m.way === 'aboard') || this.t > 14; if (ready && (this.on > GO.aboard || this.t > GO.waits)) { this.state = 'sail'; this.t = 0; G.emit('banner', 'The Ship Is Free', guest ? 'She takes you with her to the city' : 'She makes for the city'); } }
     if (this.state === 'sail') {
       this.up = damp(this.up, 1, 0.55, dt); this.v = Math.min(GO.most, this.v + GO.gain * dt * smooth(0, 2, this.t)); this.yaw = 0.95 * smooth(58, 130, this.w); this.u += Math.sin(this.yaw) * this.v * dt; this.w += Math.cos(this.yaw) * this.v * dt;
       if (guest && this.w > GO.fade && !this.landing) { this.landing = true; G.control = false; fadeTo(1, 1.8, () => { this.home(); this.land(p); fadeTo(0, 1.8, () => { G.control = true; this.landing = false; G.emit('banner', 'She Lies in the Harbour', 'Her crew are aboard'); G.emit('save'); }); }); } else if (!guest && this.w > 420) { this.state = 'gone'; this.t = 0; }
     }
-    this.lies(dt); const o = this.deck.pos, d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); this.root.visible = d < 1500; if (d < 130) { this.deck.lay(); this.deck.step(dt); } else if (!guest) this.deck.lift();
-    const s = this.up; this.sail.visible = s > 0.05; this.roll.visible = !this.sail.visible; this.sail.position.y = 2.5 + (YARD - 2.5) * s; this.sail.scale.y = Math.max(0.05, s); this.sail.rotation.y = 0.12 * s; this.rime.visible = this.state !== 'home' && (this.loose || 0) < 0.6; if (!this.rime.visible && this.state === 'free' && !this.shed) { this.shed = true; for (let i = 0; i < 50; i++) { this.deck.world((Math.random() < 0.5 ? -1 : 1) * 2.6, 1.8, (Math.random() - 0.5) * 22, _a); G.fx?.soft.emit(_a.x, _a.y, _a.z, (Math.random() - 0.5) * 2, 0.5, (Math.random() - 0.5) * 2, 0.9, 0.14, 0.92, 0.96, 1, 0.8, 9, 0.4, 0.6); } G.sound?.play('ice_crack', { vol: 0.8, pitch: 1.2, at: _a }); }
+    this.lies(dt); const o = this.deck.pos, d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); this.root.visible = d < 1500; if (d < 130) { this.deck.lay(); this.deck.step(dt); } else this.deck.lift();
+    this.side(p); const s = this.up; this.sail.visible = s > 0.05; this.roll.visible = !this.sail.visible; this.sail.position.y = 2.5 + (YARD - 2.5) * s; this.sail.scale.y = Math.max(0.05, s); this.sail.rotation.y = 0.12 * s; this.rime.visible = this.state !== 'home' && (this.loose || 0) < 0.6; if (!this.rime.visible && this.state === 'free' && !this.shed) { this.shed = true; for (let i = 0; i < 50; i++) { this.deck.world((Math.random() < 0.5 ? -1 : 1) * 2.6, 1.8, (Math.random() - 0.5) * 22, _a); G.fx?.soft.emit(_a.x, _a.y, _a.z, (Math.random() - 0.5) * 2, 0.5, (Math.random() - 0.5) * 2, 0.9, 0.14, 0.92, 0.96, 1, 0.8, 9, 0.4, 0.6); } G.sound?.play('ice_crack', { vol: 0.8, pitch: 1.2, at: _a }); }
     this.deck.world(0, 3.75, -10.2, _a); this.lamp.x = _a.x; this.lamp.y = _a.y; this.lamp.z = _a.z; this.lamp.dim = this.state === 'home' ? U.uNight.value : Math.max(0.55, U.uNight.value);
     for (const m of this.men) m.update(dt, this, d < 110 && (this.state !== 'home' || (hour > 5 && hour < 21.5)));
   },
