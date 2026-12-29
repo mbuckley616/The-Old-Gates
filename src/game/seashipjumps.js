@@ -4,9 +4,9 @@ import { G } from './ctx.js'; import { S, give } from './state.js';
 const made = ['redmouth', 'portclare', 'aurenne'], DOWN = Math.atan2(-0.8, -0.6);   /* (straight before the wind) */
 /* open water with nothing in it for a kilometre and more: south of the way to Aurenne; and east of the vale's mist, on the Crown's round */
 export const SHIPS_START = {
-  trader: { zone: 'sea', x: 1750, z: -6200, yaw: 0.05, v: 14, set: 2, blow: 0.3 }, patrol: { zone: 'sea', x: 2640, z: -1500, yaw: 0.1, v: 14, set: 2, blow: 0.3 }, traderdark: { zone: 'sea', x: 1750, z: -6200, yaw: 0.05, v: 14, set: 2, blow: 0.3 },
-  market: { zone: 'sea', x: 1750, z: -6200, yaw: 0.6, v: 0, set: 0, blow: 0.3 },
-  peoples: { zone: 'sea', x: 1750, z: -6200, yaw: 0.05, v: 0, set: 0, blow: 0.3 },
+  trader: { zone: 'sea', x: 1900, z: -10600, yaw: 0.05, v: 14, set: 2, blow: 0.3 }, patrol: { zone: 'sea', x: 2640, z: -1500, yaw: 0.1, v: 14, set: 2, blow: 0.3 }, traderdark: { zone: 'sea', x: 1900, z: -10600, yaw: 0.05, v: 14, set: 2, blow: 0.3 },
+  market: { zone: 'sea', x: 1900, z: -10600, yaw: 0.6, v: 0, set: 0, blow: 0.3 },
+  peoples: { zone: 'sea', x: 1900, z: -10600, yaw: 0.05, v: 0, set: 0, blow: 0.3 },
   /* she is behind and to the left, and the wind blows from the left bow to the right quarter: round to the left, toward it, she cannot follow */
   raider: { zone: 'sea', x: 3500, z: -2900, yaw: DOWN, v: 15, set: 2, blow: 0.3 },
 };
