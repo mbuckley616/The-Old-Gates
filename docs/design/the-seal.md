@@ -70,20 +70,22 @@ The figure is nearer each time: the far end of the hall at the first, close enou
 | 1 | 0–4 | 0–4 | your hand; the writing comes out of the stone and over you | the same, stammering, and the colour goes |
 | 2 | 4–9 | 4–9 | far back and low: the light runs in to the middle, and down to you | it is dragged down in handfuls, and the seal cries out |
 | 3 | 9–13 | 9–13 | the great hall from its roof, lighting from end to end | the hall's light hauled in from its far end, in jerks; dark behind it |
-| 4 | 13–18 | 13–18 | only what the stone is written in, and a man with nothing written on him, who turns round | the same |
+| 4 | 13–18 | 13–18 | only what the stone is written in; then a ring of light far down it, and he hangs black before it, seen from the floor, and turns round, his face last | the same |
 | 5 | 18–24 | 18–22 | from behind the wheel: it goes free | it sags, and goes dark |
 | 6 | | 22–27 | | the valley outside, in colour, going grey as you look |
 | 7 | 24–28 | 27–30 | your face, at ease, and the power in your hand | your face, which is not, and the power in your hand |
 
 It is the only place in the game where the view leaves the player's hand. It is given back facing the way out. Nothing
-can hurt you in it. What the gate gives is saved in its first instant. Seen once, it can be passed over by holding E.
+can hurt you in it. What the gate gives is saved in its first instant. Nobody can pass it over, ever
+(Michael, 28 Dec 2026: "You should not be able to skip these"; Session 3994).
 
 **What is heard.** The wind stops: that is the loudest thing in it. Then the wind's own piece (Session 3915), whose
-great stroke falls as the hall lights; the wind crossing the hall; near silence, and one low knock as he turns.
+great stroke falls as the hall lights; the wind crossing the hall; near silence, and two low chords on the glass's piano,
+one on the frame he is first drawn and one as his face comes round ("1 or 2 dissonant piano chords"; Session 3994).
 Taken, the same piece is played wrong (`wind-taken.mp3`): out of tune with itself, thinned, and one line left that breaks off.
 
 **Words on the screen, all drafts:** the two of the table above; *Give the light back* (*Your power weakens. The land heals.*);
-*Tear its light out for yourself* after mending (*Your power grows. The land sickens.*); *Hold to pass over*; *The keeper stands
+*Tear its light out for yourself* after mending (*Your power grows. The land sickens.*); *The keeper stands
 between you and the seal.* Michael's own text for the ring ("Strokes have been lengthened since…") is not shown at a
 great gate now, and not changed. It is still the small gate's.
 
@@ -113,8 +115,8 @@ Walk back in with nothing done, and you are on the pool's floor as before. Walk 
 dry. The third view is the Vault from its roof, its writing lit outward from the gate, or hauled in to it; the sixth is the lake and the gate in it, going grey.
 The Vault's writing stays dark after a taking. **First use:** four dry bowls. The Spring fills whichever it reaches, and each sings.
 
-**He does not come.** He has just been met, and a second visit so soon would make him somebody who turns up. He has *been*. In the touch there is
-a gap in the writing in the shape of a man, which moves off and closes as it is looked at. And at the edge of the way, within reach of anybody who walks by, stands a piece of his black stone, its face to one who
+**He does not come to talk.** He has just been met, and a second visit so soon would make him somebody who turns up. He has *been*. In the touch he
+is seen as he is at the Wind gate, before the ring of light (Session 3994; it was a gap in the writing in the shape of a man, and it looked comical), and when it is over nobody is there. And at the edge of the way, within reach of anybody who walks by, stands a piece of his black stone, its face to one who
 is leaving, that can be read. It says one of three things, by what was done to the wind's: mended, *I want to see whether you do it twice*; taken, *I would ask you to notice that it is
 easier*; neither, *I will come and look*. Each is two breaths long and none says who he is. All three are drafts. So the figure is still nearer at the next gate where he stands.
 
