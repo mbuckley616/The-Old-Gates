@@ -923,20 +923,21 @@ export function shape(spec, Q) {
   /* what hangs from the belt: the coat's skirt, a long skirt, an apron (actors/figure-wear.js) */
   M.tag = 'body'; const at = [M.pos.length, 0, Infinity]; W.skirts(); at[1] = M.pos.length; if (W.apronAt) at[2] = W.apronAt; M.tag = null;
   /* the belt, on the hips and lower before than behind, with its buckle */
+  const out = wo && s.skirt === 'tunic' ? 0.008 : 0;   /* (a woman's waist goes in and a tunic's skirt does not, and hid her belt; Session 4102) */
   if (lin) { if (!s.float) B.waist(); }
   else if (!s.float && ragBody) {
     /* in rags a cord for a belt, knotted at the side, its two ends hanging */
     const cord = C(s.cord || 0x86714c), cy = [1.064, 1.062, 1.044, 1.042], co = [0.002, 0.008, 0.008, 0.002];
-    M.loft(cy, seg + 6, (y, c, sn, j) => { const dip = -0.012 * Math.max(0, -sn), p0 = trunk(y + dip, c, sn), l = Math.hypot(p0[0], p0[2]) || 1, o = co[j] + 0.004; return { p: [p0[0] * (1 + o / l), y + dip, p0[2] * (1 + o / l)], c: mul(worn(cord, p0, 0.1), j === 2 ? 0.8 : 1), w: { hips: 0.85, spine: 0.15 } }; });
-    const kz = trunk(1.04, 0.45, -0.89), kw = { hips: 0.85, spine: 0.15 };
+    M.loft(cy, seg + 6, (y, c, sn, j) => { const dip = -0.012 * Math.max(0, -sn), p0 = trunk(y + dip, c, sn), l = Math.hypot(p0[0], p0[2]) || 1, o = co[j] + 0.004 + out; return { p: [p0[0] * (1 + o / l), y + dip, p0[2] * (1 + o / l)], c: mul(worn(cord, p0, 0.1), j === 2 ? 0.8 : 1), w: { hips: 0.85, spine: 0.15 } }; });
+    const kz = trunk(1.04, 0.45, -0.89); kz[2] -= out; const kw = { hips: 0.85, spine: 0.15 };
     M.box([kz[0], 1.04, kz[2] - 0.012], [0.014, 0.013, 0.008], cord, kw, -0.3);
     M.box([kz[0] - 0.006, 0.985, kz[2] - 0.016], [0.006, 0.046, 0.004], mul(cord, 0.92), { hips: 0.7, thighR: 0.3 }, -0.3); M.box([kz[0] + 0.012, 0.997, kz[2] - 0.014], [0.006, 0.034, 0.004], mul(cord, 0.8), { hips: 0.7, thighR: 0.3 }, -0.3);
     /* and a patch on the skirt's front and one on the breast, each sewn on a little askew */
     if (Q.extras >= 1) { const pc = C(s.patch || 0x6f6654); M.box([-0.062 * k, 0.87, -0.151 * k], [0.036, 0.042, 0.004], pc, { hips: 0.6, thighL: 0.4 }, 0.1); const bp = trunk(1.27, -0.5, -0.86); M.box([bp[0], 1.27, bp[2] - 0.004], [0.03, 0.028, 0.004], mul(pc, 1.08), { chest: 0.7, spine: 0.3 }, 0.5); }
   } else if (!s.float) {
     const by = [1.078, 1.076, 1.034, 1.032], bo = [0.004, 0.011, 0.011, 0.004];
-    M.loft(by, seg + 6, (y, c, sn, j) => { const dip = -0.012 * Math.max(0, -sn), p0 = trunk(y + dip, c, sn), l = Math.hypot(p0[0], p0[2]) || 1, o = bo[j] + 0.004; return { p: [p0[0] * (1 + o / l), y + dip, p0[2] * (1 + o / l)], c: worn(leather, p0, 0.08), w: { hips: 0.85, spine: 0.15 } }; });
-    const bz = trunk(1.04, 0, -1)[2] - 0.017;
+    M.loft(by, seg + 6, (y, c, sn, j) => { const dip = -0.012 * Math.max(0, -sn), p0 = trunk(y + dip, c, sn), l = Math.hypot(p0[0], p0[2]) || 1, o = bo[j] + 0.004 + out; return { p: [p0[0] * (1 + o / l), y + dip, p0[2] * (1 + o / l)], c: worn(leather, p0, 0.08), w: { hips: 0.85, spine: 0.15 } }; });
+    const bz = trunk(1.04, 0, -1)[2] - 0.017 - out;
     M.box([0, 1.043, bz], [0.024, 0.021, 0.004], trim, { hips: 0.85, spine: 0.15 });
     if (Q.extras >= 1) M.box([0, 1.043, bz - 0.003], [0.014, 0.012, 0.003], mul(leather, 0.7), { hips: 0.85, spine: 0.15 });
     if (Q.extras >= 1) {
