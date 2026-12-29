@@ -135,6 +135,16 @@ export const FINN = {
   },
 };
 
+/* what is left to say when each has said all their own (Session 4096): one short line for a place, by where the ship is, and then nothing until she is somewhere else. `sea`, `quay`: said in turn,
+   the next each time; `night` and `fog` before either */
+export const MORE = {
+  gervase: { sea: ['She’s dry below. I’ve just looked.', 'Listen to that rudder. That’s good work, that is.', 'My knees say rain. My knees are usually wrong.'], quay: ['I’ve checked the lines. You tie a fair knot.', 'She looks well from the quay. I went and stood there.'], night: ['I’ll sleep when she does.'], fog: ['Go slowly. I’ve no more planks that long.'] },
+  sera: { sea: ['Nothing yet. I’ll shout.', 'Three gulls. One of them has a plan.', 'Clear all round. I’ve looked twice.'], quay: ['Quiet here. I counted who came and went.', 'I’m watching the plank. Go and buy something.'], night: ['I can hear better than I can see. Go on.'], fog: ['I can’t see my own hand. Keep talking to me.'] },
+  idir: { sea: ['Hold on to something. I’m carrying a hot pot.', 'The stove slides when you turn. Turn less.', 'I’ve got limes for a month. Don’t tell Gervase.'], quay: ['The bread here is good. I’m not happy about it.', 'I’ve been to the market. We’re rich in onions.'], night: ['There’s soup left, if you’re up late.'], fog: ['I’ll bang a pot. Somebody might bang back.'] },
+  mildred: { sea: ['Good wind. I’d rob somebody, on a day like this.', 'I’ve tied that rope my way. It’s better.', 'I miss shouting. Give me a reason.'], quay: ['Nobody here has recognised me. I’m a little hurt.', 'I paid for a drink. Paid! With money!'], night: ['I used to do my best work at this hour.'], fog: ['I never raided in fog. You hit things.'] },
+  wilf: { sea: ['I’m not looking down. I’m fine if I don’t look down.', 'Eleven coils of rope. There were eleven yesterday too.', 'It’s lovely out here. I’m holding on to the rail.'], quay: ['I’ve paid one of them. He was very surprised.', 'I like a quay. It stays where you left it.'], night: ['I counted the stars. I lost my place.'], fog: ['Would you mind if I stood near you?'] },
+};
+
 /* said where one is not stopped to hear it: a line in quotes at the edge of the picture, with who says it */
 export const SAID = {
   start: ['Gervase', 'She pulls a bit to the left. She always has.'],
