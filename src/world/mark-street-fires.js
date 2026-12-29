@@ -2,7 +2,7 @@
    person who knows the city knows by the fire how high they have climbed. The fish-smoke; the market; the warm trough; the ring of posts; the captains'.
    The frame is mark-street-draw.js's. Every one lies about x 20.5, w 21 m behind its terrace's edge */
 import { shelter } from './shelter.js';
-import { M, SNOW, TIMBER, STONE, IRON, GOLD, ICE, WATER, at, deck, edge, lerp, pick, post, spire, gable, cutout, BEASTS, OF, banner, logs, icicle } from './mark-street-draw.js';
+import { M, SNOW, TIMBER, STONE, IRON, GOLD, ICE, WATER, at, deck, edge, lerp, pick, post, spire, gable, cutout, BEASTS, OF, HEAD, banner, logs, icicle } from './mark-street-draw.js';
 
 const PI = Math.PI, HIDES = [0x8a6a48, 0xb9a58a, 0x5f4a38, 0x7a6048], COD = [0xb8ad94, 0xa59a80, 0xc9c0aa];
 export const FX = 20.5, FZ = (k) => edge(k) - 21;
@@ -50,7 +50,7 @@ const PLACES = {
   /* 5. the ring of posts: twelve carved trunks, each with a beast's head at its top, seats in a round two deep, a shallow roof with its middle open to the sky */
   5(S, x, z, y) {
     const { b, t, K } = S, R = 7.2, E = y + 4.0, Y = floor(S, x - 5.0, x + 5.0, z - 5.0, z + 5.0, y); ring(S, x, Y, z, 1.7, 0.5);
-    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * PI * 2, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; b.ink(pick([0x54392a, 0x3a2b20, 0x6b4a32], S.r), M.carved, 0.04).drum(X, y, Z, 0.36, 0.28, E + 0.5 - y, 8); b.ink(0x75777c, M.plain).drum(X, y - 0.1, Z, 0.56, 0.5, 0.3, 8); for (const h of [1.1, 2.9]) t.ink(GOLD, M.iron).drum(X, y + h, Z, 0.36, 0.36, 0.08, 8, false); K.round(X, Z, 0.4, y - 0.2, E); const o = 1.15; b.ink(TIMBER[2], M.carved).beam(X, E + 0.1, Z, X + Math.cos(a) * o, E + 0.55, Z + Math.sin(a) * o, 0.2, 0.24).beam(X + Math.cos(a) * o, E + 0.55, Z + Math.sin(a) * o, X + Math.cos(a) * (o + 0.75), E + 0.42, Z + Math.sin(a) * (o + 0.75), 0.13, 0.15); }
+    for (let i = 0; i < 12; i++) { const a = (i + 0.5) / 12 * PI * 2, X = x + Math.cos(a) * R, Z = z + Math.sin(a) * R; b.ink(pick([0x54392a, 0x3a2b20, 0x6b4a32], S.r), M.carved, 0.04).drum(X, y, Z, 0.36, 0.28, E + 0.5 - y, 8); b.ink(0x75777c, M.plain).drum(X, y - 0.1, Z, 0.56, 0.5, 0.3, 8); for (const h of [1.1, 2.9]) t.ink(GOLD, M.iron).drum(X, y + h, Z, 0.36, 0.36, 0.08, 8, false); K.round(X, Z, 0.4, y - 0.2, E); const o = 1.15; b.ink(TIMBER[2], M.carved).beam(x + Math.cos(a) * (R - 0.4), E + 0.2, z + Math.sin(a) * (R - 0.4), x + Math.cos(a) * (R + o), E + 0.42, z + Math.sin(a) * (R + o), 0.2, 0.2); cutout(b, HEAD, x + Math.cos(a) * (R + o + 0.4), E + 0.44, z + Math.sin(a) * (R + o + 0.4), { k: 0.62, dir: -a, th: 0.15, col: TIMBER[2] }); }
     spire(S, x, z, 12, [[R + 0.9, E], [5.0, E + 1.7], [2.6, E + 2.6]], { rot: PI / 12, from: 0.22 }); const q12 = (rr, h, a) => [x + Math.cos(a) * rr, h, z + Math.sin(a) * rr];
     for (const [rr, h] of [[3.7, 0.46], [5.1, 0.86]]) for (let i = 0; i < 12; i++) { if (i === 2 || i === 3 || i === 8 || i === 9) continue; const a = (i + 0.06) / 12 * PI * 2, c = (i + 0.94) / 12 * PI * 2, i0 = rr - 0.34, o0 = rr + 0.34; b.ink(TIMBER[4], M.grain, 0.08).quad(...q12(i0, Y + h, a), ...q12(i0, Y + h, c), ...q12(o0, Y + h, c), ...q12(o0, Y + h, a)).quad(...q12(o0, Y + h, a), ...q12(o0, Y + h, c), ...q12(i0, Y + h, c), ...q12(i0, Y + h, a), 0.6, 0.6).ink(TIMBER[0], M.board).quad(...q12(i0, Y, a), ...q12(i0, Y, c), ...q12(i0, Y + h, c), ...q12(i0, Y + h, a), 0.6, 1).quad(...q12(o0, Y - 0.1, c), ...q12(o0, Y - 0.1, a), ...q12(o0, Y + h, a), ...q12(o0, Y + h, c), 0.6, 1); const m = (a + c) / 2, p = q12(rr, 0, m); K.round(p[0], p[2], 0.55, Y, Y + h - 0.02); if (S.r() < 0.4) { const e = 0.09; t.ink(pick(HIDES, S.r), M.hide).quad(...q12(i0 - 0.03, Y + h + 0.03, a + e), ...q12(i0 - 0.03, Y + h + 0.03, c - e), ...q12(o0 + 0.02, Y + h + 0.03, c - e), ...q12(o0 + 0.02, Y + h + 0.03, a + e)).quad(...q12(i0 - 0.03, Y + h - 0.22, a + e), ...q12(i0 - 0.03, Y + h - 0.22, c - e), ...q12(i0 - 0.03, Y + h + 0.03, c - e), ...q12(i0 - 0.03, Y + h + 0.03, a + e)); } }
     roofed(5, 'wood', 6.2, 6.2, E, 0); return { smoke: [x, E + 2.4, z, 1.6] };
@@ -72,7 +72,7 @@ function lean(S, x0, x1, z0, y0, z1, y1) { const { b, K, r } = S, n = 6; for (le
 /* the place on terrace k: draws it, and says what burns, smokes and is lit there */
 export function place(S, k, out) {
   const y = deck(k), z = FZ(k), q = PLACES[k](S, FX, z, y), W = (x, Y, zz) => { const [X, Z] = at(x, zz); return { x: X, y: Y, z: Z }; };
-  for (const [x, dz, r] of BURNS[k]) out.fires.push({ ...W(x, y + 0.62, z + dz), r });
+  for (const [x, dz, r] of BURNS[k]) out.fires.push({ ...W(x, y + 0.75 + r * 0.35, z + dz), r: r * 1.6 });
   { const [x, Y, zz, kk] = q.smoke; out.smokes.push({ ...W(x, Y, zz), k: kk * 0.8, tall: 1.1 }); }
   for (const [x, Y, zz] of q.steam || []) out.smokes.push({ ...W(x, Y, zz), k: 0.7, s: 0.8, mist: true }); for (const [x, Y, zz] of q.lamps || []) { const p = W(x, Y, zz); out.lit.push([p.x, p.y, p.z, 1, 0.62, 0.28, 8]); }
   /* the sign of it: its beast on a post by the stair's foot side, and its colours on the wall behind */

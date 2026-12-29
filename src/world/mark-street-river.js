@@ -27,7 +27,7 @@ function foam(B, x, y, z, rx, rz) { const c = B.pos.length / 3, N = 18, V = 4; B
 
 /* the way each fall goes: off the lip of terrace k's wall, thrown a little out */
 const G9 = 9.8, V0 = 2.3;
-function over(P, y0, z0, y1, w, v = V0) { const T = Math.sqrt(2 * (y0 - y1) / G9); for (let i = 1; i <= 13; i++) { const t = T * (i / 13) ** 0.8; P.push([RX, y0 - G9 * t * t / 2, z0 + v * t, w * (1 + 0.012 * (G9 * t * t / 2))]); } return z0 + v * T; }
+function over(P, y0, z0, y1, w, v = V0, x = RX) { const T = Math.sqrt(2 * (y0 - y1) / G9); for (let i = 1; i <= 13; i++) { const t = T * (i / 13) ** 0.8; P.push([x, y0 - G9 * t * t / 2, z0 + v * t, w * (1 + 0.012 * (G9 * t * t / 2))]); } return z0 + v * T; }
 
 export function water(g) {
   const B = { pos: [], uv: [], steep: [], kick: [], idx: [] }, mist = [];
@@ -35,7 +35,7 @@ export function water(g) {
   { const y0 = KEEP.y - 0.9, z0 = KEEP.door + 0.4, P = [[RX, y0, z0 - 4.5, 2.6], [RX, y0 - 0.05, z0 - 2, 2.7], [RX, y0 - 0.12, z0, 2.8]]; for (let i = 1; i <= 24; i++) { const t = i / 24 * 3.1, z = z0 + 3.4 * t, fall = y0 - G9 * t * t / 2, [wx, wz] = at(RX, z), rock = z < edge(6) - DEEP ? Land.heightAt(wx, wz) + 0.7 : top(6), y = Math.max(fall, rock, top(6)); P.push([RX, Math.min(y, P[P.length - 1][1] - 0.02), z, 2.8 + 0.03 * i]); if (y <= top(6) + 0.01) break; } run(B, 'keep', P); const e = P[P.length - 1]; foam(B, RX, top(6) + 0.05, e[2], 4, 4.2); mist.push([RX, top(6), e[2]]); }
   for (let k = 6; k >= 2; k--) { const y = top(k), P = []; for (let i = 0; i <= 12; i++) P.push([RX + Math.sin(i * 1.1 + k) * 0.35, y - 0.001 * i, lerp(edge(k) - DEEP + (k === 6 ? 0 : 2), edge(k) + (k === 2 ? 0.6 : 0), i / 12), k === 2 ? 4.2 : 2.9]); if (k > 2) { const z = over(P, y, edge(k), top(k - 1), 2.9); foam(B, RX, top(k - 1) + 0.05, z, 4.1, 3.9); mist.push([RX, top(k - 1), z]); } run(B, String(k), P); }
   /* what is led off to each wheel, along a trough and onto its buckets */
-  for (const w of WHEELS) { const y = deck(w.k) + 0.02, P = []; for (let i = 0; i <= 6; i++) P.push([w.x, y - 0.04 * i, lerp(edge(w.k) - 3.4, w.z - 0.3, i / 6), 0.55]); over(P, y - 0.24, w.z - 0.3, w.y - w.r * 0.2, 0.62, 2.8); run(B, 'wheel' + w.k, P); P.length = 0; const y1 = deck(w.k - 1) + LIFT; foam(B, w.x, y1 - 0.12, w.z + 2.4, 1.3, 2.2); }
+  for (const w of WHEELS) { const y = deck(w.k) + 0.02, P = []; for (let i = 0; i <= 6; i++) P.push([w.x, y - 0.04 * i, lerp(edge(w.k) - 3.4, w.z - 0.3, i / 6), 0.55]); over(P, y - 0.24, w.z - 0.3, w.y - w.r * 0.2, 0.62, 2.8, w.x); run(B, 'wheel' + w.k, P); P.length = 0; const y1 = deck(w.k - 1) + LIFT; foam(B, w.x, y1 - 0.12, w.z + 2.4, 1.3, 2.2); }
   const geo = new THREE.BufferGeometry(), f = (a, n) => new THREE.Float32BufferAttribute(a, n); geo.setAttribute('position', f(B.pos, 3)); geo.setAttribute('uv', f(B.uv, 2)); geo.setAttribute('aSteep', f(B.steep, 1)); geo.setAttribute('aKick', f(B.kick, 1)); geo.setIndex(B.idx);
   { const a = geo.attributes.position; for (let i = 0; i < a.count; i++) { const [X, Z] = at(a.getX(i), a.getZ(i)); a.setXYZ(i, X, a.getY(i), Z); } } geo.computeVertexNormals(); geo.computeBoundingSphere();
   const m = new THREE.Mesh(geo, fallsMaterial()); m.name = 'mark:street:river'; m.renderOrder = 2; m.matrixAutoUpdate = false; g.add(m);
