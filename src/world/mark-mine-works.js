@@ -78,7 +78,7 @@ const R3 = (k) => (Math.random() - 0.5) * k;
 function dust(x, y, z, n, sp) { const F = G.fx; if (F) for (let i = 0; i < n; i++) F.soft.emit(x + R3(1.6), y + 0.1, z + R3(1.6), R3(sp * 2), 0.4 + Math.random() * sp * 0.6, R3(sp * 2), 0.9 + Math.random() * 0.8, 0.3, 0.42, 0.41, 0.42, 0.42, 0.2, 1.4, 0.9); }
 export const Falls = { on: [], pool: [], next: 9, rain: 0, n: 0, hits: 0, off: false };
 function* makeRocks(g) {
-  for (let k = 0; k < 5; k++) { const M = new Mesher(4030 + k), G0 = new THREE.IcosahedronGeometry(0.95, 1), A = G0.attributes.position, r = rng('mark:mine:rock:' + k), J = new Map(), at = (i) => { const v = [A.getX(i), A.getY(i), A.getZ(i)], q = v.map((n) => n.toFixed(2)).join(); if (!J.has(q)) J.set(q, 0.72 + 0.4 * r()); return v.map((n) => n * J.get(q)); }; for (let i = 0; i < A.count; i += 3) { M.ink([0x57565a, 0x4b4a4f, 0x626066, 0x6a4a3a][Math.floor(r() * 4)], SURF.stone, 0.08); M.tri(at(i), at(i + 1), at(i + 2)); } const m = M.mesh('mark:mine:falling'); m.visible = false; m.matrixAutoUpdate = true; m.castShadow = true; g.add(m); Falls.pool.push(m); }
+  for (let k = 0; k < 5; k++) { const M = new Mesher(4030 + k), G0 = new THREE.IcosahedronGeometry(0.95, 1), A = G0.attributes.position, r = rng('mark:mine:rock:' + k), J = new Map(), at = (i) => { const v = [A.getX(i), A.getY(i), A.getZ(i)], q = v.map((n) => n.toFixed(2)).join(); if (!J.has(q)) J.set(q, 0.72 + 0.4 * r()); return v.map((n) => n * J.get(q)); }; for (let i = 0; i < A.count; i += 3) { M.ink([0x57565a, 0x4b4a4f, 0x626066, 0x6a4a3a][Math.floor(r() * 4)], SURF.plain, 0.08); M.tri(at(i), at(i + 1), at(i + 2)); } const m = M.mesh('mark:mine:falling'); m.visible = false; m.matrixAutoUpdate = true; m.castShadow = true; g.add(m); Falls.pool.push(m); }
   yield;
 }
 /* one is begun over a place: knocks, dust, then the stone */
@@ -88,7 +88,7 @@ export function bring(x, z) {
 }
 function runFalls(p, dt) {
   const F = Falls, low = p.pos.y < P.LEDGE - 2 && p.pos.z > P.PASS.z1; F.rain = Math.max(0, F.rain - dt);
-  if (low && !p.dead && !F.off && G.control !== false) { F.next -= dt; if (F.next <= 0) { const r = rng('mark:mine:fall:' + S.w.day + ':' + F.n++), [a, b] = F.rain > 0 ? FALL.rain : FALL.near; F.next = a + (b - a) * r(); const lead = 1.5; if (!bring(p.pos.x + p.vel.x * lead + (r() - 0.5) * 2.4, p.pos.z + p.vel.z * lead + (r() - 0.5) * 2.4) && !bring(p.pos.x + (r() - 0.5) * 3, p.pos.z + (r() - 0.5) * 3)) F.next = 0.8; } }
+  if (low && !p.dead && !F.off && G.control !== false) { F.next -= dt; if (F.next <= 0) { const r = rng('mark:mine:fall:' + S.w.day + ':' + F.n++), [a, b] = F.rain > 0 ? FALL.rain : FALL.near; F.next = a + (b - a) * r(); const lead = 2.8; if (!bring(p.pos.x + p.vel.x * lead + (r() - 0.5) * 2.4, p.pos.z + p.vel.z * lead + (r() - 0.5) * 2.4) && !bring(p.pos.x + (r() - 0.5) * 3, p.pos.z + (r() - 0.5) * 3)) F.next = 0.8; } }
   for (let i = F.on.length - 1; i >= 0; i--) {
     const f = F.on[i]; f.t += dt; f.puff -= dt; if (f.puff <= 0 && G.fx) { f.puff = 0.06; const y = f.y + 0.5 + Math.random() * 7; G.fx.soft.emit(f.x + R3(1.4), y, f.z + R3(1.4), 0, -3.5, 0, 0.8, 0.09, 0.62, 0.6, 0.58, 0.55, 0, 0.6, 0.5); if (f.t < FALL.warn + 0.4) G.fx.soft.emit(f.x + R3(1.8), f.y + 0.1, f.z + R3(1.8), R3(1), 0.3, R3(1), 0.7, 0.14, 0.5, 0.48, 0.46, 0.4, 0, 1, 0.9); }
     if (f.t < FALL.warn) continue; if (!f.h) f.h = f.top; f.v += FALL.g * dt; f.h -= f.v * dt; f.m.visible = true; f.m.position.set(f.x, f.h + 0.7, f.z); f.m.rotation.set(f.t * f.spin[0], 0, f.t * f.spin[1]);
@@ -101,5 +101,5 @@ export function stillFalls() { for (const f of Falls.on) f.m.visible = false; Fa
 
 export function* works(g, zone) { yield* makeCage(g, zone); yield* makeWeight(g); yield* makeRocks(g); }
 /* the light down here is what they carried down, the same at noon and midnight; the blade takes more of it, and all but burns when it rings */
-export function lights() { const u = rock.userData.u, a = adamant.userData.u, f = 1 + 0.03 * Math.sin(G.t * 7.3) + 0.02 * Math.sin(G.t * 11.9), k = weight.ring; u.uLampCol.value.set(1.5 * f, 0.98 * f, 0.6 * f); u.uSkyIn.value.set(0, 0, 0); a.uLampCol.value.set(lerp(1.7, 3.4, k), lerp(1.75, 5.2, k), lerp(1.45, 4, k)); a.uSkyIn.value.set(0, 0, 0); }
+export function lights() { const u = rock.userData.u, a = adamant.userData.u, f = 1 + 0.03 * Math.sin(G.t * 7.3) + 0.02 * Math.sin(G.t * 11.9), k = weight.ring; u.uLampCol.value.set(1.25 * f, 0.95 * f, 0.7 * f); u.uSkyIn.value.set(0, 0, 0); a.uLampCol.value.set(lerp(1.0, 3.2, k), lerp(1.0, 5, k), lerp(0.86, 3.8, k)); a.uSkyIn.value.set(0, 0, 0); }
 export function run(p, dt) { runCage(p, dt); runWeight(p, dt); runFalls(p, dt); lights(); }

@@ -11,7 +11,7 @@ import { yard, turnYard } from './mark-mine-yard.js';
 import { under } from './under.js';
 
 const { ID, HEAD, HILL, CAGE, FOOT, SHELF, GALLERY, OLD, WINCH } = P, NAME = 'The Iron Mine';
-const LIGHT = { amb: [0.34, 0.33, 0.36], ambI: 0.5, gnd: [0.12, 0.1, 0.09], fog: [0.018, 0.018, 0.021], fogD: 0.0075, key: [1, 0.76, 0.5], keyI: 0.3, dir: [0.2, 0.9, 0.35], rim: [0.1, 0.12, 0.12], fill: 0.4 };
+const LIGHT = { amb: [0.62, 0.58, 0.56], ambI: 0.95, gnd: [0.26, 0.22, 0.2], fog: [0.018, 0.018, 0.021], fogD: 0.0075, key: [1, 0.76, 0.5], keyI: 0.75, dir: [0.2, 0.9, 0.35], rim: [0.1, 0.12, 0.12], fill: 0.75 };
 const inTop = { x: CAGE.x, z: CAGE.z + 0.3, yaw: 0, y: CAGE.top + 0.05, name: NAME }, inOld = { x: OLD.end + 1.6, z: (OLD.z0 + OLD.z1) / 2, yaw: -Math.PI / 2, y: OLD.top + 0.02, name: NAME };
 const out = (play, at, name) => play.enterZone('mark', { x: at.x, z: at.z, yaw: at.yaw, y: at.y ?? P.YARD.y, name });
 export const down = (play) => { cageFrom(true); play.enterZone(ID, inTop); };
@@ -24,7 +24,7 @@ const ROOM = {
   tick(p, dt) { run(p, dt); },
   foes: () => [{ id: 'mark:mine:old:0', kind: 'dead', family: 'gate', zone: ID, x: -2.6, z: -44.4, y: FOOT, yaw: Math.PI }, { id: 'mark:mine:old:1', kind: 'dead', family: 'gate', zone: ID, x: 3.2, z: -45.2, y: FOOT, yaw: Math.PI + 0.3, way: 'wall' }, { id: 'mark:mine:old:2', kind: 'dead', family: 'gate', zone: ID, x: -6.2, z: -40.6, y: FOOT, yaw: Math.PI / 2 }],
   doors: () => [
-    { id: ID + ':in', zone: 'mark', x: HEAD.x, z: HEAD.z - 1.6, y: P.YARD.y, r: 2.4, label: 'Get in the cage, and go down', door: true, act: (q, play) => down(play) },
+    { id: ID + ':in', zone: 'mark', x: P.YARD.x, z: P.YARD.z + 1.6, y: P.YARD.y, r: 2.6, label: 'Get in the cage, and go down', door: true, act: (q, play) => down(play) },
     { id: ID + ':out', zone: ID, x: CAGE.x, z: CAGE.z, y: 0, r: 1.5, label: 'Go up in the cage', door: true, when: () => Cage.y === 0 && !Cage.up, act: (q, play) => { Cage.to = CAGE.top; Cage.up = () => { cageFrom(false); out(play, HEAD, 'The Mark'); }; } },
     { id: ID + ':old-in', zone: 'mark', x: HILL.x, z: HILL.z - 0.6, y: HILL.y, r: 1.9, label: 'Go in: an old stone door', door: true, act: (q, play) => { cageFrom(false); play.enterZone(ID, inOld); } },
     { id: ID + ':old-out', zone: ID, x: OLD.end + 0.9, z: inOld.z, y: OLD.top, r: 1.7, label: 'Go out to the hillside', door: true, act: (q, play) => out(play, { ...HILL, yaw: Math.PI }, 'The Mark') },

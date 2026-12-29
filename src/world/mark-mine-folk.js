@@ -22,7 +22,7 @@ const _a = new THREE.Vector3(), LEVEL = STEPS.find((s) => s.id === 'adamant').le
 const HIDE = { sleeve: 0x6a5a48, trousers: 0x2e2a28, boots: 0x1f1814, leather: 0x3a2a1c, trim: 0x3a3028, skirt: 'tunic' };
 const WHO = [
   { id: 'hew0', x: -31.2, z: 15.2, yaw: Math.PI / 2, tool: 'hammer', look: { ...HIDE, tunic: 0x4a4440, skin: 0xb88660, hair: 0x5a3a1e, hairStyle: 'short', beard: 0x5a3a1e, bulk: 1.12, faceSeed: 11 } },
-  { id: 'hew1', x: -31, z: 18.9, yaw: Math.PI / 2 - 0.2, tool: 'hammer', look: { ...HIDE, tunic: 0x5a4434, skin: 0xc9966f, hair: 0x8a5a2a, hairStyle: 'tail', bulk: 1, woman: true, faceSeed: 12 } },
+  { id: 'hew1', x: -28.2, z: 19.2, yaw: Math.PI / 2 - 0.2, tool: 'hammer', look: { ...HIDE, tunic: 0x5a4434, skin: 0xc9966f, hair: 0x8a5a2a, hairStyle: 'tail', bulk: 1, woman: true, faceSeed: 12 } },
   { id: 'tub', x: -20, z: P.RAIL, walks: [-26.5, -5], look: { ...HIDE, tunic: 0x3e4a4e, skin: 0xd0a482, hair: 0x2a1c14, hairStyle: 'short', bulk: 0.96, faceSeed: 13 } },
   { id: 'breaker', x: P.BENCH.x - 0.3, z: P.BENCH.z + 0.95, yaw: 0, tool: 'hammer', bench: true, name: 'The breaker', title: 'At the bench', look: { ...HIDE, tunic: 0x2c4a40, apron: 0x33271c, sleeve: 0x7a6a52, skin: 0xc09070, hair: 0xb8b4aa, hairStyle: 'bun', woman: true, bulk: 1.06, shoulders: 1.08, faceSeed: 14 } },
 ];
