@@ -9,6 +9,7 @@ import { clamp } from '../core/util.js';
 import { Hew, KINDS, hewn } from './mark-loch-stone.js';
 import { HERE as AT, INK } from './mark-gatehall-shell.js';
 import { ID, MID, NORTH, REST, FLAG3 } from './mark-gatehall-plan.js';
+import { giantRow, GIANT } from './mark-gatehall-fight.js';
 
 const H = 1.5, E = -Math.PI / 2, W = Math.PI / 2, SO = Math.PI, PRE = 'mark:gatehall:garg:';
 /* `way`: x and z it keeps to while it fights. One by the head of the bridge, one before the second weight, one on the walk by the third */
@@ -30,12 +31,12 @@ for (const q of SLEEP) {
     wakes(f, t) { if (Math.abs(t.pos.y - q.y) > 3) return false; const d = Math.hypot(t.pos.x - q.x, t.pos.z - q.z), v = Math.hypot(t.vel.x, t.vel.z), hit = t.act && t.hitting && t.hitting() && t.act.hit && t.act.hit.size; return d < (hit ? WAKE.noise : t.sneak ? WAKE.creep : v > 6.3 ? WAKE.run : WAKE.walk); },
   };
 }
-export const who = () => (flag(FLAG3) ? [] : [
+export const who = () => (flag(FLAG3) ? giantRow() : [
   ...SLEEP.map((q) => ({ id: q.id, kind: 'gargoyle', x: q.x, z: q.z, y: q.y, yaw: q.yaw, hp: q.hp, power: 13 })),
   { id: 'mark:gatehall:troll:0', kind: 'troll', x: -84, z: 20, y: 0, yaw: SO }, { id: 'mark:gatehall:troll:1', kind: 'troll', x: 76, z: -91, y: 0, yaw: W },
 ].map((r) => ({ ...r, zone: ID })));
 /* and as the mountain leaves his hands, whoever is still about in it and is not at you is gone */
-export function clear() { const p = G.player; for (const f of [...G.foes]) if (f.zone === ID && !f.dead && f.dist(p) > 25) { f.release(); f.dispose(); for (const l of [G.foes, G.actors]) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); } } }
+export function clear() { const p = G.player; for (const f of [...G.foes]) if (f.zone === ID && !f.dead && f.id !== GIANT /* (he is made a moment before this is asked) */ && f.dist(p) > 25) { f.release(); f.dispose(); for (const l of [G.foes, G.actors]) { const i = l.indexOf(f); if (i >= 0) l.splice(i, 1); } } }
 export const CHEST = { id: 'mark:gatehall:chest', x: 86, z: -90, y: 0, yaw: W, reach: 3 };
 
 /* the fire, and where one wakes who fell anywhere in the hall after resting at it */

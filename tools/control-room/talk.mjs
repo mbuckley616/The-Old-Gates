@@ -90,6 +90,9 @@ function words(K) {
     if (/^liftJob\(\) === 'given'$/.test(a)) return 'after you gave the wreck’s rope to the lift, before you take it up';
     if (a === 'inAct') return 'in a new game'; if (a === '!inAct') return 'in a game begun before 28 December';   /* the ring gives another thing on each road (Session 3933) */
     if (a === '!!townHere()') return '';   /* the way is told only in a town, and that is where they are (game/askway.js; Session 3787) */
+    /* the island's mine (world/mark-mine-folk.js; Session 4053), and Edna's errand to Oswin (game/act-one-talk.js; Session 4058) */
+    if (a === 'S.c.level >= LEVEL') return 'at the level adamant asks for, or over'; if (a === 'S.c.level < LEVEL') return 'under the level adamant asks for'; if (a === 'last') return 'once she has made you something'; if (a === 'leave()') return 'when the captains have given you leave to use the weight';
+    if (a === 'sent()') return 'if Edna has asked you to see to him'; if (a === '!sent()') return 'if Edna has not asked you to see to him'; if (a === '!!S.c.met.edna_oswin') return 'once Edna has asked you to see to him';
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
