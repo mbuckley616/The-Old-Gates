@@ -397,7 +397,7 @@ export const Him = {
   },
   /* nor is the eye: it comes in along its own line, toward whoever it looks at, until it is in the open */
   eyed(p, cam) {
-    const B = this.body; if (!B || G.zone !== HERE.zone || G.panelOpen) return; const c = cam.position; if (!B.within(c.x, c.y, c.z)) return; const hx = p.pos.x, hy = p.pos.y + (p.down || p.dead ? 0.5 : 1), hz = p.pos.z; _a.copy(c);
+    const B = this.body; if (!B || G.zone !== HERE.zone || G.panelOpen || this.seen /* (before his face the fight lets one be seen through him, from further back: actors/titan-eyes.js) */) return; const c = cam.position; if (!B.within(c.x, c.y, c.z)) return; const hx = p.pos.x, hy = p.pos.y + (p.down || p.dead ? 0.5 : 1), hz = p.pos.z; _a.copy(c);
     for (let t = 0.92; t > 0.02; t -= 0.08) { c.set(hx + (_a.x - hx) * t, hy + (_a.y - hy) * t, hz + (_a.z - hz) * t); if (!B.within(c.x, c.y, c.z)) { cam.updateMatrixWorld(); return; } } c.set(hx, hy, hz); cam.updateMatrixWorld();
   },
   keep() { for (let i = 0; i < this.old.length; i++) this.old[i].copy(this.body.bones[i].matrixWorld); },

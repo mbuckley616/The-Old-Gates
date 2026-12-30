@@ -12,7 +12,7 @@ import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688, barefoot } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
-import { MOVES, HANDS, MAGE, HELD, AIR, END, ends } from '../game/moves.js';
+import { MOVES, HANDS, MAGE, HELD, AIR, END, LONGER, ends } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -133,6 +133,7 @@ const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's p
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
 /* a blow turned is an answer earned: whatever breath a chain had left owed is wiped out by it (END, game/moves.js) */
+G.on('blocked', (tgt, att) => { if (att && att.owes && att.act) att.act.turned = true; });
 G.on('parry', (tgt) => { if (tgt && tgt.owes) { tgt.owe = -9; tgt.links = 0; } });
 /* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
    (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
@@ -303,12 +304,15 @@ export class Player extends Actor {
      A blow is past landing: what it leaves owed */
   owes(a) {
     const d = a.def, secs = END[this.hand.name] ?? END.other; a.paid = true; if (d.crit) { this.owe = -9; this.links = 0; return; } if (!secs || d.air || (d.noHit && !d.shot)) return;
+    if (a.turned && !d.hold && !(ends(d) && !this.further(d))) { this.links = 0; this.owe = -9; return; }   /* turned by a shield: the chain is done with, at no price, and the next begun from its first blow. Carried on, it brought one who only clicks to a greatsword's last blow over and over */
     let share = 0;
     if (d.hold) { if (d.mp) return; share = a.heels ? 1 : END.cut[this.links]; this.heldT = a.heels ? -9 : G.t; this.links = 0; if (!share) return; }
-    else if (ends(d)) { share = 1; this.links = 0; }
-    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = d.next; this.linkOf = this.hand; }
+    else if (ends(d) && !this.further(d)) { share = 1; this.links = 0; }
+    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = this.further(d) || d.next; this.linkOf = this.hand; }
     this.rested = secs * share; this.owe = G.t + this.rested;
   }
+  /* the blow that follows this one for a hand that has learnt a longer chain (LONGER, game/moves.js; Session 4077), or null */
+  further(d) { const L = LONGER[this.hand.name]; return L && d.name === L.after && S3640.w?.flags.longer && S3640.c.skills[L.skill][0] >= L.at ? L.blow : null; }
   /* whether a blow may begin, and how old a press of a button may be and still count: older for one made while the breath ran */
   mayStrike() { return this.links > 0 || G.t >= this.owe; }
   keeps(win) { return G.t - this.owe < 0.1 ? Math.max(win, END.keep) : win; }
@@ -374,6 +378,7 @@ export class Player extends Actor {
   onStagger(dur) { if (this.down || this.mode === 'dive') { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
     if (G.raid && G.raid.spare(this, from)) return;   /* raiders at sea want your purse first (game/raidyield.js; Session 3972) */
+    if (G.ringOfShields && G.ringOfShields.spare(this, from)) return;   /* nobody dies in the Mark's ring of shields (world/mark-wild-ring.js; Session 4103) */
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
     const d = this.down;
@@ -602,7 +607,7 @@ export class Player extends Actor {
         if (d.walk && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
         if (alive && a.t >= (d.chain || 9) && ctl && !(d.air && !this.grounded)) {
-          if (this.mayStrike() && I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
+          if (this.mayStrike() && I.buffered('attack', 0.4)) this.attack(this.further(d) || d.next, wantYaw, has);
           else if (this.mayStrike() && I.buffered('heavy', 0.4)) this.attack(h.held, wantYaw, has);
           else if (I.buffered('dodge', 0.3)) this.roll(has ? wantYaw : null);
           else if (I.down('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; }
@@ -798,21 +803,21 @@ export class Cam {
     /* the arm starts from the shoulder, and the shoulder stands further out to the side the longer the arm is */
     const rx = Math.cos(this.yaw), rz = -Math.sin(this.yaw), zone = Zones[p.zone], oy = this.piv.y, sideOf = (arm) => (0.48 + 0.16 * this.aimK) * Math.min(1, arm / 3 + this.aimK);
     /* a glider is seen from further off, with more of the land in view */
-    const in_ = this.closer || 0 /* a scene that asks for the view nearer, 0 to 1, and never turned (an old stone's gift: fx/awaken.js; Session 3848) */, want = Math.min(this.most || 99 /* the longest a scene lets it be (world/crew-table.js; Session 4054) */, (lerp(this.want, Math.min(this.want, 2.15), in_) + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (rd ? (rd.far || 0) /* a ship's wheel (game/sail.js; Session 3698) */ + 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK));
+    const in_ = this.closer || 0 /* a scene that asks for the view nearer, 0 to 1, and never turned (an old stone's gift: fx/awaken.js; Session 3848) */, want = Math.min(this.most || 99 /* the longest a scene lets it be (world/crew-table.js; Session 4054) */, (lerp(this.want, Math.min(this.want, 2.15), in_) + (bv ? 2.6 : 0) + (t && t.eye ? this.eyeFar || 0 : 0) + (this.wide || 0) /* (drawn back, and never turned: before a face as big as a house; actors/titan-eyes.js, Session 4086) */ + (rd ? (rd.far || 0) /* a ship's wheel (game/sail.js; Session 3698) */ + 1.1 + 1.9 * rd.k : 0) + (p.gliding ? 2 : p.missile ? 3.2 : p.leaping ? 2.5 * p.leapK : 1.2 * p.swift)) * (1 - 0.45 * this.aimK));
     const freeAt = (arm) => { const s = sideOf(arm); return Math.max(0.5, zone.ray(this.piv.x + rx * s, oy, this.piv.z + rz * s, dx, dy, dz, want + 0.35, 0.3) - 0.3); };
     /* What is in the way shortens the arm at once. It grows again only if the view from where the shoulder would then
        stand is as clear: beside a post the longer arm put the shoulder behind the post, which shortened it, which
        cleared it, which lengthened it, twice a second (the critic, 15 Dec 2026, by the inn's fire). Where the whole step
        is not clear half of it is tried, so the arm comes to rest just short of what stops it */
     zone.past = !!(rd && rd.fast > 0) && !this.cut; const free = freeAt(this.arm);
-    if (free < this.arm) this.arm = free;
+    if (free < this.arm) this.arm = this.wide > 3 && !this.cut ? damp(this.arm, free, 2.5, dt) /* (a hand as big as a house that goes by between is let by, and does not throw the view in) */ : free;
     else { let next = damp(this.arm, Math.min(free, want), 5, dt); if (next - this.arm > 0.004 && freeAt(next) < next) { next = (this.arm + next) / 2; if (freeAt(next) < next) next = this.arm; } this.arm = next; }
     /* the eye stays on its own line, and the ground is kept `EYE.over` under it there. Where it would be nearer than that, or in it, the arm gives way by just so much, at once, and
        grows again as an arm does. It was lifted on to what it was in, or brought in by quarters, and each of those threw the view round in a frame, 30 degrees by a doorway
        (Sessions 3872 and 3971). A floor over your head is a ceiling to it and not ground: what stops the eye under one is the line */
     const eyeAt = (arm) => { const s = sideOf(arm); return this.pos.set(this.piv.x + rx * s + dx * arm, oy + dy * arm, this.piv.z + rz * s + dz * arm); };
     const over = (arm) => { const q = eyeAt(arm); return q.y >= zone.groundAt(q.x, q.z, Math.max(q.y, oy) - EYE.head) + EYE.over; };
-    if (!over(this.arm)) { let hi = this.arm, lo = hi; while (lo > 0) { lo = Math.max(0, lo - 0.12); if (over(lo)) break; hi = lo; } for (let i = 0; i < 6 && lo < hi; i++) { const m = (lo + hi) / 2; if (over(m)) lo = m; else hi = m; } this.arm = lo; }
+    if (!(this.wide > 3) && !over(this.arm)) { let hi = this.arm, lo = hi; while (lo > 0) { lo = Math.max(0, lo - 0.12); if (over(lo)) break; hi = lo; } for (let i = 0; i < 6 && lo < hi; i++) { const m = (lo + hi) / 2; if (over(m)) lo = m; else hi = m; } this.arm = lo; }
     const side = sideOf(this.arm), ox = this.piv.x + rx * side, oz = this.piv.z + rz * side; eyeAt(this.arm);
     /* too near to draw the body whole (CLOSE); a view that is being shown from elsewhere (`cut`) always has it. (`close`: one
        under the water held in by rock hides it still, for that frame: game/diving.js) */

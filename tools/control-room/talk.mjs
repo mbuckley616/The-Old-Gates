@@ -63,6 +63,8 @@ const FLAGS = { torn: 'after you broke the ring', sealed: 'after you locked the 
 /* when a soldier of the Crown's patrol says each of his lines (PATROL_WHEN in src/game/quests.js; Session 3532) */
 const PATROL = { fought: 'just after a fight they helped you in', rain: 'in rain', bridge: 'on a bridge', night: 'at night', outlaws: 'on the forest road below Greywatch', gate: 'by the camp at the gate', town: 'near a town', bed: 'after two in the afternoon', wood: 'in the Deepwood' };
 const REMEMBER = { corwin_lied: 'Corwin remembers that you lied to him', corwin_trust: 'Corwin remembers it kindly', finn_tip: 'You now know of the box behind the waterfall', flask4: 'Your flask holds one more drink' };
+/* what stands for a value of the breaker's (Session 4103) */
+const HOLES = { LEVEL: '[the level]', 'gold(ANOTHER)': '[400 gold]', 'gold(PRICE[last])': '[its price]', 'named(last)': '[the piece]', 't[0].name': '[the captain]', 'a(last)[0].toUpperCase()': '[A piece]', 'a(last).slice(1)': '' };
 let acting = false;   /* while the first act's lines are being put into words */
 function words(K) {
   const job = (q) => '“' + ((K.quests[q] || {}).name || q) + '”', obj = (q, n) => ((K.quests[q] || {}).stages || {})[n] || '', item = (id) => K.items[id] || id;
@@ -93,12 +95,17 @@ function words(K) {
     /* the island's mine (world/mark-mine-folk.js; Session 4053), and Edna's errand to Oswin (game/act-one-talk.js; Session 4058) */
     if (a === 'S.c.level >= LEVEL') return 'at the level adamant asks for, or over'; if (a === 'S.c.level < LEVEL') return 'under the level adamant asks for'; if (a === 'last') return 'once she has made you something'; if (a === 'leave()') return 'when the captains have given you leave to use the weight';
     if (a === 'sent()') return 'if Edna has asked you to see to him'; if (a === '!sent()') return 'if Edna has not asked you to see to him'; if (a === '!!S.c.met.edna_oswin') return 'once Edna has asked you to see to him';
+    /* who stands by the old stones: the great gate's, and the Mark's (world/mark-stones-folk.js; Session 4101) */
+    const STONES = { 'refused()': 'without the captains’ leave, or under the level' /* (the mine’s breaker; Session 4092) */, 'awake()': 'once the old stone has woken', 'dug()': 'when the hut is dug out', 'walls()': 'once you have the gift of the wall', 'cracks()': 'once you can crack the ice', 'afloat()': 'once their little boat is loose', 'home()': 'when the ship lies in the harbour', 'S.c.swift': 'once you have touched the stone that gives the run' }; if (STONES[a]) return STONES[a];
+    /* a captain's token, its shard, and who stands in the ring (world/mark-mine-folk.js, mark-captains.js; Session 4103) */
+    const RING = { 'may()': 'with a captain’s token', '!may()': 'without a captain’s token', '!refused()': 'with a captain’s token, at the level adamant asks for, or over', '!may() || S.c.level < LEVEL': 'without a captain’s token, or under the level', 'C.anyLeft()': 'while any captain is left to beat', 'C.broke()': 'when your shard broke',
+      '!count(SHARD)': 'with no shard', '(C.heard() || may() || C.beaten().length > 0)': 'once you know about the ring', 'C.owed()': 'with a token you have not shown at the weight', 'many(last)': 'for gauntlets or greaves', 'C.tokens().length': 'with a token already shown at the weight' }; if (RING[a]) return RING[a];
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
   // a tree of ?: over strings, as the versions of one line: [{ when, text }]. What is joined with + is one text, a
   // part that comes and goes shown in square brackets with its reason
-  const hole = (code) => (/\.bed\b/.test(code) ? '[where they sleep tonight]' : /S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : '[…]');
+  const hole = (code) => (/\.bed\b/.test(code) ? '[where they sleep tonight]' : /S\.c\.name/.test(code) ? (/toUpperCase/.test(code) ? '[YOUR NAME]' : '[your name]') : /\.n\b/.test(code) ? '[how many so far]' : HOLES[code.trim()] || '[…]');
   const inline = (t) => (t.s !== undefined ? t.s : t.code !== undefined ? hole(t.code) : t.cat ? t.cat.map(inline).join('') : (() => { const a = inline(t.a), b = inline(t.b); return (a ? `[${cap(when(t.if))}: ${a.trim()}] ` : '') + (b ? `[Otherwise: ${b.trim()}] ` : ''); })());
   const versions = (t, conds = []) => (t.if !== undefined && !t.cat ? [...versions(t.a, [...conds, when(t.if)]), ...versions(t.b, [...conds, null])] : [{ when: conds.filter(Boolean).join(', and '), text: inline(t), last: conds.length > 0 && conds[conds.length - 1] === null }]);
   const label = (x) => (x.last ? (x.when ? x.when + ', otherwise' : 'any other time') : x.when);
@@ -137,6 +144,7 @@ function words(K) {
     if (/\.flasks = /.test(s)) return 'Refills your flasks';
     if (/^(const p = G\.player|recalc\(\)|G\.fx\??\.heal\(p\)|say\('heal'\))$/.test(s)) return null;
     if (/^rentPage\('[\w-]+'\)$/.test(s)) return 'Opens the page for renting the room';
+    if (s === 'C.hear()') return 'You now know about the ring of shields';
     unknown.add('does: ' + s); return 'Something else changes';
   };
   const does = (fn) => { if (!fn) return []; const b = body(fn), src = b.stmts !== undefined ? b.stmts : b.expr, out = []; let at = 0; const cut = []; scan(src, (i, c) => { if (c === ';') cut.push(i); return false; }); for (const c of [...cut, src.length]) { for (const w of [one(src.slice(at, c))].flat()) if (w && !out.includes(w)) out.push(w); at = c + 1; } return out; };
@@ -186,10 +194,14 @@ async function read() {
 
 const K = await read(), W = words(K), now = new Date().toISOString(), docs = {};
 let lines = 0, choices = 0, order = 0;
+/* talks that work a line out from the day and the hour, which no reading of the source puts into words: such a line is as its draft page has it (Session 4103) */
+const WRITTEN = { mark_breaker: 'draft-mark-breaker', mark_winch: 'draft-mark-winch', mark_captain: 'draft-mark-captain' }, pages = {};
+const page = (id) => (pages[id] = pages[id] || JSON.parse(fs.readFileSync(new URL(`../../docs/story/talk/${WRITTEN[id]}.json`, import.meta.url), 'utf8')));
+const written = (id, n) => { const d = page(id); return d.nodes[n] && d.nodes[n].say; };
 for (const id in K.talk) {
   const t = K.talk[id], nodes = {};
   for (const n in t.nodes) {
-    const x = t.nodes[n], say = W.say(x.text);
+    const x = t.nodes[n]; let say = W.say(x.text); if (WRITTEN[id] && say.some((v) => !v.text || v.text.includes('[…]'))) say = written(id, n) || say;
     const opts = (x.opts.length ? x.opts : [{ label: 'Farewell.', to: null, when: null, does: null }]).map((o) => {
       const label = W.say(o.label).map((v) => v.text).join(' / '), to = o.to && o.to.fn ? null : o.to || null;
       return { label, to, when: o.when ? W.when(body(o.when).expr || '') : '', does: W.does(o.does) };
@@ -197,7 +209,7 @@ for (const id in K.talk) {
     nodes[n] = { say, does: W.does(x.enter), opts };
     lines += say.length; choices += opts.length;
   }
-  docs['talk/' + id] = { name: t.name, title: t.title, kind: 'game', order: order++, build: K.build, at: now, src: 'src/game/quests.js', starts: W.starts(t.root), nodes };
+  docs['talk/' + id] = { name: t.name, title: t.title, kind: 'game', order: order++, build: K.build, at: now, src: 'src/game/quests.js', starts: WRITTEN[id] && W.starts(t.root).some((v) => !t.nodes[v.to]) ? page(id).starts : W.starts(t.root), nodes };
 }
 // The first act's: the same trees, spoken instead of the ordinary ones while it runs. Only what can be come to from the lines
 // that open a talk is shown (Corwin's holds his ordinary lines as well), and the answers in brackets are things you do.
@@ -257,9 +269,9 @@ acting = false;
   const told = (back) => ({ say: how.flatMap(([where, ...t]) => t.map((text, i) => ({ when: `${where}, ${TOWNS[i]}`, text }))), does: [], opts: [opt('Where else?', back), opt('Thank you.', null)] });
   const put = (id, more) => { const d = docs['talk/' + id]; if (!d) return; for (const n of Object.values(d.nodes)) { lines -= n.say.length; choices -= n.opts.length; } Object.assign(d.nodes, more); for (const n of Object.values(d.nodes)) { lines += n.say.length; choices += n.opts.length; } };
   put('way', { hub: { say: by('Do you need something?', 'What is it?', 'Can I help you?'), does: [], opts: [opt('I’m looking for a place.', 'list'), opt('Nothing.', null)] }, list: list(opt('Nothing.', null)), told: told('list') });
-  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, { ...opt('A room by the week. ([60] gold)', null, 'where the inn has one'), does: ['Opens the page for renting the room'] }, opt('I’m looking for a place.', 'list'), opt('Nothing.', null)];
+  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, opt('I’m looking for a place.', 'list'), opt('Nothing.', null)];
   put('innkeeper', { hub: { say: by('Come in out of the road. What do you need?', 'Evening or morning, there’s a bed here. What do you need?', 'Welcome. What can I do for you?'), does: [], opts: inn },
-    poor: { say: [{ when: '', text: 'It’s [12] gold for the night. Come back when you have it.' }], does: [], opts: inn.slice(2) }, list: list(opt('Something else.', 'hub')), told: told('list') });
+    poor: { say: [{ when: '', text: 'It’s [12] gold for the night. Come back when you have it.' }], does: [], opts: inn.slice(1) }, list: list(opt('Something else.', 'hub')), told: told('list') });
   for (const u of [...unknown]) if (/w\.(voice|kind) |when: !N$/.test(u)) unknown.delete(u);   /* written out above */
   for (const id of ['sera', 'nessa']) put(id, { list: list(opt('Something else.', 'hub')), told: told('list') });
 }
@@ -345,12 +357,12 @@ for (const [src, set, first, WHO] of [
   const WHO = lit('const WHO = {'), SIGHTS = lit('export const SIGHTS = {'), one = (t) => [{ when: '', text: t }], o = (label, to, does = [], when = '') => ({ label, to, when, does, act: false });
   const tree = docs['talk/seamaster']; if (tree) { for (const n of Object.values(tree.nodes)) { lines -= n.say.length; choices -= n.opts.length; } delete docs['talk/seamaster']; order--; }   /* the game's own tree is one for all four: written out below instead */
   for (const u of [...unknown]) if (/sight\(\)|chartMark|when: $/.test(u)) unknown.delete(u);
-  const PEOPLE = { aurenne: 'A trader of Aurenne', gate: 'A trader of the Coast' }, shop = ['Opens the page for buying and selling']; let at = 0;
+  const PEOPLE = { aurenne: 'A trader of Aurenne', gate: 'A trader of the Coast' }; let at = 0;
   for (const people in WHO) WHO[people].forEach((m, i) => {
-    const hub = () => [o('Barter.', null, shop), o('Where have you come from, and where are you bound?', 'way'), o('Is there anything out here worth seeing?', 'sight'), o('Farewell.', 'bye')];
+    const hub = () => [o('Where have you come from, and where are you bound?', 'way'), o('Is there anything out here worth seeing?', 'sight'), o('Farewell.', 'bye')];
     const nodes = {
       hub: { say: one(m.hello), does: [], opts: hub() }, more: { say: one(m.again), does: [], opts: hub() },
-      way: { say: one(`${m.from} [the Coast], ${m.bound} [Aurenne]. ${m.want} [what is short there]. ${m.pay}`), does: [], opts: [o('Let me see what you have.', null, shop), o('Something else.', 'more')] },
+      way: { say: one(`${m.from} [the Coast], ${m.bound} [Aurenne]. ${m.want} [what is short there]. ${m.pay}`), does: [], opts: [o('Something else.', 'more')] },
       sight: { say: [...Object.values(SIGHTS).map((t) => ({ when: 'the nearest place you have not found', text: t })), { when: 'nothing near is left to find', text: m.none }], does: [], opts: [o('Would you mark it on my chart?', 'mark'), o('Something else.', 'more')] },
       mark: { say: one(m.mark), does: ['It is drawn on your chart'], opts: [o('Thank you.', 'more')] }, bye: { say: one(m.bye), does: [], opts: [] },
     };

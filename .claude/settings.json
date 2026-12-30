@@ -7,12 +7,27 @@
       "Bash(git push origin HEAD:auto/*)"
     ]
   },
+  "autoCompactWindow": 300000,
   "hooks": {
     "SessionStart": [
       {
         "matcher": "startup",
         "hooks": [
           { "type": "command", "command": "bash \"$CLAUDE_PROJECT_DIR\"/scripts/cloud-setup.sh", "timeout": 600 }
+        ]
+      },
+      {
+        "matcher": "compact|clear",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/area-rules.mjs", "timeout": 10 }
+        ]
+      }
+    ],
+    "PreToolUse": [
+      {
+        "matcher": "Read|Edit|Write|Bash|PowerShell",
+        "hooks": [
+          { "type": "command", "command": "node \"$CLAUDE_PROJECT_DIR\"/.claude/hooks/area-rules.mjs", "timeout": 10 }
         ]
       }
     ]

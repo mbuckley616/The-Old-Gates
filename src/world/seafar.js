@@ -14,7 +14,7 @@ import { Mesher, SURF } from './kit.js';
 import { clamp, damp, rng, smooth } from '../core/util.js';
 
 /* how far apart the stations are and how likely each is to hold something; `off`: how far to one side of the way, from and to; `far`: how far off it is still drawn; `day`, `night`: its share of each */
-export const FAR = { every: 620, chance: 0.42, hours: 3 };
+export const FAR = { every: 620, chance: 0.32, hours: 3 };
 export const KINDS = {
   birds: { off: [120, 340], far: 1500, day: 3, night: 0 }, whale: { off: [170, 420], far: 1100, day: 2, night: 1.2 }, rain: { off: [2300, 3600], far: 6200, day: 1.6, night: 0 },
   spar: { off: [30, 80], far: 520, day: 1.4, night: 0.8 }, glow: { off: [60, 260], far: 1500, day: 0, night: 3 },

@@ -102,6 +102,7 @@ import { stoneSounds } from '../core/stonesounds.js';
 import { GiantMusic } from './giantmusic.js';   /* the giant's music, by the parts of his fight (Session 4050) */
 import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
 import { waterSounds } from '../core/watersounds.js';
+import './thump.js';   /* a maul's head on the ground (Session 4078) */
 
 for (const lay of [burnedSounds, coldSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
 

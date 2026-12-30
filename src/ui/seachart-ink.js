@@ -9,7 +9,7 @@
    way, `G.openChart()` the book opened at it. */
 import { G, say } from '../game/ctx.js';
 import { S, chartMark, flag } from '../game/state.js';
-import { HARBOURS, THINGS, WAYS } from '../world/seachart.js';
+import { HARBOURS, ICE, ISLES, SQUARE, THINGS, WAYS } from '../world/seachart.js';
 import { REGIONS } from '../world/regions.js';
 import { SEA, Seas, roughLand } from '../world/sea.js';
 import { BOX, homeAt, setHome } from './seachart-home.js';
@@ -18,7 +18,10 @@ import { PLACES, dangerAt, harbourSlip, isDone, placeSlip } from '../world/seapl
 export { PLACES };
 
 /* the square of the world that is on it: its middle, and metres from side to side; and how finely it is drawn */
-export const CHART = { x: 230, z: -4450, span: 12400, n: 1000, rose: [0.858, 0.792] };
+export const CHART = { ...SQUARE, n: 1000, rose: [0.858, 0.792] };
+/* whose land a place on it is, by the box each island lies in; and where the two others' names are written: the middle of each */
+export const isleAt = (x, z) => { const s = ISLES.find((q) => x >= q.x0 && z >= q.z0 && x <= q.x0 + (q.nx - 1) * q.cell && z <= q.z0 + (q.nz - 1) * q.cell); return s ? s.id : null; };
+export const NAMED = { home: [-900, -880], mark: [ISLES[1].by[0] - 3230, ISLES[1].by[1] - 8450], aurenne: [ISLES[2].by[0] + 4150, ISLES[2].by[1] - 7700] };
 const N = CHART.n, K = CHART.span / N, X0 = CHART.x - CHART.span / 2, Z0 = CHART.z - CHART.span / 2, PX = (x) => (x - X0) / K, PZ = (z) => (z - Z0) / K;
 export const chartAt = (x, z) => [(x - X0) / CHART.span, (z - Z0) / CHART.span];
 const INK = 'rgba(46,28,12,.92)', FAINT = 'rgba(46,28,12,.5)', PAPER = 'rgba(236,220,180,.95)', RED = 'rgba(122,31,16,.95)', TAU = Math.PI * 2;
@@ -39,17 +42,18 @@ const SIGN = {
 };
 const wrecks = () => (G.hull ? G.hull.sink.marks() : []);
 const known = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q) ? q[0] : q || 0; };
-const where = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q) ? [q[1], q[2]] : id === 'ice' ? [-950, -8250] : [THINGS[id].x, THINGS[id].z]; };
+const where = (id) => { const q = (S.w.chart || {})[id]; return Array.isArray(q) ? [q[1], q[2]] : id === 'ice' ? ICE : [THINGS[id].x, THINGS[id].z]; };
 export const chartKnows = known;
 
 /* ---------------- the land and the sea, once ---------------- */
+const FINE = 1600;   /* (the heights are taken twelve metres apart, as they always were, on a sheet that shows 1.7 times as much; Session 4097) */
 let land = null, sheet = null, was = '', ticked = '', bare = null, job = null, low = null, high = null;
 /* the heights it is inked from, `m` to a side: a hundredth part of them is made first, for a sheet to show until the rest is (Session 3976) */
 function* heights(m) {
   const H = new Float32Array(m * m), d = CHART.span / m;
   for (let j = 0, o = 0; j < m; j++) { for (let i = 0; i < m; i++, o++) { const x = X0 + (i + 0.5) * d, z = Z0 + (j + 0.5) * d, home = x > BOX[0] && z > BOX[1] && x < BOX[2] && z < BOX[3]; H[o] = home ? homeAt(x, z, Seas.rough) : Math.hypot(x - THINGS.light.x, z - THINGS.light.z) < 200 ? -20 /* (the lighthouse's rock is its sign's to show) */ : Seas.rough(x, z); } yield; }
   /* water that does not come from the sea is a stream the net has caught here and there: it is land */
-  { const seen = new Uint8Array(m * m), todo = [0]; seen[0] = 1; for (let n = 0; n < todo.length; n++) { const o = todo[n], i = o % m; for (const q of [i ? o - 1 : -1, i < m - 1 ? o + 1 : -1, o - m, o + m]) if (q >= 0 && q < m * m && !seen[q] && H[q] <= 0) { seen[q] = 1; todo.push(q); } if (n % 15000 === 14999) yield; } for (let o = 0; o < m * m; o++) if (H[o] <= 0 && !seen[o]) H[o] = 3; yield; }
+  { const seen = new Uint8Array(m * m), todo = new Int32Array(m * m); let end = 1; seen[0] = 1; for (let n = 0; n < end; n++) { const o = todo[n], i = o % m; for (const q of [i ? o - 1 : -1, i < m - 1 ? o + 1 : -1, o - m, o + m]) if (q >= 0 && q < m * m && !seen[q] && H[q] <= 0) { seen[q] = 1; todo[end++] = q; } if (n % 15000 === 14999) yield; } for (let o = 0; o < m * m; o++) if (H[o] <= 0 && !seen[o]) H[o] = 3; yield; }
   return { H, m };
 }
 /* what the heights say of a place between their points */
@@ -63,10 +67,10 @@ export function* penChart(cv, view, at = high || low) {
   for (let o = 0; o < w * w; o++) if (H[o] > 0) D[o] = 0;
   for (const s of [1, -1]) { for (let j = s > 0 ? 1 : w - 2; j > 0 && j < w - 1; j += s) { if (j % 20 === 0) yield; for (let i = s > 0 ? 1 : w - 2; i > 0 && i < w - 1; i += s) { const o = j * w + i; D[o] = Math.min(D[o], D[o - s] + 1, D[o - s * w] + 1, D[o - s * w - s] + 1.4, D[o - s * w + s] + 1.4); } } yield; }
   const tint = { home: [226, 206, 156], mark: [226, 222, 208], aurenne: [228, 194, 128] };
-  for (let j = 0, o = 0; j < w; j++) { const Y = (y0 + j) / q0, V = Math.floor((y0 + j) / p); for (let i = 0; i < w; i++, o++) {
-    const h = H[o], li = Math.max(0, i - e), ri = Math.min(w - 1, i + e), l = H[j * w + li], r_ = H[j * w + ri], u = H[Math.max(0, j - e) * w + i], d = H[Math.min(w - 1, j + e) * w + i], X = (x0 + i) / q0, U = Math.floor((x0 + i) / p); let r, a, b;
+  for (let j = 0, o = 0; j < w; j++) { const row = Z0 + (y0 + j + 0.5) * k, V = Math.floor((y0 + j) / p); for (let i = 0; i < w; i++, o++) {
+    const h = H[o], li = Math.max(0, i - e), ri = Math.min(w - 1, i + e), l = H[j * w + li], r_ = H[j * w + ri], u = H[Math.max(0, j - e) * w + i], d = H[Math.min(w - 1, j + e) * w + i], U = Math.floor((x0 + i) / p); let r, a, b;
     if (h <= 0) { const q = D[o] / p, t = Math.max(0, 1 - q / 26); r = 140 + 34 * t; a = 162 + 26 * t; b = 164 + 14 * t; if (q < 1.6) { r = 62; a = 66; b = 64; } else if ((Math.abs(q - 5) < 0.6 || Math.abs(q - 10) < 0.5 || Math.abs(q - 16) < 0.4) && hsh(U >> 2, V >> 2) > 0.12) { const s = q < 7 ? 0.4 : q < 12 ? 0.27 : 0.16; r += (52 - r) * s; a += (72 - a) * s; b += (84 - b) * s; } }
-    else { const T = X > 630 && Y < 500 ? tint.aurenne : X < 420 && Y < 500 ? tint.mark : tint.home, sx = (r_ - l) / (2 * e * k), sz = (d - u) / (2 * e * k), lit = (sx + sz) * 0.5, sl = Math.hypot(sx, sz), c = Math.min(1, h / 420); [r, a, b] = T; r += (244 - r) * c * 0.6; a += (234 - a) * c * 0.6; b += (208 - b) * c * 0.6; const s = Math.min(0.5, Math.max(0, -lit) * 1.1 + sl * 0.12); r += (96 - r) * s; a += (66 - a) * s; b += (34 - b) * s; if (lit > 0) { const f = Math.min(0.2, lit * 0.5); r += (252 - r) * f; a += (242 - a) * f; b += (218 - b) * f; } }
+    else { const T = tint[isleAt(X0 + (x0 + i + 0.5) * k, row)] || tint.home, sx = (r_ - l) / (2 * e * k), sz = (d - u) / (2 * e * k), lit = (sx + sz) * 0.5, sl = Math.hypot(sx, sz), c = Math.min(1, h / 420); [r, a, b] = T; r += (244 - r) * c * 0.6; a += (234 - a) * c * 0.6; b += (208 - b) * c * 0.6; const s = Math.min(0.5, Math.max(0, -lit) * 1.1 + sl * 0.12); r += (96 - r) * s; a += (66 - a) * s; b += (34 - b) * s; if (lit > 0) { const f = Math.min(0.2, lit * 0.5); r += (252 - r) * f; a += (242 - a) * f; b += (218 - b) * f; } }
     const s = (x0 + i) / p, t = (y0 + j) / p, m = (0.93 + 0.1 * (vnz(s / 90, t / 90) * 0.6 + vnz(s / 24 + 40, t / 24) * 0.4)) * (0.975 + 0.05 * hsh(x0 + i, y0 + j)), q = o * 4; px[q] = r * m; px[q + 1] = a * m; px[q + 2] = b * m; px[q + 3] = 255; } if (j & 1) yield; }
   yield; g.putImageData(img, 0, 0); yield; g.lineCap = g.lineJoin = 'round';
   /* hachures down the steep, as on the regions' sheets */
@@ -84,17 +88,17 @@ export function* penChart(cv, view, at = high || low) {
     for (const id in HARBOURS) { const q = HARBOURS[id]; g.fillStyle = INK; g.strokeStyle = PAPER; g.lineWidth = 1.6 * p; g.beginPath(); g.rect(PX(q.x) - 4.5 * p, PZ(q.z) - 4.5 * p, 9 * p, 9 * p); g.fill(); g.stroke(); }
   }
   g.save(); g.translate(-x0, -y0); g.scale(q0, q0);
-  /* three minutes under sail, before the wind */
+  /* six minutes under sail, in an ordinary wind (it was three; Session 4097) */
   if (view.ways !== false) { const L = LEG, bx = N - 62 - L * 3, by = N - 44; g.fillStyle = 'rgba(236,220,180,.72)'; g.fillRect(bx - 12, by - 30, L * 3 + 24, 46); g.strokeStyle = INK; g.lineWidth = 1; g.strokeRect(bx, by, L * 3, 5); g.fillStyle = INK; g.fillRect(bx, by, L, 5); g.fillRect(bx + L * 2, by, L, 5); }
   /* the burnt edge and the border */
   const burn = g.createRadialGradient(N / 2, N / 2, N * 0.4, N / 2, N / 2, N * 0.76); burn.addColorStop(0, 'rgba(120,72,24,0)'); burn.addColorStop(1, 'rgba(120,72,24,.4)'); g.fillStyle = burn; g.fillRect(0, 0, N, N); g.strokeStyle = INK; g.lineWidth = 2; g.strokeRect(9.5, 9.5, N - 19, N - 19); g.lineWidth = 0.9; g.strokeRect(15.5, 15.5, N - 31, N - 31);
   g.restore();
 }
 /* the sheet's own heights: the islands' rough ones first, which the sea is built from too. Nothing of the sea is built for a chart */
-let sum = null; function* sums() { yield* roughLand(); yield* setHome(); low = yield* heights(200); high = yield* heights(N); }
+let sum = null; function* sums() { yield* roughLand(); yield* setHome(); low = yield* heights(200); high = yield* heights(FINE); }
 function* measured() { sum = sum || sums(); while (!high && !sum.next().done) yield; }   /* (one sum, whoever asks) */
 function* inked() { yield* measured(); const cv = document.createElement('canvas'); cv.width = cv.height = N; yield* penChart(cv, { n: N, w: N }, high); land = cv; }
-const LEG = 14 * 180 / K / 3;
+const LEG = 14 * 360 / K / 3;
 const ROSE = CHART.rose.map((v) => v * N);
 /* begun as she is put to sea, a little at a time; and finished on the spot by whoever looks before it is done */
 export function readyChart() { if (land || job) return; job = inked(); const j = job; alsoInSpareTime((function* () { while (!land && !j.next().done) yield; })()); }   /* (that job may be dropped, so a piece is done each step at sea too: `chartWatch`) */
@@ -125,7 +129,7 @@ function signs(g, V = SHEET) {
 /* what is written on it: the islands' names, the harbours', and those of the places that have been stood on; and a tick by what is done */
 function names(g, V = SHEET) {
   const { PX, PZ, p } = V, put = (text, x, z, dx, dy, size, o) => { g.save(); g.translate(PX(x), PZ(z)); g.scale(p, p); letter(g, text, dx, dy, size, o); g.restore(); };
-  if (V === SHEET) { put('THE GATELANDS', -900, -880, 0, 0, 38, { space: 7, turn: -0.03 }); put('THE MARK', -3330, -8250, 0, 0, 36, { space: 7, turn: 0.42 }); put('AURENNE', 4120, -7650, 0, 0, 36, { space: 8, turn: -0.2 }); }   /* (on the page they are written over the sheet: ui/atlas.js) */
+  if (V === SHEET) { put('THE GATELANDS', ...NAMED.home, 0, 0, 27, { space: 4, turn: -0.03 }); put('THE MARK', ...NAMED.mark, 0, 0, 24, { space: 3, turn: 0.75 }); put('AURENNE', ...NAMED.aurenne, 0, 0, 25, { space: 3, turn: -0.2 }); }   /* (on the page they are written over the sheet: ui/atlas.js) */
   if (V.ways === false) return;
   for (const id in HARBOURS) { const q = HARBOURS[id]; if (id !== 'aurenne') put(q.say, q.x, q.z, -13, 0, 27, { align: 'right' }); }
   for (const id in PLACES) if (known(id) > 1) { const P = PLACES[id], [x, z] = where(id); put(id === 'light' && flag('lit:light') ? P.lit : P.name, x, z, 0, P.side === 'n' ? -40 : 32, 25, { italic: true, color: '#3a2410' }); }
@@ -138,7 +142,7 @@ const paper = { *make() { yield* measured(); }, get grade() { return high ? 2 : 
   *draw(cv, view) {
     const n = view.n, k = CHART.span / n, ways = G.seachart.on, p = view.pen || 1, V = { PX: (x) => (x - X0) / k - view.x, PZ: (z) => (z - Z0) / k - view.y, p, ways }, g = cv.getContext('2d'); yield* penChart(cv, { ...view, ways });
     if (ways) signs(g, V); names(g, V); const q = n / N; g.save(); g.translate(ROSE[0] * q - view.x, ROSE[1] * q - view.y); g.scale(q, q); letter(g, 'N', 0, -62, 26, { color: RED }); g.restore();
-    if (ways) { g.save(); g.translate(-view.x, -view.y); g.scale(q, q); letter(g, 'three minutes under sail', N - 62 - 14 * 90 / K, N - 60, 20, { italic: true }); g.restore(); }
+    if (ways) { g.save(); g.translate(-view.x, -view.y); g.scale(q, q); letter(g, 'six minutes under sail', N - 62 - 14 * 180 / K, N - 60, 20, { italic: true }); g.restore(); }
   } };
 /* the sheet as it stands today. Without `lettered`, for the small map, whose names would be cut */
 export function chartSheet(lettered = true) {
@@ -147,7 +151,7 @@ export function chartSheet(lettered = true) {
   if (lettered ? sheet : bare) return lettered ? sheet : bare;
   const cv = document.createElement('canvas'); cv.width = cv.height = N; const g = cv.getContext('2d'); g.drawImage(land, 0, 0); signs(g); if (!lettered) return (bare = cv);
   names(g);
-  letter(g, 'N', ROSE[0], ROSE[1] - 62, 26, { color: RED }); letter(g, 'three minutes under sail', N - 62 - 14 * 90 / K, N - 60, 20, { italic: true });
+  letter(g, 'N', ROSE[0], ROSE[1] - 62, 26, { color: RED }); letter(g, 'six minutes under sail', N - 62 - 14 * 180 / K, N - 60, 20, { italic: true });
   return (sheet = cv);
 }
 

@@ -33,7 +33,7 @@ const STALLS = [
 ];
 const ROOMS = [
   { id: 'coast-draper-shop', name: 'The Draper', title: avenue, room: 'coast-draper', who: ['stall2'], at: ['keeper', 'keeper2', 'bolts'], sells: ['cloth', 'striped_cloak', 'check_cloak', 'fur_cloak', 'crimson_cloak'], buys: TAKES.cloth },
-  { id: 'coast-arms-shop', name: 'The Armourer: Arms', title: avenue, room: 'coast-coeur-armourer', who: ['gent5'], at: ['keeper', 'ledger'], sells: [...set('sword', 'dagger', 'axe', 'mace', 'great', 'bow'), 'arrows', ...set('staff', 'wand')], buys: TAKES.arms, asks: dear },
+  { id: 'coast-arms-shop', name: 'The Armourer: Arms', title: avenue, room: 'coast-coeur-armourer', who: ['gent5'], at: ['keeper', 'ledger'], sells: [...set('sword', 'dagger', 'axe', 'mace', 'great', 'greataxe', 'maul', 'bow'), 'arrows', ...set('staff', 'wand')], buys: TAKES.arms, asks: dear },
   { id: 'coast-armour-shop', name: 'The Armourer: Armour', title: avenue, room: 'coast-coeur-armourer', who: ['woman3'], at: ['keeper2', 'shelf2'], sells: [...set('shield', 'body', 'head', 'hands', 'legs'), ...light('lightbody', 'lighthead', 'lighthands', 'lightlegs')], buys: TAKES.arms, asks: dear },
   { id: 'coast-baker-shop', name: 'The Baker', title: avenue, room: 'coast-baker', who: ['mother2'], at: ['keeper', 'keeper2'], sells: ['bread', 'pie'], buys: TAKES.food },
   { id: 'coast-physic-shop', name: 'The Apothecary', title: avenue, room: 'coast-physic', who: ['scholar1'], at: ['keeper', 'drawers', 'drawers2'], sells: ['yarrow', 'bluecap', 'spice'], buys: TAKES.physic },

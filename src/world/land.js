@@ -44,6 +44,7 @@ import { lodgePaint } from './huntlodge.js';   /* the old hunting lodge in the w
 import { tiltPaint } from './tiltyard.js';   /* the old tiltyard in the west meadow (Session 3865), on a line of its own */
 import { cliffPaint } from './cliffstair.js';   /* the cliff stair in the north-east wood (Session 3883), on a line of its own */
 import { keepPaint } from './keepworks.js';   /* the unfinished keep on the far west heights (Session 3889), on a line of its own */
+import { dovePaint } from './dovecote.js';   /* the old dovecote under the west rock face (Session 4109), on a line of its own */
 import { theatrePaint } from './theatre.js';   /* the old theatre south of the pasture (Session 3639), on a line of its own */
 import { climbWorld } from './layout.js';   /* the broken walk on the crypt hill (Session 3392), on a line of its own */
 import { BARROW, barrowAt } from './layout.js';   /* the barrow (Session 3389), on a line of its own */
@@ -486,6 +487,7 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   lodgePaint(g, { X, Z, stroke, disc });   /* the old hunting lodge in the west wood (world/huntlodge.js; Session 3820): no tree or strewn rock in its clearing or along the fallen oak, bare earth in the root's pit and at the door, a ride out through the wood */
   tiltPaint(g, { X, Z, stroke, disc });   /* the old tiltyard in the west meadow (world/tiltyard.js; Session 3865): no strewn rock in the lists or round the stand, the riders' two lanes worn, bare earth under the stand, the old way in from the west road */
   keepPaint(g, { X, Z, stroke, disc });   /* the unfinished keep on the far west heights (world/keepworks.js; Session 3889): no tree or strewn rock in its bailey, bare earth trodden round the keep, the lodge and the stacks, a cart track out toward the west road */
+  dovePaint(g, { X, Z, stroke, disc });   /* the old dovecote under the west rock face (world/dovecote.js; Session 4109): no tree or strewn rock round the tower, its heap, the manor's footings and the well; bare earth inside it and at its door, a path to where the house stood */
   cliffPaint(g, { X, Z, stroke, disc });   /* the cliff stair in the north-east wood (world/cliffstair.js; Session 3883): no tree or strewn rock under the stair or on the ledge by the hut, its foot worn, an old track into the wood */
   theatrePaint(g, { X, Z, stroke, disc, cut });   /* the old theatre south of the pasture (world/theatre.js; Session 3639): no tree or strewn rock in it or round it, no grass through its stone, a path up the meadow to its middle door */
   whalePaint(g, { X, Z, stroke, disc });   /* the whale's bones on the south-east strand (world/whale.js; Session 3557): no tree or strewn rock on the bones or under the arch, a path down */
