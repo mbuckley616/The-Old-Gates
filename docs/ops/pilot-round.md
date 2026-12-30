@@ -69,7 +69,9 @@ Done when: jumps-sea, saves and moments are green; the card is in the body (jump
 ```
 Do:        give each captain's token a shape of its own, and land it.
 Decided:   Michael's A on #3630: win it in a fight, then strike it yourself.
-Branch:    claude/adamant-earned-4103, ends at b379af45b (30 Dec: its old session woke by itself, took main in and was stopped there; nothing else of it changed). Entry: 4103.
+Branch:    claude/adamant-earned-4103, ends at b379af45b (30 Dec). **Its old session woke by itself and finished it before it was stopped,** so what is left is to look
+           and to land: main is in, and the red below is mended there (a second ring on Ketil's and Svala's tokens; `smoke` 62 of 62). Also in: the great axe and the maul on the
+           breaker's list, the chisel in her own hand, and Osk runs down one who keeps off and shoots. One who only clicks lost 9 of 10 to Svala and to Osk. Entry: 4103.
 Red:       smoke, "every item in the game has a shape…": Ketil's token is drawn like Osk's and Svala's like Inga's. They differ in colour only, because the towers'
            signs do (SEVEN, src/world/mark-keep-kit.js): bars twice, peak twice.
 Mend:      in src/actors/things.js, the token_ rows. Keep each captain's sign and colour, so that token, flag and tower still agree, and tell the pairs apart by
