@@ -4,6 +4,7 @@
 // of where the hand is and where the blade points.
 import { skatePose } from './skating.js';
 import { clamp, lerp, damp, smooth, angDelta, TAU, sat } from '../core/util.js';
+import { runs } from './stride.js';
 import { World } from '../world/collide.js';
 import { G } from '../game/ctx.js';
 import { Ragdoll } from './ragdoll.js';
@@ -12,7 +13,7 @@ import { Air } from './glide-pose.js';   /* how loose a glider's body is (Sessio
 import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and what a weapon is carried in (Session 3688) */
 import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
-import { faced, swungAbout, newRoll, rolled, gripped } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
+import { faced, turnOf, swungAbout, newRoll, rolled, gripped } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
 import { forging } from './hammering.js';   /* a hammer brought down square (Session 3973) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
@@ -121,7 +122,7 @@ const GIRTH = new WeakMap(), girthOf = (rig) => {
     if (b === at) { v.applyMatrix4(A); if (v.y < -ARM * 0.5 && v.y > -ARM * 0.86) a.push(Math.hypot(v.x, v.z)); } else if (b === fo) { v.applyMatrix4(F); if (v.y < -FORE * 0.15 && v.y > -FORE * 0.7) f.push(Math.hypot(v.x, v.z)); } else if (tr[b]) { v.applyMatrix4(A); if (v.y < -0.1 && v.y > -0.3) c.push(-v.z); } }
   const top = (l, d, k = 0.85) => (l.length > 5 ? l.sort((x, y) => x - y)[Math.floor(l.length * k)] : d); GIRTH.set(g, o = { arm: clamp(top(a, 0.054), 0.035, s && s.mass ? 0.12 : 0.1), fore: clamp(top(f, 0.046), 0.03, 0.075), chest: clamp(top(c, 0.12, 0.97), 0.09, s && s.mass ? 0.25 : 0.19) }); return o;
 };
-const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0 });
+const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0, ak: 0, an: new V3(), rn: false, fromPitch: 0 });
 
 export class HumanAnim {
   constructor(rig, o = {}) {
@@ -319,7 +320,8 @@ export class HumanAnim {
 
   // s: { x,y,z,yaw, vx,vz,vy, mode:'move'|'air'|'roll'|'dead'|'stagger', u, armed, block, action:{keys,t,two}|null, look:V3|null, gesture, fall }
   update(dt, s) {
-    this.live(dt, s);
+    /* a blow in which the whole body goes round once (`spin`, moves.js; Session 4078): only the drawing of it turns, feet and all, and where the body faces stays the player's */
+    const w = turnOf(s.action); if (w) { s.yaw += w; this.live(dt, s); s.yaw -= w; } else this.live(dt, s);
     /* getting up (actors/taken.js): from how the limp body lay to what the body is now asked to do, bone by bone */
     const f = this.from; if (!f) return;
     if (!(s.rise >= 0 && s.rise < 1) || this.rag) { this.from = null; return; }
@@ -370,10 +372,11 @@ export class HumanAnim {
     // ---- what the body is asked to do
     const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
     const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
-    let pitch = 0, hipsY = HIPY, fw = 0, snap = 16;
+    let pitch = 0, hipsY = HIPY, fw = 0, snap = 16; const RN = runs(this, dt, s, v, vf, mode), rk = RN ? RN.k : 0;   /* how a run is run (actors/stride.js; Session 4094) */
     P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; const heavy = (this.rig.spec && this.rig.spec.mass) || 0; if (heavy) { P.ab += 0.13 * heavy; P.spread = 0.22 * heavy; }   /* (a heavy body stands wider, and its arms hang clear of its sides; Session 4063) */  P.foldR = P.foldL = P.tuck = 0; P.fk = 0;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
     P.crouch = 0.015 + 0.013 * v;
+    if (RN) { P.lean = lerp(P.lean, RN.lean, Math.max(rk, sat(Math.abs(RN.df) / 3))); P.crouch = lerp(P.crouch, 0.03 + 0.012 * RN.full + RN.W.sink + 0.035 * RN.go, rk) + 0.1 * RN.brake; }
     /* sneaking: the hips come down a third of a metre and the back goes over them; the head stays level of itself. A
        blow by hand is struck rising out of it; a shot is made from it, the back a little straighter for the draw */
     const low = !!s.sneak && !(s.action && !s.action.def.shot);
@@ -412,6 +415,7 @@ export class HumanAnim {
       /* a two-hander is carried before the body in both hands, its point up and a little over the left shoulder */
       if (great) { P.rh.set(0.2 - 0.03 * run, 1.0 + bob, -0.3 + Math.sin(ph) * 0.05 * run); P.rd.set(-0.22, 0.86, -0.46 + 0.2 * run); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); }
     }
+    if (rk) RN.arms(P, ph, { armed: armed || passing, shield: !!this.shield, bow, staff, great });
     if (passing) {
       /* the hand goes to the hilt where the weapon rides and takes it; then the weapon is drawn the way it lies and
          brought round to where it is carried. Putting it away is the same road back */
@@ -639,7 +643,7 @@ export class HumanAnim {
     // ---- feet
     /* in the wind's run (`s.swift`; SWIFT, actors/player.js) the stride is quicker and the foot is down for less of it:
        at eighteen metres a second a sprint's stride left each foot a metre ahead of the body and a metre behind */
-    const wr = s.swift || 0, T = clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), duty = clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), moving = v > 0.3 && mode !== 'dead', gait = this.fw < 0.99;
+    const wr = s.swift || 0, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rk), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rk), moving = (v > 0.3 || (rk > 0.3 && RN.idle < 0.1)) && mode !== 'dead', gait = this.fw < 0.99;
     if (moving && mode === 'move') this.phase = (this.phase + dt / T) % 1;
     let reach = 1e9;
     /* a scene that says where each foot stands ({ at, yaw, lift, pitch }, in the world), for as long as it holds the body by its pose (world/coast-fountain-turn.js; Session 3828) */
@@ -648,7 +652,8 @@ export class HumanAnim {
       const f = this.feet[i], hw = 0.1 * sc * f.side * (1 + C.spread), hx = s.x + cy * hw, hz = s.z - sy * hw;
       if (soles) { const q = soles[i]; f.pos.set(q.at.x, zone.groundAt(q.at.x, q.at.z, s.y + 0.5) + q.lift, q.at.z); f.yaw = q.yaw; f.pitch = q.pitch; f.lift = q.lift; f.sw = -1; } else if (moving && mode === 'move') {
         const p = (this.phase + i * 0.5) % 1;
-        if (p >= duty) {
+        const ran = (rk > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v, dt); if (!ran && (f.rn || f.ak)) { f.rn = false; f.ak = f.ak < 0.002 ? 0 : damp(f.ak, 0, 14, dt); }   /* (a run cut short, by a blow: the foot goes over to its own step) */
+        if (ran) { /* (that is all of it) */ } else if (p >= duty) {
           const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u), ahead = (1 - u) * (1 - duty) * T + duty * T * 0.42;
           if (f.sw < 0) { f.from.copy(f.pos); f.fromYaw = f.yaw; }
           f.sw = u; f.pos.x = lerp(f.from.x, hx + s.vx * ahead, e); f.pos.z = lerp(f.from.z, hz + s.vz * ahead, e);
@@ -660,34 +665,35 @@ export class HumanAnim {
           f.pitch = -smooth(0.55, 1, p / duty) * 0.55 * sat(v / 2.5);
         }
       } else if (f.sw >= 0) {
-        f.sw += dt / 0.2; const u = Math.min(f.sw, 1), e = u * u * (3 - 2 * u);
-        f.pos.x = lerp(f.from.x, hx, e); f.pos.z = lerp(f.from.z, hz, e); f.pos.y = zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5) + Math.sin(Math.PI * u) * 0.06 * sc;
-        f.yaw = lerpAng(f.fromYaw, s.yaw, e); f.pitch = 0;
+        if (f.rn) { f.rn = false; f.from.copy(f.pos); f.fromYaw = f.yaw; f.sw = 0; } if (RN) RN.halt(this, i, s, sc, _p.set(hx, 0, hz)); else _p.set(hx, 0, hz); const hx1 = _p.x, hz1 = _p.z;
+        f.ak = damp(f.ak, 0, 11, dt); f.sw += dt / 0.2; const u = Math.min(f.sw, 1), e = u * u * (3 - 2 * u);
+        f.pos.x = lerp(f.from.x, hx1, e); f.pos.z = lerp(f.from.z, hz1, e); f.pos.y = zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5) + Math.sin(Math.PI * u) * 0.06 * sc;
+        f.yaw = lerpAng(f.fromYaw, s.yaw, e); f.pitch = f.ak > 0.002 ? damp(f.pitch, 0, 16, dt) : 0;
         if (u >= 1) { f.sw = -1; if (this.onStep && mode === 'move') this.onStep(i, f.pos, 0.5); }
       } else {
-        const dx = f.pos.x - hx, dz = f.pos.z - hz, lim = (s.action ? 0.34 : 0.17) * sc;
+        f.rn = false; f.ak = damp(f.ak, 0, 14, dt); if (RN) RN.halt(this, i, s, sc, _p.set(hx, 0, hz)); else _p.set(hx, 0, hz); const dx = f.pos.x - _p.x, dz = f.pos.z - _p.z, lim = (s.action ? 0.34 : 0.17) * sc;
         if ((dx * dx + dz * dz > lim * lim || Math.abs(angDelta(f.yaw, s.yaw)) > 0.7) && this.feet[1 - i].sw < 0 && mode !== 'dead') { f.from.copy(f.pos); f.fromYaw = f.yaw; f.sw = 0; }
         f.pos.y = damp(f.pos.y, zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5), 25, dt); f.pitch = damp(f.pitch, 0, 12, dt);
       }
       if (f.sw < 0 || f.lift < 0.04 * sc) {
-        const hxj = s.x + cy * 0.095 * sc * f.side, hzj = s.z - sy * 0.095 * sc * f.side, h2 = (f.pos.x - hxj) ** 2 + (f.pos.z - hzj) ** 2, L = (THIGH + SHIN) * 0.985 * sc;
-        reach = Math.min(reach, (f.pos.y + ANKLE * sc + Math.sqrt(Math.max(L * L - h2, 0.1 * sc * sc)) - s.y) / sc + 0.04);
+        const hxj = s.x + cy * 0.095 * sc * f.side, hzj = s.z - sy * 0.095 * sc * f.side, h2 = (lerp(f.pos.x, f.an.x, f.ak) - hxj) ** 2 + (lerp(f.pos.z, f.an.z, f.ak) - hzj) ** 2, L = (THIGH + SHIN) * 0.985 * sc;
+        reach = Math.min(reach, (lerp(f.pos.y + ANKLE * sc, f.an.y, f.ak) + Math.sqrt(Math.max(L * L - h2, 0.1 * sc * sc)) - s.y) / sc + 0.04);
       }
     }
     // ---- hips and spine
-    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8);
+    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = lerp(Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8), RN ? 0.032 * RN.W.bob : 0, rk), tn = rk ? RN.turn(ph) : null, pel = tn ? lerp(stride, tn.hips, rk) : stride, tru = tn ? lerp(-stride * 0.8, (tn.back - tn.hips) / 2, rk) : -stride * 0.8;
     let hy = hipsY - C.crouch - bobA * Math.cos(TAU * 2 * (this.phase - duty / 2)) + breath * 0.3;
     if ((mode === 'move' || mode === 'stagger') && !this.float) hy = Math.max(Math.min(hy, reach), hy - 0.17);
-    this.hy = this.hy ? damp(this.hy, hy, mode === 'roll' ? 60 : 22, dt) : hy;
-    const gl = this.gl, bank = clamp(-this.yawRate * v * 0.014, -0.28, 0.28) * (1 - gl), lean = C.lean;
-    b.hips.position.set((s.rest || C.tuck < 0.01 ? 0 : 0.03 * C.tuck * (1 - sat(v))) /* (folded, the weight is on one leg) */ + Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25, this.hy, -this.flz * 0.25 + lean * 0.12);
-    b.hips.quaternion.setFromEuler(_E.set(-lean * 0.4 + pitch + this.flz * 0.5, stride + C.twist * 0.25, bank * 0.5 + Math.cos(ph) * 0.04 * sat(v) + this.flx * -0.4, 'YXZ'));
+    this.hy = this.hy ? damp(this.hy, hy, mode === 'roll' ? 60 : lerp(22, 55, rk), dt) : hy;
+    const gl = this.gl, bank = RN ? -RN.bank : clamp(-this.yawRate * v * 0.014, -0.28, 0.28) * (1 - gl), lean = C.lean, tip = RN ? lerp(0.4, 0.62, rk) : 0.4, bend = (1 - tip) / 2 /* running, one leans from the ankles, and the back is nearly straight */;
+    b.hips.position.set((s.rest || C.tuck < 0.01 ? 0 : 0.03 * C.tuck * (1 - sat(v))) /* (folded, the weight is on one leg) */ + Math.sin(ph) * 0.018 * sat(v) - this.flx * 0.25 + (RN ? Math.sin(RN.bank) * 0.36 : 0), this.hy, -this.flz * 0.25 + lean * 0.12);
+    b.hips.quaternion.setFromEuler(_E.set(-lean * tip + pitch + this.flz * 0.5, pel + C.twist * 0.25, bank * (RN ? 0.62 : 0.5) + (tn ? lerp(Math.cos(ph) * 0.04, tn.drop, rk) : Math.cos(ph) * 0.04 * sat(v)) + this.flx * -0.4, 'YXZ'));
     /* a glider banks about its own length, a wing dipping into the turn, and the trunk curves into it a little; level, it
        rocks a hair from side to side */
     const roll = air ? (air.roll + Math.sin(this.t * 0.7 + 1.3) * 0.03) * gl * (1 - (s.hover || 0)) /* upright, its own length is no way to bank */ : 0;
     if (gl > 0.001) b.hips.quaternion.multiply(_q.setFromAxisAngle(_y.set(0, 1, 0), roll));
-    b.spine.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.7 + breath, -stride * 0.8 + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
-    b.chest.quaternion.setFromEuler(_E.set(-lean * 0.3 - C.curl + this.flz * 0.6 - breath, -stride * 0.8 + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
+    b.spine.quaternion.setFromEuler(_E.set(-lean * bend - C.curl + this.flz * 0.7 + breath, tru + C.twist * 0.35, C.bend * 0.5 + bank * 0.3 - this.flx * 0.6 - roll * 0.14, 'YXZ'));
+    b.chest.quaternion.setFromEuler(_E.set(-lean * bend - C.curl + this.flz * 0.6 - breath, tru + C.twist * 0.4, C.bend * 0.5 + bank * 0.2 - this.flx * 0.5 - roll * 0.14, 'YXZ'));
     if (air) air.trunk(this, gl);
     // the head keeps level, and turns to what it is looking at
     let ly = 0, lp = 0;
@@ -697,9 +703,10 @@ export class HumanAnim {
     }
     /* a glider looks into its turn */
     if (gl > 0.001) { const V = s.hover || 0; ly = clamp(ly + clamp(this.yawRate * 0.3, -0.45, 0.45) * gl * (1 - V), -1.15, 1.15); if (!s.look && s.gazeYaw !== undefined) { ly = lerp(ly, clamp(s.gazeYaw, -1.1, 1.1), gl * V); lp = lerp(lp, clamp(s.gazePitch, -0.45, 0.35), gl * V); } }
-    this.hyaw = damp(this.hyaw || 0, ly, 7, dt); this.hpitch = damp(this.hpitch || 0, lp, 7, dt);
-    b.neck.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.7 + this.hpitch * 0.4 + C.head * 0.5, this.hyaw * 0.4 - C.twist * 0.4, 0, 'YXZ'));
-    b.head.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.5 + this.hpitch * 0.6 + C.head * 0.5, this.hyaw * 0.6 - C.twist * 0.35, -bank * 0.4, 'YXZ'));
+    if (RN && !s.look) ly = clamp(ly - RN.ds * 0.1 * Math.max(rk, 0.4), -0.8, 0.8);   /* one who turns looks first where they are going */ const still = tn ? -tn.back * rk * 0.5 : 0;
+    this.hyaw = damp(this.hyaw || 0, ly, RN && !s.look ? 14 : 7, dt); this.hpitch = damp(this.hpitch || 0, lp, 7, dt);
+    b.neck.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.7 + this.hpitch * 0.4 + C.head * 0.5, this.hyaw * 0.4 - C.twist * 0.4 + still, 0, 'YXZ'));
+    b.head.quaternion.setFromEuler(_E.set(lean * 0.3 - C.curl * 0.5 + this.hpitch * 0.6 + C.head * 0.5, this.hyaw * 0.6 - C.twist * 0.35 + still, -bank * (RN ? 0.8 : 0.4), 'YXZ'));
     if (air) air.head(this, gl);
     root.updateMatrixWorld(true);
     _p.setFromMatrixPosition(b.armR.matrixWorld).add(_t.setFromMatrixPosition(b.armL.matrixWorld)).multiplyScalar(0.5); root.worldToLocal(_p);
@@ -714,6 +721,7 @@ export class HumanAnim {
       const f = this.feet[i], R = i === 0, thigh = R ? b.thighR : b.thighL, shin = R ? b.shinR : b.shinL, foot = R ? b.footR : b.footL;
       _hip.setFromMatrixPosition(thigh.matrixWorld);
       _t.set(f.pos.x, f.pos.y + (ANKLE + Math.max(0, -f.pitch) * 0.1) * sc, f.pos.z);
+      if (f.ak > 0.002) _t.lerp(f.an, f.ak);
       if (this.fw > 0.001) {
         _p.copy(R ? this.f0 : this.f1).applyMatrix4(fmat);
         _t.lerp(_p, this.fw);
@@ -777,12 +785,19 @@ export class HumanAnim {
             _p.sub(_e.set(0, -0.075, -0.005).applyQuaternion(_qf)).multiplyScalar(sc); _t.copy(_mid).addScaledVector(_l, FORE * sc).add(_p); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
           }
         }
+        if (tn && great && this.inHand && C.lw > 0.5) { this.haft = (this.haft || new V3()).set(0, -0.075, -0.005).applyQuaternion(_qf).multiplyScalar(sc).add(_mid).addScaledVector(_l, FORE * sc).addScaledVector(_bd, -0.21 * sc); this.along = (this.along || new V3()).copy(_bd); this.onHaft = rk; } else this.onHaft = 0;
+      } else if (this.onHaft > 0) {
+        /* running with a great blade, the left hand is on the grip where the grip is, and shut round it (Session 4094) */
+        const k = this.onHaft; for (let n = 0; n < 2; n++) { _e.copy(this.haft).addScaledVector(_l, -0.075 * sc); _t.lerp(_e, n ? 1 : k); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb); }
+        _y.copy(_l).addScaledVector(this.along, -_l.dot(this.along)); if (_y.lengthSq() > 0.05) { _y.normalize().negate(); _z.copy(this.along).negate(); _x.crossVectors(_y, _z); _qf.copy(_qb).slerp(_q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)), k); } else _qf.copy(_qb);
       } else _qf.copy(_qb);
       _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, w);
       _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, w);
       _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w);
     }
     if (C.foldR > 0.002 || C.foldL > 0.002) this._fold(C, sc); else if (this.curls) { this.curls = false; const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F; if (F && F.curl) F.curl.Rx = F.curl.Lx = F.curl.Rt = F.curl.Lt = undefined; }
+    /* an empty hand is half shut in a run (Session 4094) */
+    if (rk > 0.05 || this.fists) { const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F || this.rig, on = rk > 0.05 && C.foldR < 0.01 && C.foldL < 0.01; if (F && F.curl && (on || this.fists)) { this.fists = on; const R = on && !(this.item && this.inHand && !bow) && C.rw < 0.4, L = on && !this.shield && !this.torch && !(bow && this.inHand) && C.lw < 0.4, two = on && great && this.inHand && C.lw > 0.6; F.curl.Rx = R ? 0.62 * rk : undefined; F.curl.Rt = R ? 0.45 * rk : undefined; F.curl.Lx = two ? 1 : L ? 0.62 * rk : undefined; F.curl.Lt = L ? 0.45 * rk : undefined; } }
     b.armR.updateMatrixWorld(true); b.armL.updateMatrixWorld(true); b.thighR.updateMatrixWorld(true); b.thighL.updateMatrixWorld(true);
     /* swimming, and for a moment after it (actors/underwater-pose.js; Session 3648) */
     if (this.flow) { if (wet) swimBody(this, dt, s); if (this.flow.step(this, dt, wet, !!s.action || s.block || mode === 'roll' || mode === 'stagger', !s.action && (mode === 'air' || mode === 'glide'))) this.flow = null; }
@@ -796,6 +811,22 @@ export class HumanAnim {
     if (this.shield) this._shield(dt, s);
 
     this.lastMode = mode; this.lastGesture = s.gesture;
+  }
+  /* one foot of a run, `p` of the way through its own round (actors/stride.js; Session 4094). In the air its ankle is where the leg's joints put it; down, it does not move until it leaves */
+  _runFoot(RN, i, f, p, duty, T, s, zone, v, dt) {
+    const sc = this.scale, q = RN.foot[i]; f.ak = f.rn || f.sw < 0 ? Math.max(RN.k, f.ak) : RN.k;
+    let up = p >= duty; if (!up && f.rn && f.sw >= 0 && p > duty * 0.6) up = true;   /* (it was let go of early, and its round has not come about yet) */
+    if (!up && f.sw < 0) { const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), x = f.pos.x - s.x, z = f.pos.z - s.z, lat = (x * cy - z * sy) * f.side; if (p > duty * 0.25 && (lat < -0.09 * sc || x * x + z * z > (0.8 * sc) ** 2)) up = true; }   /* turned off it, or left behind: it does not stay to be crossed */
+    if (up && !f.rn && f.sw < 0 && p > 0.78) up = false;   /* too late in its round to be swung in what is left of it: it goes with the next */
+    if (up) {
+      const p0 = f.rn ? q.left : (q.left = p); const u = sat((p - p0) / (1 - p0));
+      if (!f.rn) { f.rn = true; if (f.sw >= 0 || f.ak < 0.5) q.from.copy(f.pos).setY(f.pos.y + ANKLE * sc); else q.from.copy(f.an); q.from.x -= s.x; q.from.y -= s.y; q.from.z -= s.z; f.fromPitch = f.pitch; f.fromYaw = f.yaw; }
+      RN.swing(this, i, f, u, s, zone, (1 - p) * T); RN.clear(this, i, s, sc, dt); f.sw = u; f.an.copy(q.an); f.pos.set(q.an.x, zone.groundAt(q.an.x, q.an.z, s.y + 0.5), q.an.z); f.lift = Math.max(0.05 * sc, q.an.y - ANKLE * sc - f.pos.y); f.pos.y += f.lift;
+      f.yaw = lerpAng(f.fromYaw, s.yaw, smooth(0, 0.6, u)); f.pitch = q.pf; return true;
+    }
+    if (f.sw >= 0) { f.sw = -1; f.rn = false; f.lift = 0; f.pos.y = zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5); if (this.onStep) this.onStep(i, f.pos, v); }
+    f.pitch = RN.down(p / duty); const d = angDelta(f.yaw, s.yaw); if (Math.abs(d) > 0.55) f.yaw += d - Math.sign(d) * 0.55;   /* (it turns on its ball, and does not slide) */
+    RN.ankle(f, sc, f.an); return true;
   }
   /* Arms folded, or a body held (`folded`, `clutched`; Session 3983). All in the chest's own frame: x to the right, y up, z behind. The left forearm lies along the ribs and the right over it and higher;
      the elbows hang. A hand that holds is put where the arm it holds is: its palm a sleeve's thickness off the middle of that arm, its fingers going round the outside of it */

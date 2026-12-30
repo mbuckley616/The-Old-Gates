@@ -10,7 +10,8 @@
 //   chip     the colour of what flies off it, where that is not its family's
 //   knock    how hard such a blow throws a small thing off its path, in metres a second
 // The kinds of blow are `harmKind`'s (combat.js): `edge` (swords, axes), `point` (daggers), `weight` (maces), `word` (whatever is cast); and `arrow`, which is a point where a
-// row says nothing of it. A dagger is a blade: a row that gives an edge more gives a point the same.
+// row says nothing of it, and `hew` (axes, of one hand or two; Session 4078), which is an edge where a row says nothing of it: a beast and what is made of wood mind it most.
+// A dagger is a blade: a row that gives an edge more gives a point the same.
 //
 // THE RULES of a new row: nothing under 1 but the dead's, who had it already; a quarter to a half more, and a fifth or so on a great fight, so that the right weapon is
 // felt and never needed; one answer a row (the dead alone have two). With one weapon only, everything can still be killed as it always could.
@@ -20,7 +21,7 @@ const by = (n, more) => ({ edge: n, point: n, ...more });
 export const FAMILY = {
   dead: { edge: 0.5, point: 0.5, weight: 1.5, word: 1.5, as: 'bone' },   /* old mail and dry bone */
   stone: { weight: 1.4, as: 'stone' }, ice: { weight: 1.4, as: 'ice' },
-  beast: by(1.3, { arrow: 1, as: 'beast' }),
+  beast: by(1.3, { hew: 1.45, arrow: 1, as: 'beast' }),
   small: { arrow: 1.5, as: 'beast' }, wing: { arrow: 1.5, as: 'wing', knock: 5 },
   mail: { word: 1.3, as: 'mail' },   /* a mace has its answer to a man in steel already: it breaks his guard and his footing. Magic goes through the plate */
   spirit: { word: 1.4, as: 'spirit' },
@@ -31,8 +32,8 @@ const GIANT = { weight: 1.3, as: 'stone' };
 export const KIND = {
   dead: F.dead, wraith: F.spirit, sentinel: { weight: 1.25, as: 'bone' },
   bandit: worn, archer: worn, chief: worn,   /* the steel that comes with the third grade (game/grades.js) */
-  boar: F.beast, stalker: F.beast, mimic: F.beast, bear: by(1.25, { arrow: 1, as: 'beast' }), troll: by(1.2, { arrow: 1, as: 'beast' }),
-  whitebear: by(1.25, { arrow: 1, as: 'beast' }), snowtroll: by(1.2, { arrow: 1, as: 'beast' }),   /* the Mark's (Session 4016). Its captain fights as you do, and is plain */
+  boar: F.beast, stalker: F.beast, mimic: { edge: 1.3, point: 1.3, hew: 1.5, arrow: 1, as: 'beast' } /* it is a chest: wood, and something in it */, bear: by(1.25, { hew: 1.4, arrow: 1, as: 'beast' }), troll: by(1.2, { hew: 1.35, arrow: 1, as: 'beast' }),
+  whitebear: by(1.25, { hew: 1.4, arrow: 1, as: 'beast' }), snowtroll: by(1.2, { hew: 1.35, arrow: 1, as: 'beast' }),   /* the Mark's (Session 4016). Its captain fights as you do, and is plain */
   deer: F.small, goat: F.small, spider: { arrow: 1.8, as: 'beast' } /* (Michael's: "very weak to swords/arrows"; two arrows, as two blows of a sword) */,
   /* the gargoyle falls to arrows while it is up, and cracks under a mace when it is down */
   gargoyle: (f) => (f.gg && ALOFT.has(f.gg.state) ? HIGH : LOW),
@@ -50,7 +51,7 @@ export const KIND = {
 /* the row of one enemy as it stands, or nothing */
 export function rowOf(f) { if (!f || f.team !== 'foe') return null; const r = KIND[f.type]; return (typeof r === 'function' ? r(f) : r) || null; }
 /* how much of a blow it takes: `kind` is `harmKind`'s, `shot` whether it left a bow */
-export const share = (r, kind, shot) => (r ? (shot && kind === 'point' && r.arrow !== undefined ? r.arrow : r[kind]) ?? 1 : 1);
+export const share = (r, kind, shot) => (r ? (shot && kind === 'point' && r.arrow !== undefined ? r.arrow : r[kind] ?? (kind === 'hew' ? r.edge : 1)) ?? 1 : 1);
 /* A shot in the head (Session 3956; Michael, 28 Dec 2026: "Headshots should do more damage"). `more` is ADDED to what the enemy takes of that kind of shot, never multiplied with it: half of a plain
    shot again, and half of a plain shot again on top of the right one, so that the two together stay under two and a half times. (Of a kind it takes less than all of, it is half again of
    that.) And it does not grow with a shot that is already more than a shot, from hiding or at one whose footing is gone (`k`, how many
@@ -62,4 +63,4 @@ export const capped = (dmg, plain, took, all) => (took >= RIGHT && all >= HEAD.f
 export const RIGHT = 1.1;
 /* whether two kinds of blow come to the same, for the pack, which measures a weapon against the one in the hand only where they do: by the dead alone, who take half of one and half as
    much again of the other. A little extra from one enemy in five does not make a hammer's number a different thing from a sword's */
-export const alike = (a, b) => (F.dead[a] ?? 1) === (F.dead[b] ?? 1);
+export const alike = (a, b) => share(F.dead, a) === share(F.dead, b);

@@ -44,7 +44,7 @@ export const bookJumps = ({ after }) => {
     say: 'Market day. Walk up to a stall to see what it sells.', at: [-35.6, 147.4, -Math.PI / 2],
     setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); earn(250, true); } },
   /* everything taken off (Session 4095; `strip`, game/state.js): the same morning in the square, a sword and a shield on you, and the pack open at what is worn */
-  'all-off': { name: 'Take everything off', what: 'A market morning in Ashenmoor’s square. Your pack opens by itself. At the foot of the right page is a button, Take everything off: it leaves you in linen underclothes. Beside it, Put it back on returns just what you wore. Walk through the square without your clothes and people turn to look, once.', hour: 10.4,
+  'all-off': { name: 'Take everything off', what: 'A market morning in Ashenmoor’s square. Your pack opens by itself. At the foot of the right page is a button, Take everything off: it leaves you in linen underclothes, and the page is then yours, large: drag to turn. Under it, Put it back on returns just what you wore. Walk through the square without your clothes and people turn to look, once.', hour: 10.4,
     say: 'The pack opens by itself. Press Take everything off, then close it and walk about.', at: [-35.6, 147.4, -Math.PI / 2],
     setup() { S.w.day = 3; setStage('out_of_dark', 100); met('bram', 'barnaby')(); for (const id of ['round_shield', 'leather_jerkin', 'leather_cap', 'hide_gauntlets', 'leather_greaves', 'hide_cloak']) { give(id, 1, true); equip(id); } }, open() { after(1.4, () => { if (G.jumped === 'all-off' && !G.Panels.current) G.Panels.open('inventory'); }); } },
 };

@@ -9,6 +9,13 @@ own mobile base and storage system"; eight regions on three small islands. **The
 Coeur de Vie, Caer Slige, raiders from the Mark and the Crown's patrols against them. **Drafts**: everything else, the seven
 places and their names included. No story is made up here: a place that seems to want one says so.
 
+**Made wide in Session 4097** (his note, 29 Dec 2026: "make the distances between the islands at least twice as vast. Getting
+to another island should feel like a real journey"). The table and the chart below are as the sea was first built; it is now
+Portclare to Aurenne 9.7 km (11½ minutes in an ordinary wind, 16 against it), Portclare to the Mark 14.0 km (17, 23 against),
+the Mark to Aurenne 8.9 km (10½, 15 against). Along the home coast nothing moved. The seven places are spread over it, and the
+rule of the distances is another one: something to steer for always, but it may be a light, a sail, birds or a hill on the
+horizon, and once or twice in a crossing nothing is within two or three minutes. Every number is in `src/world/seachart.js`.
+
 ## 1. The chart
 
 ![The chart](the-sea.jpg)
