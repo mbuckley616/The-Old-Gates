@@ -14,7 +14,9 @@ The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each is
 | A find comes up this good or better | always | 1 in 2 | 1 in 5 | 1 in 14 | 1 in 50 | never |
 | Sword, dagger, greatsword: damage | 15 | 17 | 21 | 24 | 27 | 30 |
 | Axe | 16 | 18 | 22 | 25 | 28 | 31 |
+| Great axe (Session 4078) | 16 | 18 | 22 | 25 | 28 | 31 |
 | Mace | 13 | 15 | 19 | 22 | 25 | 28 |
+| Maul (Session 4078) | 13 | 15 | 19 | 22 | 25 | 28 |
 | Bow | 15 (hunting) | 17 (yew) | 19 (war) | 21 | 23 | 25 |
 | Staff (damage always 15) | the old one | wider light | cheaper light | both | both, more | both, more again |
 | Wand (damage always 15) | the old one | reaches further | gathers faster | both | both, more | both, more again |
@@ -43,9 +45,11 @@ The sixth, adamant, is his A of 28 Dec 2026 on #3557: one new metal with each is
    the grades. The same rule holds. Nothing in the crypt a new character wakes in does.
 
 6. Adamant is in no chest, on no enemy and in no shop. Under the iron mine of the Mark a weight dropped on the great blade breaks three shards from it, once a day, and the
-   breaker at the bench there makes them into the piece you choose: two shards for a small thing, three for most, four for a greatsword or a breastplate, and 1,200 to
+   breaker at the bench there makes them into the piece you choose: two shards for a small thing, three for most, four for a greatsword, a great axe, a maul or a breastplate, and 1,200 to
    2,800 gold (Session 4053: ten times the first draft's, on his note of 29 Dec 2026). A sword is 1,800, a sword with shield and all four of armour 10,800; a shop gives under half of what a piece cost.
    She makes nothing for one under level 24, and nobody may use the weight without the captains' leave (`leave`, `src/world/mark-mine-works.js`). Her prices are `PRICE` in `src/world/mark-mine-folk.js`.
+7. A great axe or a maul (Session 4078) lies in one chest in ten of iron's or steel's pool that is not beside a road, by a roll of its own over
+   what the chest held before (`twain`, `src/game/loot.js`). An enemy who would have left a greatsword, an axe or a mace now and then leaves the great kind of it.
 
 The backlog's "loot follows the place, nothing grows with your level" (1.10, 5.5) still holds for enemies and for which chest is the good one. His word
 changes it for what can be found.

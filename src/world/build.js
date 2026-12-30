@@ -40,6 +40,7 @@ import { buildHuntLodge } from './huntlodge.js';   /* the old hunting lodge in t
 import { buildTiltyard } from './tiltyard.js';   /* the old tiltyard in the west meadow (Session 3865), on a line of its own */
 import { buildCliffStair } from './cliffstair.js';   /* the cliff stair in the north-east wood (Session 3883), on a line of its own */
 import { buildKeepworks } from './keepworks.js';   /* the unfinished keep on the far west heights (Session 3889), on a line of its own */
+import { buildDovecote } from './dovecote.js';   /* the old dovecote under the west rock face (Session 4109), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2114,6 +2115,7 @@ export function* valeSteps(scene, unseen) {
   yield; out.tiltyard = buildTiltyard(g); out.chests.push(out.tiltyard.chest);   /* the old tiltyard in the west meadow (world/tiltyard.js; Session 3865): its chest in the lord's box behind the stand's top tier, after the lodge's, for the same reason */
   yield; out.keepworks = buildKeepworks(g); out.chests.push(out.keepworks.chest);   /* the unfinished keep on the far west heights (world/keepworks.js; Session 3889): its chest on the working floor by the crane, after the cliff stair's, for the same reason */
   yield; out.cliffstair = buildCliffStair(g); out.chests.push(out.cliffstair.chest);   /* the cliff stair in the north-east wood (world/cliffstair.js; Session 3883): its chest in the watchers' hut on the ledge, after the tiltyard's, for the same reason */
+  yield; out.dovecote = buildDovecote(g); out.chests.push(out.dovecote.chest);   /* the old dovecote under the west rock face (world/dovecote.js; Session 4109): its chest on the keeper's floor at the top of the potence, after the cliff stair's, for the order of the chests before it */
   yield; dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   yield; out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
   yield; yield* topSteps(g, Z, TOPS);   /* and whatever of it is drawn and held nobody holds (world/tops.js; Session 4085): last of all */

@@ -189,6 +189,7 @@ try {
     'crypt-niche:plain',
     'crypt:plain',
     'den:bound',
+    'dovecote:bound',
     'engine:bound',
     'falls:plain',
     'farmstead:bound',
@@ -210,7 +211,7 @@ try {
     'mast:bound',
     'mill:bound',
     'minehead:bound',
-    'nave:bound',
+    'nave:gilt',
     'netshed:plain',
     'oldoak:reliquary',
     'quarry:bound',
@@ -623,7 +624,7 @@ try {
     G.schools.icy(false); G.hold('sprint', false); G.run(2, 1 / 60); G.hold('sprint', true); d.world(-60, 0, 0, v); p.pos.set(v.x, Swell.at(v.x, v.z) + 0.1, v.z); p.vel.set(0, 0, 0); p.wet = 0; p.mp = p.mpMax; let t = 0; const m0 = p.mp; for (; t < 8; t += 1 / 60) { d.world(0, 0, 0, v); G.cam.yaw = Math.atan2(-(v.x - p.pos.x), -(v.z - p.pos.z)); G.step(1 / 60); if (t < 4) out.cost = +((m0 - p.mp) / Math.max(t, 0.01)).toFixed(1); }
     G.hold('forward', false); G.hold('sprint', false); out.aboard = p.deck === d; out.whole = p.hp === p.hpMax; G.noDraw = was; G.hud.drawMini = mini; return out;
   });
-  t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, at the lake\u2019s price or near it, and nothing throws one aboard her', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && !surf.aboard && surf.cost > 2.5 && surf.cost < 7 && surf.whole, JSON.stringify(surf));
+  t.check('skating at sea: on the swell to a hand at 30 and at 144 steps a second, slower up it and faster down, the view untouched, at the lake\u2019s price or near it, and nothing throws one aboard her', [30, 144].every((k) => surf[k].off < 0.05 && surf[k].mean > 14.5 && surf[k].fast - surf[k].slow > 2 && surf[k].view < 0.001) && !surf.aboard && surf.cost > 1.8 /* (over four seconds, so by the wave one begins on: 2.4 where the link begins since Session 4097) */ && surf.cost < 7 && surf.whole, JSON.stringify(surf));
 
   /* the small things on the long roads (world/roadside.js; Session 3870): four of the eleven, each of which gives something: it is given once, and not for the wrong thing done */
   const roads = await page.evaluate(async () => {
@@ -666,10 +667,21 @@ try {
   const kept = await page.evaluate(async () => {
     const was = G.noDraw, mini = G.hud.drawMini, out = {}; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('sea-town-rock'); G.run(20, 1 / 30); const { SEA } = await import('/src/world/sea.js'), { Save } = await import('/src/game/save.js'), { continueGame } = await import('/src/game/play.js'), { Drops } = await import('/src/game/drops.js');
     const p = G.player, s = G.sail, O = SEA.origin, at = () => [p.pos.x + O[0], p.pos.y, p.pos.z + O[1], s.x + O[0], s.z + O[1]], bread = () => { const e = Drops.live.find((q) => q.d.id === 'bread'); return e ? [e.d.x + O[0], e.d.z + O[1]] : [0, 0]; }, off = (a, b) => Math.max(...a.map((q, i) => Math.abs(q - b[i])));
-    p.pos.set(620 - O[0], 36.6, -5246.9 - O[1]); p.vel.set(0, 0, 0); G.run(30, 1 / 30); out.light = G.chests.some((c) => c.def.id === 'sea-light' && c.group.visible); out.stands = p.grounded && p.pos.y > 36; Drops.spill('sea:check', p.pos.x, p.pos.y, p.pos.z + 5, 'sea', { loot: [['bread', 1]] }); const a = at(), b = bread(), mine = Save.make(); out.wrote = !!mine;
+    const { THINGS } = await import('/src/world/seachart.js'); p.pos.set(THINGS.light.x - O[0], 36.6, THINGS.light.z + 3.1 - O[1]); p.vel.set(0, 0, 0); G.run(30, 1 / 30); out.light = G.chests.some((c) => c.def.id === 'sea-light' && c.group.visible); out.stands = p.grounded && p.pos.y > 36; Drops.spill('sea:check', p.pos.x, p.pos.y, p.pos.z + 5, 'sea', { loot: [['bread', 1]] }); const a = at(), b = bread(), mine = Save.make(); out.wrote = !!mine;
     G.crossing.skip('aurenne'); G.run(120, 1 / 30); out.gone = Math.hypot(at()[3] - a[3], at()[4] - a[4]); out.lies = off(bread(), b); /* (the save made there, and not one the game has written by itself since: it does every 75 seconds, and once did just here; Session 3851) */ continueGame(Save.keep(mine, true)); G.run(60, 1 / 30); out.back = off(at(), a); out.still = off(bread(), b); Save.drop(mine); Drops.gather(0); for (const f of ['ship', 'sea', 'dive']) G.S.w.flags[f] = undefined; G.run(2, 1 / 30); G.noDraw = was; G.hud.drawMini = mini; return out;
   });
   t.check('at sea by oneself: the lighthouse is whole with the ship left at the town; and a save made there and taken up after a crossing wakes one where they stood, the ship where she lay and the loot where it fell', kept.light && kept.stands && kept.wrote && kept.gone > 1000 && kept.lies < 0.1 && kept.back < 1 && kept.still < 0.1, JSON.stringify(kept));
+
+  /* how a body runs (actors/stride.js, on the link `run-sprint`; Session 4094): the knee comes up, the foot lands near under him, one that is down does not slide, and which way he runs changes nothing but the look */
+  const runsNow = await page.evaluate(async () => {
+      const was = G.noDraw, mini = G.hud.drawMini; G.noDraw = true; G.hud.drawMini = () => {}; G.jump('run-sprint'); G.run(20, 1 / 60); const { RUN } = await import('/src/actors/stride.js'), p = G.player, v = new THREE.Vector3(), at = (k) => v.setFromMatrixPosition(p.anim.b[k].matrixWorld), out = {}, own = RUN.way;
+      for (const w of ['old', own]) {
+        RUN.way = w; p.mode = 'move'; p.vel.set(0, 0, 0); G.go(40, 175, 0); G.cam.yaw = 0; G.run(40, 1 / 60); G.cam.yaw = 0; G.hold('forward', true); G.hold('sprint', true); G.run(70, 1 / 60); const o = out[w === 'old' ? 'old' : 'now'] = { knee: 0, slide: 0, land: [] }, feet = [null, null]; let down = [true, true];
+        for (let i = 0; i < 150; i++) { if (i === 75) G.cam.yaw = 1.6; if (i === 110) G.cam.yaw = 4.7; G.run(1, 1 / 60); p.anim.root.updateMatrixWorld(true); if (i < 75) o.knee = Math.max(o.knee, at('shinR').y - p.pos.y);
+          p.anim.feet.forEach((f, j) => { const on = f.sw < 0, a = at(j ? 'footL' : 'footR').clone(); if (on && feet[j] && f.pitch > -0.05 && feet[j].p > -0.05) o.slide = Math.max(o.slide, Math.hypot(a.x - feet[j].a.x, a.z - feet[j].a.z)); if (on && !down[j] && i < 75) o.land.push(-(a.z - p.pos.z)); down[j] = on; feet[j] = on ? { a, p: f.pitch } : null; }); }
+        G.hold('forward', false); G.hold('sprint', false); G.run(20, 1 / 60); o.at = [p.pos.x, p.pos.z, p.stam]; }
+      RUN.way = own; G.jump('lock-three'); G.run(5, 1 / 60); out.gone = !G.scene.getObjectByName('run-look'); G.noDraw = was; G.hud.drawMini = mini; return out; });
+  t.check('a body runs: the knee drives up, a foot lands near under it, one that is down does not slide through two hard turns, and it goes as far and tires as much as by the old way of running', runsNow.now.knee > runsNow.old.knee + 0.05 && Math.max(...runsNow.now.land) < 0.3 && runsNow.now.slide < 0.03 && runsNow.now.at.every((n, i) => Math.abs(n - runsNow.old.at[i]) < 1e-6) && runsNow.gone, JSON.stringify(runsNow));
 
   /* how a body climbs (actors/climb.js, on the link `climb-look`; Session 3905): what holds does not slide, a hand goes with the other side's foot, a stop is a stop, and the way back is down */
   const climbs = await page.evaluate(async () => {
@@ -713,7 +725,7 @@ try {
   const chart = await page.evaluate(async () => {
     G.jump('sea-skate'); const was = G.noDraw; G.noDraw = true; const { REGIONS } = await import('/src/world/regions.js'), { THINGS } = await import('/src/world/seachart.js'), { S } = await import('/src/game/state.js'), { restNow } = await import('/src/game/play.js');
     const p = G.player, c = G.crossing, o = () => REGIONS[G.region].origin, at = (x, z, y = 0.2) => { p.pos.set(x - o()[0], y, z - o()[1]); p.vel.set(0, 0, 0); G.run(40, 1 / 30); }, row = () => { const q = {}; for (const k in S.w.chart || {}) q[k] = S.w.chart[k][0]; return q; }, out = {};
-    at(620, -3300); out.far = row().light || 0; at(2000, -5250); out.near = row().light || 0; at(625.6, -5238.8, 9.2); out.stood = row().light || 0; at(THINGS.back.x + 240, THINGS.back.z); out.isle = 'back' in row(); out.sheet = G.seachart.sheet().width;
+    const L = THINGS.light; at(L.x, L.z + 1950); out.far = row().light || 0; at(L.x + 1380, L.z); out.near = row().light || 0; at(L.x + 5.6, L.z + 11.2, 9.2); out.stood = row().light || 0; at(THINGS.back.x + 240, THINGS.back.z); out.isle = 'back' in row(); out.sheet = G.seachart.sheet().width;
     at(2350, -1500); const lay = c.at(); G.hold('forward', true); G.hold('sprint', true); for (let i = 0; i < 900 && G.zone === 'sea'; i++) { const dx = 1800 - p.pos.x - o()[0], dz = -1475 - p.pos.z - o()[1]; G.cam.yaw = Math.atan2(-dx, -dz); p.mp = p.mpMax; G.run(1, 1 / 30); } G.hold('forward', false); G.hold('sprint', false);
     out.coast = G.zone; out.left = Math.hypot(c.at()[0] - lay[0], c.at()[1] - lay[1]); restNow(S.w.restAt); G.run(30, 1 / 30); const berth = (await import('/src/world/gangway.js')).berthAt('portclare') /* (the quay itself, where she lay 200 m off it before Session 3863) */; out.quay = Math.hypot(c.at()[0] - berth[0], c.at()[1] - berth[1]); G.noDraw = was; return out;
   });
@@ -819,16 +831,25 @@ try {
   // what has a face to it lands with its face: every blow of the axe's hand and the mace's, at the middle of its window (Session 4019; actors/facefirst.js)
   const faces = await page.evaluate(async () => {
     const { MOVES } = await import('/src/game/moves.js'), { equip, give } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, V = THREE.Vector3, out = { n: 0, worst: 0, bad: [] }; G.jump('swing-heavy'); G.noDraw = true; G.run(30, 1 / 60);
-    const axe = ['chop', 'hack', 'fell', 'cleave', 'hew', 'brain', 'fell_fall', 'cleave_leap'], mace = ['clout', 'swat', 'heave', 'smash', 'batter', 'upend', 'heave_fall', 'smash_leap'];
-    for (const [id, L] of [['wood_axe', axe], ['steel_mace', mace], ['forge_hammer', mace], ['steel_sword', ['light1', 'light2', 'light3', 'heavy']], ['steel_greatsword', ['mow', 'mowback', 'crown', 'reap']], ['steel_dagger', ['slit']]]) { give(id, 1, true); equip(id); G.run(50, 1 / 60);
-      for (const m of L) { const d = MOVES[m], A = p.startMove(d), H = new V(), B = new V(), F = new V(), Z = new V(); p.mode = 'attack'; p.stam = 99; let q = 0, deg = null; while (A.t < d.hit[1] && q++ < 200) { G.run(1, 1 / 120); const it = p.anim.item; it.updateWorldMatrix(true, false); B.copy(H); H.set(0, 0, -it.userData.len * 0.86).applyMatrix4(it.matrixWorld); if (deg === null && A.t >= (d.hit[0] + d.hit[1]) / 2) { it.matrixWorld.extractBasis(it.userData.across ? F : Z, it.userData.across ? Z : F, B.clone()); const w = H.clone().sub(B); it.matrixWorld.extractBasis(new V(), new V(), Z); Z.normalize(); w.addScaledVector(Z, -w.dot(Z)); deg = Math.round(F.negate().normalize().angleTo(w) * 57.3); if (/sword|great|dagger/.test(id)) deg = Math.min(deg, 180 - deg); /* (either edge) */ } }
+    const axe = ['chop', 'hack', 'fell', 'cleave', 'hew', 'brain', 'fell_fall', 'cleave_leap'], mace = ['clout', 'swat', 'heave', 'smash', 'batter', 'upend', 'heave_fall', 'smash_leap'],
+      round = ['reave', 'whirl', 'sunder', 'gyre', 'hale', 'lop', 'sunder_fall', 'gyre_leap'], down = ['drub', 'drub2', 'stave', 'quell', 'heft', 'fell2', 'stave_fall', 'quell_leap'];   /* (the great axe's and the maul's; Session 4078) */
+    for (const [id, L] of [['wood_axe', axe], ['steel_mace', mace], ['forge_hammer', mace], ['iron_greataxe', round], ['steel_maul', down], ['steel_sword', ['light1', 'light2', 'light3', 'heavy']], ['steel_greatsword', ['mow', 'mowback', 'crown', 'reap']], ['steel_dagger', ['slit']]]) { give(id, 1, true); equip(id); G.run(50, 1 / 60);
+      for (const m of L) { const d = MOVES[m], A = p.startMove(d), H = new V(), B = new V(), F = new V(), Z = new V(); p.mode = 'attack'; p.stam = 99; let q = 0, deg = null; while (A.t < d.hit[1] && q++ < 200) { G.run(1, 1 / 120); const it = p.anim.item; it.updateWorldMatrix(true, false); B.copy(H); H.set(0, 0, -it.userData.len * 0.86).applyMatrix4(it.matrixWorld); if (deg === null && A.t >= (d.hit[0] + d.hit[1]) / 2) { it.matrixWorld.extractBasis(it.userData.across ? F : Z, it.userData.across ? Z : F, B.clone()); const w = H.clone().sub(B); it.matrixWorld.extractBasis(new V(), new V(), Z); Z.normalize(); w.addScaledVector(Z, -w.dot(Z)); deg = Math.round(F.negate().normalize().angleTo(w) * 57.3); if (/sword|dagger|maul/.test(id)) deg = Math.min(deg, 180 - deg); /* (either edge) */ } }
         out.n++; out.worst = Math.max(out.worst, deg ?? 999); if (!(deg < 20)) out.bad.push(id + ' ' + m + ' ' + deg); p.act = null; p.mode = 'move'; G.run(24, 1 / 60); } }
     /* one blow linked to the next: the face does not jump round (Session 4034) */
     equip('steel_axe'); G.run(50, 1 / 60); out.snap = 0; { let y0 = null; const y = new V(), z = new V(), z0 = new V(); for (const m of ['chop', 'hack', 'fell', 'chop']) { const d = MOVES[m], A = p.startMove(d); p.mode = 'attack'; p.stam = 99; let q = 0; while (A.t < d.chain && q++ < 200) { G.run(1, 1 / 120); const it = p.anim.item; it.updateWorldMatrix(true, false); it.matrixWorld.extractBasis(new V(), y, z); y.normalize(); z.normalize(); if (y0 && (m !== 'chop' || A.n > 1) && z.angleTo(z0) < 0.35) out.snap = Math.max(out.snap, Math.round(y.angleTo(y0) * 57.3)); y0 = y0 || new V(); y0.copy(y); z0.copy(z); } } p.act = null; p.mode = 'move'; G.run(24, 1 / 60); }
     G.jump('forge'); G.noDraw = true; G.run(20, 1 / 60); G.go(-26, 134); G.run(60, 1 / 60); const b = G.folk.find((x) => x.id === 'bram'), I = b.errand.iron; const wait = (ok) => { for (let i = 0; i < 160 && !ok(); i++) G.run(15, 1 / 30); return ok(); }, mini = G.hud.drawMini; G.hud.drawMini = () => {}; /* (he may be on his way to the fire as this begins, if somebody stood by him) */
     out.iron = wait(() => !b.errand.away && I.visible && I.heat > 0.5 && b.st.gesture === 'hammer') && 'hammer'; out.fire = wait(() => b.errand.away); wait(() => !b.errand.away); G.hud.drawMini = mini; out.back = !b.errand.away && I.heat > 0.7 && Math.hypot(b.pos.x - b.home.x, b.pos.z - b.home.z) < 0.05; G.noDraw = was; return out;
   });
-  t.check('an axe’s edge, a mace’s flange, a hammer’s face and a blade’s edge are what lands, and none of it jumps round between two blows; and Bram has a hot iron on his anvil, and takes it to his fire and back', faces.n === 33 && faces.snap < 45 && !faces.bad.length && faces.iron === 'hammer' && faces.fire && faces.back, JSON.stringify(faces));
+  t.check('an axe’s edge, a mace’s flange, a hammer’s face and a blade’s edge are what lands, and none of it jumps round between two blows; and Bram has a hot iron on his anvil, and takes it to his fire and back', faces.n === 49 && faces.snap < 45 && !faces.bad.length && faces.iron === 'hammer' && faces.fire && faces.back, JSON.stringify(faces));
+
+  // a great axe's held blow goes round, and all three who stand about you have it once; a maul's is one enemy's, whom it throws, and the ground answers (Session 4078)
+  const twoHands = await page.evaluate(async () => {
+    const { MOVES } = await import('/src/game/moves.js'), was = G.noDraw, p = G.player, o = {}; const one = (id, sel) => { G.jump(id); G.noDraw = true; G.run(30, 1 / 60); const F = G.foes.filter((f) => f.id.startsWith('field:')), hits = {}; let thump = 0, thrown = 0; if (!o.heard) { o.heard = 1; G.on('hit', (a, f) => { if (a === p && o.on) o.on[f.id.slice(-1)] = (o.on[f.id.slice(-1)] || 0) + 1; }); G.on('thump', () => { o.thump = (o.thump || 0) + 1; }); } o.on = hits; void thump;
+      F.forEach((f, i) => { const a = (i - 1) * sel; f.pos.x = p.pos.x - Math.sin(p.yaw + a) * 1.9; f.pos.z = p.pos.z - Math.cos(p.yaw + a) * 1.9; f.cool = 9; f.hp = f.hpMax = 900; }); const at = F.map((f) => [f.pos.x, f.pos.z]); p.startMove(MOVES[p.hand.held], { released: true, aimYaw: p.yaw }); p.mode = 'attack'; for (let i = 0; i < 100; i++) { /* (nobody walks off before the blow is there) */ if (p.act && p.act.t < p.act.def.hit[0]) F.forEach((f, k) => { f.pos.x = at[k][0]; f.pos.z = at[k][1]; f.act = null; }); G.run(1, 1 / 60); thrown = Math.max(thrown, F.filter((f) => f.bowled).length); } return { n: F.length, hits, thrown, by: p.hand.name }; };
+    o.axe = one('fight-greataxe', 1.25); o.thump = 0; o.maul = one('fight-maul', 1.25); o.on = null; o.errs = G.errs.length; G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return o;
+  });
+  t.check('a great axe held goes all the way round, and three who stand about you are struck once each; a maul held comes down on one, throws them, and shakes the ground', Object.values(twoHands.axe.hits).join() === '1,1,1' && twoHands.axe.by === 'greataxe' && !twoHands.axe.thrown && twoHands.maul.by === 'maul' && twoHands.maul.thrown >= 1 && twoHands.thump === 1 && !twoHands.errs, JSON.stringify(twoHands));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));

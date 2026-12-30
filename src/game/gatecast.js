@@ -16,12 +16,13 @@
 //   facts(q)                     what it does, in numbers, for the page
 //   move                         the body's own gesture (the shape of a row of game/moves.js; `fire` is the moment it takes)
 //   begin(L), tick(L, dt), end(L)    L is the one that is out: { row, how, x, y, z, zone, t } and all of `stats`. `end` runs however it ends, and leaves nothing behind
+//   own                          true for one that is earned at a place and not at a gate (Session 4100): it is had by its own id, `castGiven(id)` gives it, and it has no mended or taken
 //   again(L)                     F with it out, before it is let go: true if that did something else
 // It is a row of SPELLS as well, so the pool, the skill's share of the cost, the line under the bars and the character page have it with nothing more.
 // One is out at a time. With it out, F again ends it, and the wait begins. The waits are the character's (`S.c.waits`, seconds left) and are saved with them.
 //
 // TWO SPELLS AND ONE KEY: `pick(id)` puts one on F. Its own number does it (`KEYS`: the schools' numbers, 1 to 6), or the page of powers; on a pad, left on the
-// cross goes to the next. The line under the bars says which is on F and how long it wants, and what else there is.
+// cross goes to the next. Where one number is two spells' (stone's: The Ring and The Boulders), the number again is the other. The line under the bars says which is on F and how long it wants, and what else there is.
 import { G, say } from './ctx.js';
 import { S, flag, gain, cure } from './state.js';
 import { Input } from '../core/input.js';
@@ -41,6 +42,7 @@ import { Cold, isBig } from './cold.js';
 import { Moment } from '../fx/awaken.js';
 import { MixPage } from '../ui/mixpage.js';
 import { RING } from './ringcast.js';
+import { BOULDERS, Boulders } from './bouldercast.js';
 import { clamp, damp } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
@@ -104,6 +106,8 @@ export const CASTS = {
   },
   /* stone: standing stones in a circle, that keep in who is in and out who is out (Session 4071): a file of its own */
   ring: RING,
+  /* and boulders to throw, which no gate gives (`own`; Session 4100): a file of its own */
+  boulders: BOULDERS,
 };
 
 let live = null, turned = 1, wind = null, tell = null, look = 0;
@@ -161,10 +165,10 @@ export const GateCast = {
   /* seconds until `id` may be cast again */
   left: (id) => waits()[id] || 0,
   /* what `id` is at a level of Arcana: the row's own numbers, and every step reached laid over them */
-  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const k of ['blast', 'bowl', 'force', 'cold', 'slow', 'solid', 'wall', 'lie', 'hurt', 'away']) if (r[k] !== undefined) q[k] = r[k]; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
-  how: (id) => (S.c.casts && S.c.casts[CASTS[id].school]) || 'mend',
+  stats(id, lv = S.c.skills.arcana[0], how = this.how(id)) { const r = CASTS[id], q = { cost: r.cost, wait: r.wait, secs: r.secs, r: r.r, heal: r.heal || 0 }; for (const k of ['blast', 'bowl', 'force', 'cold', 'slow', 'solid', 'wall', 'lie', 'hurt', 'away', 'n', 'hits', 'down']) if (r[k] !== undefined) q[k] = r[k]; for (const [at, gives] of r.steps) if (lv >= at) Object.assign(q, gives); if (r.how) r.how(q, how); return q; },
+  how: (id) => (!CASTS[id].own && S.c.casts && S.c.casts[CASTS[id].school]) || 'mend',
   /* the spells you have, in their numbers' order */
-  had: () => Object.keys(CASTS).filter((id) => S.c.casts && S.c.casts[CASTS[id].school]).sort((a, b) => KEYS[CASTS[a].school] - KEYS[CASTS[b].school]),
+  had: () => Object.keys(CASTS).filter((id) => S.c.casts && S.c.casts[CASTS[id].own ? id : CASTS[id].school]).sort((a, b) => KEYS[CASTS[a].school] - KEYS[CASTS[b].school]),
   number: (id) => KEYS[CASTS[id].school],
   /* for the page: what it does now, what it has come to do, and what the next step brings */
   about(id) {
@@ -187,7 +191,7 @@ export const GateCast = {
   },
   end() { const L = live; if (!L) return; live = null; waits()[L.id] = L.wait; L.row.end(L); Looks.end(L); },
   /* all of it gone: another telling is taken up, whose own waits came with it */
-  clear() { if (live) { const L = live; live = null; L.gust = false; L.row.end(L); } tell = null; look = 0; Looks.clear(); Ice.clear(); Cold.clear(); },
+  clear() { if (live) { const L = live; live = null; L.gust = false; L.row.end(L); } Boulders.clear(); tell = null; look = 0; Looks.clear(); Ice.clear(); Cold.clear(); },
   update(dt) {
     const L = live, p = G.player, W = waits(); if (dt > 0) for (const k in W) if ((W[k] -= dt) <= 0) delete W[k];
     if (G.started && dt > 0) { this.keys(); if ((look -= dt) <= 0) { look = 0.25; owed(); } }
@@ -195,12 +199,12 @@ export const GateCast = {
     /* the wind of the whole place goes down with it: grass, cloth and what is heard */
     turned = damp(turned, live && live.id === 'still' ? 0 : 1, live ? 9 : 3, dt); if (turned > 0.995) turned = 1; G.airless = 1 - turned;
     const w = U.uWind.value; if (turned < 1) { if (wind === null) wind = w.z; w.z = wind * turned; } else if (wind !== null) { w.z = wind; wind = null; }
-    Cold.update(dt); Ice.update(dt); if (S.c.spell === 'spring') Ice.ahead(); Looks.update(live, dt); for (const q of this.props) q.update(dt);
+    Cold.update(dt); Ice.update(dt); Boulders.update(dt); if (S.c.spell === 'spring') Ice.ahead(); Looks.update(live, dt); for (const q of this.props) q.update(dt);
   },
   /* the number of a spell puts it on F, and left on a pad's cross the next one; P has the page, where nothing else has opened it (game/schools.js). On the schools' test links those keys are theirs */
   keys() {
     if (MixPage.shown && !MixPage.M.page) MixPage.update(); if (S.c.schools || !G.control || G.paused || G.talking || G.panelOpen || G.player.dead) return; const ids = this.had(); if (!ids.length) return;
-    for (const id of ids) if (Input.pressed('school' + this.number(id))) this.pick(id);
+    for (const n of new Set(ids.map((id) => this.number(id)))) if (Input.pressed('school' + n)) { const its = ids.filter((id) => this.number(id) === n); this.pick(its[(its.indexOf(S.c.spell) + 1) % its.length]); }   /* (one that is not in hand first gives its number's first) */
     if (Input.pressed('schoolNext') && ids.length > 1) this.pick(ids[(ids.indexOf(S.c.spell) + 1) % ids.length]);
     if (!G.schools && (Input.pressed('tryPage') || (Input.pad && Input.pressed('power')))) MixPage.open();
   },
@@ -238,10 +242,12 @@ for (const id in CASTS) { const r = CASTS[id]; SPELLS[id] = { name: r.name, glos
 
 /* what a great gate gives. The one way a cast is had */
 export function gateGives(school, how = 'mend') {
-  const id = Object.keys(CASTS).find((k) => CASTS[k].school === school); if (!id) return null; const r = CASTS[id];
+  const id = Object.keys(CASTS).find((k) => CASTS[k].school === school && !CASTS[k].own); if (!id) return null; const r = CASTS[id];
   S.c.casts = { ...S.c.casts, [school]: how === 'take' ? 'take' : 'mend' }; S.c.spell = id; G.emit('skills'); G.emit('save');
   return { id, name: r.name, gloss: r.gloss, line: r.line };
 }
+/* one that is earned at a place of its own */
+export function castGiven(id) { S.c.casts = { ...S.c.casts, [id]: 'mend' }; S.c.spell = id; G.emit('skills'); G.emit('save'); }
 /* What a gate has done and not yet paid for. The Wind gate's ring or its seal answered, or water's light gone into you, and no spell of it in your hand: it is given now, as its
    seal or its ring was left, and mended where nothing says. So a character who finished that gate before there were spells to give has one the next time they are taken up, and the old word they
    had goes as it comes. It is told once nothing else is being told */
@@ -251,4 +257,4 @@ function owed() {
   if (tell && !Moment.on && !G.cinematic && G.control && !G.talking && !G.panelOpen) { const many = GateCast.had().length > 1; G.emit('banner', tell.name, (Input.pad ? 'LT' : 'F') + ': ' + tell.line); if (many) G.emit('note', Input.pad ? 'Left on the cross: change which spell is ready' : GateCast.had().map((id) => GateCast.number(id) + ' ' + CASTS[id].name).join(', ') + ': press its number to put it on F'); tell = null; }
 }
 G.on('resting', () => { for (const k in waits()) delete S.c.waits[k]; });   /* nothing is waited for after a rest */
-G.gateGives = gateGives;   /* asked for by the moment at the seal (game/sealmoment.js; Session 3913) */
+G.castGiven = castGiven; G.gateGives = gateGives;   /* asked for by the moment at the seal (game/sealmoment.js; Session 3913) */

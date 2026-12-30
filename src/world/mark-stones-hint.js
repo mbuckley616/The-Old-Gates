@@ -9,10 +9,11 @@ import { G } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Runes, ownLight } from './mark-loch-stone.js';
 
+const GIFTS = new Set(['The Wall', 'The Pillar', 'The Crack', 'The Charge', 'The Boulders']);
 export const Hint = {
   want: null, on: false, line: '',
   ask(key, pad, words) { if (!this.want) this.want = [Input.pad ? pad : key, words]; },
-  end() { const p = G.player, q = p && !p.dead && G.control && !p.rapt && !G.cinematic ? this.want : null; this.want = null; if (q) { this.on = true; this.zone = G.zone; if (!this.gone) this.gone = setInterval(() => { if (G.zone !== this.zone) this.clear(); }, 250); /* (a place that has been left has no more ticks to take its line away) */ this.line = q[1]; G.hud.teach((q[0] ? '<b>' + q[0] + '</b>' : '') + q[1]); } else if (this.on) this.clear(); },
+  end() { const p = G.player, q = p && !p.dead && G.control && !p.rapt && !G.cinematic ? this.want : null; this.want = null; if (q) { this.on = true; this.zone = G.zone; if (!this.gone) this.gone = setInterval(() => { if (G.zone !== this.zone) this.clear(); }, 250); /* (a place that has been left has no more ticks to take its line away) */ this.line = q[1]; const told = q[0] && G.hud.bt > 0 && GIFTS.has(G.hud.bTitle.textContent) /* (the gift's own banner has just said that key: one thing at a time; Session 4099) */; G.hud.teach(told ? '' : (q[0] ? '<b>' + q[0] + '</b>' : '') + q[1]); } else if (this.on) this.clear(); },
   clear() { this.on = false; clearInterval(this.gone); this.gone = 0; this.line = ''; G.hud.teach(''); },
 };
 

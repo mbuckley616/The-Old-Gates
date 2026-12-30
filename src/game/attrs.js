@@ -18,7 +18,7 @@ export const PER_LEVEL = 2;
 export const ATTRS = {
   vig: { name: 'Vigour', what: 'More health.', hp: 10 },
   end: { name: 'Endurance', what: 'More stamina for blows, blocks and rolls. Heavy armour slows a roll less.', stam: 8, heavy: true },
-  might: { name: 'Might', what: 'Swords, axes and maces hit harder.', harm: ['sword', 'great', 'axe', 'mace'] },
+  might: { name: 'Might', what: 'Swords, axes and maces hit harder.', harm: ['sword', 'great', 'axe', 'mace', 'greataxe', 'maul'] },
   fin: { name: 'Finesse', what: 'Bows and daggers hit harder.', harm: ['bow', 'dagger'] },
   will: { name: 'Will', what: 'More magicka for spells, the glide and the great jump, and it comes back a little faster. A staff or a wand hits harder.', mp: 8, regen: true, harm: ['staff', 'wand'] },
 };

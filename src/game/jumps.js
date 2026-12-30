@@ -60,6 +60,7 @@ import { titanFightJumps } from '../actors/titan-fight.js';   /* and his fight (
 import { titanJumps } from '../actors/titan.js';   /* the giant of 130 metres (Session 3981), on a line of its own */
 import { sealJumps } from './sealjumps.js';   /* the seal at the end of a great gate (Session 3913), on a line of its own */
 import { climbLook } from './climblook.js';   /* four things to climb, side by side (Session 3905) */
+import { runLook } from './runlook.js';   /* how a body runs, the new way and the old (Session 4094) */
 import { markJumps } from './markjumps.js';   /* the marks in the world (Session 3977), on a line of its own */
 import { aimJumps, headJumps, weakJumps } from './aimjumps.js';   /* a staff and a wand aimed (Session 3896), on a line of its own */
 import { coldJumps } from './coldjumps.js';   /* the cold (Session 3988), on a line of its own */
@@ -107,6 +108,7 @@ import { HUNTLODGE, lodgeAt, lodgeBase } from '../world/huntlodge.js';   /* the 
 import { TILTYARD, tiltAt, tiltBase } from '../world/tiltyard.js';   /* the old tiltyard (Session 3865), on a line of its own */
 import { CLIFFSTAIR, stairPlan } from '../world/cliffstair.js';   /* the cliff stair (Session 3883), on a line of its own */
 import { KEEPWORKS, keepAt, keepBase } from '../world/keepworks.js';   /* the unfinished keep (Session 3889), on a line of its own */
+import { DOVECOTE, doveAt, doveBase } from '../world/dovecote.js';   /* the old dovecote (Session 4109), on a line of its own */
 import { HAMLET, jettyAt } from '../world/layout.js';
 import { ROPE as RM_ROPE, FLAG as RM_FLAG, TAKEN as RM_TAKEN, JOB as RM_JOB } from '../world/redmouth.js';   /* Redmouth's rope and its two states (Session 3486), on a line of its own */
 import { SKERRY } from '../world/harbour.js';
@@ -918,6 +920,15 @@ export const JUMPS = {
     at: facing(...keepAt(4.9, 4.4), ...keepAt(4.9, -4)), get y() { return keepBase() + KEEPWORKS.keep.top.e; }, setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 3; i++) S.w.dead['keepworks:' + i] = true; } },
   'keepworks-top': { name: 'The unfinished keep, at the crane', what: 'On the working floor at the top of the unfinished keep, thirteen metres up, the chest before you and the treadwheel crane beside it. Over the north wall, the crane’s jib and its broken rope; below, the bailey, the stacks of stone and the whole far west of the vale. Glide off for the way down.', hour: 10,
     at: facing(...keepAt(KEEPWORKS.chest[0] + 1.9, KEEPWORKS.chest[1]), ...keepAt(...KEEPWORKS.chest)), get y() { return keepBase() + KEEPWORKS.keep.top.n; } /* on the working floor */, setup() { seasoned(); S.c.glide = true; for (let i = 0; i < 4; i++) S.w.dead['keepworks:' + i] = true; } },
+  /* the old dovecote (Session 4109; world/dovecote.js): on the grass east of the tower, the heap before you; on the wall top
+     where its steps reach the full height, facing the keeper's floor in the middle; and on that floor by the chest. The glide
+     is yours in the last two, for the way down */
+  dovecote: { name: 'The old dovecote', what: 'A new place in the meadow under the rock face in the vale’s west: the round stone dovecote of a manor that is gone to its footings, nine metres tall, its roof fallen in and its east side broken open down to a heap of its own stones. Inside, its walls are holed with nests from the floor to the top, and up the middle stands the oak post the keeper’s ladder turned on, a little boarded floor at its top with the chest. The way up is the heap to the breach, then the broken wall top north of it, a step at a time, round to the full height; from the ring, a running jump in to the keeper’s floor. Doves sit on the wall and go up as you come.', hour: 10,
+    at: facing(...doveAt(...DOVECOTE.from), ...doveAt(3, 0)), setup() { seasoned(); } },
+  'dovecote-wall': { name: 'The old dovecote, on the wall top', what: 'On the wall top of the old dovecote, nine metres up, where its broken steps reach the full height. Before you, over the drop to the earth floor inside, the keeper’s little boarded floor at the top of the post, with the chest: a running jump carries you to it; a walking one drops you inside, and the low door in the south wall lets you out.', hour: 10,
+    at: facing(...doveAt(4.05 * Math.cos(-2.4), 4.05 * Math.sin(-2.4)), ...doveAt(0, 0)), get y() { return doveBase() + DOVECOTE.h; } /* asked as the jump-in opens, when the vale's land is the one loaded */, setup() { seasoned(); S.c.glide = true; } },
+  'dovecote-top': { name: 'The old dovecote, on the keeper’s floor', what: 'On the keeper’s boarded floor at the top of the post in the middle of the old dovecote, the chest before you; round you the ring of the wall top and the nests going down into the dark, and over the wall the rock face and the meadow. Glide off for the way down.', hour: 10,
+    at: facing(...doveAt(DOVECOTE.chest[0], DOVECOTE.chest[1] + 1.3), ...doveAt(...DOVECOTE.chest)), get y() { return doveBase() + DOVECOTE.deck.y; } /* on the keeper's floor */, setup() { seasoned(); S.c.glide = true; } },
   /* the stone giant (Session 3593; actors/colossus.js): a heap of masonry on a wide stone floor laid for it in open grass
      in the vale's north-west, and the same at half its health. Sword and shield in hand, a bow and a staff in the pack */
   colossus: { name: 'A stone giant', what: 'A wide stone floor in open grass, a clear morning. Ahead lies a heap of broken masonry. Walk at it and it gets up: a giant nearly eight metres tall, of stones that do not touch. A blade does almost nothing to its stone; what you want is the light that holds it up. Let its fist come down beside you, run up its arm to the back of its neck and strike the light there, and jump off when it starts to tremble. When a stamp misses you its knee stands open: strike that until it kneels. A bow or a staff can hit the light from the ground whenever it shows. Jump the long arm as it sweeps round, or stand behind a slab it has thrown. When its arms and shoulders fly out from it, stand in a gap between them: they come back the way they went. A bow and a staff are in your pack. It is nowhere in the game but here, and its name is a plain draft.', hour: 9,
@@ -1363,6 +1374,7 @@ export const JUMPS = {
   ...titanJumps({ blooded, glide() { S.c.glide = true; S.c.bonus.mp = 60; } }),   /* a giant of 130 metres, a trial (Session 3981): written in actors/titan.js */
   ...sealJumps({ keeperDown }),   /* the great gate's seal (Session 3913): written in game/sealjumps.js */
   ...climbLook({ arrived, carry, hand }),   /* how a body climbs (Session 3905): written in game/climblook.js */
+  ...runLook({ arrived, carry, hand }),
   ...markJumps({ facing, arrived, met }),   /* the marks in the world (Session 3977) */
   ...headJumps({ facing, arrived, carry, hand }),   /* a shot in the head (Session 3956): there too */
   ...weakJumps({ facing, arrived, carry, hand }),   /* the right weapon for each enemy (Session 3928): written there too */

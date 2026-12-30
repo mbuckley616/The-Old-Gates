@@ -93,6 +93,8 @@ function words(K) {
     /* the island's mine (world/mark-mine-folk.js; Session 4053), and Edna's errand to Oswin (game/act-one-talk.js; Session 4058) */
     if (a === 'S.c.level >= LEVEL') return 'at the level adamant asks for, or over'; if (a === 'S.c.level < LEVEL') return 'under the level adamant asks for'; if (a === 'last') return 'once she has made you something'; if (a === 'leave()') return 'when the captains have given you leave to use the weight';
     if (a === 'sent()') return 'if Edna has asked you to see to him'; if (a === '!sent()') return 'if Edna has not asked you to see to him'; if (a === '!!S.c.met.edna_oswin') return 'once Edna has asked you to see to him';
+    /* who stands by the old stones: the great gate's, and the Mark's (world/mark-stones-folk.js; Session 4101) */
+    const STONES = { 'refused()': 'without the captains’ leave, or under the level' /* (the mine’s breaker; Session 4092) */, 'awake()': 'once the old stone has woken', 'dug()': 'when the hut is dug out', 'walls()': 'once you have the gift of the wall', 'cracks()': 'once you can crack the ice', 'afloat()': 'once their little boat is loose', 'home()': 'when the ship lies in the harbour', 'S.c.swift': 'once you have touched the stone that gives the run' }; if (STONES[a]) return STONES[a];
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');

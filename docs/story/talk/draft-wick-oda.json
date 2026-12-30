@@ -51,7 +51,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You’ll be the one who walked out of the crypt. I’ve sold you twice this morning, so don’t contradict me."
+     "text": "You’ll be the one who walked out of the crypt. I’ve sold your story twice this morning, so don’t tell me I’ve got it wrong."
     }
    ],
    "does": [],
@@ -106,7 +106,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That you got up out of your grave, and the great gate lit itself behind you. You’re taller in it."
+     "text": "That you got up out of your grave, and the great gate lit itself behind you. You’re taller, the way I tell it."
     }
    ],
    "does": [],
@@ -161,7 +161,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It never is. What was it like? There’s a supper in it."
+     "text": "It never is. What was it like, then? Tell me, and your supper’s free."
     }
    ],
    "does": [],
@@ -192,7 +192,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. I’ll stay with mine."
+     "text": "No. I’ll keep my story. It sells better."
     }
    ],
    "does": [
@@ -242,7 +242,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I know what Wat spends on oats and I know what he earns. What I think about it isn’t for sale. Nor’s what’s in my loft.\n\nGo and ask to see his book. He’ll ask you something. Answer him."
+     "text": "I know what Wat earns, and I know he spends more than that on oats. What I think about it isn’t for sale. Nor is what’s in my loft.\n\nGo and talk to him about them. He’ll ask you a question. Answer it."
     }
    ],
    "does": [],
@@ -290,7 +290,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Because if it goes wrong, I’d like it to have been somebody who’s left."
+     "text": "Because if it goes wrong, I’d like us all to blame somebody who’s left."
     }
    ],
    "does": [],
@@ -338,7 +338,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Other people’s weeks. “Only for the week, Oda.” I’ve a beam up there that’s started to say something."
+     "text": "Things people asked me to keep. “It’s only for a week, Oda.” There’s so much of it by now that the beam has started to creak."
     }
    ],
    "does": [],
@@ -379,7 +379,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Ale’s one price. Anything else is another."
+     "text": "Ale is one price. Anything I know is another."
     }
    ],
    "does": [],
@@ -427,7 +427,7 @@
    "say": [
     {
      "when": "New",
-     "text": "So you told Wat, and now you’re off. That’s just right. Thank you.\n\nMy loft’s been cleared as well. I didn’t see who by. He paid me not to."
+     "text": "So you told Wat to sell, and now you’ll be off, and we can all blame you. That’s just right. Thank you.\n\nSomebody’s cleared out my loft as well. I didn’t see who. He paid me not to."
     }
    ],
    "does": [],
@@ -523,7 +523,7 @@
    "say": [
     {
      "when": "New",
-     "text": "One of Wat’s riders came back. He sat there an hour. I asked him what it’s like up north. I’ve asked that for thirty years, and there’s always an answer in the second mug.\n\nHe said it was good ale."
+     "text": "One of Wat’s riders came back. He sat there an hour. I asked him what it’s like up north. I’ve asked people that for thirty years, and by the second mug they always tell me something.\n\nHe told me it was good ale."
     }
    ],
    "does": [],
@@ -571,7 +571,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s been smoke over the pass since last night. I’ve heard it three ways from three people, and I haven’t charged for one of them."
+     "text": "There’s been smoke over Ashenmoor since last night. Three people have told me three different stories about it, and I haven’t sold one of them."
     }
    ],
    "does": [],
@@ -620,7 +620,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Bram had that stool, twice a year, when he came for iron. He never finished a story. He’d stop, and ask was anybody cold."
+     "text": "Bram the smith sat on that stool, twice a year, when he came for iron. He never finished a story. He’d stop in the middle and ask if anybody was cold."
     }
    ],
    "does": [],
@@ -645,7 +645,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Dunstan at the smithy doesn’t know. I’ve had it since noon and I’ve not told him. I don’t know how it’s done for nothing."
+     "text": "Dunstan, our smith, was Bram’s apprentice, and he doesn’t know Bram’s dead. I’ve known since noon, and I haven’t told him. I’ve only ever sold news. I don’t know how you give it."
     }
    ],
    "does": [],
@@ -670,7 +670,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You’ll want to know what they’re saying about you. Nothing. I’ve stopped."
+     "text": "You’ll want to know what story I’m telling about you now. None. I’ve stopped."
     }
    ],
    "does": [],
@@ -718,7 +718,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s ten gold."
+     "text": "It’ll cost you ten gold to find out."
     }
    ],
    "does": [],
@@ -745,7 +745,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’ve no idea. But there’s a man drinks here who comes down from Greywatch, and shouldn’t. He says the tower’s haunted. It comes down at night and eats their bread."
+     "text": "I’ve no idea. But one of the outlaws from Greywatch comes down here to drink, and he shouldn’t. He says their tower’s haunted. The ghost comes down at night and eats their bread."
     }
    ],
    "does": [

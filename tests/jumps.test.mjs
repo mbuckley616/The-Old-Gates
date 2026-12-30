@@ -800,21 +800,24 @@ try {
 
   // the same three against one who walks up and only clicks, one bout after another: he loses. And on a Duelist's day it looks on with them, helps nobody, and has the last bout, bow and all (the critic, and his note, 28 Dec 2026; Session 3925)
   const last = await page.evaluate(async () => {
-    const D = await import('/src/actors/duelist.js'), { S } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), was = G.noDraw, out = {}, men = () => G.foes.filter((f) => f.id.startsWith('tiltyard:'));
-    G.jump('tiltyard-bout'); G.noDraw = true; G.run(30, 1 / 60); const p = G.player; let t = 0, next = 0;
+    const D = await import('/src/actors/duelist.js'), { S, give, equip, recalc } = await import('/src/game/state.js'), { spawnFoes } = await import('/src/actors/foes.js'), was = G.noDraw, out = {}, men = () => G.foes.filter((f) => f.id.startsWith('tiltyard:'));
+    /* with the sword, and with a greatsword, whose last blow won him eight of ten when a chain a shield had turned was carried on (Session 4077) */
+    for (const [as, arm, every] of [['click', null, 0.2], ['great', 'steel_greatsword', 0.3]]) {
+    G.jump('tiltyard-bout'); G.noDraw = true; G.run(30, 1 / 60); const p = G.player; let t = 0, next = 0; if (arm) { give(arm, 1); equip(arm); recalc(true); G.run(3, 1 / 60); }
     for (; t < 90 && !p.dead && men().some((f) => !f.dead); t += 1 / 60) {
       const f = men().filter((o) => !o.dead && !o.waits).sort((a, b) => p.dist(a) - p.dist(b))[0]; let fwd = false;
-      if (f) { G.cam.yaw = p.yawTo(f); if (p.dist(f) > 2) fwd = true; else if (t >= next) { next = t + 0.2; G.tap('attack'); } }
+      if (f) { G.cam.yaw = p.yawTo(f); if (p.dist(f) > 2) fwd = true; else if (t >= next) { next = t + every; G.tap('attack'); } }
       G.hold('forward', fwd); G.step(1 / 60);
     }
-    G.hold('forward', false); out.click = p.dead && !men()[2].dead ? 'loses' : 'wins with ' + Math.round(p.hp);
+    G.hold('forward', false); out[as] = p.dead && !men()[2].dead ? 'loses' : 'wins with ' + Math.round(p.hp);
+    }
     G.jump('tiltyard-bout'); G.noDraw = true; S.w.day = D.duelDay('tiltyard'); spawnFoes(); G.run(30, 1 / 30); const q = G.foes.find((f) => f.id === 'duel:tiltyard:' + S.w.day), all = () => men().map((f) => (f.dead ? 'dead' : f.ai)).join() + '|' + (q && q.ai);
     out.calm = all(); men()[2].hp -= 1; G.run(3, 1 / 30); out.broken = all(); for (const f of men()) f.onDie(G.player, 0, 0);
     let n = 0; while (!q.bowing && n++ < 900) G.step(1 / 60); out.bows = q.bowing && n > 180; out.errs = G.errs.length;
     G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
   });
   t.check('one who only clicks loses the bouts at the tiltyard; and on its day a Duelist looks on, takes no side, and bows for the last of them',
-    last.click === 'loses' && last.calm === 'idle,idle,idle|idle' && last.broken === 'fight,fight,fight|idle' && last.bows && !last.errs, JSON.stringify(last));
+    last.click === 'loses' && last.great === 'loses' && last.calm === 'idle,idle,idle|idle' && last.broken === 'fight,fight,fight|idle' && last.bows && !last.errs, JSON.stringify(last));
 
   // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3791)
   const clicks = await page.evaluate(() => {

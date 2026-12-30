@@ -241,3 +241,5 @@ function attach(f, T0) {
 }
 const KIND = { ...TROLL, hp: 610, power: 30, armor: 0.18, posture: 420, run: 4.4, fight: 2.4, turn: 2.8, sight: 24, leash: 27, gap: [0.9, 1.5], moves: [S.sweep, S.smash, S.stamp, S.throw, S.grab], idle: 'stand', voice: '', gold: [0, 0], loot: [], unique: true, boss: false, think, attach, name: 'Snow Troll' };
 export const troll = (id, [x, z, yaw]) => ({ kind: 'snowtroll', id: 'mark:wild:troll:' + id, x, z, yaw, zone: 'mark', own: KIND, alone: true, grade: 5, asIs: true });
+/* the body alone, for one of its kind that does not sleep under the snow (mark-stones-gorge.js; Session 4100) */
+export { build as snowBody, Anim as SnowAnim };

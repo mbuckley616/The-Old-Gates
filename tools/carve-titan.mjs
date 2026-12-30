@@ -1,5 +1,7 @@
 // Carves the giant who holds up the mountain, and writes him down small (Session 3981; his C on #3575: one body, three faces, six arms).
 //   node tools/carve-titan.mjs [--tris=84000] [--cell=0.4]     writes src/actors/titan.bin, which src/actors/titan.js reads
+//   node tools/carve-titan.mjs --hands     then carves his hands and fingers again, finer, into the same file, and leaves every other stone of him as it is (Session 4074: thinned with the rest
+//   of him, a hand that carries you was left fifty faces and its fingers twenty each, square at the ends). Run it after the first, and then tools/titan-way.mjs
 // He is a formula, the third of docs/regions/the-mark-giants.mjs, taken apart where he bends: rock does not bend, so he is twenty-seven stones (and the broken floor round him) that sit in one another as a
 // ball sits in its socket: his hips and three knees; his chest; his head of three faces and the columns driven into it; and for each arm the upper, the fore, the hand and
 // its fingers. Each is a closed shape. A skin is drawn round each 0.4 m fine (the heads 0.2), and then thinned to `tris` faces in all, taken away where they are least missed
@@ -71,8 +73,10 @@ const headOf = (X, y, Z) => { const i = face(X, Z), [x, z] = turn(X, Z, i); let 
 /* an arm's four, in the place of its own face, on its right side (`s` = 1) or its left */
 export const ARM = { sh: [22.5, 57, 10], el: [31.5, 75, 20.5], wr: [18.5, 95, 23.5], palm: [15.5, 98.2, 25], k: 6.4 };
 const HAND = palm[1];
-const finger = (x, y, z) => { let d = 1e9; for (let i = 0; i < 4; i++) d = min(d, limb(x, y, z, [-0.44 + i * 0.29, 0.02, 0.52], [-0.5 + i * 0.33, 0.1, [1.2, 1.42, 1.36, 1.05][i]], 0.17, 0.13)); return d; };
-const flat = (x, y, z) => { let d = egg(x, y, z, 0, 0, 0, 0.62, 0.26, 0.66); for (let i = 0; i < 4; i++) d = U(d, ball(x, y, z, -0.44 + i * 0.29, 0.02, 0.45, 0.17), 0.08); return U(d, limb(x, y, z, [0.5, 0, -0.1], [1.0, 0.14, 0.62], 0.2, 0.15), 0.12); };
+/* a finger's joints: it narrows between two of them, stands out at each, and is creased across at it (in hands of about two long) */
+const joints = (t, A, B) => { let d = 0; for (const k of [A, B]) { const u = (t - k) / 0.1, v = (t - k) / 0.028; d += 0.026 * exp(-u * u) - 0.034 * exp(-v * v); } return d - 0.012 * sin(PI * cl(t)); };
+const finger = (x, y, z) => { let d = 1e9; for (let i = 0; i < 4; i++) d = min(d, limb(x, y, z, [-0.44 + i * 0.29, 0.02, 0.52], [-0.5 + i * 0.33, 0.1, [1.2, 1.42, 1.36, 1.05][i]], 0.17, 0.13) - joints(lb, 0.36, 0.7)); return d; };
+const flat = (x, y, z) => { let d = egg(x, y, z, 0, 0, 0, 0.62, 0.26, 0.66); for (let i = 0; i < 4; i++) d = U(d, ball(x, y, z, -0.44 + i * 0.29, 0.02, 0.45, 0.17), 0.08); return U(d, limb(x, y, z, [0.5, 0, -0.1], [1.0, 0.14, 0.62], 0.2, 0.15) - joints(lb, 0.5, 0.78), 0.12); };
 const armPart = (i, s, fn) => (X, y, Z) => { const [x, z] = turn(X, Z, i); return fn(x * s, y, z, X, Z); };
 const upper = (x, y, z, X, Z) => relief(limb(x, y, z, ARM.sh, ARM.el, 7.8, 5.8, 1), X, y, Z), fore = (x, y, z, X, Z) => relief(limb(x, y, z, ARM.el, ARM.wr, 6, 4.2, 0.9), X, y, Z);
 const handP = (x, y, z) => { const q = HAND(x, y, z); return flat(q[0], q[1], q[2]) * ARM.k; }, fingersP = (x, y, z) => { const q = HAND(x, y, z); return finger(q[0], q[1], q[2]) * ARM.k; };
@@ -118,12 +122,13 @@ function thin(P, T, want, weigh) {
 }
 
 /* ---------------- all of it ---------------- */
-const P = [], T = [], first = []; let t0 = Date.now();
-for (const [name, d, lo, hi] of PARTS) { const p = P.length, t = T.length; first.push(p / 3); const f = (x, y, z) => d(x, y, z) + rough(x, y, z); net(f, lo, hi, name === 'head' ? CELL * 0.5 : CELL, P, T); console.log(name.padEnd(6), (T.length - t) / 3, 'faces'); }
-console.log('carved', T.length / 3, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+const P = [], T = [], first = [], HANDS = process.argv.includes('--hands'), MANY = { ha: 640, fi: 1600 }, isHand = (n) => /^(ha|fi)\d/.test(n); let t0 = Date.now(), t1 = [];
+if (HANDS) for (const [name, d, lo, hi] of PARTS) { const p = P.length / 3; first.push(p); if (!isHand(name)) continue; const Q = [], U_ = [], f = (x, y, z) => d(x, y, z) + rough(x, y, z); net(f, lo, hi, 0.25, Q, U_); const few = thin(Q, U_, MANY[name.slice(0, 2)], () => 1); for (const v of Q) P.push(v); for (const v of few) t1.push(v + p); console.log(name, U_.length / 3, '>', few.length / 3); }
+else for (const [name, d, lo, hi] of PARTS) { const p = P.length, t = T.length; first.push(p / 3); const f = (x, y, z) => d(x, y, z) + rough(x, y, z); net(f, lo, hi, name === 'head' ? CELL * 0.5 : CELL, P, T); console.log(name.padEnd(6), (T.length - t) / 3, 'faces'); }
+if (!HANDS) console.log('carved', T.length / 3, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
 const whose = (v) => { let i = first.length - 1; while (first[i] > v) i--; return i; };
 /* a face of his is looked at from a stride away, and a column's foot is not */
-const t1 = thin(P, T, TRIS, (x, y, z) => { const r = hypot(x, z); if (r > 53) return 0.3; const [, b] = turn(x, z, face(x, z)); return y > 58 && y < 86 && r < 24 && b > 9 ? 1200 : y > 58 && r < 26 ? 0.5 : y < 3 ? 0.2 : 1; }); console.log('thinned', t1.length / 3, ((Date.now() - t0) / 1000).toFixed(0) + ' s');
+if (!HANDS) { t1 = thin(P, T, TRIS, (x, y, z) => { const r = hypot(x, z); if (r > 53) return 0.3; const [, b] = turn(x, z, face(x, z)); return y > 58 && y < 86 && r < 24 && b > 9 ? 1200 : y > 58 && r < 26 ? 0.5 : y < 3 ? 0.2 : 1; }); console.log('thinned', t1.length / 3, ((Date.now() - t0) / 1000).toFixed(0) + ' s'); }
 /* corners: the slope of the shape a little way in from each, so that an edge stays an edge; the shade where stones stand close; and what it is of */
 const all = (x, y, z) => { let d = 1e9; for (const [, f, lo, hi] of PARTS) { const o = max(lo[0] - x, x - hi[0], lo[1] - y, y - hi[1], lo[2] - z, z - hi[2]); if (o < d) d = min(d, o > 3 ? o : f(x, y, z)); } return d; };
 const V = [], I = [], made = new Map(), shade = new Map(), rows = PARTS.map(([n]) => ({ n, v: 0, i: 0 })), order = [...Array(t1.length / 3).keys()].map((t) => [whose(t1[t * 3]), t]).sort((a, b) => a[0] - b[0] || a[1] - b[1]);
@@ -131,8 +136,14 @@ for (const [w, t] of order) { const d0 = PARTS[w][1], d = (x, y, z) => d0(x, y, 
   for (const v of c) { const p = [P[v * 3], P[v * 3 + 1], P[v * 3 + 2]], q = p.map((a, k) => mix(a, m[k], 0.22)), e = 0.12; let n = [d(q[0] + e, q[1], q[2]) - d(q[0] - e, q[1], q[2]), d(q[0], q[1] + e, q[2]) - d(q[0], q[1] - e, q[2]), d(q[0], q[1], q[2] + e) - d(q[0], q[1], q[2] - e)]; const l = hypot(...n) || 1; n = n.map((a) => a / l); let col = 0, lm = 0; if (PARTS[w][0] === 'floor') col = 0.5; if (PARTS[w][0] === 'head') { headOf(...q); col = S.col; lm = S.lime; }
     if (!shade.has(v)) { let oc = 0; for (const [h, k] of [[0.8, 0.5], [2.4, 0.3], [6, 0.16], [13, 0.09]]) oc += k * cl(1 - all(p[0] + n[0] * h, p[1] + n[1] * h, p[2] + n[2] * h) / h); shade.set(v, max(0.12, 1 - 0.92 * oc)); }
     const like = made.get(v) || []; let r = like.find((s) => s.col === col && s.lm === lm && s.n[0] * n[0] + s.n[1] * n[1] + s.n[2] * n[2] > 0.92); if (!r) { r = { id: V.length, n, col, lm }; like.push(r); made.set(v, like); V.push([p, n, shade.get(v), col, lm]); rows[w].v++; } I.push(r.id); rows[w].i++; } }
+/* only his hands made again: every other stone is taken as it lies in the file, to the bit */
+if (HANDS) {
+  const raw = fs.readFileSync(OUT), by = raw.buffer.slice(raw.byteOffset, raw.byteOffset + raw.length), n0 = raw.readUInt32LE(0), H = JSON.parse(raw.subarray(4, 4 + n0)); let o = 4 + n0; const oi = new Uint16Array(by.slice(o, o += H.index * 2)), oa = new Int16Array(by.slice(o, o += H.verts * 6)), ob = new Int8Array(by.slice(o, o += H.verts * 3)), oc = new Uint8Array(by.slice(o, o += H.verts * 3));
+  const V2 = [], I2 = []; let nv = 0, ni = 0, ov = 0, oI = 0; rows.forEach((r, w) => { const h = H.parts[w], b = V2.length; if (h.n !== r.n) throw new Error('not the same stones'); if (isHand(r.n)) { /* (a corner's own numbers run in the order they were made: a stone's together) */ for (let k = 0; k < r.v; k++) V2.push(V[nv + k]); for (let k = 0; k < r.i; k++) I2.push(I[ni + k] - nv + b); nv += r.v; ni += r.i; } else { for (let k = ov; k < ov + h.v; k++) V2.push({ a: oa.subarray(k * 3, k * 3 + 3), b: ob.subarray(k * 3, k * 3 + 3), c: oc.subarray(k * 3, k * 3 + 3) }); for (let k = 0; k < h.i; k++) I2.push(oi[oI + k] - ov + b); r.v = h.v; r.i = h.i; } ov += h.v; oI += h.i; });
+  V.length = I.length = 0; for (const v of V2) V.push(v); for (const i of I2) I.push(i);
+}
 if (V.length > 65535) throw new Error(V.length + ' corners: more than two bytes count');
 /* the file: a line of JSON (the stones in order, how many corners and indices each), then places, slopes, shades and indices */
-const headr = Buffer.from(JSON.stringify({ parts: rows, verts: V.length, index: I.length, scale: 1 / 256 }) + ' '), pad = Buffer.alloc((4 - (headr.length + 4) % 4) % 4, 32), A = new Int16Array(V.length * 3), B = new Int8Array(V.length * 3), C = new Uint8Array(V.length * 3); V.forEach(([p, n, s, col, lm], i) => { for (let k = 0; k < 3; k++) { A[i * 3 + k] = Math.round(p[k] * 256); B[i * 3 + k] = Math.round(n[k] * 127); } C[i * 3] = Math.round(s * 255); C[i * 3 + 1] = Math.round(col * 255); C[i * 3 + 2] = lm * 255; });
+const headr = Buffer.from(JSON.stringify({ parts: rows, verts: V.length, index: I.length, scale: 1 / 256 }) + ' '), pad = Buffer.alloc((4 - (headr.length + 4) % 4) % 4, 32), A = new Int16Array(V.length * 3), B = new Int8Array(V.length * 3), C = new Uint8Array(V.length * 3); V.forEach((v, i) => { if (v.a) { A.set(v.a, i * 3); B.set(v.b, i * 3); C.set(v.c, i * 3); return; } const [p, n, s, col, lm] = v; for (let k = 0; k < 3; k++) { A[i * 3 + k] = Math.round(p[k] * 256); B[i * 3 + k] = Math.round(n[k] * 127); } C[i * 3] = Math.round(s * 255); C[i * 3 + 1] = Math.round(col * 255); C[i * 3 + 2] = lm * 255; });
 const len = Buffer.alloc(4); len.writeUInt32LE(headr.length + pad.length); fs.writeFileSync(OUT, Buffer.concat([len, headr, pad, Buffer.from(new Uint16Array(I).buffer), Buffer.from(A.buffer), Buffer.from(B.buffer), Buffer.from(C.buffer)]));
 console.log(V.length, 'corners', I.length / 3, 'faces', (fs.statSync(OUT).size / 1024).toFixed(0) + ' KB', ((Date.now() - t0) / 1000).toFixed(0) + ' s'); for (const r of rows) console.log(r.n, r.i / 3);

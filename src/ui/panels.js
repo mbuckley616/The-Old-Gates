@@ -124,11 +124,11 @@ function menuKey(e, items) {
 
 // what a weapon's family is in the hand, in a line (game/moves.js, HANDS). The axe's line was written for both and is
 // shown for a mace, and so for Bram's hammer (his A of 11 Dec 2026)
-const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard', great: 'a two-hander: slowest, longest, widest' };
+const FAMILY = { dagger: 'a dagger: quick, close, a poor guard', axe: 'an axe or a mace: slow, heavy, hard on a guard', great: 'a two-hander: slowest, longest, widest', greataxe: 'a two-handed axe: held, it goes all the way round you', maul: 'a two-handed hammer: slowest of all, and held, it throws them down' };
 FAMILY.mace = FAMILY.axe;
 // the kind of harm a weapon does (game/combat.js, harmKind), as the pack names it: the kind alone, and not what any
 // foe makes of it (his A of 11 Dec 2026, the words as he passed them)
-const HARM = { edge: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
+const HARM = { edge: 'an edge', hew: 'an edge', point: 'a point', weight: 'weight', word: 'the word' };
 // what a thing does, as rows of [label, value, change against what is worn, unit of the change]
 function stats(id) {
   const it = ITEMS[id], out = [], q = S.c.equip || {};
@@ -202,6 +202,9 @@ function invSpread() {
   const dName = h('div', 'pn-h'), dType = h('div', 'pn-meta'), dDesc = h('p', 'pn-desc'), dStats = h('div', 'pn-stats'), dActs = h('div', 'pn-acts'), dTell = h('p', 'pn-tell');
   const foot = h('p', 'pn-foot'), wornEl = h('div', 'pn-worn'), slots = {}, gold = h('span', 'pn-num'), figure = makeFigure(), stand = makeThing(), withEl = h('div', 'pn-with');
   let asIs = false; /* just undressed or dressed again: you as you are, until something is chosen (Session 4095) */
+  /* with nothing at all worn, and nothing chosen since, the right page is you: its words and its rows of *nothing* give way to the figure, as tall as the page is, which
+     can be turned by hand. A thing chosen or put on brings them back (Session 4111). The list keeps its breadth: the fold is in the book, and it is the height that makes a figure large */
+  const bare = () => !Object.values(S.c.equip).some(Boolean); let large = false;
   let alone = false, since = 9;   /* whether the thing by itself is on the stand, and how long since that changed */
   let order = [], sel = null, at = 0, acts = [];
 
@@ -214,6 +217,7 @@ function invSpread() {
   function dress() {
     const p = G.player, it = asIs ? null : ITEMS[sel], slot = it ? slotOf(it) : null, q = { ...S.c.equip }; if (!p) return;
     const seen = asIs || (slot && slot !== 'charm') ? null : seenAs(sel, p.base), was = alone; alone = !!seen; if (alone !== was) since = 0;
+    const was_ = large; large = asIs && bare(); el.classList.toggle('is-bare', large); if (large && !was_) figure.face();
     withEl.classList.toggle('is-alone', alone); if (seen) { stand.show(seen); return; }
     if (slot && slot !== 'charm') { q[slot] = sel; if (slot === 'shield' && handOf(ITEMS[q.weapon]).two) q.weapon = null; }
     figure.show(dressed(q, p.base), slot === 'weapon');
@@ -273,7 +277,7 @@ function invSpread() {
     asIs = false; sel = id; at = order.indexOf(id); mark(list, sel); detail();
     if (sound) say('ui_tick');
   }
-  const primary = () => { const a = acts.find((q) => q[1]); if (a) a[1](); };
+  const primary = () => { if (large) { asIs = false; detail(); return; } /* (what it would do is not on the page: it is shown first) */ const a = acts.find((q) => q[1]); if (a) a[1](); };
   function draw() {
     clear(list); order = [];
     /* the flask heads the pack: a row of its own that is no thing carried (state.js, FLASK) */
@@ -293,7 +297,7 @@ function invSpread() {
     at = Math.max(0, order.indexOf(sel));
     mark(list, sel); detail();
     for (const [slot] of SLOTS) { if (!slot) continue; const id = S.c.equip[slot], [row, v] = slots[slot], it = id && ITEMS[id]; row.classList.toggle('is-none', !it); v.textContent = it ? it.name : 'nothing'; ranked(row, id); }
-    allOff.disabled = !Object.values(S.c.equip).some(Boolean); allOn.style.display = canReclad() ? '' : 'none';
+    allOff.disabled = bare(); allOn.style.display = canReclad() ? '' : 'none';
     gold.textContent = S.c.gold + ' gold';
   }
   allOff.addEventListener('click', () => { asIs = true; if (strip()) draw(); }); allOn.addEventListener('click', () => { asIs = true; if (reclad()) draw(); });
@@ -311,7 +315,7 @@ function invSpread() {
     add(h('div', 'pn-purse'), h('b', null, 'Purse'), add(h('span', 'pn-gold'), ico('coin'), gold)));
   add(el, L, R);
   return {
-    el, draw, figure, stand, words: () => { foot.textContent = (Input.pad ? 'A' : 'Enter, or a second click,') + ' uses, wears or reads what is chosen.'; if (sel === FLASK.id) detail(); },
+    el, draw, figure, stand, open() { asIs = bare(); }, words: () => { foot.textContent = (Input.pad ? 'A' : 'Enter, or a second click,') + ' uses, wears or reads what is chosen.'; if (sel === FLASK.id) detail(); },
     /* the one that has gone is turned a moment longer, while it fades (ui/panels.css, .pn-with), and then is still */
     tick(dt) { since += dt; if (!alone || since < FADE) figure.tick(dt); if (alone || since < FADE) stand.tick(dt); else if (stand.state.on) stand.rest(); Thumbs.tick(); },
     key(e) {
