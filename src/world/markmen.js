@@ -23,7 +23,7 @@ function roll(id, { woman, child, grey, old, h }) {
 /* broad: never less than the first, never more than the last */
 const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function build(L, woman, old, x) {
-  L.bulk = between((L.bulk || 1) * (woman ? 1.07 : 1.05), woman ? 1.04 : 1.08, woman ? 1.18 : 1.24) * (old ? 0.94 : 1); L.shoulders = (woman ? 1.03 : 1.07) + x * 0.06 - (old ? 0.08 : 0); L.limb = woman ? 1.0 : 1.04; L.brawn = woman ? 0.45 : 1; L.neck = woman ? 1.08 : 1.24; L.headScale = woman ? 1.2 : 1.235; L.mass = ((woman ? 0.5 : 0.52) + ((x * 7.3) % 1) * (woman ? 0.18 : 0.3)) * (old ? 0.6 : 1); L.span = woman ? 1.1 : 1.09;   /* (a head and a neck to go with it: on broad shoulders the same head is a doll's) */
+  L.bulk = between((L.bulk || 1) * (woman ? 1.07 : 1.05), woman ? 1.04 : 1.08, woman ? 1.18 : 1.24) * (old ? 0.94 : 1); L.shoulders = (woman ? 1.03 : 1.07) + x * 0.06 - (old ? 0.08 : 0); L.limb = woman ? 1.0 : 1.04; L.brawn = woman ? 0.45 : 1; L.neck = woman ? 1.08 : 1.24; L.headScale = woman ? 1.2 : 1.235; L.mass = ((woman ? 0.5 : 0.52) + ((x * 7.3) % 1) * (woman ? 0.18 : 0.3)) * (old ? 0.6 : 1); L.span = woman ? 1.05 : 1.09;   /* (a head and a neck to go with it: on broad shoulders the same head is a doll's) */
 }
 /* how hair and beard are worn. `hat`: what is on the head hides the hair, and what hangs below it still shows. `coat`: how far the chest's cloth or fur stands out */
 function locks(L, w, { woman, child, old, hat, beard, coat }, R) {

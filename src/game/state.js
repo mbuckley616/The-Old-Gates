@@ -314,7 +314,7 @@ export const PEOPLES = {
     body: { man: {}, woman: { tall: 0.965 } }, usual: { man: {}, woman: { hair: 'long', tint: 'auburn', build: 'slight' } } },
   mark: { name: ['Markman', 'Markwoman'], say: 'Tall, broad people from the cold north, who row and cut timber.', gift: 'The cold takes longer to reach you.', cold: 0.2, skins: ['pale', 'fair'],
     body: { man: { tall: 1.06, bulk: 1.1, shoulders: 1.08, limb: 1.02, brawn: 0.75, neck: 1.18, headScale: 1.235, span: 1.09, mass: { slight: 0.16, middling: 0.34, broad: 0.56 }, eyes: 0x6f7f88, face: 1 },
-      woman: { tall: 1.03, bulk: 1.15, shoulders: 1.12, brawn: 0.55, neck: 1.12, headScale: 1.21, span: 1.1, mass: { slight: 0.24, middling: 0.44, broad: 0.62 }, eyes: 0x5d7690, face: 0 } },
+      woman: { tall: 1.03, bulk: 1.15, shoulders: 1.12, brawn: 0.55, neck: 1.12, headScale: 1.21, span: 1.05, mass: { slight: 0.24, middling: 0.44, broad: 0.62 }, eyes: 0x5d7690, face: 0 } },
     usual: { man: { skin: 'pale', hair: 'tail', tint: 'ash', beard: 'full' }, woman: { skin: 'pale', hair: 'long', tint: 'ash' } } },
   coast: { name: ['Aurennais', 'Aurennais'], say: 'Traders and sailors from the warm south, quick on their feet and with words.', gift: 'Shops charge a little less and pay a little more.', trade: 0.05, skins: ['tan', 'olive', 'brown'],
     body: { man: { bulk: 0.95, shoulders: 0.98, limb: 0.96, eyes: 0x2e1e14, face: 2 }, woman: { tall: 0.965, bulk: 0.96, eyes: 0x2e1e14, face: 2 } },

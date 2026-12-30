@@ -8,7 +8,7 @@ import { Builder, HUMAN_BONES } from '../actors/rig.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610); what is worn here goes onto either (Session 3612) */
 import { kidOf, kidSize, kidTall, wideOf } from '../actors/figure-child.js';
 import { lambert, RIM } from '../render/shared.js';
-import { SHW, massed } from '../actors/figure-shape.js';
+import { SHW, massed, yoked } from '../actors/figure-shape.js';
 import { rng, smooth } from '../core/util.js';
 
 const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470, 0xbf8f6e], HAIR = [0x2a1c14, 0x4a3220, 0x6a4a2c, 0x3a2a1a, 0x7a5434, 0x1e1712, 0x84542e], FAIR = [0x7a5434, 0x9a7444, 0x6a4a2c, 0xa8824c, 0x84542e, 0x5a3c26] /* (children's hair) */;
@@ -70,7 +70,7 @@ function crown(w, big = 1, kid = null) {
 /* another region's own clothes, drawn after these: { key of `wear`: (B, its value, { L, HS, fig, head: onto the head's own size }) => draws it } (Session 4044) */
 export const WORE = {};
 /* (on a heavy body it is moved out as the body is; Session 4063) */
-export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); return fig && L.mass ? massed(B, L) : B; }
+export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); if (!fig) return B; yoked(B, L); return L.mass ? massed(B, L) : B; }
 function wornOn(L, w, HS, fig) {
   const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   const brow = fig ? 1.768 : 1.748, face = (x, y, z) => !(z < -0.03 && y < brow - Math.abs(x) * 0.12);   /* (on the new body it sits back from the brow, and the hairline shows) */

@@ -818,7 +818,7 @@ export function shape(spec, Q) {
     [1.25, 0.052, 0.056, 0.053, 0.001, -0.002], [1.19, 0.045, 0.047, 0.047, 0, 0], [1.155, 0.042, 0.043, 0.045, 0, 0.002], [1.11, 0.048, 0.05, 0.048, 0.001, -0.002], [1.05, 0.045, 0.047, 0.044, 0.001, -0.002],
     [0.98, 0.037, 0.039, 0.037, 0, 0], [0.93, 0.028, 0.031, 0.03, 0, 0], [0.9, 0.0235, 0.03, 0.029, 0, 0]]);
   /* `brawn`, 0 to 1: the strength of an arm goes down it, past the elbow and into the forearm, and does not all stand at the shoulder (a Markman's; Session 4063) */
-  const BR = s.brawn || 0, BK = BR ? curve([[1.49, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.22], [1.155, 1.27], [1.11, 1.16], [1.05, 1.19], [0.98, 1.2], [0.93, 1.1], [0.9, 1]]) : null;
+  const BR = s.brawn || 0, BK = BR ? curve([[1.49, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.13], [1.155, 1.12], [1.11, 1.12], [1.05, 1.14], [0.98, 1.12], [0.93, 1.06], [0.9, 1]]) : null;
   const jerkin = Q.extras >= 1 && s.armour !== undefined && !metal;
   /* a tunic or a dress whose sleeves are of another cloth: the body's cloth goes over the point of the shoulder and ends
      on the arm in one ring, as a jerkin does, with a welt on the seam (Session 3611) */
@@ -971,27 +971,47 @@ export function shape(spec, Q) {
   const pull = ax * (1 - SHW);
   for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
   if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */
-  if (s.mass) massed(M, s);
+  yoked(M, s); if (s.mass) massed(M, s);
   return { M, s, defs, ax };
 }
-/* A heavy body (`mass`, 0 to 1 and a little over; Session 4063): the whole surface, once it is made, moved out by one rule of where it stands, so that a belt, a fur, a bib or a braid
-   goes with what is under it and nothing has to be drawn twice. The bones stay where they are. The trunk goes nearly straight down, as wide at the belt as at the ribs, with a belly
-   before it; thighs and calves are half as thick again and stand a little apart; the arms and the hands are thick about their own middle line. `m`: a Mesh or a Builder; both name their
-   bones in one order. What is worn is made apart from the body and is asked in the same way (`worn`, world/ironhaven-folk-body.js) */
-const FM = curve([[0, 0, 0, 0], [0.9, 0.26, 0.3, 0.02], [0.98, 0.3, 0.32, 0.034], [1.06, 0.4, 0.42, 0.062], [1.12, 0.45, 0.46, 0.07], [1.2, 0.33, 0.37, 0.056], [1.28, 0.18, 0.24, 0.028], [1.36, 0.09, 0.15, 0.01], [1.44, 0.03, 0.09, 0.002], [1.52, 0, 0, 0], [2.4, 0, 0, 0]]);
-const LM = curve([[-0.1, 0.12, 0.05], [0.07, 0.12, 0.05], [0.13, 0.24, 0.2], [0.3, 0.42, 0.4], [0.5, 0.34, 0.32], [0.7, 0.42, 0.38], [0.86, 0.4, 0.34], [0.95, 0.4, 0.34], [2.4, 0.4, 0.34]]);
-export function massed(m, s) {
-  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1), P = m.pos, idx = m.idx, arm = {}, hand = {}, lx = 0.095; for (const S of ['R', 'L']) { for (const b of ['arm', 'fore', 'hand']) arm[idx[b + S]] = 1; hand[idx['hand' + S]] = 1; }
-  for (const k in idx) if (/^(fin|thumb)/.test(k)) arm[idx[k]] = hand[idx[k]] = 1;
-  for (let i = 0, j = 0; i < P.length; i += 3, j += 4) {
-    let a = 0, h = 0; for (let k = 0; k < 4; k++) { const w = m.sw[j + k]; if (w) { if (arm[m.si[j + k]]) a += w; if (hand[m.si[j + k]]) h += w; } }
-    const x = P[i], y = P[i + 1], z = P[i + 2], sx = x < 0 ? -1 : 1, X = Math.abs(x), t = FM(y), l = LM(y);
-    let bx = X * (1 + q * (t[1] + wo * (0.09 * gs(y - 1.12, 0.08) - 0.05))), bz = z * (1 + q * t[2]) - (z < 0 ? q * t[3] * Math.max(0, 1 - X * X / 0.045) : 0);
-    if (y < 0.98) { const f = sm(0.98, 0.86, y), o = lx * (1 + 0.24 * q); bx = lerp(bx, Math.max(Math.min(X, 0.004), o + (X - lx) * (1 + q * l[1])), f); bz = lerp(bz, z * (1 + q * l[2]), f); }
-    if (a > 0) { const g = 1 + q * (0.17 * sm(1.42, 1.26, y) + 0.03 * h), up = sm(1.36, 1.46, y); bx = lerp(bx, ax + (X - ax) * g, a * (1 - 0.4 * up)); bz = lerp(bz, z * g, a * (1 - 0.4 * up)); }
-    P[i] = sx * bx; P[i + 2] = bz;
-  }
+/* a finished surface moved by a rule of where each corner stands: f(p, i) says where it goes. A corner that knows which way it faces (`lit`) is turned as the surface about it is */
+function shifted(m, f) {
+  const P = m.pos, E = 0.002; if (m.lit) for (const [i, n] of m.lit) {
+    const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], q = f(p, i), J = [0, 1, 2].map((a) => { const e = p.slice(); e[a] += p[a] < 0 && a === 0 ? -E : E; const r = f(e, i), s = p[a] < 0 && a === 0 ? -E : E; return [(r[0] - q[0]) / s, (r[1] - q[1]) / s, (r[2] - q[2]) / s]; }), [A, B, C_] = J;   /* how each step across, up and back comes out */
+    const X = (u, v) => [u[1] * v[2] - u[2] * v[1], u[2] * v[0] - u[0] * v[2], u[0] * v[1] - u[1] * v[0]], a = X(B, C_), b = X(C_, A), c = X(A, B), o = [0, 1, 2].map((k) => a[k] * n[0] + b[k] * n[1] + c[k] * n[2]), l = Math.hypot(...o) || 1; m.lit.set(i, [o[0] / l, o[1] / l, o[2] / l, n[3]]); }
+  for (let i = 0, k = 0; i < P.length; i += 3, k++) { const q = f([P[i], P[i + 1], P[i + 2]], k); P[i] = q[0]; P[i + 1] = q[1]; P[i + 2] = q[2]; }
   return m;
+}
+/* how much of each corner is of the bones `re` names */
+function shareOf(m, re) { const on = {}, w = new Float32Array(m.pos.length / 3); for (const k in m.idx) if (re.test(k)) on[m.idx[k]] = 1; for (let i = 0, j = 0; i < w.length; i++, j += 4) for (let k = 0; k < 4; k++) if (on[m.si[j + k]]) w[i] += m.sw[j + k]; return w; }
+
+/* THE SHOULDERS OF EVERY BODY (Session 4116; Michael's card on the Mark's people). They sloped from under the jaw down to the arm in one straight line, so the neck was a thick triangle and the arms hung
+   low on it. The points of the shoulders are lifted two fingers, and the slope beside the neck let down by as much, so that the neck stands up out of a yoke that is nearly level. It is one rule of where
+   a corner stands, for the skin, the coat, the mail and whatever lies on them alike, so what fitted fits; no bone moves, and nothing of the head's. A child's shoulders slope, and are left.
+   Across from the neck (0) to the shoulder's joint (1), how far up: */
+const YK = curve([[0, -0.009], [0.3, -0.012], [0.4, -0.013], [0.5, -0.007], [0.62, 0.003], [0.75, 0.012], [0.88, 0.016], [1, 0.015], [1.2, 0.014], [9, 0.014]]), YW = curve([[0, -0.008], [0.34, -0.01], [0.46, -0.011], [0.58, -0.006], [0.72, 0.003], [0.85, 0.009], [1, 0.01], [1.2, 0.009], [9, 0.009]]);   /* a man's, a woman's */
+export function yokeAt(p, s, head = 0) {
+  if (s.child || head >= 1) return p; const y = p[1]; if (y < 1.385 || y > 1.61) return p;
+  const d = (s.woman ? YW : YK)(Math.abs(p[0]) / (0.2 * s.shoulders * (s.span || 1) * SHW))[1]; return [p[0], y + d * (1 - head) * (d > 0 ? sm(1.385, 1.47, y) : sm(1.42, 1.52, y)) * sm(1.61, 1.545, y), p[2]];
+}
+export function yoked(m, s) { if (s.child) return m; const H = shareOf(m, /^(head|jaw|lid|eye|brow|corn|lip|under)/); return shifted(m, (p, i) => yokeAt(p, s, H[i])); }
+
+/* A powerful body (`mass`, 0 to 1 and a little over; Session 4063, and made an athlete's in Session 4116: "They just look fatter. They should be more muscular ... Broader shoulders, denser muscles, but still
+   taper at the waist"). The whole surface, once it is made, is moved out by one rule of where it stands, so that a belt, a fur, a bib or a braid goes with what is under it and nothing has to be drawn twice.
+   The bones stay where they are. The ribs and the back spread and the waist hardly does, with no belly before it; the shoulder, the upper arm, the forearm, the thigh and the calf are thick and the elbow,
+   the wrist, the knee and the ankle are not. `m`: a Mesh or a Builder; both name their bones in one order. What is worn is made apart from the body and is asked in the same way (`worn`, world/ironhaven-folk-body.js) */
+const FM = curve([[0, 0, 0], [0.9, -0.03, 0.12], [0.98, -0.02, 0.11], [1.06, 0.04, 0.1], [1.12, 0.09, 0.1], [1.2, 0.18, 0.13], [1.28, 0.26, 0.17], [1.36, 0.27, 0.19], [1.43, 0.22, 0.16], [1.48, 0.17, 0.11], [1.515, 0.08, 0.05], [1.55, 0, 0], [2.4, 0, 0]]);   /* the trunk: [height, wider, deeper] */
+const FW = curve([[0, 0, 0], [0.9, 0.02, 0.12], [0.98, 0.03, 0.12], [1.06, 0.06, 0.08], [1.12, 0.09, 0.09], [1.2, 0.13, 0.1], [1.28, 0.18, 0.12], [1.36, 0.2, 0.12], [1.43, 0.24, 0.1], [1.48, 0.3, 0.07], [1.515, 0.12, 0.04], [1.55, 0, 0], [2.4, 0, 0]]);   /* a woman's */
+const LM = curve([[-0.1, 0.05, 0.03], [0.07, 0.05, 0.03], [0.14, 0.08, 0.08], [0.22, 0.2, 0.24], [0.33, 0.32, 0.36], [0.42, 0.25, 0.24], [0.5, 0.13, 0.13], [0.58, 0.18, 0.18], [0.7, 0.28, 0.3], [0.8, 0.24, 0.28], [0.88, 0.12, 0.2], [0.95, 0.05, 0.16], [2.4, 0.05, 0.16]]);
+const AM = curve([[0.8, 0.05], [0.9, 0.04], [0.98, 0.09], [1.06, 0.16], [1.11, 0.15], [1.165, 0.08], [1.21, 0.2], [1.28, 0.36], [1.34, 0.32], [1.41, 0.3], [1.46, 0.14], [1.5, 0.04], [2.4, 0]]);
+export function massed(m, s) {
+  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1) * SHW, lx = 0.095, T = wo ? FW : FM, A = shareOf(m, /^(arm|fore|hand|fin|thumb)/), gown = s.skirt === 'long';
+  return shifted(m, ([x, y, z], i) => {
+    const a = A[i], sx = x < 0 ? -1 : 1, X = Math.abs(x), t = T(y); let bx = X * (1 + q * t[1]), bz = z * (1 + q * t[2]);
+    if (y < 0.98) { const l = gown ? [0, 0.2, 0.2] : LM(y), f = sm(0.98, 0.86, y), o = lx * (1 + 0.2 * q); bx = lerp(bx, Math.max(Math.min(X, 0.004), o + (X - lx) * (1 + q * l[1])), f); bz = lerp(bz, z * (1 + q * l[2]), f); }   /* (a gown hangs by one measure from the hip to its hem) */
+    if (a > 0) { const g = 1 + q * AM(y)[1], up = sm(1.36, 1.46, y); bx = lerp(bx, ax + (X - ax) * g, a * (1 - 0.4 * up)); bz = lerp(bz, z * g, a * (1 - 0.4 * up)); }
+    return [sx * bx, y, bz];
+  });
 }
 /* a look's shape alone, for people of one look to share: hand it back as `o.geo` (and the far body's, made at level
    'far', as `o.farGeo`) and buildFigure makes only the bones */
