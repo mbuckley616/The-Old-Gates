@@ -32,6 +32,12 @@ cast that is that element and nothing else. You save it for the right moment. Ea
 - *No blade reaches across it*, from either side.
 - *Costs* 30, then 30 seconds.
 
+**Stone's second: The Boulders.** *(Session 4100. To try: `mark-stones-boulders`, `-trolls`)* His A of 29 Dec 2026 on #3641: 3 for stone, 3 again to change between its two, F to throw. No gate gives it: it is earned in the Mark, at the gorge under the pass.
+- F, and two boulders rise and hang beside you for 15 seconds. F again throws one, at your lock, at what the ring points at, or where you look.
+- *In a fight:* a heavy blow from far off, that bursts and shoves whoever is near. They hang over your head, so they go over a wall you stand behind.
+- *Outside one:* it fells what leans.
+- *Costs* 25 magicka, then 14 seconds from the last one thrown.
+
 **Fire: The Hearth.** You set down a small flame. For 20 seconds, the blow that would kill you doesn't: it leaves you a
 quarter of your health, and the flame goes out.
 - *In a fight:* before the thing you are not sure you can survive. An enemy can stamp it out.

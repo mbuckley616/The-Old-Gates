@@ -38,6 +38,9 @@ ring_rise A ring of standing stones comes up
 ring_hit An arrow stops at a stone
 ring_sink The stones go down again
 ring_fall The stones fall outward
+boulder_rise Boulders are pulled out of the ground
+boulder_throw A boulder is thrown
+boulder_break A boulder breaks
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
 hull_burst@0.9 A plank breaks and the sea comes in
