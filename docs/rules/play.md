@@ -16,12 +16,14 @@ one of them. Check the devlog for a later yes before you treat one as open, and 
 **Saves**
 - State is changed through its named action, in the row it describes (`CLAUDE.md`, co-op rules). A key renamed, moved or given a new meaning, or an item or quest id renamed, adds a step to
   `STEPS` (`game/save.js`) and a check to `saves`; a step that has landed is never edited. A new key with a default in `fresh()` needs none.
+- `setFlag(x, undefined)` **sets** the flag: hand it `false`.
 - A save that cannot be read is never destroyed. Only the player's own press, asked twice, deletes one.
 
 **Quests and talk**
 - Where an errand points is one list, `game/questmarks.js` (3977): a new stage wants a mark in `MARKS` and a row of `WHAT`, or a line in `NONE`, or `smoke` names it. What is to be found is an area, never a point.
 - The crypt's hints keep the order of `docs/story/the-crypt.md`: *Lock on* while the enemy walks to you, then the blow, sooner for one that shoots (`game/tutor.js`).
 - A line the player must act on says who and what in its own words; no *it* that points at the line before (his note, 28 Dec).
+- A talk is read cold before it lands (`node tools/talkorder.mjs <name>`; 4058): a line leans only on what is certain to have been said by then, whatever was picked, and every node a talk can open on names whom it means. An answer that ends a talk must not shut off the others (his note, 29 Dec).
 - New words are Michael's to approve: only what is on an approved page of `docs/story/` goes in, as it is written there. `S.w.wick` is written once, by `tellWat`.
 - A date shown asks `dateOf(day)`. Who sells is `game/sellers.js`; how rare a thing is, `rarity(id)`; a thing found in one place alone, a row of `TREASURE`.
 - A book is drawn, never described: `booked(text, kind)` (3922).

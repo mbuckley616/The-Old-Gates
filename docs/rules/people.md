@@ -9,6 +9,7 @@ hands it to a session the first time it touches one of those files. Numbers are 
 - Every item has a row in `THINGS` (`actors/things.js`), or `smoke` names it. What is held or hung is the look only.
 - A person far from you is not stepped: one wanted elsewhere is set down with `settle()`. A person in a crowd's way needs nothing written: the ways bend round what is built.
 - A shape file imports only shape files (`actors/bodyworker.js` works them out off the page's thread).
+- A Markman is `world/markmen.js` (`mass` on a look; 4063). Everything a player wears comes off but the underclothes (`figure-bare.js`; 4095), and a child is never undressed.
 - No new line of talk is written here: a line is Michael's, or one inside a page of `docs/story/` he has approved.
 
 **Voices**

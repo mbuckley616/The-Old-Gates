@@ -16,9 +16,11 @@ lifted. In a tight place the body is drawn through, never the camera moved. An e
 - Enemies answer for each other by `band` and `gangs`; never grouped: the unique fights, what runs, the crypt's three, spiders. No two on one mark begin a blow within `TURN`.
 - One that flies off carries `farLock` (`lockReach`, `actors/player.js`; 3884), or the lock on it is lost. The fog's crews take hold and never strike (`foggrab.js`).
 - Its pain bends joints only within what they allow (3834). Its body is kept out of what is solid (`standOff`).
+- A group is held to a place by its band's `lost(p)`: a leash set on one enemy is undone when the group is roused (4053).
 
 **Damage and cost**
 - Damage goes through `strike`; what does not asks `yours()` or `theirs()` itself (`game/challenge.js`). A foe's target is `targetOf(e)`.
+- Blows have a rhythm (4077): `END` (`game/moves.js`) is the breath after a chain's last blow, whose extra is paid only into an enemy that missed, was parried or was staggered; a blow a shield turns ends the chain. Count one who only clicks with **every** weapon: the greatsword won 8 of 10 while the sword won none.
 - `MAGE` (3927): darts and the ward cost stamina; held casts and spells cost magicka. Nothing a player casts draws on health. A better staff or wand never does more damage: it has a `casts` row.
 - A gate's spell is had by `gateGives(school, how)` alone and its numbers read through `stats(id)`, never the row. `SPELLS.slan` and `caor` are for old saves: give neither.
 - How a weapon hangs, is held or meets a body is the look only; what a blow does is read from the weapon at rest.
