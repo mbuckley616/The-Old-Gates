@@ -459,6 +459,7 @@ export function continueGame(took) {
   try { apply(); } catch (e) { console.error('the save could not be stood up', e); Save.stumbled(); newGame(); G.started = false; return false; }
   fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
   after(0.8, () => G.emit('banner', '', dateLine(S.w.day, S.w.hour)));
+  if (Save.unborn) { Save.unborn = false; after(4, () => G.emit('note', 'A Gatelander’s gift: your magicka comes back a little faster.')); }   /* a save from before one could choose (Session 4102): told once, for the next write says who it is */
   return true;
 }
 /* A save chosen in the register (ui/register.js). From the title it is taken up as Continue is. In the middle of a game the

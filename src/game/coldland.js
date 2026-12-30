@@ -18,7 +18,7 @@
 //     and no further, and does no harm; the hot gives it all back in a few, and fifteen seconds in it leave you warmed through (`setWarmed`, game/state.js): a fifth less cold for a day.
 //   It stands still in a menu, in a talk and in a scene. Only ice's own creatures strike with cold (`BITE`); no enemy and no companion feels it.
 import { G, say } from './ctx.js';
-import { ITEMS, S, blowsLeft, chillTo, count, flag, setFlag, setWarmed, warmed, WARMED } from './state.js';
+import { ITEMS, S, blowsLeft, chillTo, coldPace, count, flag, setFlag, setWarmed, warmed, WARMED } from './state.js';
 import { REGIONS } from '../world/regions.js';
 import { shelterAt } from '../world/shelter.js';
 import { underAt } from '../world/under.js';
@@ -117,7 +117,7 @@ export const ColdLand = {
       const rain = w && !roof ? w.rain : 0; this.wet = clamp(this.wet - dt * (1 / C.damp + this.heat / C.dry + (!open && !this.air ? 0.05 : 0)), rain * 0.5 * (this.air > 0 ? 1 : 0), 1);
       if (this.air > 0) this.rate = pace({ air: this.air, night: U.uNight.value, wind: this.wind, wet: this.wet * this.air, roof, run: Math.hypot(p.vel.x, p.vel.z) > 4.5 || p.mode === 'attack' || p.mode === 'roll', torch, points: worn() + (soup ? SOUP : 0) });
       else this.rate = -100 / C.room;   /* a room, or a country that is not cold */
-      if (this.rate > 0 && warmed()) this.rate *= 1 - WARMED.less;   /* (never of the sea) */
+      if (this.rate > 0) this.rate *= coldPace(warmed() ? WARMED.less : 0);   /* your people's and a hot bath's, added, and no more than a third (never of the sea; Session 4102) */
       const r = this.rate * (1 - this.heat) - this.heat * 100 / C.fire; this.rate = r; v += r * dt;
     }
     v = clamp(v, 0, 100); this.coming = this.rate;

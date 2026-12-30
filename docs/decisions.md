@@ -6,6 +6,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The sprint and the wider sea (30 Dec 2026, 20:19 and 20:20 UTC; taps on the control room, no notes)
+- **The sprint, made again** (4094, `run-sprint`, `run-wind`). Asked which he likes best, driving, light or heavy; the card said that the game uses "driving" unless he picks another. **Michael:** passed, no style named. Driving stays.
+- **The islands are twice as far apart** (4097, `sea-middle`, `sea-leave`). Asked whether it feels like a real journey or just long. **Michael:** passed.
+
 ### Everything on the desk, and two thoughts about Varek (29 Dec 2026, 05:37 to 22:05 UTC; taps and notes on the control room; recorded by a local session, 4115)
 What each asks for, sorted into pieces, is `docs/ops/after-the-pilot.md`. Nothing of it is begun: "Nothing starts" (30 Dec, Session 4114).
 - **The old shop answers in the talks** (#3686; 20:23). A, take them all out, two of his own among them (recommended); B, keep his two. **Michael:** A. So #3677 (Session 4090) lands as it is.
