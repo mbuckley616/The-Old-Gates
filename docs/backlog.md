@@ -181,6 +181,7 @@ Stages 1 to 3 are all the vale on purpose. It is the cheapest place to find out 
 learnt there is reused by every later region.
 
 ## 6. The backlog
+**Next after the pilot round:** his answers of 29 Dec 2026, in eleven pieces with their causes, the wide sea and fishing: `docs/ops/after-the-pilot.md` (Session 4115).
 
 ### Stage 0 — Footing
 - ~~**0.1 Jump-ins.** `?jump=<id>` opens one moment on a save of its own; `?jumps` lists them.~~ — done, Session 3154.

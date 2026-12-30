@@ -28,6 +28,7 @@ one of those files. Names in brackets are where to look; numbers are sessions (`
   footing is found from what is drawn (`ironhaven-footing.js`, `laid.js`); a slab on bent land goes through `drape` (3885). A region with a city sets `paved`, and grass keeps out of it (3887).
 - The Deepwood's great trees keep off by themselves; a chest within 5 m of one fails `jumps`.
 - A chest wants 1.5 m of clear floor before it, faces where a player stands, and its row gives `y` under a dome or a bridge.
+- In the Mark what one can land on holds one, made from what is drawn as the region's last step (`world/tops.js`, whose `NOT` leaves things out; 4076). A floor's end reaches past where a rail stops a body (4062). `node tools/hang.mjs` finds a lamp that hangs from nothing (4092).
 - Run when a place is built: `node tools/solid.mjs <thing>`, `node tools/poke.mjs <region>`, `tools/wayout.js`, `inside.mjs`, `backs.mjs`.
 
 **Drawn**
@@ -39,6 +40,7 @@ one of those files. Names in brackets are where to look; numbers are sessions (`
 - Dark under rock is a volume (`gloomVolume`, and `under` for what is heard), never rock painted darker. The Old Gate hall's haze is one fog,
   never cones or sheets of lit air. What glows with a gate's magic is `glowMaterial`; what glows hot says so as it is drawn (`coals`, `hotBed`, `Hot.lay`).
 - An old stone that gives a move is one design, a broken piece of its gate in glowing script (`world/oldstone.js`, `oldstones.js`, `fx/awaken.js`): never make another.
+- A place that teaches a move shows what there is to do pale and lit, in one manner (`world/mark-stones-hint.js`; 4091, 4098), says it at the foot of the screen, and gives magicka back where it asks for it (4099). His note, 29 Dec: such a guide is plainly laid over the world, never like paint on its ground.
 - A region's busiest view gets a row of `SPOTS` (`src/perf.js`), or nothing counts it.
 
 **Told to the rest of the game, one line each**

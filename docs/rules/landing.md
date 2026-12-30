@@ -18,6 +18,8 @@ added to `check.yml`; when one suite is too long for its job, split that suite (
 ## What has bitten us here, word for word
 - A Windows checkout with `core.autocrlf` holds CRLF in the working copy: `scripts/three_bundle.py --check` fails locally on the
   hash of its source and passes in CI.
+- GitHub calls a clean branch conflicting when a commit it shares with another has landed: land such a pair as one, or have the second take main in once (29 Dec 2026, six times in a night). All that waits is merged in a scratch copy and parsed before a group lands, and a clash is told to its two owners with the order.
+  A session asleep at its limit wakes by itself when the limit resets and goes on where it stood (30 Dec 2026, #3707): one whose piece has been given to another is told to stop. An entry that says *In work* is not done, however green.
 - Many sessions at once starve each other at the merge: each landing makes the rest conflict, and a pull request that
   re-merges every time is never the one in front (the hollow re-merged nine times, 23 Dec 2026). Whoever started them
   holds the later ones as drafts until the starved one is in. What they collide on is a line everyone appends to: give

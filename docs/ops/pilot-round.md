@@ -6,7 +6,7 @@ Nine drafts were open when the limit ran out on 29 Dec. All nine merge cleanly w
 cause is known, and one is built but not written up.** No new work is started: this is the cheapest way to try the new rule book on real sessions.
 
 ## Waiting on Michael
-- **3677, one key to trade,** takes two of his own lines out of the talks: Bram's *I need better steel.* and Corwin's *What do you sell?* Whether to was put to him as #3686 and is not answered. It does not land until it is.
+- Nothing now. **3677, one key to trade,** was held for #3686. He answered it on 29 Dec, 20:23 UTC: **A, take them all out** (`docs/decisions.md`). It lands as it is, in its place at the end of the order below.
 
 ## Who does what
 All on Opus, so that the rule book is the only thing that changed. Six sessions at the most, the lead among them; two of the eight seats stay empty.
@@ -23,7 +23,7 @@ All on Opus, so that the rule book is the only thing that changed. Six sessions 
 **The first look.** The rules hook has passed its tests but has not run in a live session. Before seats 2 to 5 start, the lead asks seat 1 which area's rules it was handed and when, and has it run `node tools/usage.mjs`, which has not run in a cloud session either.
 If either fails, the round stops there and the lead mends it.
 
-**The order they land in:** 3674, 3701, 3708, 3695, 3707, 3704, 3702; and 3677 when it is answered. 3674 is first because it holds a mend that main needs: by its own count, one who only clicks with a greatsword now wins 8 fights of 10 at the tiltyard, and 1 of 10 with it.
+**The order they land in:** 3674, 3701, 3708, 3695, 3707, 3704, 3702; and 3677. 3674 is first because it holds a mend that main needs: by its own count, one who only clicks with a greatsword now wins 8 fights of 10 at the tiltyard, and 1 of 10 with it.
 3702 is last because it changes the floors of every region, so its checks should run over all the rest. 3677 and 3707 both change `src/world/mark-mine-folk.js`: whichever is second keeps both sides.
 
 ## For every seat
@@ -48,7 +48,7 @@ Each:      take main in; node tests/run.mjs --parse, then the five suites; read 
 | [3674](https://github.com/mbuckley616/The-Old-Gates/pull/3674) a sword's fourth blow, great axes and mauls | `claude/fourth-blow-4077`, `70fbaa170` | 4077, 4078 | The fourth blow stays on its link only, `swing-fourth`: whether every weapon gets one is Michael's to answer on its card. Holds every commit of [3669](https://github.com/mbuckley616/The-Old-Gates/pull/3669): use both cards, and close 3669 as landed with it. Fight the tiltyard with a greatsword by clicking alone: about 1 win in 10 |
 | [3701](https://github.com/mbuckley616/The-Old-Gates/pull/3701) the giant's hands | `claude/giant-hands-4074`, `693b858e2` | 4074, the last part | Both it waited for have landed. The body needs a card: `titan-hand`, `titan-fight` |
 | [3708](https://github.com/mbuckley616/The-Old-Gates/pull/3708) the boulders and the gorge | `claude/boulders-4100`, `4b9b7ae57` | 4100 | What it waited for has landed. The card is written |
-| [3677](https://github.com/mbuckley616/The-Old-Gates/pull/3677) one key to trade | `claude/one-trade-4090`, `e23ebadb9` | 4090 | **Not before #3686 is answered.** A: as it is. B: Bram's and Corwin's own answers go back and open the shop, in the talk, `docs/story/act-one-lines.md` and the `trade` suite |
+| [3677](https://github.com/mbuckley616/The-Old-Gates/pull/3677) one key to trade | `claude/one-trade-4090`, `e23ebadb9` | 4090 | #3686 is answered, **A: as it is** |
 
 *Done when* each is ready with its suites green, and the lead has the numbers.
 
@@ -69,7 +69,7 @@ Done when: jumps-sea, saves and moments are green; the card is in the body (jump
 ```
 Do:        give each captain's token a shape of its own, and land it.
 Decided:   Michael's A on #3630: win it in a fight, then strike it yourself.
-Branch:    claude/adamant-earned-4103, ends at a4580ca9f. Entry: 4103.
+Branch:    claude/adamant-earned-4103, ends at b379af45b (30 Dec: its old session woke by itself, took main in and was stopped there; nothing else of it changed). Entry: 4103.
 Red:       smoke, "every item in the game has a shape…": Ketil's token is drawn like Osk's and Svala's like Inga's. They differ in colour only, because the towers'
            signs do (SEVEN, src/world/mark-keep-kit.js): bars twice, peak twice.
 Mend:      in src/actors/things.js, the token_ rows. Keep each captain's sign and colour, so that token, flag and tower still agree, and tell the pairs apart by
