@@ -1,19 +1,35 @@
 {
  "name": "The breaker",
- "title": "Draft, 29 Dec. The bench under the iron mine, on the island of the Mark. The adamant is the captains’, and she works what they bring her.",
+ "title": "Draft, 29 Dec. The bench under the iron mine, on the island of the Mark. How adamant is won from a captain, and struck by your own hand.",
  "kind": "draft",
  "order": 150,
  "build": "",
- "at": "2026-12-29T07:00:00.000Z",
+ "at": "2026-12-29T09:30:00.000Z",
  "src": "docs/story/talk/draft-mark-breaker.json",
  "starts": [
   {
-   "when": "once you have met",
-   "to": "hub"
+   "when": "the first time",
+   "to": "first"
+  },
+  {
+   "when": "after a good try on glass",
+   "to": "glassgood"
+  },
+  {
+   "when": "after a bad try on glass",
+   "to": "glassbad"
+  },
+  {
+   "when": "when your shard has just broken",
+   "to": "broke"
+  },
+  {
+   "when": "when the piece is made",
+   "to": "made"
   },
   {
    "when": "any other time",
-   "to": "first"
+   "to": "hub"
   }
  ],
  "nodes": {
@@ -79,13 +95,19 @@
    "say": [
     {
      "when": "",
-     "text": "Fire does nothing to it, so you don’t forge it. You break it. There’s a weight hung over the big blade, on the second ledge. The captains say when it’s dropped. Three bits come off, on a good day, and every one gets picked up, weighed and counted.\n\nThen the whole roof starts knocking. That’s the part people don’t like. You get three bits in a day and no more. After that it only rings."
+     "text": "Fire does nothing to it, so you don’t forge it. You break it. There’s a weight hung over the big blade, on the second ledge. Show our man there a captain’s token, and he’ll let you drop it. One bit comes off and falls to the bottom.\n\nThen the whole roof starts knocking. That’s the part people don’t like."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "What do you make with them?",
+     "label": "How do I get a captain’s token?",
+     "to": "ring",
+     "when": "without a token",
+     "does": []
+    },
+    {
+     "label": "What do you make with it?",
      "to": "work",
      "when": "",
      "does": []
@@ -101,16 +123,16 @@
   "work": {
    "say": [
     {
-     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
-     "text": "The captains say I may work for you, so I may. Blade, bow, a hat. Bring me the bits and I’ll weigh them. I knock off what isn’t it, and the dust goes back to the captains."
+     "when": "with a captain’s token, at the level adamant asks for, or over",
+     "text": "You’ve got a captain’s token, so I may work for you. Blade, bow, a hat. One token, one bit of adamant, one thing. And you do the hitting."
     },
     {
-     "when": "when the captains have given you leave to use the weight",
-     "text": "The captains say I may work for you. I say not yet. It cuts whoever’s holding it, if they’re not used to holding things. Come back at level […] and we’ll see."
+     "when": "with a token, under that level",
+     "text": "You’ve got the token. But it cuts whoever’s holding it, if they’re not used to holding things. Come back at level […] and we’ll see."
     },
     {
-     "when": "any other time",
-     "text": "Whatever the captains ask for. Blades, helms. They weigh the adamant when they bring it to me, and they weigh it again when I’ve done. If there’s a crumb missing, I lose a hand. I’ve only got the two.\n\nSo I can’t make you anything. I’m sorry. I’d like to. It’s not mine to say yes. It’s theirs."
+     "when": "without a token",
+     "text": "Whatever the captains ask for. Blades, helms. They weigh the adamant when they bring it to me, and they weigh it again when I’ve done. If there’s a crumb missing, I lose a hand. I’ve only got the two.\n\nSo I can’t make you anything. Not unless a captain says so, and there’s only one way they say it."
     }
    ],
    "does": [],
@@ -118,7 +140,13 @@
     {
      "label": "Make me something.",
      "to": "choose",
-     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "when": "with a captain’s token, at the level adamant asks for, or over",
+     "does": []
+    },
+    {
+     "label": "What way is that?",
+     "to": "ring",
+     "when": "without a token",
      "does": []
     },
     {
@@ -128,9 +156,99 @@
      "does": []
     },
     {
-     "label": "Is there another way out?",
-     "to": "out",
+     "label": "That’s all.",
+     "to": null,
      "when": "",
+     "does": []
+    }
+   ]
+  },
+  "ring": {
+   "say": [
+    {
+     "when": "",
+     "text": "You beat one of them. There are seven captains, and every day one of them stands in the ring of shields, up on the snow north of the city, from nine until four. Walk in, and you’ve said yes.\n\nWin, and you get that captain’s token. It’s good for one bit of adamant, and one thing made of it. Lose, and you go home and come back tomorrow."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who’s in the ring?",
+     "to": "who",
+     "when": "while any captain is left to beat",
+     "does": []
+    },
+    {
+     "label": "How do you break adamant?",
+     "to": "how",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "who": {
+   "say": [
+    {
+     "when": "before four, when you have not fought today",
+     "text": "It’s [name] today, with [their weapon]. [Her hint about them.] [Before nine: They’ll be there from nine.]\n\nTomorrow it’s [name], with [their weapon]."
+    },
+    {
+     "when": "her hint about Osk",
+     "text": "He’s the youngest. He never knows when to stop swinging, and then he falls over his own feet."
+    },
+    {
+     "when": "her hint about Inga",
+     "text": "She doesn’t step back for anybody. Don’t stand in front of that shield. Get round behind it."
+    },
+    {
+     "when": "her hint about Hakon",
+     "text": "He’s twice as long as you are, with the spear. Get in close to him, and he hasn’t a notion what to do."
+    },
+    {
+     "when": "her hint about Gunnar",
+     "text": "He starts with a small axe and ends with a big one. When the big one sticks in the ice, that’s when you hit him."
+    },
+    {
+     "when": "her hint about Ketil",
+     "text": "He throws them. Then he has to go and pick them up."
+    },
+    {
+     "when": "her hint about Svala",
+     "text": "You’ll lose sight of her. When you do, turn round."
+    },
+    {
+     "when": "her hint about Eirik",
+     "text": "He waits for you to swing first. So don’t."
+    },
+    {
+     "when": "after four",
+     "text": "It was [name] today, but [he or she]’s gone in for the night."
+    },
+    {
+     "when": "when you have won today",
+     "text": "You’ve beaten [name], so that’s today done.\n\nTomorrow it’s [name], with [their weapon]. [Her hint about them.]"
+    },
+    {
+     "when": "when you have lost today",
+     "text": "Nobody today. You’ve had your fight, and nobody fights twice in a day.\n\nTomorrow it’s [name], with [their weapon]. [Her hint about them.]"
+    },
+    {
+     "when": "when only one captain is left",
+     "text": "Tomorrow it’s [name] again. He’ll be there every day until you’ve beaten him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do I win?",
+     "to": "ring",
+     "when": "without a token",
      "does": []
     },
     {
@@ -153,7 +271,7 @@
     {
      "label": "Make me something.",
      "to": "choose",
-     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "when": "with a captain’s token, at the level adamant asks for, or over",
      "does": []
     },
     {
@@ -167,12 +285,24 @@
   "hub": {
    "say": [
     {
-     "when": "carrying adamant, without the captains’ leave",
+     "when": "with a shard and no token",
      "text": "That’s adamant you’ve got on you. I can hear it. They count that. Put it back where it fell, and I never saw you."
     },
     {
-     "when": "carrying adamant, with their leave",
-     "text": "You’ve got [how many] bits on you. I can hear them."
+     "when": "with a shard and a token",
+     "text": "You’ve got your bit. I can hear it. What’s it to be?"
+    },
+    {
+     "when": "when your shard broke",
+     "text": "Yours broke, and I’m sorry about it. I’ve got another. 400 gold, and you can have another go."
+    },
+    {
+     "when": "with a token you have not shown at the weight",
+     "text": "That’s [name]’s token. Well, well. Show it to our man at the weight, on the second ledge. He’ll let you drop it, once."
+    },
+    {
+     "when": "when you have dropped the weight",
+     "text": "That’s [name]’s token. Well, well. Your bit’s at the bottom, by the big blade. Bring it here before somebody treads on it."
     },
     {
      "when": "any other time",
@@ -184,13 +314,25 @@
     {
      "label": "Make me something.",
      "to": "choose",
-     "when": "when the captains have given you leave to use the weight, and at the level adamant asks for, or over",
+     "when": "with a captain’s token, at the level adamant asks for, or over",
      "does": []
     },
     {
      "label": "Would you make something for me?",
      "to": "work",
-     "when": "without the captains’ leave, or under the level adamant asks for",
+     "when": "without a token, or under the level",
+     "does": []
+    },
+    {
+     "label": "Another shard, for 400 gold.",
+     "to": "choose",
+     "when": "when your shard broke and you have no other",
+     "does": []
+    },
+    {
+     "label": "Who’s in the ring?",
+     "to": "who",
+     "when": "once you know about the ring",
      "does": []
     },
     {
@@ -202,7 +344,7 @@
     {
      "label": "How do you break adamant?",
      "to": "how",
-     "when": "",
+     "when": "without a token",
      "does": []
     },
     {
@@ -314,20 +456,20 @@
    "does": [],
    "opts": [
     {
-     "label": "Sword: three shards, 1,800 gold.",
-     "to": null,
+     "label": "Sword: 1,800 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Dagger: two shards, 1,200 gold.",
-     "to": null,
+     "label": "Dagger: 1,200 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Greatsword: four shards, 2,600 gold.",
-     "to": null,
+     "label": "Greatsword: 2,600 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
@@ -349,20 +491,32 @@
    "does": [],
    "opts": [
     {
-     "label": "Axe: three shards, 1,800 gold.",
-     "to": null,
+     "label": "Axe: 1,800 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Mace: three shards, 1,800 gold.",
-     "to": null,
+     "label": "Mace: 1,800 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Shield: three shards, 2,000 gold.",
-     "to": null,
+     "label": "Great Axe: 2,600 gold.",
+     "to": "sure",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Maul: 2,600 gold.",
+     "to": "sure",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Shield: 2,000 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
@@ -384,20 +538,20 @@
    "does": [],
    "opts": [
     {
-     "label": "Bow: two shards, 1,800 gold.",
-     "to": null,
+     "label": "Bow: 1,800 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Staff: two shards, 1,800 gold.",
-     "to": null,
+     "label": "Staff: 1,800 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Wand: two shards, 1,200 gold.",
-     "to": null,
+     "label": "Wand: 1,200 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
@@ -419,26 +573,26 @@
    "does": [],
    "opts": [
     {
-     "label": "Plate: four shards, 2,800 gold.",
-     "to": null,
+     "label": "Plate: 2,800 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Helm: two shards, 1,600 gold.",
-     "to": null,
+     "label": "Helm: 1,600 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Gauntlets: two shards, 1,200 gold.",
-     "to": null,
+     "label": "Gauntlets: 1,200 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
     {
-     "label": "Greaves: two shards, 1,400 gold.",
-     "to": null,
+     "label": "Greaves: 1,400 gold.",
+     "to": "sure",
      "when": "",
      "does": []
     },
@@ -450,17 +604,29 @@
     }
    ]
   },
-  "few": {
+  "sure": {
    "say": [
     {
      "when": "",
-     "text": "You’re short. I can’t make up the rest out of the captains’ bits, so don’t look at them."
+     "text": "[The piece]. [Its price] gold, and you pay me when it’s done.\n\nYou strike it. It’s your token, so it’s your arm. Turn the shard until the crack’s under my chisel, and hit it when the light gets there. Five good ones, and it’s done.\n\nHit it badly and it breaks. Then another shard’s 400 gold. You won’t have to beat another captain."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "Something smaller, then.",
+     "label": "Give me the hammer.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Let me try it on glass first.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Something else.",
      "to": "choose",
      "when": "",
      "does": []
@@ -473,11 +639,153 @@
     }
    ]
   },
+  "glassgood": {
+   "say": [
+    {
+     "when": "",
+     "text": "There. That was glass, but it doesn’t know that. Do it like that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Give me the hammer. The real one this time.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Once more on glass.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "glassbad": {
+   "say": [
+    {
+     "when": "",
+     "text": "That’s what it does. Better the glass than the other. Look at the crack first, then the light."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Again, on glass.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "I’m ready. Give me the real one.",
+     "to": null,
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "broke": {
+   "say": [
+    {
+     "when": "",
+     "text": "Oh, that’s a shame. No, leave it, you’ll cut yourself.\n\nI’ve got another shard. 400 gold, and you can have another go. The token’s still good."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Here’s 400 gold.",
+     "to": "sure",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Not now.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "another": {
+   "say": [
+    {
+     "when": "",
+     "text": "You’ve no shard. Yours broke. I’ve got another, for 400 gold."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Here’s 400 gold.",
+     "to": "sure",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Not now.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "short": {
+   "say": [
+    {
+     "when": "",
+     "text": "That’s not 400 gold. I’ll keep the shard here. It isn’t going anywhere, and neither am I."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "few": {
+   "say": [
+    {
+     "when": "when you have not shown your token at the weight",
+     "text": "You’ve no shard. Show your token to our man at the weight, on the second ledge. He’ll let you drop the weight on the big blade, and one bit breaks off. Bring it here."
+    },
+    {
+     "when": "when the shard is lying where it fell",
+     "text": "You’ve no shard. It’s still lying at the bottom, by the big blade. Go and get it, and listen for the knocks."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "That’s all.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
   "poor": {
    "say": [
     {
      "when": "",
-     "text": "Bits, yes. Money, no."
+     "text": "The bit, yes. The money, no. That one’s [its price] gold."
     }
    ],
    "does": [],
@@ -500,15 +808,15 @@
    "say": [
     {
      "when": "",
-     "text": "There. One [Once she has made you something: […]] [Otherwise: piece] . Don’t test it on your thumb. Everybody tests it on their thumb."
+     "text": "There. One [piece]. You made that. Don’t test it on your thumb. Everybody tests it on their thumb.\n\nIf you want another, that’s another captain."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "Make me another.",
-     "to": "choose",
-     "when": "",
+     "label": "Who’s in the ring?",
+     "to": "who",
+     "when": "while any captain is left to beat",
      "does": []
     },
     {

@@ -378,6 +378,7 @@ export class Player extends Actor {
   onStagger(dur) { if (this.down || this.mode === 'dive') { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
     if (G.raid && G.raid.spare(this, from)) return;   /* raiders at sea want your purse first (game/raidyield.js; Session 3972) */
+    if (G.ringOfShields && G.ringOfShields.spare(this, from)) return;   /* nobody dies in the Mark's ring of shields (world/mark-wild-ring.js; Session 4103) */
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
     const d = this.down;

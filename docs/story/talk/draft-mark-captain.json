@@ -1,0 +1,218 @@
+{
+ "name": "The seven captains",
+ "title": "Draft, 29 Dec. The ring of shields, north of the city on the Mark. One of the seven stands there each day; beat one and you win a token for a piece of adamant.",
+ "kind": "draft",
+ "order": 152,
+ "build": "",
+ "at": "2026-12-29T09:30:00.000Z",
+ "src": "docs/story/talk/draft-mark-captain.json",
+ "starts": [
+  {
+   "when": "when you have beaten them",
+   "to": "won"
+  },
+  {
+   "when": "when they have beaten you",
+   "to": "lost"
+  },
+  {
+   "when": "later on the day you won",
+   "to": "after"
+  },
+  {
+   "when": "later on the day you lost",
+   "to": "tomorrow"
+  },
+  {
+   "when": "any other time",
+   "to": "idle"
+  }
+ ],
+ "nodes": {
+  "won": {
+   "say": [
+    {
+     "when": "when it is Osk",
+     "text": "Ow. All right. All right! You win.\n\nDon’t tell Inga I fell over."
+    },
+    {
+     "when": "when it is Inga",
+     "text": "You went round me. Nobody goes round me. They all stand there and hit the shield, poor things.\n\nWell. That’s fair."
+    },
+    {
+     "when": "when it is Hakon",
+     "text": "Too close. You got too close. I’ve asked them for a shorter spear and they laugh."
+    },
+    {
+     "when": "when it is Ketil",
+     "text": "You stood on my axe. That’s not fighting, that’s housekeeping.\n\nI’d have done the same. Well done."
+    },
+    {
+     "when": "when it is Svala",
+     "text": "You turned round. How did you know to turn round? Did somebody tell you?\n\nIt was the breaker. It’s always the breaker."
+    },
+    {
+     "when": "when it is Eirik",
+     "text": "Hm. You waited.\n\nForty years I’ve stood here, and I could count them on one hand. The ones who waited."
+    },
+    {
+     "when": "when it is Gunnar",
+     "text": "Ha! It stuck, didn’t it? It always sticks. I like it too much to stop.\n\nYou’ve beaten me, and nine men saw it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do I get?",
+     "to": "token",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Good fight.",
+     "to": "token",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "token": {
+   "say": [
+    {
+     "when": "",
+     "text": "This is my token. It’s good for one shard of adamant, and one thing made out of it.\n\nTake it to the iron mine. Show it to our man at the weight, and he’ll let you drop it. One bit breaks off. Take that to the breaker, at the bench up top, and she’ll tell you the rest."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Where is the iron mine?",
+     "to": "where",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Thank you.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "where": {
+   "say": [
+    {
+     "when": "",
+     "text": "A long way, south and then west. Go down through the city and take the road west along the coast. There’s a big wheel turning over it, so you can’t miss it. You go down in the cage."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Thank you.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "lost": {
+   "say": [
+    {
+     "when": "when it is Osk",
+     "text": "Stay down a bit. I did that my first time as well.\n\nI won’t fight you again today. You’d be slow, and I’d feel bad. Whoever’s here tomorrow will."
+    },
+    {
+     "when": "when it is Inga",
+     "text": "No, stay there. Get your breath. You’re not hurt, you’re only flat.\n\nThat’s enough for today. Come back tomorrow, before four."
+    },
+    {
+     "when": "when it is Hakon",
+     "text": "There. Mind the point as you get up.\n\nNobody fights twice in a day here. Come back tomorrow, before four."
+    },
+    {
+     "when": "when it is Ketil",
+     "text": "And down. Mind that axe, it’s right by your foot. No, the other foot.\n\nThat’s you done for today. Come back tomorrow, before four."
+    },
+    {
+     "when": "when it is Svala",
+     "text": "Behind you! I’m always behind you. Are you all right? I didn’t mean the last one so hard.\n\nNobody fights twice in a day. Come back tomorrow, before four."
+    },
+    {
+     "when": "when it is Eirik",
+     "text": "You swing too soon. Everybody does.\n\nGo home. Sit still for an hour. Then come back tomorrow, before four."
+    },
+    {
+     "when": "when it is Gunnar",
+     "text": "Down! Good. That’s where most people finish.\n\nGo and eat something. Come back tomorrow, before four, and one of us will be here."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Tomorrow, then.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "tomorrow": {
+   "say": [
+    {
+     "when": "",
+     "text": "Not today. Nobody fights twice in a day. Come back tomorrow, between nine and four."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Tomorrow, then.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "",
+     "text": "You’ve had me once today. Go and see our man at the weight, in the iron mine. Show him the token."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Tell me again what it’s for.",
+     "to": "token",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "I will.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "idle": {
+   "say": [
+    {
+     "when": "",
+     "text": "Nine till four, one of us stands here. Walk in, and you’ve said yes."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "All right.",
+     "to": null,
+     "when": "",
+     "does": []
+    }
+   ]
+  }
+ }
+}
