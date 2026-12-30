@@ -53,7 +53,7 @@ not changed, and a build number for something already live. That is the devlog's
 
 ## Who writes it (his tap, 8 Dec 2026)
 The critic once a day, each builder at the start and end of its run, and the writers' room each session (its one
-question, the *Story* tab and its own row under *Team*; his word of 17 Dec 2026). CLAUDE.md, "The control room", says what each
+question, the *Story* tab and its own row under *Team*; his word of 17 Dec 2026). docs/rules/routines.md, "The control room", says what each
 reads and writes; a local session does both when he asks. No routine is on yet, and until one is nothing reads his taps but
 a local session.
 
@@ -75,7 +75,7 @@ a local session.
 
 **A card with a link is written when the link works.** He opens a card within minutes of its arriving, so a `looks/`
 card is written after its pull request has merged and the site has deployed it, and ten minutes after that for a new
-jump-in (CLAUDE.md, "The control room"; Session 3349).
+jump-in (docs/rules/routines.md, "The control room"; Session 3349).
 
 **What the page writes back.** A tap on a letter sets a decision to `status: 'answered'` with `answer: {key, note, at}`. *Release
 it* sets a merge to `approved` with `answer: {note, at}`. *Looks right*, *Looks right, but…* and *Not right* set a look to `seen` with

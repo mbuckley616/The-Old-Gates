@@ -54,7 +54,7 @@ export const Island = {
   open(x, z) { for (let i = 0; i < 9; i++) { const a = i * 0.785, r = i === 8 ? 0 : 430; if (G.Seas.rough(x + Math.cos(a) * r, z + Math.sin(a) * r) > BED + 1.5) return false; } return true; },
   /* today's: where it lies, whole and with everything on it; or, if it has gone down today, not at all */
   place(day) {
-    this.day = day; const w = placeOf(day, S.w.seed, this.open) || { x: NONE, z: NONE, yaw: 0 }, gone = S.w.taken['sea:isle'] === day; Q.x = w.x; Q.z = w.z; this.yaw = w.yaw; this.at = { x: w.x, z: w.z }; const R = rng(`sea:isle:stay:${S.w.seed || 0}:${day}`);
+    this.day = day; const w = placeOf(day, S.w.seed, this.open) || { x: NONE, z: NONE, yaw: 0 }, gone = S.w.taken['sea:isle'] === day; Q.x = w.x; Q.z = w.z; Q.yaw = w.yaw; this.yaw = w.yaw; this.at = { x: w.x, z: w.z }; const R = rng(`sea:isle:stay:${S.w.seed || 0}:${day}`);
     this.state = 'up'; this.t = 0; this.landed = false; this.clock = R.range(...ISLE.stay); this.phase = R(); this.y = this.pitch = this.roll = this.slid = this.pool = 0; this.taken = []; this.hand = []; this.told = false; this.lost = null; this.calls = {}; this.wet = this.swam = 0; if (gone || w.x === NONE) this.go('gone', true); this.birds(); this.settle(); return [w.x, w.z];
   },
   birds() {

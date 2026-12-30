@@ -11,9 +11,10 @@
    Names are drafts but the Mark, Caer Slíge and Port Blackhand. Every number is a first guess. Nothing here touches the page: it may be worked
    out on a thread */
 import { lerp, smooth, fbm, ridged, sat, spline } from '../core/util.js';
+import { HARBOURS } from './seachart.js';
 
-/* where it lies in the world. Caer Slige's mark on the sea's chart, (-1500, -6480), is then (960, 420) here: at the mouth */
-export const ORIGIN = [-2460, -6900];
+/* where it lies in the world: so that Caer Slige's mark on the sea's chart (world/seachart.js) is (960, 420) here, at the mouth */
+export const ORIGIN = [HARBOURS.slige.x - 960, HARBOURS.slige.z - 420];
 
 /* ---- the one line everything stands on: from the open sea, through the cleft, up the loch, to the door ---- */
 export const AXIS = { a: [900, 330], b: [-640, -150] };
