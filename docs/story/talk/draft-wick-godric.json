@@ -50,15 +50,6 @@
      "act": false
     },
     {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
-    {
      "label": "Whose boots are those?",
      "to": "boots",
      "when": "you have not asked",
@@ -91,15 +82,6 @@
      "act": false
     },
     {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
-    {
      "label": "Whose boots are those?",
      "to": "boots",
      "when": "you have not asked",
@@ -124,15 +106,6 @@
    ],
    "does": [],
    "opts": [
-    {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
     {
      "label": "Whose boots are those?",
      "to": "boots",
@@ -165,15 +138,6 @@
    "does": [],
    "opts": [
     {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
-    {
      "label": "Farewell.",
      "to": null,
      "when": "",
@@ -191,15 +155,6 @@
    ],
    "does": [],
    "opts": [
-    {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
     {
      "label": "Whose boots are those?",
      "to": "boots",
@@ -226,15 +181,6 @@
    "does": [],
    "opts": [
     {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
-    {
      "label": "Whose boots are those?",
      "to": "boots",
      "when": "you have not asked",
@@ -260,15 +206,6 @@
    "does": [],
    "opts": [
     {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
-    {
      "label": "Whose boots are those?",
      "to": "boots",
      "when": "you have not asked",
@@ -293,15 +230,6 @@
    ],
    "does": [],
    "opts": [
-    {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
     {
      "label": "Whose boots are those?",
      "to": "boots",
@@ -333,15 +261,6 @@
    ],
    "does": [],
    "opts": [
-    {
-     "label": "Let me see what you have.",
-     "to": null,
-     "when": "",
-     "does": [
-      "His shop opens"
-     ],
-     "act": false
-    },
     {
      "label": "Whose boots are those?",
      "to": "boots",

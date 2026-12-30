@@ -43,7 +43,7 @@ const CONTROLS = [
   ['W A S D', 'move'], ['Mouse', 'look'], ['Shift', 'sprint'], ['Ctrl', 'sneak'], ['Space', 'jump'], ['Q or Left Alt', 'roll (backstep when standing)'],
   ['Left click', 'strike (three in a chain)'], ['Hold left click', 'heavy blow (hold longer for more)'],
   ['Right click', 'guard; raise it just as a blow lands to turn it aside'], ['Tab or middle click', 'lock on to an enemy'], ['Flick the mouse', 'locked on: the next one that way (or the key above Tab)'], ['X', 'put your weapon away, or draw it'],
-  ['E', 'speak, take, use'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'cast your spell'], ['4 2', 'which spell is on F, by its number'], ['P', 'your powers and spells'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
+  ['E', 'speak, take, use'], ['G', 'trade, with anybody who sells, before them or as you talk'], ['Hold E', 'whistle for your horse, with nothing in reach'], ['R', 'drink from the flask'], ['F', 'cast your spell'], ['4 2', 'which spell is on F, by its number'], ['P', 'your powers and spells'], ['I K J M', 'pack, character, journal, map'], ['Esc', 'pause'],
 ];
 /* The same list for a pad: shown from the press of a pad's button until a key or the mouse is pressed (Input.pad). One
    list that follows what was last used, and the rows are his (his A of 15 Dec 2026). The letters are an Xbox pad's */
@@ -51,7 +51,7 @@ const PAD_CONTROLS = [
   ['Left stick', 'move'], ['Right stick', 'look'], ['Press the left stick', 'sprint'], ['Up on the cross', 'sneak'], ['A', 'jump'], ['B', 'roll (backstep when standing)'],
   ['RB', 'strike (three in a chain)'], ['Hold RB, or RT', 'heavy blow (hold longer for more)'],
   ['LB', 'guard; raise it just as a blow lands to turn it aside'], ['Press the right stick', 'lock on to an enemy'], ['Flick the right stick', 'locked on: go to the next one on that side'], ['Down on the cross', 'put your weapon away, or draw it'],
-  ['X', 'speak, take, use'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'cast your spell'], ['Left on the cross', 'the next spell'], ['Right on the cross', 'your powers and spells'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
+  ['X', 'speak, take, use'], ['Y before a trader', 'trade, before them or as you talk'], ['Hold X', 'whistle for your horse, with nothing in reach'], ['Y', 'drink from the flask'], ['LT', 'cast your spell'], ['Left on the cross', 'the next spell'], ['Right on the cross', 'your powers and spells'], ['View', 'pack; left and right turn to the character, the journal and the map'], ['Menu', 'pause'],
 ];
 
 // static drawings only: the torn edge of the paper, and a handful of ink icons

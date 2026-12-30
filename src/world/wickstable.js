@@ -17,8 +17,8 @@ import { HORSES, PRICE, SALE, YARD } from '../game/horses.js';
    the black, `SALE`'s stalls. At each stall's door its horse's name and price are the prompt, and the page is
    ui/horsepage.js. Once you own one nobody asks about the other two, and the stall of the one you bought stands empty:
    it is out in the yard, saddled */
-const FOR = Object.keys(SALE), keyOf = (i) => FOR.find((k) => SALE[k] === i) || null;
-function buy(key, h) {
+export const FOR = Object.keys(SALE), keyOf = (i) => FOR.find((k) => SALE[k] === i) || null;
+export function buy(key, h) {
   if (G.control === false || !ownHorse(key, PRICE)) { say('deny'); return; }
   const p = G.player; G.control = false; p.vel.set(0, 0, 0);
   h.fadeTo(1, 0.6, () => {
@@ -28,7 +28,7 @@ function buy(key, h) {
 }
 function sale(out) {
   for (const key of FOR) { const s = STALLS[SALE[key]]; if (!s) continue;
-    (out.spots ||= []).push({ id: 'wick:sale:' + key, x: s.door[0], z: s.door[1], y: s.y, r: 2.1, label: 'Look at the ' + HORSES[key].name + ', ' + PRICE + ' gold', when: () => !S.c.horse, act: (q, h) => G.Panels.open('horse', { key, buy: (k) => buy(k, h) }) }); }
+    (out.spots ||= []).push({ id: 'wick:sale:' + key, x: s.door[0], z: s.door[1], y: s.y, r: 2.1, label: 'Trade: the ' + HORSES[key].name + ', ' + PRICE + ' gold', trade: { only: true }, when: () => !S.c.horse, act: (q, h) => G.Panels.open('horse', { key, buy: (k) => buy(k, h) }) }); }
 }
 
 /* stall (0 at the south end), coat, and for a horse somebody has left what is on its tag. All nine are full (Session 3901; docs/story/the-deepwood-lines.md):

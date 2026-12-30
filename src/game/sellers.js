@@ -9,9 +9,9 @@
    `gives(item)` is what one pays for a thing where that is more than the rest do, and it too is held under the least any shop asks: a trader at sea, Session 3910; `bought(item)` is
    told of each thing sold to you, `sold(item)` of each thing you sell, and `wants(item)` is how many more of it are wanted at the better price.)
    Each town keeps its table beside its own files (`world/hearthwick-sellers.js`, `ironhaven-sellers.js`, `coast-sellers.js`) and hands it to
-   `addSellers` with `here(add)`, which says who is at their goods this moment: `add(id, pos, reach)`. A seller is known by id and found where
+   `addSellers` with `here(add)`, which says who is at their goods this moment: `add(id, pos, reach)`, or with a fourth word, why they will not sell just now (game/trade.js shows it grey). A seller is known by id and found where
    their own day has them, so moving one moves their shop. One who is not there sells nothing, and nor does one who has been frightened.
-   Nobody here has a line of talk: the page opens at once. (A ship's master talks first: game/seamasters.js; Session 3937.) The four of Ashenmoor who talk keep their talk (`SHOPS`, game/quests.js) */
+   Nobody here has a line of talk: *Trade* is all their prompt says. One who talks as well (`talked` in the row) is a row of game/trade.js besides (Session 4090) */
 import { G } from './ctx.js';
 import { SHOPS } from './quests.js';
 import { price } from './state.js';
@@ -25,7 +25,7 @@ export function addSellers(town, rows, here) {
   for (const r of rows) {
     if (SHOPS[r.id] && !SELLERS[r.id]) throw new Error('two shops called ' + r.id);
     SELLERS[r.id] = r; const l = r.sells.slice(); l.who = { name: r.name, title: r.title }; l.buys = r.buys || null; SHOPS[r.id] = l;
-    r.spot = { act: () => G.Panels.open('shop', r.id), label: r.look ? 'Look over the stall: ' + r.look : 'See what is for sale' };
+    r.spot = { act: () => G.Panels.open('shop', r.id), trade: { only: true }, label: r.look ? 'Trade: ' + r.look : 'Trade' };
   }
   const k = TOWNS.findIndex((t) => t.town === town); if (k >= 0) TOWNS.splice(k, 1); TOWNS.push({ town, here });
 }
@@ -36,11 +36,11 @@ export const gives = (id, k) => { const s = SELLERS[id]; return s && s.gives ? s
 const more = (id, k) => { const s = SELLERS[id]; return s && s.wants ? s.wants(k) : left(id, k); }, sell = (id, k) => { const s = SELLERS[id]; if (s && s.sold) s.sold(k); else sold(id, k); };
 const pays = (id) => { const s = SELLERS[id]; return paysLine(s && s.pays ? s.pays() : wantedAt(id)); };
 /* every seller at their goods now: [id, pos, reach] */
-export function selling() { const out = []; for (const t of TOWNS) t.here((id, pos, reach) => out.push([id, pos, reach])); return out; }
+export function selling() { const out = []; for (const t of TOWNS) t.here((id, pos, reach, why) => { if (!why) out.push([id, pos, reach]); }); return out; }
 G.sellers = {
   SELLERS, takes, selling, gives, more, sell, wantedLine, pays,
   /* what the interact scan asks (game/play.js) */
-  near(p, test) { for (const t of TOWNS) t.here((id, pos, reach) => { if (!SELLERS[id].talked /* (one with a name is spoken to, and the shop is an answer: Session 3962) */ && Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label }); }); },
+  near(p, test) { for (const t of TOWNS) t.here((id, pos, reach, why) => { if (!SELLERS[id].talked /* (one with a name is spoken to, and the shop is an answer: Session 3962) */ && Math.abs(p.pos.y - pos.y) < STOREY) test(pos.x, pos.z, reach, { type: 'spot', s: SELLERS[id].spot, label: SELLERS[id].spot.label, why }); }); },
 };
 
 /* one behind a stall is asked across it: the point is the middle of their counter, a stride before them (a body faces (-sin yaw, -cos yaw)) */
@@ -61,3 +61,7 @@ export function atCounter(row) {
   return best;
 }
 const works = (c, at, hour) => { for (const [a, b, to] of c.day) if (within(hour, a, b)) return typeof to === 'string' ? at.includes(to) : to.some((q) => at.includes(q)); return false; };
+
+/* the same counter with nobody at it (Session 4090): where one would stand to buy, for a line that says so. null while there is somebody, or you are not in the room */
+export function noKeeper(row) { const F = G.roomfolk; if (!F || !F.on || F.in !== row.room || G.zone !== row.room) return null; const s = F.spots[row.at[0]]; return s && Math.abs(s.y - G.player.pos.y) < STOREY ? s : null; }
+export const NOBODY = 'nobody is here to sell it', SCARED = 'not now';

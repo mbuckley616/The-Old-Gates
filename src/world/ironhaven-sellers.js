@@ -2,7 +2,7 @@
    by its own number (`stallKind`, ironhaven-folk-plan.js), to whoever's day has them behind it: the city's own six-to-two. In the rooms, the smith,
    the counter of War Supplies and the chandler. The inn's keeper lets the beds and the rooms, and is not a shop */
 import { G } from '../game/ctx.js';
-import { across, addSellers, atCounter, TAKES } from '../game/sellers.js';
+import { across, addSellers, atCounter, noKeeper, NOBODY, SCARED, TAKES } from '../game/sellers.js';
 import { stallKind } from './ironhaven-folk-plan.js';
 
 const title = 'Ironhaven market', KINDS = [
@@ -21,6 +21,6 @@ let stalls = null, of = null;
 addSellers('ironhaven', [...KINDS, ...ROOMS], (add) => {
   if (G.zone === 'ironhaven') {
     const F = G.ironfolk; if (!F || !F.on) return; if (of !== F) { of = F; stalls = F.people.filter((c) => c.day.some((d) => /^keep\d/.test(d[1]))); }
-    for (const c of stalls) { if (c.hide || !c.there || c.scared > 0 || !c.leg) continue; const m = /^keep(\d+)/.exec(c.leg.to); if (m) add(KINDS[stallKind(+m[1])].id, across(c), 2.9); }
-  } else for (const r of ROOMS) { const s = atCounter(r); if (s) add(r.id, s, 3.3); }
+    for (const c of stalls) { if (c.hide || !c.there || !c.leg) continue; const m = /^keep(\d+)/.exec(c.leg.to); if (m) add(KINDS[stallKind(+m[1])].id, across(c), 2.9, c.scared > 0 ? SCARED : ''); }
+  } else for (const r of ROOMS) { const s = atCounter(r); if (s) add(r.id, s, 3.3); else { const e = noKeeper(r); if (e) add(r.id, e, 2.4, NOBODY); } }
 });

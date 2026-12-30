@@ -1138,7 +1138,6 @@ The counter by the road. He buys what is left in Oda’s loft, and would rather 
 
 **The usual questions**, offered together wherever the page says so, and each never at its own answer:
 
-- “Let me see what you have.” → ends (His shop opens)
 - “Whose boots are those?” → `boots` (only if you have not asked)
 - “Farewell.” → ends
 

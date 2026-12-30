@@ -1,6 +1,7 @@
 /* global THREE */
 // Dunstan, the smith at Hearthwick (Session 3940; docs/story/the-deepwood-lines.md, section 6, chosen by Michael on 28 Dec 2026, #3444). Bram taught him. Every word he
-// says is in game/wick-smith-words.js. He sells nothing and mends nothing: the page does not have him do it.
+// says is in game/wick-smith-words.js. He sells arms and armour, and buys them (Michael, 29 Dec 2026: "shouldn't he be a vendor as a smith?"; Session 4090):
+// by the key for trade and by no word of his. What he has is world/smithrack.js, and hangs by the road; until he has been told of the smoke he sells nothing.
 //   his day      in the lean-to of the smithy on the road, from half past six until dusk: the iron in the fire, then on the anvil, then the fire again, and slow
 //                about it. With you near he comes to the anvil and stays there. In the evening he goes in at his own door, and is not seen until the morning
 //                (the page gives him no evening and no bed).
@@ -25,6 +26,8 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { homeward } from './wat.js';
 import { swing, lifted, OLD } from '../actors/hammering.js';
+import { NOT_THERE, shopRow, trades } from '../game/trade.js';
+import { Rack } from './smithrack.js';
 
 const PI = Math.PI, T = { folk: null, w: undefined, tongs: null, still: false, line: null, since: 0, F: 0 };
 const told = () => !!sat('dunstan:dead'), knowsTongs = () => !!sat('dunstan:cloth') || !!sat('dunstan:asked');
@@ -137,7 +140,7 @@ function build() {
   T.tongs = pair(0x7d828a, 0.3); T.cloth = clothMesh(); T.cloth.position.set(l[0] + 0.05, T.F + b.y, l[1] - 0.06); T.old = pair(0x3f4248, 0.42, 0.011);   /* (these are worked in one hand: both reins lie in his fist) */
   T.hammer = thing([[box(0.028, 0.032, 0.42, 0, 0, -0.13), 0x5c4630], [box(0.15, 0.08, 0.084, 0, 0, -0.35), 0x4a4e55], [box(0.018, 0.074, 0.076, -0.082, 0, -0.35), 0xb9bec6]]);
   T.iron = thing([[box(0.028, 0.016, 0.26, 0, 0, -0.05), 0x30241e]]); T.hot = new THREE.Mesh(box(0.03, 0.018, 0.13, 0, 0, -0.16), new THREE.MeshBasicMaterial({ color: new THREE.Color(1.5, 0.42, 0.09) }));
-  g.add(T.tongs, T.cloth, T.old, T.hammer, T.iron); T.iron.add(T.hot); T.g = g; (G.builtOf.deepwood.group || G.scene).add(g);
+  g.add(T.tongs, T.cloth, T.old, T.hammer, T.iron); T.iron.add(T.hot); T.g = g; Rack.build(g, Z, P, T.F); (G.builtOf.deepwood.group || G.scene).add(g);
 }
 
 /* ---- each frame after his body has been drawn: what is in his hands, and what lies on the bench */
@@ -199,8 +202,11 @@ function tick() {
     const q = P(...STAND); T.F = G.Zones.deepwood.groundAt(q[0], q[1], heightAt(q[0], q[1]) + 1.2); places(); build(); T.lies = rests();
     T.folk = sitting('dunstan', { x: q[0], z: q[1], zone: 'deepwood', name: 'Dunstan', title: 'Smith', where: () => { const w = where(); T.folk && (T.folk.spotDoes = w.does); return w; }, during, shown }); T.folk.after = after;
   }
+  Rack.look();
   if (near() > 40) { T.lies = rests(); T.still = false; T.cover = 0; }   /* out of sight of the bench */
   if (T.w !== S.w) { T.w = S.w; T.lies = rests(); T.still = false; T.cover = 0; T.folk.settle(); }
 }
 const step = Ride.sync; Ride.sync = function () { step.call(this); tick(); };
-G.dunstan = { T, STAND, P, BENCH, rests, DAY, fist };
+/* at his work, and with nothing on his mind that comes before it */
+export const sells = () => (!T.folk || T.folk.mute || !T.folk.rig.root.visible ? NOT_THERE : hush() && !Talk.id ? 'speak to him first' : hush() ? 'not now' : '');
+trades('dunstan', shopRow('wick-smith', sells)); G.dunstan = { sells, T, STAND, P, BENCH, rests, DAY, fist };

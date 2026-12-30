@@ -2,7 +2,7 @@
 const BIND = {
   forward: ['KeyW', 'ArrowUp'], back: ['KeyS', 'ArrowDown'], left: ['KeyA', 'ArrowLeft'], right: ['KeyD', 'ArrowRight'],
   sprint: ['ShiftLeft', 'ShiftRight', 'Pad10'], jump: ['Space', 'Pad0'], dodge: ['KeyQ', 'AltLeft', 'Pad1'], interact: ['KeyE', 'Pad2'],
-  flask: ['KeyR', 'Pad3'], spell: ['KeyF', 'Pad6'], lock: ['Tab', 'Mouse1', 'Pad11'], next: ['Backquote'] /* the lock, to the next (actors/lockon.js; Session 3857): a pad has no button free, and flicks its stick */, attack: ['Mouse0', 'Pad5'], heavy: ['Pad7'], block: ['Mouse2', 'Pad4'],
+  flask: ['KeyR', 'Pad3'], trade: ['KeyG', 'Pad3'] /* a pad's Y buys and sells before one who trades, and is the flask everywhere else (game/trade.js; Session 4090) */, spell: ['KeyF', 'Pad6'], lock: ['Tab', 'Mouse1', 'Pad11'], next: ['Backquote'] /* the lock, to the next (actors/lockon.js; Session 3857): a pad has no button free, and flicks its stick */, attack: ['Mouse0', 'Pad5'], heavy: ['Pad7'], block: ['Mouse2', 'Pad4'],
   inventory: ['KeyI', 'Pad8'], journal: ['KeyJ'], map: ['KeyM'], character: ['KeyK'], pause: ['Escape', 'Pad9'], walk: ['KeyC'], rest: ['KeyT'], sheath: ['KeyX', 'Pad13'], sneak: ['ControlLeft', 'ControlRight', 'Pad12'],
   /* the schools' test links alone read these (game/schools.js) */
   school1: ['Digit1'], school2: ['Digit2'], school3: ['Digit3'], school4: ['Digit4'], school5: ['Digit5'], school6: ['Digit6'], schoolNext: ['Pad14'], power: ['KeyV', 'Pad15'],

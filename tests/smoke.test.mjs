@@ -92,6 +92,7 @@ try {
     navigator.getGamepads = () => [fake]; G.run(2, 1 / 60);
     /* beside Bram: X speaks and is not also a press on his first line; A ends the writing-out; the cross lights his last
        answer, the farewell, and A takes it */
+    const fb = G.S.c.quests.first_blood, at = fb.s; fb.s = 100; /* the page of his with several answers: the one he was at has only the farewell, now that trade is no answer (Session 4090) */
     tap(X); G.run(6, 1 / 30); out.spoke = Talk.id; out.writing = H.typed < H.full.length; const n = H.nOpts;
     tap(A); out.written = H.tText.textContent === H.full && H.full.length > 20 && H.tOpts.classList.contains('show') && Talk.id === 'bram'; out.first = H.lit; tap(UP); out.last = H.lit === n - 1 && H.tOpts.children[n - 1].classList.contains('is-on');
     tap(A); out.left = Talk.id === null; out.afterTalk = rose();
@@ -101,6 +102,7 @@ try {
     out.keys = half && Talk.id === 'bram' && H.tText.textContent === H.full && H.tOpts.classList.contains('show');
     /* and the keys' arrows move the light as the cross does: up from the first is the last, the farewell; Enter takes it, and one still held down from before does not (Session 3779) */
     const kd = (code, repeat) => { for (const k of ['keydown', 'keyup']) window.dispatchEvent(new KeyboardEvent(k, { code, repeat, bubbles: true })); }; H.lightTo(0); kd('ArrowUp', false); out.arrows = H.lit === H.nOpts - 1; kd('Enter', true); out.arrows = out.arrows && Talk.id === 'bram'; kd('Enter', false); out.arrows = out.arrows && Talk.id === null; Talk.close(); G.run(20, 1 / 30);
+    fb.s = at;
     /* Start is the pause; down and A open the settings; up lights a row and left changes it; a lean that is held steps again */
     tap(START); out.pause = G.Panels.current + ':' + lit(); tap(DOWN); out.down = lit(); tap(A); out.settings = G.Panels.current;
     const fx = S.sfx; tap(UP); out.row = (document.querySelector('.pn-set label.is-on') || {}).textContent; tap(LEFT, 2); out.less = +(fx - S.sfx).toFixed(2);
@@ -112,7 +114,7 @@ try {
     /* the pack by its own button, and its leaves by left and right */
     tap(SEL); out.pack = G.Panels.current; tap(RIGHT); out.leaf = G.Panels.current; tap(LEFT); out.leafBack = G.Panels.current; tap(B); out.closed = G.Panels.current === null;
     /* what a page says of the controls follows what was last used (his A of 15 Dec 2026): the pause's list is the pad's
-       twenty rows (the spell chosen and the page of powers since Session 3933) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key,
+       twenty-one rows (the spell chosen and the page of powers since Session 3933, trade since 4090) after a pad's button and the keys' after a key or the mouse, and so are the two lines that name a key,
        and the flask's mark and the word of power's line (his "Yes, Y and LT" of 15 Dec 2026) */
     const St = await import('/src/game/state.js'), was = St.S.c.points, word = St.S.c.spell; St.S.c.spell = 'slan';
     const marks = () => H.flasks.innerHTML.slice(0, 8) + ' ' + H.spell.textContent.split(' ')[0];
@@ -129,7 +131,7 @@ try {
     padp.spoke === 'bram' && padp.writing && padp.written && padp.first === 0 && padp.last && padp.left && padp.afterTalk < 1 && padp.keys
     && padp.pause === 'pause:Resume' && padp.down === 'Settings' && padp.settings === 'settings' && padp.row === 'Effects' && padp.less === 0.1 && padp.held === '0.05,true,true' && padp.restored
     && padp.back === 'pause' && padp.shut && padp.afterB === '0:move' && padp.resumed && padp.afterA < 1 && padp.pack === 'inventory' && padp.leaf === 'character' && padp.leafBack === 'inventory' && padp.closed
-    && padp.arrows && padp.foot && padp.owed === 'true 1 false true' && padp.byPad === 'true 20 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 20 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
+    && padp.arrows && padp.foot && padp.owed === 'true 1 false true' && padp.byPad === 'true 21 Left stick Menu' && padp.padSays === '<b>X</b> (View)' && padp.byKey === 'false 21 W A S D Esc' && padp.keySays === '<b>E</b> (K)' && padp.padMarks === '<b>Y</b> LT' && padp.keyMarks === '<b>R</b> F' && padp.byMouse && padp.errs.length === 0, JSON.stringify(padp));
 
   // the pack's row for a weapon's kind of harm and the mace's line (his A of 11 Dec 2026), and the shop's card, where the line of what a thing does was cut off at this size (the critic, 10 and 11 Dec)
   const told = await page.evaluate(async () => {

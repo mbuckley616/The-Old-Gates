@@ -9,6 +9,7 @@ import { G } from '../game/ctx.js';
 import { LINE_MOOD } from '../game/talkmood.js';
 import { sat, sit, sitter } from '../game/sitters.js';
 import { burnt, rider, town } from '../game/wick.js';
+import { NOT_THERE, shopRow, trades } from '../game/trade.js';
 import { GODRIC } from '../game/wick-folk-words.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { TRADER } from './hearthwick.js';
@@ -17,9 +18,8 @@ import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { between, box, ease, floorAt, resident, thing } from './wickprops.js';
 
-const met = () => sit('godric:met'), once = (k) => () => { met(); sit('godric:' + k); }, SHOW = 'Let me see what you have.';
-const picks = {}; for (const n in GODRIC.nodes) GODRIC.nodes[n].opts.forEach((o, i) => { if (o[0] === SHOW) picks[n + ': ' + i] = () => G.emit('shop', 'wick-trader'); });
-export const Godric = sitter('godric', { words: GODRIC, picks, when: {
+const met = () => sit('godric:met'), once = (k) => () => { met(); sit('godric:' + k); };
+export const Godric = sitter('godric', { words: GODRIC, when: {
   'The first time': () => true,
   'Any other time': () => !!sat('godric:met'),
   'You told Wat to sell: once': () => town() === 'sell' && !sat('godric:sold'),
@@ -67,4 +67,5 @@ export const T = resident('godric', {
 const topAt = (x, z) => G.Zones.deepwood.groundAt(x, z, heightAt(x, z) + 2.2);
 /* at his counter now: what the shop asks (world/hearthwick-sellers.js) */
 export const atCounter = () => (G.zone === 'deepwood' && T.vis && PL && T.at === PL.counter && !T.folk.busy() ? T.folk : null);
+trades('godric', shopRow('wick-trader', () => (atCounter() ? '' : NOT_THERE)));
 G.godric = { T, PLACES: () => PL, atCounter };

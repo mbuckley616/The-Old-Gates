@@ -158,7 +158,6 @@ Which line opens: The first time → `first`; You put him off → `offer`; The f
 
 <sub>was: Five. I’ll know if it’s four. You’re at [how many], by the look of your sleeves.</sub>
 
-- “I need better steel.” → ends (his; His shop opens)
 - “Farewell.” → ends
 
 **`tools`** · The four are dead and you have come back without the tongs.
@@ -554,7 +553,6 @@ Bram stands here too (`street`, below).
 
 > Forge is hot. Say what you need.
 
-- “I need better steel.” → ends (his; His shop opens)
 - “Who was Aldred?” → `aldred` (only if Corwin has told you of him)
 - “What is An Bealach Mór?” → `road` (his)
 - “Farewell.” → ends
@@ -733,7 +731,6 @@ Which line opens: The first time you meet him → `first`; You have Edna’s acc
 > Corwin. I buy, I sell, I mind my own business and a little of everyone else’s.
 
 - “I’ve something from Edna.” → `account` (his; only if you have her account)
-- “What do you sell?” → ends (his; His shop opens)
 - “Farewell.” → ends
 
 **`account`** · You give him the four pages.
@@ -799,7 +796,6 @@ Which line opens: The first time you meet him → `first`; You have Edna’s acc
 > Still here? He’s an old man. I shouldn’t leave him long.
 
 - “Tell me again.” → `aldred`
-- “What do you sell?” → ends (his; His shop opens)
 - “Farewell.” → ends
 
 ### The journal

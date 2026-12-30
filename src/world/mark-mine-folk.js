@@ -7,8 +7,9 @@ import { heldItem } from '../actors/rig.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
 import { LANDS } from '../actors/hammering.js';
-import { TALK } from '../game/quests.js';
+import { TALK, Talk } from '../game/quests.js';
 import { startTalk, after } from '../game/play.js';
+import { trades } from '../game/trade.js';
 import { S, ITEMS, count, take, give, pay } from '../game/state.js';
 import { STEPS } from '../game/metals.js';
 import { Zones } from './collide.js';
@@ -120,7 +121,9 @@ TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => { 
   poor: [() => `The bit, yes. The money, no. That one’s ${gold(PRICE[last])}.`, [['Something cheaper, then.', 'choose'], bye]],
   made: [() => (many(last) ? 'There. Your ' + named(last) + '. You made those.' : `There. One ${named(last)}. You made that.`) + ` Don’t test ${many(last) ? 'them' : 'it'} on your thumb. Everybody tests it on their thumb.` + (C.anyLeft() ? '\n\nIf you want another, that’s another captain.' : ''), [who, ['Thank you.', null]]],
 } };
-export const askSpot = () => ({ id: 'mark:mine:breaker', x: P.BENCH.x - 0.3, z: P.BENCH.z - 1.2, y: 0, r: 1.8, label: 'Talk to the breaker', when: () => !Anvil.on, act: () => { const b = crew.find((c) => c.o.bench); if (b) startTalk('mark_breaker', b); } });
+/* what she makes is told by her, not on a page: the key goes to her list (Session 4090) */
+trades('mark_breaker', { word: 'Trade', node: 'choose', why: () => (!may() ? 'only with a captain’s token' : S.c.level >= LEVEL ? '' : `at level ${LEVEL}`), open: () => { const b = crew.find((c) => c.o.bench); if (b) { startTalk('mark_breaker', b); Talk.go('choose'); } } });
+export const askSpot = () => ({ id: 'mark:mine:breaker', trade: () => G.trade.of('mark_breaker'), x: P.BENCH.x - 0.3, z: P.BENCH.z - 1.2, y: 0, r: 1.8, label: 'Talk to the breaker', when: () => !Anvil.on, act: () => { const b = crew.find((c) => c.o.bench); if (b) startTalk('mark_breaker', b); } });
 
 /* THE OLD STONE on the gallery's sledge (mark-stones-tunnel.js) has a name down here, and three of them have a line about it (his note, 29 Dec 2026: "There's also an Old Stone, but no one mentions that?"; Session 4092).
    They know that it was there before the mine, that no pick has marked it, and that it hummed once; not what it is for. What each says changes when it wakes (`awake`, mark-stones-plan.js). Drafts, as all of these are */

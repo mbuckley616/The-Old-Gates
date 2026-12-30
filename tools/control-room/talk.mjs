@@ -269,9 +269,9 @@ acting = false;
   const told = (back) => ({ say: how.flatMap(([where, ...t]) => t.map((text, i) => ({ when: `${where}, ${TOWNS[i]}`, text }))), does: [], opts: [opt('Where else?', back), opt('Thank you.', null)] });
   const put = (id, more) => { const d = docs['talk/' + id]; if (!d) return; for (const n of Object.values(d.nodes)) { lines -= n.say.length; choices -= n.opts.length; } Object.assign(d.nodes, more); for (const n of Object.values(d.nodes)) { lines += n.say.length; choices += n.opts.length; } };
   put('way', { hub: { say: by('Do you need something?', 'What is it?', 'Can I help you?'), does: [], opts: [opt('I’m looking for a place.', 'list'), opt('Nothing.', null)] }, list: list(opt('Nothing.', null)), told: told('list') });
-  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, { ...opt('A room by the week. ([60] gold)', null, 'where the inn has one'), does: ['Opens the page for renting the room'] }, opt('I’m looking for a place.', 'list'), opt('Nothing.', null)];
+  const inn = [{ ...opt('A bed for the night. ([12] gold)', null, 'where the inn lets one'), does: ['You pay and rest there; with too little gold they say so'] }, opt('I’m looking for a place.', 'list'), opt('Nothing.', null)];
   put('innkeeper', { hub: { say: by('Come in out of the road. What do you need?', 'Evening or morning, there’s a bed here. What do you need?', 'Welcome. What can I do for you?'), does: [], opts: inn },
-    poor: { say: [{ when: '', text: 'It’s [12] gold for the night. Come back when you have it.' }], does: [], opts: inn.slice(2) }, list: list(opt('Something else.', 'hub')), told: told('list') });
+    poor: { say: [{ when: '', text: 'It’s [12] gold for the night. Come back when you have it.' }], does: [], opts: inn.slice(1) }, list: list(opt('Something else.', 'hub')), told: told('list') });
   for (const u of [...unknown]) if (/w\.(voice|kind) |when: !N$/.test(u)) unknown.delete(u);   /* written out above */
   for (const id of ['sera', 'nessa']) put(id, { list: list(opt('Something else.', 'hub')), told: told('list') });
 }
@@ -357,12 +357,12 @@ for (const [src, set, first, WHO] of [
   const WHO = lit('const WHO = {'), SIGHTS = lit('export const SIGHTS = {'), one = (t) => [{ when: '', text: t }], o = (label, to, does = [], when = '') => ({ label, to, when, does, act: false });
   const tree = docs['talk/seamaster']; if (tree) { for (const n of Object.values(tree.nodes)) { lines -= n.say.length; choices -= n.opts.length; } delete docs['talk/seamaster']; order--; }   /* the game's own tree is one for all four: written out below instead */
   for (const u of [...unknown]) if (/sight\(\)|chartMark|when: $/.test(u)) unknown.delete(u);
-  const PEOPLE = { aurenne: 'A trader of Aurenne', gate: 'A trader of the Coast' }, shop = ['Opens the page for buying and selling']; let at = 0;
+  const PEOPLE = { aurenne: 'A trader of Aurenne', gate: 'A trader of the Coast' }; let at = 0;
   for (const people in WHO) WHO[people].forEach((m, i) => {
-    const hub = () => [o('Barter.', null, shop), o('Where have you come from, and where are you bound?', 'way'), o('Is there anything out here worth seeing?', 'sight'), o('Farewell.', 'bye')];
+    const hub = () => [o('Where have you come from, and where are you bound?', 'way'), o('Is there anything out here worth seeing?', 'sight'), o('Farewell.', 'bye')];
     const nodes = {
       hub: { say: one(m.hello), does: [], opts: hub() }, more: { say: one(m.again), does: [], opts: hub() },
-      way: { say: one(`${m.from} [the Coast], ${m.bound} [Aurenne]. ${m.want} [what is short there]. ${m.pay}`), does: [], opts: [o('Let me see what you have.', null, shop), o('Something else.', 'more')] },
+      way: { say: one(`${m.from} [the Coast], ${m.bound} [Aurenne]. ${m.want} [what is short there]. ${m.pay}`), does: [], opts: [o('Something else.', 'more')] },
       sight: { say: [...Object.values(SIGHTS).map((t) => ({ when: 'the nearest place you have not found', text: t })), { when: 'nothing near is left to find', text: m.none }], does: [], opts: [o('Would you mark it on my chart?', 'mark'), o('Something else.', 'more')] },
       mark: { say: one(m.mark), does: ['It is drawn on your chart'], opts: [o('Thank you.', 'more')] }, bye: { say: one(m.bye), does: [], opts: [] },
     };
