@@ -157,7 +157,7 @@ export class Player extends Actor {
   rebuild(spec) {
     if (spec) this.look = spec;
     if (this.rig) this.dispose();
-    this.rig = bodyFor(this.look); this.anim = new HumanAnim(this.rig, { r: rng('breath:you') });
+    this.rig = bodyFor(this.look); this.scale = this.look.tall || 1; this.reachK = 1; /* (a blow reaches and carries as far whoever's it is) */ this.anim = new HumanAnim(this.rig, { scale: this.scale, r: rng('breath:you') });   /* (as tall as your people are: PEOPLES, game/state.js) */
     this.anim.hold(this.weapon ? heldItem(this.weapon) : null, this.off ? heldItem(this.off) : null);
     this.anim.onStep = (i, p, v) => { if (this.mode !== 'roll') { this.tread(p, 0.35 + Math.min(v, 7) * 0.06); if (v > 5.5) G.fx?.footDust(p, 3); } };
     G.scene.add(this.rig.root);
@@ -378,6 +378,7 @@ export class Player extends Actor {
   onStagger(dur) { if (this.down || this.mode === 'dive') { this.post = 0; return; } super.onStagger(dur); }
   onDie(from, kx, kz) {
     if (G.raid && G.raid.spare(this, from)) return;   /* raiders at sea want your purse first (game/raidyield.js; Session 3972) */
+    if (G.ringOfShields && G.ringOfShields.spare(this, from)) return;   /* nobody dies in the Mark's ring of shields (world/mark-wild-ring.js; Session 4103) */
     /* killed in an enemy's hands, or by the blow its grab opens with: not dead until the move has been played out on
        the body and it has come to rest (actors/taken.js; Session 3441). The cry is now; the death is then */
     const d = this.down;
@@ -684,7 +685,7 @@ export class Player extends Actor {
     s.tread = !swim && afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && (!this.armed || !!G.waterfight) && !this.pose; if (s.tread) s.mode = 'swim';
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
     s.strike = G.waterfight ? G.waterfight.pose(this, dt) : null; if (s.strike && this.mode === 'move' && s.mode === 'swim') { s.tread = true; }   /* (Session 3920) */
-    s.breath = this.breath; s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
+    s.breath = this.breath; s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.easy = G.opening ? this.atEase || 0 : 0; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */

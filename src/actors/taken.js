@@ -43,7 +43,7 @@ export const dyingOf = (o) => !!(o && o.dying && !o.dead);
 export const TAKEN = { lie: 0.7, pinLie: 0.35, rise: 0.9, grace: 0.6, kept: 0.3, most: 9, air: 12, wall: 0.35, hips: 0.55, edge: 1010 };
 
 /* whether this body can be taken now: a living player, not already taken, with the game in their hands */
-export const canTake = (o) => !!o && o.team === 'player' && !o.dead && !o.dying && !o.down && o.mode !== 'talk' && !!G.control;
+export const canTake = (o) => !!o && o.team === 'player' && !o.dead && !o.dying && !o.down && o.mode !== 'talk' && !o.knelt /* nor one already on a knee before them (Session 4103) */ && !!G.control;
 const floorAt = (o, x, z, y) => { const zn = Zones[o.zone]; let g = zn.groundAt(x, z, y + 1); if (zn.open) g = Math.max(g, waterAt(x, z) - 1.25); return g; };
 
 /* `by` takes `o`: 'held' (carried: say where with `hold` every frame) or 'pinned' (borne down where it stands; `push`

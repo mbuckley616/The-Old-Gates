@@ -420,7 +420,7 @@ export function gazeTick(g, dt, s) {
   }
   if (g.wide > 0) g.wide = g.owner && g.owner.bearing ? 0 : Math.max(0, g.wide - dt * 2);   /* (nothing makes the eyes of one with a `bearing` start; Session 3919) */
   g.narrow += (g.narrowTo - g.narrow) * Math.min(1, dt * 4);
-  const open = TUNE.awake + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow + mv.lid, lid = open + (g.shut - open) * clamp(bl, 0, 1);
+  const open = TUNE.awake - (rig.spec && rig.spec.lids || 0) /* (lids that hang a hair lower at rest: the player's; Session 4102) */ + (g.gy > TUNE.lidUp ? g.gy - TUNE.lidUp : g.gy < 0 ? TUNE.lidDown * g.gy : 0) + 0.075 * Math.min(1, g.wide * 2) * clamp(1 + g.gy / 0.3, 0, 1) - 0.085 * g.narrow + mv.lid, lid = open + (g.shut - open) * clamp(bl, 0, 1);
   g.bl = bl;
   /* the brows: a few millimetres. Up when something takes the notice (as the lids widen) and now and then while
      listening in talk, one a little higher than the other some of the time; drawn down at their inner ends on an

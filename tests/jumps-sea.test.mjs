@@ -378,8 +378,8 @@ try {
     p.hp -= 5; G.run(3, 1 / 30); o.struck = [L.shown, c.points, G.control, !!G.cam.cut].join(' '); o.rose = !G.rest.on && p.mode !== 'rest'; G.run(3, 1 / 30); o.free = !G.levelling;
     St.equip('hunting_bow'); o.bow = Math.abs(p.power - St.ITEMS.hunting_bow.dmg * St.harmK(St.skill('bow'))) < 1e-9;
     o.most = [A.harmOf(10), A.harmOf(18), A.harmOf(20), A.harmOf(99)].map((v) => +v.toFixed(2)).join(' '); o.refused = St.placePoints({ vig: 3 }) === false && c.points === 2;
-    /* Vigour is health and nothing else: a drink of the flask heals what it healed. Will brings magicka back 3% a point faster, to ten points (his words on the card; Session 3462) */
-    o.drink = p.drinkBase === hp0 && p.hpMax === hp0 + 10; St.placePoints({ will: 2 }); o.will = [+p.mpAttr.toFixed(2), +A.regenOf(10).toFixed(2), +A.regenOf(50).toFixed(2)].join(' ');
+    /* Vigour is health and nothing else: a drink of the flask heals what it healed. Will brings magicka back 3% a point faster, to ten points (his words on the card; Session 3462). The people's own quickening (Session 4102) is divided out, as the game gives it */
+    o.drink = p.drinkBase === hp0 && p.hpMax === hp0 + 10; St.placePoints({ will: 2 }); o.will = [+(p.mpAttr / (1 + St.gift('mp'))).toFixed(2), +A.regenOf(10).toFixed(2), +A.regenOf(50).toFixed(2)].join(' ');
     o.errs = G.errs.length; G.noDraw = was; return o;
   }, lvlDrew);
   t.check('a rest takes the levels earned and opens the level’s leaf over a game that goes on; Confirm places what was chosen, a blow shuts it, and an attribute is the smaller part of a blow', lvl.row && lvl.up === '5 4 true false false ' && lvl.goesOn && lvl.chosen === '2 4 true true'

@@ -126,6 +126,17 @@ try {
   });
   t.check('the challenge’s five steps change what a blow takes, yours and theirs, by his numbers, and venom and a school’s burn with it, and the step is kept with the world', steps.yours.join() === '2,1.5,1,0.75,0.5' && steps.theirs.join() === '0.5,0.75,1,1.5,2' && steps.kept === 4 && steps.lone === '1:40,1.5:30,2:20,3:15,4:10', JSON.stringify(steps));
 
+  /* who one can be (Session 4102): a save from before it is a man of the Gatelands, drawn as he was; each people has its one gift and no other, small; no blow, reach or health differs
+     among the six; and nothing can be bought and sold back for more, at any Speech */
+  const six = await page.evaluate(async () => {
+    const { price, coldPace, PEOPLES, usualOf, setLooks, ITEMS, recalc } = await import('/src/game/state.js'), S = G.S, p = G.player, out = {}, was = JSON.stringify(S.c.look), sp = S.c.skills.speech[0];
+    const row = () => { G.Save.write(); return G.Save.newest(); }, k = row(), c = JSON.parse(localStorage.getItem(k.key + '.c')); delete c.look.sex; delete c.look.people; localStorage.setItem(k.key + '.c', JSON.stringify(c)); G.Save.read(); out.tell = G.Save.unborn; recalc(true);
+    const spec = JSON.stringify(p.look); out.old = [S.c.look.sex, S.c.look.people, p.scale, p.look.woman === undefined, p.look.mass === undefined].join(); setLooks({ sex: 'man', people: 'gate' }); recalc(true); out.same = JSON.stringify(p.look) === spec;
+    out.six = {}; const flat = new Set(); out.loop = 0; for (const people in PEOPLES) for (const sex of ['man', 'woman']) { setLooks(usualOf(people, sex)); recalc(true); S.c.skills.speech[0] = 0; out.six[people + ':' + sex] = [+p.mpAttr.toFixed(3), coldPace(), +coldPace(0.2).toFixed(3), price('steel_sword'), price('steel_sword', true)].join(); flat.add([p.hpMax, p.stamMax, p.mpMax, p.power, p.reachK, p.armor, p.radius].join()); S.c.skills.speech[0] = 100; for (const id in ITEMS) if (ITEMS[id].value > 1 && price(id, true) > price(id)) out.loop++; }
+    out.flat = flat.size; S.c.skills.speech[0] = sp; setLooks(JSON.parse(was)); recalc(true); G.Save.write(); G.Save.read(); out.tell += ',' + G.Save.unborn; return out;
+  });
+  t.check('who one can be: a save from before it is the man of the Gatelands he was, and is told of his gift once; each people has its one small gift; no blow, reach or health differs; and nothing sells for more than it costs', six.old === 'man,gate,1,true,true' && six.tell === 'true,false' && six.same && six.flat === 1 && six.loop === 0 && ['gate', 'mark', 'coast'].every((k) => six.six[k + ':man'] === six.six[k + ':woman']), JSON.stringify(six));
+
   // ---- a save that reads and then breaks the build: the title comes back and says so, and the rows are as they were
   const bad = { ...oc, inv: c1.inv, equip: c1.equip, quests: {}, skills: { blade: null } };
   const BROKEN = [JSON.stringify(bad), JSON.stringify(ow), null, null];
@@ -534,6 +545,15 @@ try {
   }, LAND);
   t.check('every region joins its neighbours: each way has its way back, the land in the strip two regions share is the same land asked of either, a shut way takes nobody through and the wind blows across it; every region loads; and the vale after all of them is the land it was; a neighbour’s land worked out in pieces ahead of time is the same land; and no tree, bush or rock of the wild’s stands on a road',
     joins.ways > 0 && joins.lone === 0 && joins.n > 0 && joins.worst < 1e-6 && joins.taken === 0 && joins.calm === 0 && joins.all && joins.bad.length === 0 && joins.road.length === 0 && joins.vale === joins.was && joins.pieces && joins.errs === 0, JSON.stringify(joins));
+
+  /* the captains of the Mark (Session 4103): a token, its shard broken and bought again, and a day lost, are what they were after the rows are written and read; and one token is one piece, never two */
+  const capt = await page.evaluate(async () => {
+    const C = await import('/src/world/mark-captains.js'), st = await import('/src/game/state.js'), again = () => { st.S.c = JSON.parse(JSON.stringify(st.S.c)); }, o = [];
+    G.quick(); st.S.w.day = 5; o.push(C.stands().id, C.heard()); C.win('osk'); C.win('osk'); again(); o.push(C.tokens().length, C.owed().id, st.count('token_osk')); C.strikeFor('osk'); again(); o.push(C.owed(), C.broke());
+    C.breakIt(); again(); o.push(C.broke(), C.tokens().length); C.mended(); again(); o.push(C.broke()); o.push(C.spend('sword')); again(); o.push(C.spend('axe'), C.tokens().length, st.count('token_osk'));
+    C.lose(); again(); o.push(C.lost()); st.S.w.day = 6; o.push(C.lost(), Object.keys(st.S.c.met).filter((k) => /^captain/.test(k)).length); return o;
+  });
+  t.check('a captain’s token, its shard and a day lost in the ring are kept by name, and a token makes one piece', JSON.stringify(capt) === JSON.stringify(['osk', false, 1, 'osk', 1, null, false, true, 1, false, true, false, 0, 0, true, false, 3]), JSON.stringify(capt));
 
   /* the burned village (Session 3687): one flag puts the ordinary one by, and without it everything of it is back as it was */
   const burned = await page.evaluate((LAND) => {

@@ -36,8 +36,8 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
       let o = 0, far = 0; for (let k = 0; k < 9; k += 3) { const j = (k + 3) % 9, d = Math.hypot(q[j] - q[k], q[j + 1] - q[k + 1], q[j + 2] - q[k + 2]); if (d > far) { far = d; o = k; } }
       const o1 = (o + 3) % 9, o2 = (o + 6) % 9, wide = l / far, one = far < 0.9, KU = one ? 0 : Math.min(60, Math.ceil(far / 2)), KV = one ? 0 : Math.min(60, Math.max(1, Math.ceil(wide / 2))), e0 = one ? 1 / 3 : Math.min(0.12, 0.3 / far), at = down ? [] : null; let bare = false, edge = false;   /* `at`: for one that looks down, every place where nothing holds */
       for (let v = 0; v <= KV && !bare; v++) { const s2 = one ? 1 / 3 : Math.min(0.12, 0.3 / wide) + v / KV * (1 - Math.min(0.12, 0.3 / wide) - 2 * e0), run = 1 - s2 - 2 * e0, n = one ? 0 : Math.max(1, Math.ceil(KU * run)); for (let u = 0; u <= n && !bare; u++) {
-        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; const by = holds(x, z, y), no = !by && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0))); if (by === EDGE) edge = true; if (no && down) at.push(x, y, z); else bare = no;
-      } }
+        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; const by = holds(x, z, y), no = !by && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0))); if (by === EDGE) edge = true; if (no && down) at.push(x, y, z); else bare = no;
+      } }
       const lay = down ? at.length > 0 : bare; if (!(lay || edge) || (skip && skip(mx, my, mz, m.name))) continue;
       T.push([m, Float64Array.from(q), nx / ny, nz / ny, l / 2, at, !lay]);
     }

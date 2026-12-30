@@ -28,7 +28,7 @@ export function sweep(att, a) {
   if (att.team === 'player' && Zones[att.zone].struck) Zones[att.zone].struck(att, a);   /* a bell within the blow (world/ironhaven-vault-things.js; Session 3619) */
   if (d.reach || !att.anim || !att.anim.blade || !att.anim.blade(_b, _t)) {
     // a bite, a fist, a body: an arc in front
-    const r = (d.reach || 1.6) * att.scale, cosA = Math.cos(d.arc || 1.0);
+    const r = (d.reach || 1.6) * (att.reachK || att.scale), cosA = Math.cos(d.arc || 1.0);
     for (const o of list) {
       if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
       const dx = o.pos.x - att.pos.x, dz = o.pos.z - att.pos.z, dist = Math.hypot(dx, dz);
@@ -38,6 +38,7 @@ export function sweep(att, a) {
     }
     return;
   }
+  if (att.reachK && att.scale !== att.reachK) { const k = att.reachK / att.scale; _b.sub(att.pos).multiplyScalar(k).add(att.pos); _t.sub(att.pos).multiplyScalar(k).add(att.pos); }   /* yours reaches as far whichever people you are of: read as if on a body of the plain height (Session 4102) */
   _t.sub(_b).multiplyScalar(att.team === 'player' ? 1.14 : 1.04).add(_b);
   if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
   for (const o of list) {
