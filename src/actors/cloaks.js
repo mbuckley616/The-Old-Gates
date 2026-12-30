@@ -107,7 +107,7 @@ export const cloakOf = (spec) => (spec && typeof spec.cloak === 'string' && CLOA
 const NECK = [0, 1.5, 0.012], RIN = 0.074;
 function yokeShape(spec) {
   const pk = spec.pauldron && !spec.mantle ? (spec.pauldronK || 1) : 0, bulk = (spec.bulk || 1);
-  const RX = (pk ? 0.2 + 0.09 * bulk * pk + 0.03 : 0.302) + (spec.metal ? 0.008 : 0), RB = 0.168, RF = 0.142, hump = pk ? 0.04 + 0.04 * pk : 0.022;
+  const RX = (pk ? 0.2 + 0.09 * bulk * pk + 0.03 : 0.302) + (spec.metal ? 0.008 : 0), deep = Math.max(1, bulk) * (1 + 0.12 * (spec.mass || 0)) /* (a broad one's chest came through at the throat; Session 4102) */, RB = 0.168, RF = 0.142 * deep, hump = pk ? 0.04 + 0.04 * pk : 0.022;
   /* a point of it: a round the neck from the front (0) by the left side to the back (PI) and on, t from the neck (0) to its edge (1) */
   const at = (a, t) => {
     const s = Math.sin(a), c = -Math.cos(a), side = s * s, R = Math.hypot(RX * s, (c > 0 ? RB : RF) * c), over = Math.max(0, Math.min(1, (t - 0.68) / 0.32)), r = RIN + (R - RIN) * (side > 0 ? Math.min(1, t / (1 - 0.32 * side)) : t);
@@ -157,7 +157,7 @@ export function cloakFor(rig, spec) {
   const heat = { w: 1 }, kind = spec.cloak;
   const pic = (w) => picture(kind, k, w);
   const paint = (u, v, x, y, last) => { return _white.setRGB(1, 1, 1).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
-  const cape = new Cape(rig, { length: k.len, width: 0.2, cut, cloth: k.cloth, paint, map: pic(1), pins, seam, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
+  const cape = new Cape(rig, { length: k.len, width: 0.2, girth: Math.max(1, spec.bulk || 1) - 1 + 0.3 * (spec.mass || 0), cut, cloth: k.cloth, paint, map: pic(1), pins, seam, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
   /* the yoke is the colour the cloth has at its top, there, and the front the same */
   cape.collar = yoke(rig, spec, k, (a, t) => { const u = Math.min(1, Math.max(0, (a - A0) / (A1 - A0))), c = k.paint((u - 0.5) * 0.57, 0.004, u, 0.005, false, 1); return c.isColor ? c.clone() : hx(c); });
   cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 4) / 4; if (w !== heat.w) { heat.w = w; cape.mesh.material.map = pic(w); } }; return cape;

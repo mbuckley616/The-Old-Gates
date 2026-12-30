@@ -6,6 +6,7 @@
      holds    (x, z) => whether one stands in the town
      voice    0, 1 or 2: which wording its people use, all of them the same one (`WORDS`, game/askway.js)
      who      what a soldier there is called on screen, and `title` under it
+     ask      the prompt over one, where it is neither 'Talk to the soldier' nor 'Talk to the guard'
      streets  [{ name, pts: [[x, z], ...], wide }], the name as it is said: 'the King’s Way'. Only streets with a name one
               could follow; where none leads to a place the answer is which way it lies
      places   at most a dozen, of which the eight nearest are offered:

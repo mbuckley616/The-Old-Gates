@@ -11,7 +11,7 @@ const W = 6, H = 8, EASE = [0.76, 0.66, 0.56];   /* how near two rows (at an edg
 const SIDES = [['armL', 'foreL', 'handL'], ['armR', 'foreR', 'handR']], SHED = 2, MOVES = 0.9, SEWN = 1.4, FLAP = 34 /* metres a second a second at the hem, at the pace of flight */;
 export class Cape {
   constructor(rig, o = {}) {
-    this.rig = rig; this.len = o.length || 0.78; this.wide = o.width || 0.19; this.n = W * H; this.scale = rig.root.scale.x;
+    this.rig = rig; this.len = o.length || 0.78; this.wide = o.width || 0.19; this.girth = 1 + (o.girth || 0) * 0.6; /* (how much wider than most the one is whom it hangs on: it is held off them by as much; Session 4102) */ this.n = W * H; this.scale = rig.root.scale.x;
     this.p = new Float32Array(this.n * 3); this.q = new Float32Array(this.n * 3); this.ready = false;
     const col = new THREE.Color(o.color || 0x5a1f1a), trim = new THREE.Color(o.trim || o.color || 0x5a1f1a), cols = new Float32Array(this.n * 3), idx = [];
     for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) {
@@ -159,10 +159,10 @@ export class Cape {
             const along = (lx * ux + ly * uy) / ul, side = Math.abs(lx * uy - ly * ux) / ul;
             if (along > -0.15 && along < 1.6) { w = 1 - Math.min(1, Math.max(0, (side - 0.09) / 0.09)); lim = un.at[2] + along * un.dir[2] / ul - 0.03 + (1 - w) * 0.08; }
           }
-          const cut = (un && un.cut || 0.085) * w * sc;
+          const cut = ((un && un.cut || 0.085) + 0.215 * (this.girth - 1)) * w * sc;
           if (BL && a >= W * 2) for (let s = 0; s < 12; s += 3) this.push(a, BL[s], BL[s + 1], BL[s + 2], 0.085 * sc);   /* (a sword at the hip: the cloth lies off it, not through it) */
           if (AR && off > 0.01) for (let s = 0; s < 18; s += 9) { this.shun(a, AR, s, 0.1 * sc * off, 0.078 * sc * off); this.shun(a, AR, s + 3, 0.078 * sc * off, 0.13 * sc * off); }   /* (and the hands, with what they hold: a lowered sword hangs outside the cloth) */
-          if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc - cut) * off); }
+          if (off > 0.01) { this.push(a, _c.x, _c.y + 0.08 * sc, _c.z, (0.2 * sc - cut) * off); this.push(a, _h.x, _h.y + 0.02 * sc, _h.z, (0.215 * sc * this.girth - cut) * off); this.push(a, _h.x, _h.y - 0.3 * sc, _h.z, (0.2 * sc * this.girth - cut) * off); }
           if (lie > 0) {
             /* its place lying: as far down the spine from its own pin as its row is, on the ground */
             const c = (k % W) * 3, d = Math.floor(k / W) * rv, m = lie * 0.5, gy = this.floor === undefined ? -1e9 : this.floor + 0.03;

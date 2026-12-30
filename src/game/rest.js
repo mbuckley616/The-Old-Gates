@@ -36,7 +36,7 @@ import { Input } from '../core/input.js';
 import { Zones, isOpen } from '../world/collide.js';
 import { SITES } from '../world/layout.js';
 import { REGIONS, regionOf, canRaise } from '../world/regions.js'; import { mapOf } from '../world/mapmarks.js';   /* travel between regions (Session 3518), on a line of its own */
-import { S, foundRest, setRested, rested, RESTED, clockHours, fed, warmed, WARMED, recalc, takeLevel, pay, dateLine } from './state.js';
+import { S, coldPace, foundRest, setRested, rested, RESTED, clockHours, fed, warmed, WARMED, recalc, takeLevel, pay, dateLine } from './state.js';
 import { Save } from './save.js';
 import { paid } from './lodging.js';   /* the vale inn's bed is yours by the week (Session 3603), on a line of its own */
 import { REST as WAKE, fadeTo, darkFar, restNow, spotOf, addSpot, showZone } from './play.js';
@@ -164,7 +164,7 @@ function rows() {
   return { title: pl.name, sub: dateLine(S.w.day, h), lines: r ? [RESTED[r.k].name + ': skills grow ' + Math.round(RESTED[r.k].gain * 100) + '% faster, for ' + span(Math.max(left, 1 / 60)) + ' after you rise.', ...(w ? [WARM(w)] : [])] : w ? [WARM(w)] : [],
     rows: options(pl).map((o) => ({ id: o.id, label: text(o.label, pl), note: text(o.note, pl), act: () => { st.last = o.id; o.open(pl); } })), at: st.last };   /* (come back to from one of its own pages, the light is on the row that led there; Session 3776) */
 }
-const WARM = (w) => 'Warmed through: the cold comes on ' + Math.round(WARMED.less * 100) + '% slower, for ' + span(Math.max(w.until - clockHours(), 1 / 60)) + '.';
+const WARM = (w) => 'Warmed through: the cold comes on ' + Math.round((1 - coldPace(WARMED.less) / coldPace()) * 100) + '% slower, for ' + span(Math.max(w.until - clockHours(), 1 / 60)) + '.';
 function draw(keep) { if (st.on && st.phase === 'in' && !st.hidden) RestMenu.show(rows(), keep); }
 function page(k) { st.page = k; if (k === 'time') st.hour = (Math.floor(G.sky.hour) + 1) % 24; say('ui_page'); draw(); }
 
