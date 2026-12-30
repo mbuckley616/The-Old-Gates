@@ -26,5 +26,7 @@ sessions that built these are at the end of their context and are not woken. Sea
 - Breeches show through a coat's skirt (`all-off`, dressed again): begun, nothing pushed.
 - `coast-kit.js`'s `lay` calls `drain` without importing it. `fogkit` (`src/game/shipjumps.js`) hands `setFlag('icebound', undefined)`, which sets the flag: it wants `false`.
 - `node tools/preload.mjs` has not been run since round twenty-two. Whoever closes the pilot runs it, once its eight are in.
+- Lamps that hang from nothing, indoors, by `tools/hang.mjs` and looked at by nobody: 7 of 134 in Ironhaven's rooms (the Lake Gate's fire first), 24 of 209 in the Coast's (the mages' library first). Checks.
+- Ferrying people between islands as part of quests: his thought of 28 Dec, no page yet.
 - The Dialog tab's copy is of 29 Dec, 08:47 UTC. It is made again after #3707 and #3677.
 - Raiders' hunt, the captains, Mildred's warning and the crew's fighting are on links only, until he says they go into the ordinary sea.
