@@ -10,7 +10,7 @@
    In the foot's north wall they broke through into a room nobody dug, and shut the hole again (mark-mine-hole.js; Session 4053): dressed stone, and a stair of it that goes up to a door on the hillside. Every size is a first guess */
 import { clamp, smooth } from '../core/util.js';
 
-export const ID = 'mark-mine', DONE = 'mark:mine:struck';
+export const ID = 'mark-mine';
 export const YARD = { x: -60, z: 520, y: 58, yaw: 0.6 };
 /* where one stands out of doors at the shaft's head, and at the old door on the hill under it */
 export const HEAD = { x: -60, z: 526.4, yaw: Math.PI }, HILL = { x: -52, z: 604.6, y: 51.6, yaw: Math.PI };

@@ -118,8 +118,36 @@ const STEPS = {
     /* 4 to 5 (Session 3934): the last fight of the lesser gate is the Warden, and the fire elemental that was is out in the Deepwood. One
        who had beaten it there has the way on open behind them still, and whoever keeps it is down */
     (w) => { if (plain(w.dead) && w.dead['gate2:ember']) { w.dead['gate2:warden'] = true; delete w.dead['gate2:ember']; } return w; },
+    /* 5 to 6 (Session 4097): the sea was made more than twice as wide, and everything in it but the home coast lies elsewhere. Whoever was at a place is at it still, to the hand's
+       breadth, and so is the ship by herself; one between places is as far along the same crossing as before. What stands on the chart goes where the place went */
+    (w) => {
+      if (plain(w.chart)) for (const id in w.chart) { const q = w.chart[id], p = WIDE.places[id]; if (Array.isArray(q) && p && Number.isFinite(q[1]) && Number.isFinite(q[2])) { q[1] += p[2] - p[0]; q[2] += p[3] - p[1]; } }
+      const s = w.sea; if (!Array.isArray(s) || s.length !== 5 || !s.every(Number.isFinite)) return w; const out = w.zone === 'sea' && Number.isFinite(w.x) && Number.isFinite(w.z), X = s[0] + w.x, Z = s[1] + w.z, own = Array.isArray(w.aboard);
+      const ship = widened(s[2], s[3]), you = !out || own || Math.hypot(X - s[2], Z - s[3]) < 400 ? ship : widened(X, Z);
+      /* one with grass under them, and nothing that has a place of its own near: they are on the low green island, which lies where the day has it (game/crossing.js, `back`) */
+      if (out && !own && Number.isFinite(w.y) && w.y > 0.4 && !you[2]) w.onIsle = true;
+      s[0] += you[0]; s[1] += you[1]; s[2] += ship[0]; s[3] += ship[1]; return w;
+    },
   ],
 };
+/* the sea before Session 4097 and after it, for the step above (numbers written out, not read: they are what those saves were made in). A place: x, z before, x, z after, and how far
+   round it is its own. A way: its points before, and after */
+const WIDE = {
+  places: { light: [620, -5250, 800, -9000, 700], perch: [2950, -3650, 3450, -4700, 700], town: [1080, -3980, 650, -5300, 700], rings: [620, -7250, -300, -11900, 800], fog: [-1050, -4750, -1150, -8050, 800], ice: [-950, -8250, -2200, -14600, 900],
+    slige: [-1500, -6480, -3700, -13700, 700], aurenne: [2480, -5900, 4700, -10500, 700], arch: [2590, -4640, 4560, -9300, 180], stacks: [2220, -5120, 3540, -7500, 180] },
+  ways: [[[[1700, -1468], [2130, -1700], [2350, -2700], [2380, -4200], [2440, -5880]], [[1700, -1468], [2130, -1700], [2500, -3600], [3100, -6000], [4200, -8600], [4660, -10480]]],
+    [[[1700, -1468], [2130, -1700], [2150, -3300], [1300, -4450], [-300, -5450], [-1440, -6460]], [[1700, -1468], [2130, -1700], [2150, -3500], [900, -6200], [-1500, -9600], [-3640, -13680]]],
+    [[[-1440, -6460], [-300, -6350], [1300, -6250], [2440, -5880]], [[-3640, -13680], [-1800, -13300], [1500, -12100], [4660, -10480]]]],
+};
+/* how far one at (x, z) of the old sea is moved, and by what place, if by one: [dx, dz, id]. Off the home coast, nothing has moved */
+function widened(x, z) {
+  if (z > -2300) return [0, 0, '']; let best = null, d = 1e9;
+  for (const id in WIDE.places) { const p = WIDE.places[id], e = Math.hypot(x - p[0], z - p[1]) / p[4]; if (e < 1 && e < d) { d = e; best = [p[2] - p[0], p[3] - p[1], id]; } } if (best) return best;
+  const long = (P) => P.slice(1).map((q, i) => Math.hypot(q[0] - P[i][0], q[1] - P[i][1])), sum = (L) => L.reduce((a, b) => a + b, 0); let share = 0, to = null, side = 0; d = 1e18;
+  for (const [A, B] of WIDE.ways) { const L = long(A), all = sum(L); let at = 0; for (let i = 0; i < L.length; i++) { const [ax, az] = A[i], ux = (A[i + 1][0] - ax) / L[i], uz = (A[i + 1][1] - az) / L[i], t = Math.max(0, Math.min(L[i], (x - ax) * ux + (z - az) * uz)), e = Math.hypot(x - ax - ux * t, z - az - uz * t); if (e < d) { d = e; share = (at + t) / all; to = B; side = (z - az) * ux - (x - ax) * uz; } at += L[i]; } }
+  /* (never further to one side of it than there is known to be open water) */
+  const L = long(to); let m = share * sum(L), i = 0; while (i < L.length - 1 && m > L[i]) m -= L[i++]; const ux = (to[i + 1][0] - to[i][0]) / L[i], uz = (to[i + 1][1] - to[i][1]) / L[i], o = Math.max(-110, Math.min(110, side)); return [to[i][0] + ux * m - uz * o - x, to[i][1] + uz * m + ux * o - z, ''];
+}
 const WHY = {
   damaged: 'This save is damaged and cannot be read.',
   half: 'Half of this save is missing, and the rest cannot be read alone.',
@@ -302,7 +330,7 @@ export const Save = {
   read(took) {
     const at = took || (live !== null ? { who: live, slot: '' } : (this.newest() || all()[0] || { ref: { who: '', slot: '' } }).ref), r = open(...(at.raw || raw(at.who, at.slot)));
     if (r.state !== 'ok') { Save.why = WHY[r.state] || ''; return false; }
-    Save.why = ''; newGame(); merge(S.c, r.c); merge(S.w, r.w); live = spare(at.who, '') ? at.who : null; seen = live === null ? null : get(key(live, '', 'w')); gone = told = false; return true;
+    Save.why = ''; Save.unborn = !(r.c.look && r.c.look.people); newGame(); merge(S.c, r.c); merge(S.w, r.w); live = spare(at.who, '') ? at.who : null; seen = live === null ? null : get(key(live, '', 'w')); gone = told = false; return true;
   },
   // the save was read, and broke this build as it was stood up (game/play.js): it stays in its rows, and the title says so
   stumbled() { Save.why = WHY.broke; live = seen = null; },

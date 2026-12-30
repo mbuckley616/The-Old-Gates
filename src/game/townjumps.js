@@ -1,11 +1,12 @@
 // The jump-ins of the drowned town (Session 3818; world/seatown.js), handed to game/shipjumps.js as rows. Diving is a test on its links, so each of these sets the world's flag `dive`.
 import { G } from './ctx.js';
 import { setFlag } from './state.js';
+import { THINGS } from '../world/seachart.js';
 import { startUnder } from './diving.js';
 import { CAMP } from '../world/seatown.js'; import { L } from '../world/orlarock.js';
 import { HOIST, ROPES, STONE, W } from '../world/seaspire.js';
 
-const X = 1080, Z = -3980, DX = 0.6, DZ = 0.8, at = (u, v) => [u * DX - v * DZ, u * DZ + v * DX];   /* the tower, in the world; down the slide and across it (world/seatown.js) */
+const X = THINGS.town.x, Z = THINGS.town.z, DX = 0.6, DZ = 0.8, at = (u, v) => [u * DX - v * DZ, u * DZ + v * DX];   /* the tower, in the world; down the slide and across it (world/seatown.js) */
 const put = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X, z: Z, on: [x, z], yaw: Math.atan2(DZ, -DX), v: 0, set: 0, ...o }; }, sail = (u, v, o) => { const [x, z] = at(u, v); return { zone: 'sea', x: X, z: Z, on: [x, z], yaw: Math.atan2(DX, DZ), v: 9, set: 1, ...o }; };
 const BERTH = [CAMP.u - CAMP.ledge - 4.6, CAMP.v];
 export const TOWN_START = { town: sail(215, -102), townnight: sail(170, -102), towntop: put(...BERTH), townclimb: put(...BERTH), townsquare: put(...BERTH), townrock: put(...BERTH) };

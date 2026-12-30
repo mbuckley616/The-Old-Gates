@@ -19,6 +19,8 @@ export const ITEMS = {
      are first guesses */
   smith_hammer: { name: 'Smith’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 9, post: 1.3, value: 8, desc: 'A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for.' },
   iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'irongreat', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
+  iron_greataxe: { name: 'Iron Great Axe', type: 'weapon', mesh: 'irongreataxe', hand: 'greataxe', skill: 'blunt', dmg: 18, post: 1.3, value: 110, desc: 'A beard as long as your forearm, on a haft as long as you can swing. Stand clear. They will not.' },   /* (Session 4078) */
+  iron_maul: { name: 'Iron Maul', type: 'weapon', mesh: 'ironmaul', hand: 'maul', skill: 'blunt', dmg: 15, post: 1.6, value: 110, desc: 'For driving posts. It is lifted once, and the rest it does by itself.' },
   /* the first thing that holds a charge (backlog 1.13, and "embers", below): warm, it does its 27 and the 6 over the
      Steel Longsword's 21 are the word's harm; cold, it is that longsword. The words are his (15 Dec 2026) */
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', rare: 3, mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
@@ -97,6 +99,8 @@ export const ITEMS = {
   cast_off: { name: 'Cast-off', type: 'weapon', rare: 3, mesh: 'castoff', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.9, value: 900, desc: 'The only blade on eleven ships, and it was locked away. A blow from it breaks a guard almost at once, and it goes through any rope there is.' },   /* what the last ship in the fog holds (Session 3851; world/fogtie.js) */
   steel_mace: { name: 'Steel Mace', type: 'weapon', mesh: 'steelmace', hand: 'mace', skill: 'blunt', dmg: 19, post: 1.6, value: 170, desc: 'Seven flanges, each drawn to a point. A helm is no great help against it.' },
   steel_greatsword: { name: 'Steel Greatsword', type: 'weapon', mesh: 'steelgreat', hand: 'great', skill: 'blade', dmg: 21, value: 195, desc: 'The two lugs over the cross are there to keep another blade off your hands. It balances better than anything that long should.' },
+  steel_greataxe: { name: 'Steel Great Axe', type: 'weapon', mesh: 'steelgreataxe', hand: 'greataxe', skill: 'blunt', dmg: 22, post: 1.3, value: 195, desc: 'An edge on either side, so that it need not be turned round to come back.' },
+  steel_maul: { name: 'Steel Maul', type: 'weapon', mesh: 'steelmaul', hand: 'maul', skill: 'blunt', dmg: 19, post: 1.6, value: 195, desc: 'Nine points to each face, as a mason’s has. It was never meant for stone.' },
   war_bow: { name: 'War Bow', type: 'weapon', mesh: 'warbow', hand: 'bow', skill: 'bow', dmg: 19, value: 180, desc: 'Dark, thick, and bound in steel. You do not so much draw it as argue with it.' },
   steel_staff: { name: 'Steel-bound Staff', type: 'weapon', mesh: 'steelstaff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, casts: { cost: 0.8 }, value: 185, desc: 'Walnut, shod and hooped in steel. The marked head stands inside the hoops and touches neither.' },
   steel_wand: { name: 'Steel-bound Wand', type: 'weapon', mesh: 'steelwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { gather: 0.66 }, value: 185, desc: 'Walnut, with a steel cup to keep the hand and a steel hoop round the mark.' },
@@ -215,7 +219,7 @@ for (const k in ITEMS) ITEMS[k].id = k;
 // Arcana is not of the book: it stays until the schools of magic take its place (backlog 2.4).
 export const SKILLS = {
   blade: { name: 'Blade', desc: 'Raised by landing blows with a sword. Each level adds to the harm a sword does in your hand.', perks: [[25, 'Follow-through', 'The third blow of a chain strikes a quarter harder.'], [50, 'Breaker', 'Heavy blows shake a foe’s footing half again as much.'], [75, 'The Opening', 'A blow into a staggered foe strikes half again as hard.'], [100, 'Unbroken', 'Light blows cost a third less breath.']] },
-  blunt: { name: 'Blunt', desc: 'Raised by landing blows with an axe or a mace. Each level adds to the harm it does in your hand.', perks: [] },
+  blunt: { name: 'Blunt', desc: 'Raised by landing blows with an axe, a mace or a maul. Each level adds to the harm it does in your hand.', perks: [] },
   bow: { name: 'Bow', desc: 'Raised by arrows that find their mark.', perks: [] },
   guard: { name: 'Guard', desc: 'Raised by blocking and by turning blows aside.', perks: [[25, 'Braced', 'Blocking costs a quarter less stamina.'], [50, 'Quick Wrists', 'The moment in which a blow can be turned is longer.'], [75, 'Answer', 'After turning a blow, your next strike lands half again as hard.'], [100, 'The Wall', 'Nothing gets past a raised guard.']] },
   hand: { name: 'Hand-to-hand', desc: 'Raised by landing blows with an empty hand. Each level adds to the harm a fist does.', perks: [] },
@@ -277,22 +281,51 @@ export const majorsFor = (laid) => MAJORS.map((k) => (k === 'blade' && LAID[laid
    spec (actors/rig.js)]. The ids are what is saved: add to a row, and never rename in one. PLAIN is what every
    character had before there was a choice, so a save from then looks as it did. The words are labels, and first guesses */
 export const LOOKS = [
+  ['sex', 'You are', [['man', 'A man', {}], ['woman', 'A woman', { woman: true }]]],   /* (these two before the rest, and what a people is built like is worked out from them: `bodyOf`; Session 4102) */
+  ['people', 'From', [['gate', 'The Gatelands', {}], ['mark', 'The Mark', {}], ['coast', 'Aurenne', {}]]],
   ['skin', 'Skin', [['pale', '', { skin: 0xe0b796 }], ['fair', '', { skin: 0xc79a76 }], ['tan', '', { skin: 0xb07f5a }], ['olive', '', { skin: 0x966845 }], ['brown', '', { skin: 0x71472e }], ['dark', '', { skin: 0x4c3021 }]]],
   ['hair', 'Hair', [['short', 'Short', { hairStyle: 'short' }], ['long', 'Long', { hairStyle: 'long' }], ['tail', 'Tied back', { hairStyle: 'tail' }], ['bun', 'Knotted up', { hairStyle: 'bun' }], ['bald', 'Shaved', { hairStyle: 'bald' }]]],
-  ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
+  ['tint', 'Hair colour', [['black', '', { hair: 0x15110f }], ['dark', '', { hair: 0x2a1c14 }], ['brown', '', { hair: 0x4d311d }], ['auburn', '', { hair: 0x6e351b }], ['red', '', { hair: 0x8f4420 }], ['straw', '', { hair: 0x8f7848 }], ['ash', '', { hair: 0xa08c66 }], ['grey', '', { hair: 0x858380 }], ['white', '', { hair: 0xd4d0c8 }]]],
   ['beard', 'Beard', [['none', 'None', {}], ['short', 'Short', { beard: 1 }], ['full', 'Full', { beard: 1, beardFull: true }]]],
   ['voice', 'Voice', [['man', 'A man’s', {}], ['woman', 'A woman’s', {}]]],   /* whose cries are yours (core/voicelist.js; Session 3935) */
   ['build', 'Build', [['slight', 'Slight', { bulk: 0.9, shoulders: 0.94 }], ['middling', 'Middling', {}], ['broad', 'Broad', { bulk: 1.12, shoulders: 1.07 }]]],
 ];
-export const PLAIN = { skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
+export const PLAIN = { sex: 'man', people: 'gate', skin: 'fair', hair: 'short', tint: 'dark', beard: 'none', voice: 'man', build: 'middling' };
 // a look with every row answered: what was asked for where that is one of the row's ids, and the plain one where it is not
 export const lookOf = (look) => Object.fromEntries(LOOKS.map(([k, , list]) => [k, look && list.some((q) => q[0] === look[k]) ? look[k] : PLAIN[k]]));
 /* what a look lays on a body's spec, under what is worn (recalc, below). A beard is the hair's colour */
 export function bodyOf(look) {
   const L = lookOf(look), o = Object.assign({}, ...LOOKS.map(([k, , list]) => list.find((q) => q[0] === L[k])[2]));
   if (o.beard) o.beard = o.hair;
+  o.lids = 0.07;   /* (the eyes a hair less wide at rest) */
+  const P = PEOPLES[L.people].body[L.sex]; for (const k in P) o[k] = k === 'bulk' || k === 'shoulders' ? (o[k] || 1) * P[k] : k === 'mass' ? P[k][L.build] : P[k];
   return o;
 }
+/* WHOSE PEOPLE ARE YOURS (Session 4102; Michael, 29 Dec 2026: man or woman, and one of three peoples, "with a small bonus for each people"; the three are docs/lore_canon.md, section 2).
+     name, say, gift   what the page says of it: what one of them is called, a sentence, and what it gives, in words
+     body              what being one lays on the body's spec, for a man and for a woman, over the rows of LOOKS: `bulk` and `shoulders` are of the build that was chosen, `mass` is
+                       one for each build, `tall` is the height (the body's scale, Player.rebuild). A man of the Gatelands is empty: he is what everybody was. A Markman's numbers are
+                       the Mark's own people's (world/markmen.js), a little nearer the middle, so that whatever is worn sits on them
+     skins             those usual there, which the page shows first; every other is offered after them
+     usual             the looks one of them begins with on the glass: any of them may be changed
+     cold, trade, mp   the three gifts: how much slower the cold comes, how much better a price is, how much faster magicka comes back. None of them is asked of a blow */
+export const PEOPLES = {
+  gate: { name: ['Gatelander', 'Gatelander'], say: 'Farmers and herders who live beside the old gates.', gift: 'Your magicka comes back a little faster.', mp: 0.1, skins: ['pale', 'fair', 'tan'],
+    body: { man: {}, woman: { tall: 0.965 } }, usual: { man: {}, woman: { hair: 'long', tint: 'auburn', build: 'slight' } } },
+  mark: { name: ['Markman', 'Markwoman'], say: 'Tall, broad people from the cold north, who row and cut timber.', gift: 'The cold takes longer to reach you.', cold: 0.2, skins: ['pale', 'fair'],
+    body: { man: { tall: 1.06, bulk: 1.1, shoulders: 1.08, limb: 1.02, brawn: 0.75, neck: 1.18, headScale: 1.235, span: 1.09, mass: { slight: 0.16, middling: 0.34, broad: 0.56 }, eyes: 0x6f7f88, face: 1 },
+      woman: { tall: 1.03, bulk: 1.15, shoulders: 1.12, brawn: 0.55, neck: 1.12, headScale: 1.21, span: 1.1, mass: { slight: 0.24, middling: 0.44, broad: 0.62 }, eyes: 0x5d7690, face: 0 } },
+    usual: { man: { skin: 'pale', hair: 'tail', tint: 'ash', beard: 'full' }, woman: { skin: 'pale', hair: 'long', tint: 'ash' } } },
+  coast: { name: ['Aurennais', 'Aurennais'], say: 'Traders and sailors from the warm south, quick on their feet and with words.', gift: 'Shops charge a little less and pay a little more.', trade: 0.05, skins: ['tan', 'olive', 'brown'],
+    body: { man: { bulk: 0.95, shoulders: 0.98, limb: 0.96, eyes: 0x2e1e14, face: 2 }, woman: { tall: 0.965, bulk: 0.96, eyes: 0x2e1e14, face: 2 } },
+    usual: { man: { skin: 'olive', tint: 'black', beard: 'short' }, woman: { skin: 'olive', hair: 'long', tint: 'black', build: 'slight' } } },
+};
+/* the look one of a people begins with: every row of it */
+export const usualOf = (people, sex) => ({ ...PLAIN, voice: sex, ...PEOPLES[people].usual[sex], people, sex });
+/* what your people gives you of one of the gifts, or 0 */
+export const gift = (k) => PEOPLES[lookOf(S.c && S.c.look).people][k] || 0;
+/* how fast the cold of the land comes on you, against anybody else. Whatever else slows it is taken off here with it, and all of it together is never more than a third */
+export const coldPace = (...less) => Math.max(2 / 3, 1 - gift('cold') - less.reduce((a, v) => a + v, 0));
 
 const fresh = (make = {}) => {
   const laid = LAID[make.laid] ? make.laid : 'sword', ids = Object.keys(SKILLS), m = make.majors;
@@ -314,10 +347,10 @@ const fresh = (make = {}) => {
       /* how the body looks under what it wears (LOOKS, above): a row's key to the id chosen in it */
       look: lookOf(make.look),
       skills: Object.fromEntries(ids.map((k) => [k, [maj.includes(k) ? START.major : START.minor, 0]])),
-      gold: under ? 0 : 12, laidBy: null /* the shield a torch took the place of */, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
+      gold: under ? 0 : 12, laidBy: null /* the shield a torch took the place of */, shed: null /* what was taken off all at once, by its slot (strip) */, inv: [...LAID[laid].inv.map((q) => [...q]), ['travel_clothes', 1], ...(under ? [] : [['bread', 2]]), ...(past ? [['leather_cap', 1]] : [])], equip: { weapon: LAID[laid].weapon, shield: null, body: 'travel_clothes', head: null, hands: null, legs: null, charm: null, cloak: null /* (a new character has none: the first is found; Session 3640) */ },
       been: ['vale'],   /* the regions you have set foot in, whose maps the book holds (`setFoot`; Session 3492) */
       stranger: {} /* who comes after a great gate's seal, and what you answered him there, by the gate's school (game/gatetalk.js; Session 3932) */,
-      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {} } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, sit: {} /* what the four by the old stones have said and been given (game/sitters.js; Session 3830) */, kills: 0, deaths: 0, read: {}, warm: {},
+      spell: null, hp: 100, flasks: 3, brew: [], brewed: [], brewPaid: [], brewFresh: [] /* (the last two: what this fill of the flask has been paid for, and what the next rest need not charge; Session 3467) */ /* the effects chosen for the flask, and those its drinks hold now (game/brew.js; Sessions 3458 and 3461) */, journal: [], seen: { people: {}, places: {}, hail: {} /* the regions whose guards have met you; game/welcome.js */ } /* when each person was first met and each place first found (game/journal.js; Session 3594) */, quests: {}, met: {}, sit: {} /* what the four by the old stones have said and been given (game/sitters.js; Session 3830) */, kills: 0, deaths: 0, read: {}, warm: {},
       /* who walks beside you: a companion's id (actors/ally.js, `WHO`), or null for alone. The character's, as who you
          travel with is yours and not the place's. Nothing in the game sets it yet but a jump-in (backlog 4.8) */
       beside: null,
@@ -340,7 +373,7 @@ const fresh = (make = {}) => {
     },
     /* `seed`: the world's own number, given as it begins (game/play.js, `startNew`) and never changed: what differs from
        one telling to the next is rolled from it and a place's id (game/mimics.js; Session 3435). 0 for a world from before it */
-    w: { seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, gates: {} /* what was done at each great gate's seal, 'mend' or 'take', by its school (`setGate`, game/sealgates.js; Session 3932) */, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
+    w: { meal: null /* what the cook is asked to make for supper (`setMeal`; Session 4105) */, seed: Number.isFinite(make.seed) ? make.seed >>> 0 : 0, day: 1, hour: 8.6, corrupt: 0, flags: {}, taken: {}, dead: {}, zone: under ? 'crypt' : 'vale', x: null, z: null, y: null /* the height you stood at (Session 3497); null in a save from before it, which loads as it always did */, yaw: 0, restAt: 'crypt', sigil: null, gates: {} /* what was done at each great gate's seal, 'mend' or 'take', by its school (`setGate`, game/sealgates.js; Session 3932) */, drops: [], rents: {}, stores: {} /* a rented room's rent and its chest, each by the room's id (game/lodging.js; Session 3599) */, horse: null /* where your horse stands: { zone, x, y, z, yaw } (`standHorse`; Session 3578) */, wick: null /* what you told Hearthwick's stablemaster: { said, day, hour, north } (`tellWat`, game/wick.js; Session 3901) */,
       trade: {} /* what each buyer has had of the goods it wants: { '<place>:<thing>': [day, how many] } (`soldWare`, game/wares.js; Session 3937) */,
       waits: null /* where the one who walks with you was told to wait, or null while they walk: { who, zone, x, y, z, yaw } (`setWait`; Session 3769) */,
       challenge: Number.isInteger(make.challenge) && make.challenge >= 0 && make.challenge < 5 ? make.challenge : 2 /* how hard blows land, 0 to 4 (game/challenge.js, `setChallenge`; Session 3598) */, wrote: 0 /* when this row was last written, by the player's own clock: which save is the newest (game/save.js) */ },
@@ -379,11 +412,18 @@ export function setRested(k) {
    one of them at the table and a little more for each of the others, until supper time tomorrow. A bed is for skills, the flask for moments, Orla's soup for cold water: this is for legs. Sleep does
    not end it, or whoever went to bed after supper would have had nothing. First guesses */
 export const FED = { hours: 24, one: 0.10, more: 0.03 }, fedK = (n) => (n > 0 ? FED.one + FED.more * (n - 1) : 0);
+/* and which it is, by what the cook made (Session 4105; Michael, 29 Dec 2026: "One meal for stamina, one for health, one for magicka. It changes your next day"). `most` and `back`: how many times `fedK` the bar
+   grows by, and comes back faster by. Magicka's bar is a third of the others', so it takes twice the share to be felt: one spell more. A supper with no meal's name (an older save's, or bread and cheese with
+   no cook aboard) is stamina's, as every supper was */
+export const MEALS = { stew: { of: 'hp', most: 1, back: 0 }, fish: { of: 'stam', most: 1, back: 1 }, soup: { of: 'mp', most: 2, back: 1 } };
+export const mealOf = (r) => (r && MEALS[r.meal]) || MEALS.fish, fedShare = (n, meal) => Math.round(fedK(n) * mealOf({ meal }).most * 100);
+/* what you have asked the cook for: kept until you ask for something else; null, and he chooses (game/meals.js) */
+export function setMeal(id) { if (id && !MEALS[id]) return false; S.w.meal = id || null; G.emit('meal', S.w.meal); return true; }
 export const fed = () => { const r = S.c.fed; return r && r.until > clockHours() ? r : null; };
 /* eaten, with `n` of the crew: once a day, and it mends you whole. False when today's has been had */
-export function setFed(n) {
+export function setFed(n, meal = null) {
   if (!(n > 0) || (S.c.fed && S.c.fed.day === S.w.day)) return false; const p = G.player;
-  S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; } G.emit('fed', n); return true;
+  S.c.fed = { n, until: clockHours() + FED.hours, day: S.w.day, ...(MEALS[meal] ? { meal } : {}) }; recalc(); if (p && !p.dead) { p.hp = p.hpMax; p.stam = p.stamMax; if (meal === 'soup') p.mp = p.mpMax; } G.emit('fed', n); return true;
 }
 /* Warmed through (Session 4089; Michael, 29 Dec 2026: "Waiting in the hot bath for 10-20 seconds should give you like a 20% resistance to cold for the day or something"): fifteen seconds in the Mark's hot bath,
    and for a day of the game's clock the cold of the land and the air comes on a fifth slower (game/coldland.js, `go`). Another bath begins the day again and adds nothing. The sea kills as fast as ever */
@@ -524,6 +564,8 @@ export const pieceOf = (it, base) => (it && base && WORN.includes(it.type) ? { s
 export function dressed(equip, base) {
   const w = ITEMS[equip.weapon], sh = ITEMS[equip.shield], held = handOf(w).two ? null : sh;
   const spec = Object.assign({ ...base }, ...WORN.map((s) => ITEMS[equip[s]]).filter(Boolean).map((it) => it.look || {}));
+  /* with nothing on the body it is down to the linen that is under everything (actors/figure-bare.js; Session 4095), and a weapon with no belt to hang from has a plain strap */
+  if (!ITEMS[equip.body]) { spec.linen = true; if (w && !handOf(w).two) spec.hung = true; }
   return { spec, weapon: w ? w.mesh : null, off: held ? held.mesh || 'shield' : null };
 }
 /* a roll costs a tenth more for each heavy piece worn: mail and three of iron, four tenths */
@@ -532,11 +574,24 @@ export function equip(id) {
   const it = ITEMS[id], slot = SLOT[it.type]; if (!slot || !count(id)) return false;
   /* a torch goes where the shield was: put away again, the shield that it took the place of is taken up (Session 3872: one who had lit the way down fought
      the rest of the act without it, and nothing said so) */
-  const was = S.c.equip[slot], back = S.c.laidBy; if (it.type === 'torch') S.c.laidBy = was === id ? null : was; else if (slot === 'shield') S.c.laidBy = null;
+  const was = S.c.equip[slot], back = S.c.laidBy; if (it.type === 'torch') S.c.laidBy = was === id ? null : was; else if (slot === 'shield') S.c.laidBy = null; if (slot === 'body' && was !== id) S.c.shed = null;
   S.c.equip[slot] = was === id && slot !== 'weapon' ? (it.type === 'torch' && back && count(back) ? back : null) : id;
   /* what is worn is heard by what it is made of: iron (`heavy`), cloth (what you woke in), leather and hide (the rest) */
   say(!WORN.includes(it.type) ? 'equip' : it.heavy ? 'equip_iron' : id === 'travel_clothes' || (it.type === 'cloak' && id !== 'hide_cloak') ? 'equip_cloth' : 'equip_leather'); recalc(true); G.emit('inv'); return true;
 }
+/* EVERYTHING COMES OFF (Michael, 29 Dec 2026: "should have the option to unequip everything"; Session 4095). `lay` empties one slot, the weapon's too, which `equip` never
+   does because so much asks it to put a thing in the hand; `strip` empties them all and keeps what was in each in `S.c.shed`, and `reclad` puts back just that, where the
+   slot is still empty and the thing still carried. A body item put on by hand forgets what was shed: they have dressed themselves. The linen is of the body and no item */
+export const barefoot = () => !ITEMS[S.c.equip.body] && !ITEMS[S.c.equip.legs];
+const off = () => { say('equip_cloth'); recalc(true); G.emit('inv'); return true; };
+export function lay(slot) { if (!S.c.equip[slot]) return false; S.c.equip[slot] = null; return off(); }
+export function strip() {
+  const e = S.c.equip, on = Object.keys(e).filter((k) => e[k]); if (!on.length) return false;
+  const shed = S.c.shed || (S.c.shed = {}); for (const k of on) { shed[k] = e[k]; e[k] = null; } return off();
+}
+const toPut = () => Object.entries(S.c.shed || {}).filter(([k, id]) => ITEMS[id] && count(id) && !S.c.equip[k]);
+export const canReclad = () => toPut().length > 0;
+export function reclad() { const L = toPut(); S.c.shed = null; if (!L.length) return false; for (const [k, id] of L) S.c.equip[k] = id; return off(); }
 /* Healing, step one of the brewed flask (docs/design/healing.md, his C of 23 Dec 2026; Session 3447). The flask is the
    only thing that heals at once. It is no row of the pack: the pack's page shows it from this (ui/panels.js), and it
    cannot be sold or dropped because it is not carried as a thing. Its name and its line are plain drafts */
@@ -575,12 +630,15 @@ export function useItem(id) {
 }
 export const price = (id, selling) => {
   const v = ITEMS[id].value, k = perk('speech', 75) ? 0.2 : perk('speech', 25) ? 0.1 : 0;
-  return selling ? Math.max(1, Math.floor(v * (perk('speech', 100) ? 1 : 0.45 + k))) : Math.ceil(v * (1.25 - k));
+  const g = gift('trade'), buy = Math.ceil(v * (1.25 - k) * (1 - g));   /* (one of the Coast; and nobody is ever paid more for a thing than it costs them) */
+  return selling ? Math.max(1, Math.min(buy, Math.floor(v * (perk('speech', 100) ? 1 : 0.45 + k) * (1 + g)))) : buy;
 };
 
 /* the look is changed by name, as everything saved is: one row of it, to one of that row's ids */
-export function setLook(key, id) {
-  const next = lookOf({ ...S.c.look, [key]: id }); if (next[key] !== id || (S.c.look && S.c.look[key] === id)) return false;
+export const setLook = (key, id) => setLooks({ [key]: id });
+/* several rows of it at once: one of a people begins with all their looks (`usualOf`). Nothing of it is done if any is not a row's own */
+export function setLooks(o) {
+  const next = lookOf({ ...S.c.look, ...o }), ks = Object.keys(o); if (ks.some((k) => next[k] !== o[k]) || (S.c.look && ks.every((k) => S.c.look[k] === o[k]))) return false;
   S.c.look = next; recalc(true); return true;
 }
 
@@ -591,12 +649,13 @@ export function recalc(look) {
   const hp0 = p.hpMax, at = gives(c.attrs);
   p.hpMax = 100 + c.bonus.hp + at.hp + (ch && ch.hp || 0);
   p.stamMax = 100 + c.bonus.stam + at.stam + (ch && ch.stam || 0) + (perk('athletics', 25) ? 15 : 0) + (perk('athletics', 100) ? 30 : 0);
-  const eaten = fed(), ek = 1 + fedK(eaten ? eaten.n : 0); p.stamMax = Math.round(p.stamMax * ek);
+  const eaten = fed(), M = mealOf(eaten), gk = eaten ? fedK(eaten.n) : 0, big = (of) => 1 + (M.of === of ? gk * M.most : 0), ek = 1 + (M.of === 'stam' ? gk * M.back : 0); p.stamMax = Math.round(p.stamMax * big('stam'));
   /* a drink of the flask heals a share of the health you would have with no Vigour: what a drink is worth is the
      flask's own to raise, and Alchemy's, never Vigour's (his word on the card, 23 Dec 2026; Session 3462) */
-  p.drinkBase = p.hpMax - at.hp;
-  p.mpAttr = at.regenK;   /* Will brings magicka back a little faster (actors/player.js) */
+  p.drinkBase = p.hpMax - at.hp; p.hpMax = Math.round(p.hpMax * big('hp'));
+  p.mpAttr = at.regenK * (1 + gift('mp') + (M.of === 'mp' ? gk * M.back : 0));   /* Will brings magicka back a little faster (actors/player.js) */
   p.mpMax = 40 + c.bonus.mp + at.mp + (perk('arcana', 75) ? 20 : 0);
+  p.mpMax = Math.round(p.mpMax * big('mp'));
   if (p.hpMax > hp0) p.hp += p.hpMax - hp0; p.hp = Math.min(p.hp, p.hpMax);
   /* the skill raised by use decides most of a blow; the attribute that feeds what is in the hand is the smaller part,
      and this is the one place it is applied (game/attrs.js) */
@@ -633,7 +692,7 @@ export function recalc(look) {
     /* the body's look first, then what is worn on head, hands and legs over it (dressed, above) */
     p.base = { ...p.plain, ...bodyOf(c.look) };
     const d = dressed(c.equip, p.base);
-    p.weapon = d.weapon; p.shield = !!shield; p.off = d.off; p.glowBlade = !!(w && w.glow); p.rebuild(d.spec);
+    p.weapon = d.weapon; p.shield = !!shield; p.off = d.off; p.inLinen = !!d.spec.linen; p.glowBlade = !!(w && w.glow); p.rebuild(d.spec);
   }
 }
 

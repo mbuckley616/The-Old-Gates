@@ -8,6 +8,7 @@
 // and it stands along Y. A bow's stave runs along Y and bends back toward the archer (+Z).
 // Iron is grey and plain, its edges the only bright thing on it; steel is pale and clean, with a line of gilt at most; and
 // where the hand goes there is always wood or leather.
+import { greatArms } from './great-arms.js';
 const IRON = 0x868b93, IRON_EDGE = 0xb4bac2, IRON_DARK = 0x484c53, STEEL = 0xdfe6ee, STEEL_EDGE = 0xf4f8fc, STEEL_DARK = 0x98a2ae;
 const ASH = 0x8a6a42, ASH_OIL = 0x5e452c, WALNUT = 0x3e2a1a, HIDE = 0x2a1c12, OXHIDE = 0x5a2a1e, GILT = 0xb8923e, MARK = 0xf1e6b8;
 
@@ -587,6 +588,8 @@ Object.assign(HELD, {
 });
 /* a held thing of this file's: its shape, its reach and what rig.js marks it with (`bow`, `great`, `staff`, `wand`), or
    nothing for a kind that is not here */
+/* and what takes both hands and is no blade: a great axe and a maul in every metal (Session 4078) */
+Object.assign(HELD, greatArms({ Shape, grip, turned, crescent, drum, wheel, feather, lump, splinter, BRONZE, MITHRIL, ORICH, ADAM, IRON: [IRON, IRON_EDGE, IRON_DARK], STEEL: [STEEL, STEEL_EDGE, STEEL_DARK], ASH, WALNUT, HIDE, OXHIDE, GILT, RED, NAVY, SILVER, BLUE, WINE, SUNGOLD, SUN_EDGE, ADAM_MID, TAR, PINE }));
 export const GEAR_HELD = Object.keys(HELD);
 export function gearHeld(kind) {
   if (!Object.hasOwn(HELD, kind)) return null;

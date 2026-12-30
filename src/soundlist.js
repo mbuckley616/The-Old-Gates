@@ -11,6 +11,10 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['You', 4078, 'The maul and the great axe', `
+maul_tap@0.8 A maul hits the ground
+maul_ground A held blow of the maul shakes the ground
+axe_round A great axe swung all the way round`],
 ['Places', 4013, 'The Mark: the heights', `
 snow_creak@0.6 Loose snow creaks under your weight
 snow_whumpf The snow slope gives: the warning
@@ -34,12 +38,18 @@ ring_rise A ring of standing stones comes up
 ring_hit An arrow stops at a stone
 ring_sink The stones go down again
 ring_fall The stones fall outward
+boulder_rise Boulders are pulled out of the ground
+boulder_throw A boulder is thrown
+boulder_break A boulder breaks
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
 hull_burst@0.9 A plank breaks and the sea comes in
 hull_leak@0.6 Water running in below
 hull_pump@0.45 One stroke of the pump
 hull_nail@0.8 A nail driven into wet oak`],
+['Places', 4099, 'The Mark: the dead beacon', `
+beacon_gust The wind gets up at the old beacon, and hits
+beacon_chain@0.6 The basket’s chain knocks in the wind`],
 ['The sea and the ship', 4014, 'The whirlpool', `
 *whirl@0.8 The sea going down round a rock
 whirl_take The water pulls you under
@@ -227,6 +237,7 @@ mages_works@0.75 The machine, close by
 mages_works_far@0.9 The machine, from the church above`],
 /* ---- you ---- */
 ['You', 0, 'Your steps', `
+step_bare@0.7 Barefoot, on stone or boards
 step_grass@0.7 On grass
 step_dirt@0.7 On dirt
 step_stone@0.7 On stone
@@ -296,6 +307,7 @@ skillup A skill goes up`],
 ['Blows', 0, 'Your weapon', `
 swing_light@0.25 A quick swing
 swing_heavy A heavy swing
+swing_fourth The fourth swing of a chain
 riposte The answer after a parry
 bow_draw@0.7 Bow drawn
 bow_loose Bow let go
@@ -656,6 +668,7 @@ mm_wind The weight is wound up
 mm_strike The weight lands, and the green stone rings
 mm_flake@0.5 A flake struck off
 *mm_pick@0.8 A miner’s hammer
+mm_shatter@0.9 A shard breaks under the hammer
 mm_cage The cage going down
 *mm_cage_down The cage lands
 mm_bar@0.8 The bar lifted off the hole they shut

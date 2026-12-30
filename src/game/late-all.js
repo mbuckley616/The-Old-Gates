@@ -47,6 +47,7 @@ import '../world/quayraid.js';   /* and the night raiders come for her at the qu
 import '../world/crew-aboard.js';   /* and who sails with you: what each of them wants, and where each is aboard (Session 3953) */
 import '../world/crew-mends.js';   /* what her carpenter does when she is holed, */
 import '../ui/words.js';   /* one place for what is said to you in passing (Session 4096) */
+import './meals.js';
 import './crew-quiet.js';
 import './firstday.js';   /* the first day out with all of them aboard, */
 import '../ui/crewpage.js';   /* the page of who sails with you, and the word at the wheel while bunks are empty (Session 4055) */
@@ -101,6 +102,7 @@ import { stoneSounds } from '../core/stonesounds.js';
 import { GiantMusic } from './giantmusic.js';   /* the giant's music, by the parts of his fight (Session 4050) */
 import * as Throats from '../core/voicelist.js';   /* people and creatures, recorded (Session 3935) */
 import { waterSounds } from '../core/watersounds.js';
+import './thump.js';   /* a maul's head on the ground (Session 4078) */
 
 for (const lay of [burnedSounds, coldSounds, diveSounds, gateCastSounds, hareSounds, iceboundSounds, roadSounds, schoolSounds, sealSounds, stoneSounds, wardenWindSounds, waterSounds]) lay(KIT.def, KIT);
 

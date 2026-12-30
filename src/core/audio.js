@@ -405,6 +405,12 @@ def('swing_heavy', 0.36, 0.08, (v, t, p) => {
   hiss(v, t, { f: 280 * p, to: 1250 * p, q: 1.1, dur: 0.34, a: 0.18, hump: 1, vol: 0.9 });
   hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 160, to: 520, q: 0.5, dur: 0.3, a: 0.16, hump: 1, vol: 0.9 });
 });
+/* a sword's fourth blow (LONGER, game/moves.js; Session 4077): the heavy swing drawn out and rising, with the blade itself singing a little at the end of it */
+def('swing_fourth', 0.5, 0.08, (v, t, p) => {
+  hiss(v, t, { f: 240 * p, to: 2100 * p, q: 1.3, dur: 0.42, a: 0.24, hump: 1, vol: 0.95 });
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 150, to: 620, q: 0.5, dur: 0.36, a: 0.2, hump: 1, vol: 0.95 });
+  tone(v, t + 0.2, { type: 'sine', f: 1870 * p, to: 1840 * p, dur: 0.28, vol: 0.05 }); tone(v, t + 0.2, { type: 'sine', f: 2790 * p, to: 2760 * p, dur: 0.2, vol: 0.03 });
+});
 def('hit_flesh', 0.25, 0.08, (v, t, p) => {
   tone(v, t, { f: 150 * p, to: 58, dur: 0.16, vol: 0.55 });
   hiss(v, t, { ft: 'lowpass', f: 1900 * j(), to: 420, q: 0.6, dur: 0.07, vol: 0.7 });
@@ -496,6 +502,11 @@ def('step_stone', 0.1, 0.1, (v, t, p) => {
   hiss(v, t, { f: 1900 * p * j(), q: 1.5, dur: 0.045, vol: 0.4 });
   hiss(v, t, { ft: 'highpass', f: 3600, dur: 0.012, vol: 0.12 });
   tone(v, t, { f: 165 * p, to: 110, dur: 0.045, vol: 0.14 });
+});
+/* a bare foot on stone or on boards: the slap of it, soft, and nothing hard in it (Session 4095) */
+def('step_bare', 0.1, 0.05, (v, t, p) => {
+  hiss(v, t, { buf: 'pink', ft: 'lowpass', f: 900 * p * j(), to: 280, q: 0.6, dur: 0.05, vol: 0.6 });
+  hiss(v, t + 0.006, { f: 1250 * p * j(), q: 0.9, dur: 0.03, vol: 0.14 });
 });
 def('step_wood', 0.14, 0.06, (v, t, p) => {
   tone(v, t, { f: 195 * p * j(), to: 128, dur: 0.08, vol: 0.22 });

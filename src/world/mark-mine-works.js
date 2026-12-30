@@ -2,14 +2,15 @@
 /* What moves in the iron mine (Session 4015): the cage in its shaft, the weight that is dropped on the blade, and the roof.
 
    THE CAGE goes down with whoever comes in at the head, and up again from the ledge, which is the way back.
-   THE WEIGHT is the only thing that breaks adamant: wound up at the gantry and let go. The first of each day that lands (`DONE` holds the day) breaks three pieces off; they fall to the
-   foot, twenty metres under whoever did it, and lie there. The blade rings, and what a ring does to a roof is the price of it.
-   LEAVE. The blade is the captains', and nobody lets a stranger at the weight: a man of theirs stands at the winch (mark-mine-folk.js) and it does not turn for one who has no `leave()`. What gives leave is Michael's to say, and
-   is not built: whatever it is calls `giveLeave()` and nothing else changes (Session 4053). It is the character's own, not the world's, because it is you they let.
+   THE WEIGHT is the only thing that breaks adamant: wound up at the gantry and let go. For one with a token it breaks one piece off; it falls to the
+   foot, twenty metres under whoever did it, and lies there. The blade rings, and what a ring does to a roof is the price of it.
+   LEAVE. The blade is the captains', and nobody lets a stranger at the weight: a man of theirs stands at the winch (mark-mine-folk.js) and it does not turn for one who has no `leave()`. Leave is a captain's token, won in the ring of shields
+   (mark-captains.js; his A on #3630, 29 Dec 2026; Session 4103), and it is good for the weight once: ONE piece comes off for it. Let go by one with none, it rings, and nothing breaks
    THE ROOF comes down anywhere under the ledge: three knocks in the rock and a stream of dust where it will be, and a second and a half after them a stone as big as a man. It is aimed at where
    you are going, so one who hears the knocks and steps aside is never hit. Now and then for whoever walks there; one on the heels of another for `RAIN` seconds after the weight has struck */
 import { G } from '../game/ctx.js';
-import { S, setFlag } from '../game/state.js';
+import { S } from '../game/state.js';
+import { owed, strikeFor, win } from './mark-captains.js';
 import { theirs } from '../game/challenge.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
@@ -20,13 +21,13 @@ import { bar, rock, adamant, bedrock } from './mark-mine-hall.js';
 import { leaf, runHole } from './mark-mine-hole.js';
 import './mark-mine-sounds.js';
 
-const { ID, CAGE, FOOT, SHELF, SPUR, DONE } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { at: { x, y, z }, vol: v });
+const { ID, CAGE, FOOT, SHELF, SPUR } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { at: { x, y, z }, vol: v });
 export const FALL = { warn: 1.5, from: 25, g: 26, r: 1.75, hurt: 0.24, near: [11, 17], rain: [1.7, 2.6] }, RAIN = 22;
 
 /* ---------------- leave */
-export const LEAVE = 'mark_mine_leave';
-export const leave = () => !!S.c.met[LEAVE];
-export const giveLeave = () => { S.c.met[LEAVE] = true; G.emit('flag', LEAVE, true); };
+export const leave = () => !!owed();
+/* for a jump-in: one captain has been beaten, and his token is in your pack */
+export const giveLeave = (id = 'osk') => { S.w.day = Math.max(S.w.day || 1, 3); win(id, 1); };
 
 /* ---------------- the cage ---------------- */
 const cage = { y: 0, to: 0, group: null, floor: null, sides: [], up: null, noise: 0 };
@@ -76,9 +77,9 @@ function runWeight(p, dt) {
 }
 function struck() {
   weight.ring = 1; heard('mm_strike', SPUR.x, SPUR.top, SPUR.z); G.cam.shake(0.55); const F = G.fx; if (F) { F.burst({ x: SPUR.x, y: SPUR.top + 0.3, z: SPUR.z }, [0.5, 1.5, 0.95], 40, 7, 0.09); dust(SPUR.x, SPUR.top + 0.3, SPUR.z, 12, 2); }
-  Falls.rain = RAIN; Falls.next = 2.6; const day = S.w.day;
-  if (S.w.flags[DONE] === day) { G.emit('note', 'It rings, and nothing breaks. It wants a night to settle.'); return; }
-  setFlag(DONE, day); G.Drops.spill('mark:mine:shard:' + day, 10.4, FOOT, 6.8, ID, { loot: [['adamant_shard', 1], ['adamant_shard', 1], ['adamant_shard', 1]], up: 17 }); G.emit('note', 'Three pieces broke off, and fell to the bottom.');
+  Falls.rain = RAIN; Falls.next = 2.6; const c = owed();
+  if (!c) { G.emit('note', 'It rings, and nothing breaks.'); return; } strikeFor(c.id);
+  G.Drops.spill('mark:mine:shard:' + c.id, 10.4, FOOT, 6.8, ID, { loot: [['adamant_shard', 1]], up: 17 }); G.emit('note', 'One piece broke off, and fell to the bottom.'); G.emit('save');
 }
 
 /* ---------------- the roof ---------------- */

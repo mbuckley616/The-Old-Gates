@@ -124,6 +124,10 @@ export function makeFigure() {
   const st = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: false, block: false, action: null, fall: 0, gesture: null, look: null, aim: null };
   const PAGE = { page: true, eye: cam.position, glance: null };
   let want = null, bodyKey = '', handKey = '', hasBody = '', hasHand = '', rig = null, anim = null, cape = null;
+  let hand = null, idle = 9, asp = 0;   /* turned by hand where the page lets it be taken hold of (ui/panels.css, .is-bare): it goes on by itself a little after it is let go (Session 4111) */
+  el.addEventListener('pointerdown', (e) => { hand = e.clientX; idle = 0; el.setPointerCapture(e.pointerId); e.preventDefault(); });
+  el.addEventListener('pointermove', (e) => { if (hand === null) return; ang -= (e.clientX - hand) * 0.011; hand = e.clientX; });
+  for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) el.addEventListener(k, () => { hand = null; });
   let ang = 0.5, t = 0, dist = 0, mid = 0, cx = 0, cz = 0, rad = 0;
 
   function drop() {
@@ -137,7 +141,7 @@ export function makeFigure() {
     if (hasBody !== bodyKey) {
       if (rig) PAGE.glance = 'body';
       drop();
-      rig = bodyFor(want.spec); anim = new HumanAnim(rig);
+      rig = bodyFor(want.spec); anim = new HumanAnim(rig, { scale: want.spec.tall || 1 });
       cape = cloakFor(rig, want.spec);   /* (null with none worn; Session 3640) */
       scene.add(rig.root); if (cape) scene.add(cape.mesh); hasBody = bodyKey; hasHand = ''; st.x = 1e9;
     }
@@ -159,6 +163,7 @@ export function makeFigure() {
      inside (found by walking a point toward whichever of them is furthest, a few times). A sword held out does not
      make the figure small, as it would if the eye went round the body's own middle */
   function frame(dt) {
+    if (asp !== cam.aspect) { asp = cam.aspect; dist = 0; }   /* (another shape of page: it is stood off for that at once) */
     let top = st.y + 1.9, foot = st.y, n = 0;
     const see = (v) => { top = Math.max(top, v.y); foot = Math.min(foot, v.y); PTS[n++] = v.x - st.x; PTS[n++] = v.z - st.z; };
     for (const k in rig.bones) see(_v.setFromMatrixPosition(rig.bones[k].matrixWorld));
@@ -191,20 +196,22 @@ export function makeFigure() {
     tick(dt) {
       if (!want || !G.player || !G.renderer) return;
       if (hasBody !== bodyKey || hasHand !== handKey) build();
-      stand(); t += dt; ang += dt * TURN; anim.arrows = count('arrow');
+      stand(); t += dt; if (hand !== null) idle = 0; else idle += dt; ang += dt * TURN * Math.min(1, Math.max(0, idle - 1.5)); anim.arrows = count('arrow');
       anim.update(dt, st); if (cape) { cape.floor = st.y; cape.update(dt, t); }
       if (rig.tick) rig.tick(dt, PAGE);   /* the new figure's eyes: out of the page at you, about, and at what was just put on (actors/gaze.js; Session 3617). The old body has no tick */
       if (G.noDraw || S0.busy || !S0.size()) return;
       frame(dt); S0.draw();
     },
+    // turned to look out of the page
+    face() { ang = Math.PI + 0.2; idle = 0.8; },
     // no page shows it: the body is let go, and built again when one does
-    rest() { drop(); want = null; bodyKey = handKey = ''; },
+    rest() { drop(); hand = null; want = null; bodyKey = handKey = ''; },
     /* for a check: the figure as it stands, drawn once by itself; true when it is on the page */
     picture() { return rig ? S0.alone(() => frame(0)) : Promise.resolve(false); },
     /* what it shows, for a check to read: whether a body stands, what is in its hands, what it wears, how many times it has been drawn */
     get state() {
       const offM = anim ? anim.shield || anim.torch : null;
-      return { on: !!rig, armed: st.armed, held: anim && anim.item ? anim.item.userData.kind : null, off: offM ? offM.userData.kind || 'shield' : null, look: want ? want.spec : null, drawn: S0.frames, refused: S0.refused, size: S0.px, round: +rad.toFixed(2), away: +dist.toFixed(2) };
+      return { on: !!rig, armed: st.armed, held: anim && anim.item ? anim.item.userData.kind : null, off: offM ? offM.userData.kind || 'shield' : null, look: want ? want.spec : null, drawn: S0.frames, refused: S0.refused, size: S0.px, round: +rad.toFixed(2), turned: +ang.toFixed(3), away: +dist.toFixed(2) };
     },
   };
 }

@@ -396,7 +396,7 @@ function apply() {
   if (G.feast) G.feast.stop();   /* and the stage of a draft's jump-in (game/feast.js) */
   if (LATE.here) LATE.all.Diving.sync();   /* the diving test's place, there on its links alone (game/diving.js; Session 3614) */
   Rest.sync();   /* nobody is resting in a telling just taken up, and its wayshrines are lit as it found them (game/rest.js) */
-  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.deck = null; p.deckK = 0; p.boarding = null; /* (nor aboard of what the last telling had you on; Session 3969) */ p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
+  p.dead = false; p.mode = 'move'; p.act = null; p.target = null; p.deck = null; p.deckK = 0; p.boarding = null; /* (nor aboard of what the last telling had you on; Session 3969) */ if (S.w.zone === 'sea' && G.crossing) G.crossing.raise(S.w.sea); /* (a page just opened has no sea yet; Session 4110) */ p.zone = Zones[S.w.zone] ? S.w.zone : 'vale';
   recalc(true);
   p.hp = S.c.hp > 0 ? Math.min(S.c.hp, p.hpMax) : p.hpMax; p.flasks = Math.min(S.c.flasks ?? p.flaskMax, p.flaskMax); p.mp = Math.min(S.c.mp ?? p.mpMax, p.mpMax); p.stam = p.stamMax;
   syncSpell();
@@ -459,6 +459,7 @@ export function continueGame(took) {
   try { apply(); } catch (e) { console.error('the save could not be stood up', e); Save.stumbled(); newGame(); G.started = false; return false; }
   fade.v = 1; fadeTo(0, 1.6); G.control = true; Input.capture();
   after(0.8, () => G.emit('banner', '', dateLine(S.w.day, S.w.hour)));
+  if (Save.unborn) { Save.unborn = false; after(4, () => G.emit('note', 'A Gatelander’s gift: your magicka comes back a little faster.')); }   /* a save from before one could choose (Session 4102): told once, for the next write says who it is */
   return true;
 }
 /* A save chosen in the register (ui/register.js). From the title it is taken up as Continue is. In the middle of a game the

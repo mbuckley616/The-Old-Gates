@@ -110,11 +110,14 @@ export const IDIR = {
     stove: { say: [['', 'A real stove? Does it smoke?']], opts: [['A little.', 'smoke'], ['Not at all.', 'smoke']] },
     smoke: { say: [['', 'Every stove smokes. Never mind. Is there a table?']], opts: [['There’s a table.', 'yours']] },
     yours: { say: [['', 'Then everybody can sit down to eat. I serve supper at seven every night, whatever is chasing us.']], opts: [['Come aboard.', null]] },
-    day: { say: [['', 'Good, you’re here. Hold this.'], ['The second time', 'Supper is at seven. If the sea is rough, supper is on the floor.'], ['After that', 'I’ve stopped writing recipes down. Now nobody but me knows how to cook anything.']], opts: [['What is it?', 'hold', 'The first time only'], ['What’s for supper?', 'supper', 'The second time only'], ['And if you forget?', 'forget', 'After that only'], BYE] },
+    day: { say: [['', 'Good, you’re here. Hold this.'], ['The second time', 'Supper is at seven. If the sea is rough, supper is on the floor.'], ['After that', 'I’ve stopped writing recipes down. Now nobody but me knows how to cook anything.']], opts: [['What is it?', 'hold', 'The first time only'], ['And if you forget?', 'forget', 'After that only'], ['What’s for supper?', 'menu'], BYE] },
     hold: { say: [['', 'I don’t know. It was in the cupboard when I came aboard. I’ve boiled it twice, and it’s still hard.']], opts: [BYE] },
-    supper: { say: [['', 'Soup. With lime.']], opts: [BYE] },
+    /* what he makes, and he will make another if you ask (Session 4105; drafts): the same three as the crew's page has (`DISH`) */
+    menu: { say: [['', 'Barley stew, at seven. It’s heavy. You’ll be harder to kill tomorrow.'], ['It is fish and limes', 'Fish and limes, at seven. It’s light. You could run on it all day.'], ['It is red soup', 'My mother’s red soup, at seven. She says it’s good for the head. You’ll have more magic in you tomorrow.']],
+      opts: [['Make the barley stew. (More health)', 'stew', 'It is something else than stew'], ['Make the fish and limes. (More stamina)', 'fish', 'It is something else than fish'], ['Make the red soup. (More magicka)', 'soup', 'It is something else than soup'], ['That sounds good.', null]] },
+    stew: { say: [['', 'Barley stew, then. Come hungry.']], opts: [BYE] }, fish: { say: [['', 'Fish, then. Somebody tell the fish.']], opts: [BYE] }, soup: { say: [['', 'Red soup, then. I’ll taste it twice.']], opts: [BYE] },
     forget: { say: [['', 'Then I’ll have to go home and ask my mother. So I won’t forget.']], opts: [BYE] },
-    quay: { say: [['', 'I went ashore. I bought limes, and a man told me all about his knee. So I came back.']], opts: [BYE] },
+    quay: { say: [['', 'I went ashore. I bought limes, and a man told me all about his knee. So I came back.']], opts: [['What’s for supper?', 'menu'], BYE] },
     table: { say: [['', 'Sit. Eat. And nobody adds salt. I know you’ve got some, Gervase.'], ['Gervase is not aboard', 'Sit. Eat. And nobody adds salt.']], opts: [BYE] },
   },
 };
@@ -133,6 +136,12 @@ export const FINN = {
     cross: { tell: [['', 'He looks for some time.']], say: [['', 'She looks cross even when she’s asleep.']], opts: [['Bed, Finn.', 'bed']] },
     bed: { say: [['', 'I’m on watch too. I keep watch from my window. She thinks I’m asleep.']], opts: [['Then go back to your window.', null]] },
   },
+};
+
+/* the three suppers (Session 4105; drafts): its name, what it does in one plain line, and what Idir says as he puts it on the table. `none`: with no cook aboard */
+export const DISH = {
+  stew: { name: 'Barley stew', gives: 'health', at: 'Barley stew. Eat all of it. Tomorrow something will hit you.' }, fish: { name: 'Fish and limes', gives: 'stamina', at: 'Fish and limes. Mind the bones. You’ll be quick on your feet tomorrow.' },
+  soup: { name: 'Red soup', gives: 'magicka', at: 'Red soup. Without salt, as my mother makes it. It clears the head.' }, none: { name: 'Bread and cheese', gives: 'stamina' },
 };
 
 /* what is left to say when each has said all their own (Session 4096): one short line for a place, by where the ship is, and then nothing until she is somewhere else. `sea`, `quay`: said in turn,

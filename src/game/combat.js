@@ -34,7 +34,7 @@ export function sweep(att, a) {
   if (att.team === 'player' && Zones[att.zone].struck) Zones[att.zone].struck(att, a);   /* a bell within the blow (world/ironhaven-vault-things.js; Session 3619) */
   if (d.reach || !att.anim || !att.anim.blade || !att.anim.blade(_b, _t)) {
     // a bite, a fist, a body: an arc in front
-    const r = (d.reach || 1.6) * att.scale, cosA = Math.cos(d.arc || 1.0);
+    const r = (d.reach || 1.6) * (att.reachK || att.scale), cosA = Math.cos(d.arc || 1.0);
     for (const o of list) {
       if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
       const dx = o.pos.x - att.pos.x, dz = o.pos.z - att.pos.z, dist = Math.hypot(dx, dz);
@@ -44,6 +44,7 @@ export function sweep(att, a) {
     }
     return;
   }
+  if (att.reachK && att.scale !== att.reachK) { const k = att.reachK / att.scale; _b.sub(att.pos).multiplyScalar(k).add(att.pos); _t.sub(att.pos).multiplyScalar(k).add(att.pos); }   /* yours reaches as far whichever people you are of: read as if on a body of the plain height (Session 4102) */
   _t.sub(_b).multiplyScalar(att.team === 'player' ? 1.14 : 1.04).add(_b);
   if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
   for (const o of list) {
@@ -78,6 +79,7 @@ export function blast(att, x, z, r, def, a) {
   for (const o of targets(att)) {
     if (o.dead || o.zone !== att.zone) continue;
     const dx = o.pos.x - x, dz = o.pos.z - z;
+    if (a && a.only && !a.only.has(o)) continue;   /* (what a maul's head has struck already; game/thump.js) */
     if (dx * dx + dz * dz > (r + o.radius) ** 2 || (def.ground && !o.grounded)) continue;
     strike(att, o, def, a || { n: ++att.swingN, charge: 1 }, _p.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), x, z); n++;
   }
@@ -139,7 +141,8 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     G.emit('blocked', tgt, att, dmg);
     return 'block';
   }
-  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8) * (att.through ?? 1) /* a high grade's blow goes part way through what you wear (game/grades.js; Session 3852) */);
+  const heft = att.hand && att.hand.through && !def.shot && !def.spell && !def.word && tgt.armor < WASTED ? att.hand.through : 1;   /* a maul's goes part way through steel too, though not through what is proof (HANDS, moves.js; Session 4078) */
+  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8) * heft * (att.through ?? 1) /* a high grade's blow goes part way through what you wear (game/grades.js; Session 3852) */);
   dmg = Math.max(1, Math.round(dmg));
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);

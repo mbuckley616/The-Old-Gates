@@ -75,7 +75,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Mind that one, he bites. He doesn’t mean it. He’s been waiting a long time.\n\nI’m Wat. Are you leaving one or fetching one? Say fetching."
+     "text": "Mind that one, he bites. He doesn’t mean it. He’s been waiting a long time for his rider.\n\nI’m Wat. Are you leaving a horse, or fetching one? Please say fetching."
     }
    ],
    "does": [],
@@ -132,7 +132,7 @@
    "say": [
     {
      "when": "New",
-     "text": "People’s. You come in on a tired one, I lend you a fresh one, you go north, and you bring mine back. It’s a good trade. My father did it."
+     "text": "Travellers’. You come in on a tired horse and leave it with me. I lend you a fresh one, you ride north, and you bring mine back. It’s a good trade. My father did it."
     }
    ],
    "does": [],
@@ -156,7 +156,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s Till Stoneday. That’s Two Nights. The biter’s Don’t Unsaddle Him.\n\nSix in here, three in the field. All eating."
+     "text": "They all said soon. I call each horse by what its rider told me. That’s Till Stoneday. That’s Two Nights. The one that bites is Don’t Unsaddle Him.\n\nThere are six in here and three in the field, and they all want feeding."
     }
    ],
    "does": [],
@@ -181,7 +181,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The first was at lambing. I’ve swept round him since lambing."
+     "text": "The first one came in the spring, when the lambs were born. I’ve swept round him ever since."
     }
    ],
    "does": [],
@@ -199,7 +199,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Lovely horses. I don’t say it to be sad. I’m only saying, I lent them."
+     "text": "They were lovely horses. I’m not complaining. I’m only saying, I lent them. I didn’t give them."
     }
    ],
    "does": [],
@@ -217,13 +217,13 @@
    "tell": [
     {
      "when": "",
-     "text": "He looks to see who heard. Then he opens the book he has under his arm and holds it out. Every page is oats."
+     "text": "He looks to see who heard. Then he opens the book he has under his arm and holds it out. Every page is what he has spent on oats."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "Nobody here will say it. We say late.\n\nYou’ll be gone in the morning, so you could tell me. Do I sell them, or do I keep them?"
+     "text": "Nobody here will say the riders are dead. We say they’re late.\n\nYou’ll be gone in the morning, so you could tell me. Do I sell them, or do I keep them?"
     }
    ],
    "does": [
@@ -275,7 +275,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Aoife at the mill gets her wheel mended, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of them walks in here, I’ve got to stand in front of him."
+     "text": "The money mends the wheel at Aoife’s mill, and everybody gets bread. I get a night’s sleep.\n\nAnd if one of the riders walks in here, I’ll have to tell him I sold his horse."
     }
    ],
    "does": [],
@@ -318,7 +318,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Then I find the oats. I always find the oats. I’ve still got my old grey to sell.\n\nThe mill’s wheel can wait. It’s good at it."
+     "text": "Then I have to pay for their oats. I’ll manage. I can sell my own old grey.\n\nAnd the wheel at the mill stays broken. It can wait. It’s good at waiting."
     }
    ],
    "does": [],
@@ -367,7 +367,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Right. Sell. There’s a market on Guestday."
+     "text": "Right. I’ll sell them. There’s a market on Guestday."
     }
    ],
    "does": [],
@@ -392,7 +392,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Don’t tell me that. Tell me it was you."
+     "text": "Don’t tell me it’s right. Tell me it was you who decided."
     }
    ],
    "does": [],
@@ -416,7 +416,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Right. Keep. Good. I’ll go and tell the grey."
+     "text": "Right. I’ll keep them. Good. Now I’ll have to go and tell my old grey."
     }
    ],
    "does": [],
@@ -459,7 +459,7 @@
    "say": [
     {
      "when": "New",
-     "text": "They’ve had their breakfast. That’s all that’s changed."
+     "text": "They’ve had their breakfast. Nothing else has changed. Do I sell them, or do I keep them?"
     }
    ],
    "does": [],
@@ -536,7 +536,7 @@
    "say": [
     {
      "when": "New",
-     "text": "All gone by noon. The biter bit the man who bought him.\n\nI slept right through. Everybody says it’s good for you."
+     "text": "They were all sold by noon. The one that bites bit the man who bought him.\n\nI slept right through the night. Everybody tells me that’s good."
     }
    ],
    "does": [],
@@ -595,7 +595,7 @@
    "say": [
     {
      "when": "New",
-     "text": "All eating. The grey’s gone to a farm. He walked off without looking round, so that’s good. That means he liked the man."
+     "text": "All nine are eating well. I sold my old grey to a farmer. He walked off without looking round, so that’s good. It means he liked the man."
     }
    ],
    "does": [],
@@ -679,7 +679,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. It’s my book. Thirty-three."
+     "text": "No. It’s my stable, so it was me. Thirty-three."
     }
    ],
    "does": [],
@@ -697,7 +697,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Look! Look who it is! I said late. Didn’t I say late?"
+     "text": "Look! Look who it is! I said he was only late. Didn’t I say so?"
     }
    ],
    "does": [],
@@ -754,7 +754,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He walked. All the way, in those boots. So I didn’t bring it up."
+     "text": "No. He walked here, all the way, in those boots. So I didn’t like to ask."
     }
    ],
    "does": [],
@@ -772,7 +772,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The one who came back for his mare, he put her money down there and said thank you. I’d sooner he’d hit me."
+     "text": "The man who came back for his mare wouldn’t take the money I got for her. He put it down just there, and said thank you. I’d sooner he’d hit me."
     }
    ],
    "does": [],
@@ -832,7 +832,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Home. On foot. I offered him any horse I had. He said he’d got used to it."
+     "text": "Home, on foot. I offered him any horse I had. He said he’d got used to walking."
     }
    ],
    "does": [],
@@ -850,7 +850,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The one who came back, he’s taking his mare in the morning. He says so every night, so I’ve put a blanket out."
+     "text": "The man who came back says he’s taking his mare home in the morning. He says so every night, so I’ve put a blanket out for him."
     }
    ],
    "does": [],
@@ -910,7 +910,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He gets her as far as the yard gate, and then she won’t, he says.\n\nShe’s never once stopped at that gate for me."
+     "text": "He says his mare walks as far as the yard gate, and then she won’t go through it.\n\nShe’s never once stopped at that gate for me."
     }
    ],
    "does": [],
@@ -995,7 +995,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Under it? There’s that old door. I mow round it."
+     "text": "Under it? There’s an old door in the ground. I mow round it."
     }
    ],
    "does": [
@@ -1021,7 +1021,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Look at that. All anyhow. Isn’t it nice?\n\nThe meadow’s stopped, though. I cut it on Skyday and it’s just sat there. So that’s my hay."
+     "text": "Look at that. They’re all facing different ways. Isn’t it nice?\n\nThe grass has stopped growing, though. I cut the meadow on Skyday and it hasn’t come back. So that’s the end of my free hay."
     }
    ],
    "does": [
@@ -1048,7 +1048,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Oats. I’ll find them."
+     "text": "I’ll buy oats. I’ll find the money somewhere."
     }
    ],
    "does": [],
@@ -1086,7 +1086,7 @@
    "tell": [
     {
      "when": "",
-     "text": "He is smiling, but he has moved the bucket in front of him."
+     "text": "Every horse has turned its head to follow you. He is smiling, but he has moved the bucket in front of him."
     }
    ],
    "say": [
@@ -1110,11 +1110,11 @@
    "say": [
     {
      "when": "New · the horses are still here",
-     "text": "That’s Back By Supper. He’s over my fence every evening and off up to the falls, and he comes home wet.\n\nI used to follow him. He goes and stands at the pool, looking at the water. I can’t swim."
+     "text": "That’s the horse we call Back By Supper. He jumps my fence every evening and goes up to the falls, and he comes home wet.\n\nI followed him once. He just stands by the pool and looks at the waterfall. I can’t swim, so I couldn’t see what he was looking at."
     },
     {
      "when": "New · you said sell",
-     "text": "That’s Back By Supper. I’ve sold him three times already.\n\nHe goes up to the falls and stands at the pool, looking at the water. I followed him once. I can’t swim."
+     "text": "That’s the horse we call Back By Supper. I’ve sold him three times, and he always gets out.\n\nHe goes up to the falls. I followed him once. He just stands by the pool and looks at the waterfall. I can’t swim, so I couldn’t see what he was looking at."
     }
    ],
    "does": [
@@ -1141,13 +1141,13 @@
    "tell": [
     {
      "when": "",
-     "text": "He turns it over to see if there is any more of it."
+     "text": "You give him the torn tag. He turns it over to see if there is any more of it."
     }
    ],
    "say": [
     {
      "when": "New",
-     "text": "That’s Back By Supper’s rider. He was behind the water. That’s no way at all. I could have shouted."
+     "text": "This belonged to Back By Supper’s rider. So he was only behind the waterfall. That’s no distance at all. I could have shouted to him."
     }
    ],
    "does": [
@@ -1167,7 +1167,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He’d only to come down. I had the kettle on.\n\nYou’d better take that to Hild, who cuts the stones. She’s been wanting a day."
+     "text": "He only had to come down the hill. I had the kettle on.\n\nYou’d better take that tag to Hild, who cuts the gravestones. She needs to know what day he died."
     }
    ],
    "does": [],
@@ -1185,7 +1185,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s his captain’s trunk, and his captain’s horse. The captain isn’t late. We know about the captain.\n\nNobody’s liked to put a tag on it. I took him out a stool. He won’t sit on it."
+     "text": "That’s his captain’s horse, and his captain’s trunk. The captain isn’t late. The captain’s dead, and we all know it.\n\nSo nobody’s liked to put a tag on the horse. I took the man out a stool. He won’t sit on it."
     }
    ],
    "does": [],
@@ -1203,7 +1203,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The man who took the news up changed horses here. I gave him the quick one.\n\nGo on. Don’t stand there talking to me."
+     "text": "You’ll be going to Ashenmoor. The man who took the news of the fire up to Ironhaven changed horses here, and I gave him my quickest.\n\nGo on. Don’t stand there talking to me."
     }
    ],
    "does": [],
@@ -1227,7 +1227,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Nobody’s asked me to. I only thought, it’s a long road up from Ashenmoor, and I’ve got all this room.\n\nI never used to have the room."
+     "text": "Nobody’s asked me to do this. I only thought, people will be coming up from Ashenmoor, and it’s a long road, and they could sleep here.\n\nI never used to have the room."
     }
    ],
    "does": [],
@@ -1286,7 +1286,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’m taking them over the pass. There’ll be people that side who can’t walk.\n\nThey’re only lent. I’ll say that to everybody who gets on one."
+     "text": "I’m taking them over the pass. There’ll be people from Ashenmoor on the other side who can’t walk.\n\nThey’re only lent. I’ll say that to everybody who gets on one."
     }
    ],
    "does": [],
@@ -1318,7 +1318,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Then I’ll be late."
+     "text": "Tell them I’m not gone. I’m only late."
     }
    ],
    "does": [],
@@ -1368,7 +1368,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Eight out. It’s all in the book. I’ve put “late” down the side, to save time."
+     "text": "That’s eight horses lent out. It’s all in my book. I’ve written “late” beside every one already, to save time."
     }
    ],
    "does": [],

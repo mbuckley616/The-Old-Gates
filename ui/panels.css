@@ -489,6 +489,13 @@
 .pn-box{width:1.1em;font-size:1.05em;color:var(--rubric)}
 .pn-potuses{flex:none;margin:2px 0 6px;font:italic .94em var(--fell);color:var(--ink-soft);min-height:1.2em}.pn-potholds{flex:none}.pn-potholds.is-done{color:#2f5d1e;background:rgba(70,120,40,.14);border-left:3px solid #4a7a2c;padding:4px 8px}
 .pn-potlist,.pn-potroom,.pn-potacts{flex:none}
+.pn-allacts{flex:none;display:flex;flex-wrap:wrap;gap:.5em;margin:0 0 .55em}.pn-allacts .pn-btn{font-size:.92em;white-space:nowrap}.pn-allacts .pn-btn:disabled{opacity:.45}
+/* nothing worn (Session 4111): the right page is the figure, down to the buttons and the purse, and it can be taken hold of and turned */
+.pn-spread.is-bare .pn-detail>:not(.pn-with),.is-bare .pn-with>:not(.pn-figure),.is-bare .pn-r>.pn-h2,.is-bare .pn-worn{display:none}
+.pn-spread.is-bare .pn-with{grid-template:minmax(0,1fr)/minmax(0,1fr)}
+.pn-spread.is-bare .pn-figure{grid-column:1;grid-row:1;pointer-events:auto;cursor:grab;touch-action:none}.pn-spread.is-bare .pn-figure:active{cursor:grabbing}
+.pn-spread.is-bare .pn-figure canvas{left:0;width:100%}
+.is-bare .pn-allacts{justify-content:center;margin-top:.5em}.is-bare .pn-allacts .pn-btn:disabled{display:none}
 .pn-potacts{display:flex;justify-content:flex-end;gap:10px;margin:2px 0 4px}.pn-potgo.is-sel{outline:2px solid var(--rubric);outline-offset:2px}
 /* the page at a stall of Hearthwick's stable (ui/horsepage.js; Session 3578): three horses side by side */
 .pn[data-panel="horse"] .pn-dim{-webkit-backdrop-filter:none;backdrop-filter:none;background:linear-gradient(90deg,rgba(7,4,2,0) 30%,rgba(7,4,2,.5))}

@@ -248,7 +248,8 @@ async function boot() {
       const al = G.ally;
       if (al && !al.dead && al.zone === G.zone) { for (const b of F) if (!b.dead && !b.adrift && b.zone === al.zone) apart(al, b); if (!p.dead && p.mode !== 'roll' && !p.water) al.shoulder(p, dt, apart); /* he is the one who gives way (Session 3769) */ }
     } else if (!G.started && G.cam.cut) { G.cam.cut.pos.x = tp.x + Math.sin(G.t * 0.04) * 14; G.cam.cut.pos.y = tp.y + Math.sin(G.t * 0.027) * 3; }
-    G.cam.update(real, p);
+    if (run && LATE.here) LATE.all.Titan.outside(p);   /* and nobody is within the giant when they are drawn (actors/titan.js; Session 4074) */
+    G.cam.update(real, p); if (LATE.here) LATE.all.Titan.eyed(p, camera);
     Play.update(run ? dt : 0, real);
     if (LATE.here) LATE.all.Sealing.update(run ? dt : 0);   /* the seal at the end of a great gate: after the hall's own waking, before the sky's light and the wind (game/sealmoment.js; Session 3913) */
     if (G.opening) G.opening.update(run ? dt : 0, real);

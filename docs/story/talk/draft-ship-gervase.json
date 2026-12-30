@@ -73,7 +73,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You’re not from the Crown. They’d have sent two."
+     "text": "You’re not from the Crown. They always send two people."
     }
    ],
    "does": [],
@@ -123,7 +123,7 @@
    "say": [
     {
      "when": "New",
-     "text": "We drew two of them. You can draw a gate very well from the deck. So of course somebody rowed in."
+     "text": "We got there. We drew two of them from the deck, and nobody was hurt. Then somebody wanted a closer look."
     }
    ],
    "does": [],
@@ -141,7 +141,7 @@
    "say": [
     {
      "when": "New",
-     "text": "A mast, a suit of sails and a rudder. And planks, but I’ve planks. I’ve had twenty-six years to season them."
+     "text": "A mast, a set of sails and a rudder. And planks, but I have the planks. They’ve had twenty-six years to dry."
     }
    ],
    "does": [
@@ -182,7 +182,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s a wreck on the sands north of here with three good ones standing in her. Take whichever the crab isn’t using."
+     "text": "There’s a wreck on the sands north of here, with three good masts still standing. A giant crab lives in it. Take whichever mast the crab isn’t using."
     }
    ],
    "does": [],
@@ -214,7 +214,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Thibault has them. He’s the garrison. All of it. He’s got my mainsail over the top of his tower to keep the rain off, and I’ve never had the legs to go up and say so."
+     "text": "Thibault has them. He’s the soldier who guards the town. There’s only one. He’s put my mainsail over the top of his tower to keep the rain off, and my legs are too old to go up and ask for it."
     }
    ],
    "does": [],
@@ -270,7 +270,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Under the old warehouse, where the boats went in. There’s a shelf, too high to reach. At seven, morning or evening, the tide will lift you to it. I had a ladder."
+     "text": "It’s under the old warehouse, where the boats used to go in, on a shelf too high to reach. Swim in at seven, morning or evening, and the tide will lift you up to it. I had a ladder."
     }
    ],
    "does": [],
@@ -302,7 +302,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I’ve cut the planks. They’ll keep. They’ve had the practice."
+     "text": "I’ve cut the planks. They can wait for the rest. They’re used to waiting."
     }
    ],
    "does": [],
@@ -360,7 +360,7 @@
    "say": [
     {
      "when": "New",
-     "text": "It never did anything else. That was the trouble."
+     "text": "It always did. That was the trouble with it."
     }
    ],
    "does": [],
@@ -423,7 +423,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Pity. It kept the boys off."
+     "text": "Pity. It kept the boys from climbing about on that wreck."
     }
    ],
    "does": [],
@@ -447,7 +447,7 @@
    "say": [
     {
      "when": "New",
-     "text": "He’s sewn a gutter in it. Look at that. That’s good work."
+     "text": "Thibault’s sewn a gutter in my sail, for the rain. Look at that. That’s good work."
     }
    ],
    "does": [
@@ -474,7 +474,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I could. I’d leave it. She’ll be the only ship on the coast that drains."
+     "text": "I could. I’d rather leave it in. She’ll be the only ship on the coast with a gutter."
     }
    ],
    "does": [],
@@ -498,7 +498,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Her name went with the old boards. I can put it back as it was, or you can tell me another."
+     "text": "Her name was on the old boards, and they’ve rotted. I can paint the same name again, or you can tell me a new one."
     }
    ],
    "does": [],
@@ -534,7 +534,7 @@
    "say": [
     {
      "when": "New",
-     "text": "I think it’s one letter at a time either way. I’m seventy-four. Short is kind."
+     "text": "I’m seventy-four, and I have to paint it one letter at a time. A short name would be kind."
     }
    ],
    "does": [],
@@ -569,7 +569,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s straight. Don’t tell me if it isn’t. There’s one post left holding her, and it’s yours to knock out."
+     "text": "That’s straight. Don’t tell me if it isn’t. There’s one post left holding her up. Knock it out, and she’ll slide into the water. That’s your job."
     }
    ],
    "does": [],
@@ -600,7 +600,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That’s a smith’s. Whose?"
+     "text": "That’s a smith’s hammer. Whose is it?"
     }
    ],
    "does": [],
@@ -636,7 +636,7 @@
    "say": [
     {
      "when": "New",
-     "text": "She’s dry. I’ve been round twice. I’ve nothing to do tomorrow."
+     "text": "She isn’t leaking. I’ve checked twice. So I’ve nothing to do tomorrow."
     }
    ],
    "does": [],
@@ -661,7 +661,7 @@
    "say": [
     {
      "when": "New",
-     "text": "No. I’ve been."
+     "text": "No. I’ve been to sea already."
     }
    ],
    "does": [],

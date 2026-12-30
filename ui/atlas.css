@@ -14,7 +14,7 @@
 .at-shapes .at-region.is-lit.is-far,.at-shapes .at-isle.is-lit:not(:first-child){fill:rgba(240,226,188,.4);stroke:rgba(64,36,12,.75)}
 .at-country{font:calc(var(--ms)*.033)/1 var(--display);letter-spacing:.08em;color:var(--rubric)}
 .at-country,.at-isle-name{animation:at-come .5s .25s both}
-.at-isle-name{font:calc(var(--ms)*.044)/1 var(--display);letter-spacing:.14em;animation:none}
+.at-isle-name{font:calc(var(--ms)*.03)/1 var(--display);letter-spacing:.08em;animation:none}
 @keyframes at-come{from{opacity:0}}
 .at-map .pn-marks{z-index:2}
 .at-tops{z-index:1}
