@@ -992,7 +992,7 @@ function shareOf(m, re) { const on = {}, w = new Float32Array(m.pos.length / 3);
 const YK = curve([[0, -0.009], [0.3, -0.012], [0.4, -0.013], [0.5, -0.007], [0.62, 0.003], [0.75, 0.012], [0.88, 0.015], [1, 0.012], [1.15, 0.006], [9, 0.004]]), YW = curve([[0, -0.008], [0.34, -0.01], [0.46, -0.011], [0.58, -0.006], [0.72, 0.003], [0.85, 0.008], [0.96, 0.006], [1.1, 0], [9, 0]]);   /* a man's, a woman's */
 export function yokeAt(p, s, head = 0) {
   if (s.child || head >= 1) return p; const y = p[1]; if (y < 1.385 || y > 1.61) return p;
-  const d = (s.woman ? YW : YK)(Math.abs(p[0]) / (0.2 * s.shoulders * (s.span || 1) * SHW))[1]; return [p[0], y + d * (1 - head) * (d > 0 ? sm(1.385, 1.47, y) : sm(1.42, 1.52, y)) * sm(1.61, 1.545, y), p[2]];
+  const d = (s.woman ? YW : YK)(Math.abs(p[0]) / (0.2 * (s.shoulders || 1) * (s.span || 1) * SHW))[1]; return [p[0], y + d * (1 - head) * (d > 0 ? sm(1.385, 1.47, y) : sm(1.42, 1.52, y)) * sm(1.61, 1.545, y), p[2]];
 }
 export function yoked(m, s) { if (s.child) return m; const H = shareOf(m, /^(head|jaw|lid|eye|brow|corn|lip|under)/); return shifted(m, (p, i) => yokeAt(p, s, H[i])); }
 
