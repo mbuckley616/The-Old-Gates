@@ -10,7 +10,7 @@ import { ACTIONS } from './mixed.js';   /* a power for each action (Session 3682
 
 /* level grass on the vale's south shore: nothing stands on it for thirty metres round, and the bay is sixty metres north */
 export const FIELD_AT = [600, 604, 0], HILL_AT = [2, 522, -0.79];
-const WEAPONS = [['iron_sword', 'Sword'], ['iron_greatsword', 'Greatsword'], ['iron_dagger', 'Dagger'], ['hunting_bow', 'Bow'], ['old_staff', 'Staff'], ['old_wand', 'Wand']];
+const WEAPONS = [['iron_sword', 'Sword'], ['iron_greatsword', 'Greatsword'], ['iron_greataxe', 'Great axe'], ['iron_maul', 'Maul'], ['iron_dagger', 'Dagger'], ['hunting_bow', 'Bow'], ['old_staff', 'Staff'], ['old_wand', 'Wand']];
 const NAME = { tine: 'Fire', uisce: 'Water', cloch: 'Stone', gaoth: 'Wind', scath: 'Shadow', solas: 'Light' }, KEYS = Object.keys(NAME);
 /* what each does with each kind of weapon, how it moves you, and its big act */
 const DOES = {

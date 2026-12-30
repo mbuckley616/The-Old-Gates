@@ -13,7 +13,7 @@ import { Air } from './glide-pose.js';   /* how loose a glider's body is (Sessio
 import { Hang } from './hang.js';   /* what hangs at the hip and on the back (Session 3686) */
 import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and what a weapon is carried in (Session 3688) */
 import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
-import { faced, swungAbout, newRoll, rolled, gripped } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
+import { faced, turnOf, swungAbout, newRoll, rolled, gripped } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
 import { forging } from './hammering.js';   /* a hammer brought down square (Session 3973) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
@@ -320,7 +320,8 @@ export class HumanAnim {
 
   // s: { x,y,z,yaw, vx,vz,vy, mode:'move'|'air'|'roll'|'dead'|'stagger', u, armed, block, action:{keys,t,two}|null, look:V3|null, gesture, fall }
   update(dt, s) {
-    this.live(dt, s);
+    /* a blow in which the whole body goes round once (`spin`, moves.js; Session 4078): only the drawing of it turns, feet and all, and where the body faces stays the player's */
+    const w = turnOf(s.action); if (w) { s.yaw += w; this.live(dt, s); s.yaw -= w; } else this.live(dt, s);
     /* getting up (actors/taken.js): from how the limp body lay to what the body is now asked to do, bone by bone */
     const f = this.from; if (!f) return;
     if (!(s.rise >= 0 && s.rise < 1) || this.rag) { this.from = null; return; }
