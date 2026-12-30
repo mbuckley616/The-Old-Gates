@@ -180,7 +180,7 @@ export class Player extends Actor {
   /* the ledge ahead that way, if there is one to take (MANTLE): where you would stand on it */
   ledge(yaw, reach = MANTLE.reach) {
     const z = Zones[this.zone], p = this.pos, dx = -Math.sin(yaw), dz = -Math.cos(yaw), M = MANTLE;
-    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; for (let k = 0.3; k <= reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); return g; };
+    const topAt = (d) => { const x = p.x + dx * d, zz = p.z + dz * d; let g = -1e9; z.pull = true; for (let k = 0.3; k <= reach + 0.11; k += 0.2) g = Math.max(g, z.groundAt(x, zz, p.y + k)); z.pull = false; return g; };   /* `pull`: the drawn edge of a floor is passed over for the floor (world/tops.js; Session 4085) */
     const top = topAt(M.probe), rise = top - p.y;
     if (rise <= M.step * M.probe || rise > reach || Math.abs(topAt(M.probe + 0.4) - top) > 0.5) return null;
     for (const h of [0.4, 1.0, 1.6]) for (const d of [0, 0.5, 1]) if (z.blocked(p.x + dx * M.probe * d, top + h, p.z + dz * M.probe * d)) return null;

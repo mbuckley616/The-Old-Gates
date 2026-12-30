@@ -53,7 +53,7 @@ function insideRing(e, x, z) {
   return c;
 }
 export class Zone {
-  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; this.shy = this.held = this.gone = false; this.fell = -1e9; }
+  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; this.shy = this.held = this.gone = this.pull = false; this.fell = -1e9; }
   _put(it, x0, z0, x1, z1) {
     it.id = this.n++;
     for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {

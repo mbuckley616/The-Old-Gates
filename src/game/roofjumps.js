@@ -9,7 +9,7 @@ export const roofJumps = ({ facing, seasoned }) => ({
   'roof-gate': { name: 'Roofs: on top of the Old Gate', hour: 11, at: [60, -440, Math.PI], y: 121.9, pitch: 0.24,
     what: 'A clear morning on top of the Old Gate’s front, over a hundred metres above its road, looking out over the whole vale. It had no top before, and two deep pits behind it. Walk back over it to the cliff, then run off the front and glide',
     say: 'The gate has a top now. Run off the front and glide.', setup: flier(seasoned) },
-  'roof-town': { name: 'Roofs: a chimney in Ironhaven', zone: 'ironhaven', hour: 11, at: facing(75.9, -108.1, 40, -90), y: 243.32, pitch: 0.2,
+  'roof-town': { name: 'Roofs: a chimney in Ironhaven', zone: 'ironhaven', hour: 11, at: facing(75.9, -108.1, 40, -90), y: 243.54, pitch: 0.2,
     what: 'A clear morning on top of a chimney in Ironhaven, over the roofs just inside the city wall. Jump to the roofs, to the wall’s stone teeth and the tops of its towers: all of them hold you now',
     say: 'Jump to any roof, tower or wall top. They all hold.', setup: flier(seasoned) },
 });
