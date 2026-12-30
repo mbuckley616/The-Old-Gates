@@ -1,7 +1,7 @@
 /* global THREE */
 /* What a Markman is (Session 4063; docs/lore_canon.md, section 2: "tall, broad, pale, ash-blond, grey-eyed, weathered young"). The one place that says so: how tall
    and how broad, what colour of skin, hair and eye, and how hair and beard are worn. A nation who row and cut timber: big in the shoulder, thick in the arm
-   and the leg, heavy through the middle (`mass`, actors/figure-shape.js) and nobody's joke. Most of them are no raiders. Whoever makes one of the Mark's people asks here, by one of two doors:
+   and the leg, deep in the chest and narrow at the waist (`mass`, actors/figure-shape.js: an athlete's body, never a fat one; Session 4116) and nobody's joke. Most of them are no raiders. Whoever makes one of the Mark's people asks here, by one of two doors:
      born: markman          on a row of LOOKS (ironhaven-folk-body.js), for whoever is made by `lookOf` and `dressed`: a crowd, a room's people, the watch, rowers
      bred(id, look, more)   for a look handed straight to `person`: answers { look, scale, o }, to be used as person(look, o) and as the animator's scale
    A person's own roll is by their id, so they are the same each time. `HIGH` is height against the player's, who is 1. The bodies' own blows, doors and seats go by the

@@ -989,7 +989,7 @@ function shareOf(m, re) { const on = {}, w = new Float32Array(m.pos.length / 3);
    low on it. The points of the shoulders are lifted two fingers, and the slope beside the neck let down by as much, so that the neck stands up out of a yoke that is nearly level. It is one rule of where
    a corner stands, for the skin, the coat, the mail and whatever lies on them alike, so what fitted fits; no bone moves, and nothing of the head's. A child's shoulders slope, and are left.
    Across from the neck (0) to the shoulder's joint (1), how far up: */
-const YK = curve([[0, -0.009], [0.3, -0.012], [0.4, -0.013], [0.5, -0.007], [0.62, 0.003], [0.75, 0.012], [0.88, 0.016], [1, 0.015], [1.2, 0.014], [9, 0.014]]), YW = curve([[0, -0.008], [0.34, -0.01], [0.46, -0.011], [0.58, -0.006], [0.72, 0.003], [0.85, 0.009], [1, 0.01], [1.2, 0.009], [9, 0.009]]);   /* a man's, a woman's */
+const YK = curve([[0, -0.009], [0.3, -0.012], [0.4, -0.013], [0.5, -0.007], [0.62, 0.003], [0.75, 0.012], [0.88, 0.015], [1, 0.012], [1.15, 0.006], [9, 0.004]]), YW = curve([[0, -0.008], [0.34, -0.01], [0.46, -0.011], [0.58, -0.006], [0.72, 0.003], [0.85, 0.008], [0.96, 0.006], [1.1, 0], [9, 0]]);   /* a man's, a woman's */
 export function yokeAt(p, s, head = 0) {
   if (s.child || head >= 1) return p; const y = p[1]; if (y < 1.385 || y > 1.61) return p;
   const d = (s.woman ? YW : YK)(Math.abs(p[0]) / (0.2 * s.shoulders * (s.span || 1) * SHW))[1]; return [p[0], y + d * (1 - head) * (d > 0 ? sm(1.385, 1.47, y) : sm(1.42, 1.52, y)) * sm(1.61, 1.545, y), p[2]];
@@ -1001,7 +1001,7 @@ export function yoked(m, s) { if (s.child) return m; const H = shareOf(m, /^(hea
    The bones stay where they are. The ribs and the back spread and the waist hardly does, with no belly before it; the shoulder, the upper arm, the forearm, the thigh and the calf are thick and the elbow,
    the wrist, the knee and the ankle are not. `m`: a Mesh or a Builder; both name their bones in one order. What is worn is made apart from the body and is asked in the same way (`worn`, world/ironhaven-folk-body.js) */
 const FM = curve([[0, 0, 0], [0.9, -0.03, 0.12], [0.98, -0.02, 0.11], [1.06, 0.04, 0.1], [1.12, 0.09, 0.1], [1.2, 0.18, 0.13], [1.28, 0.26, 0.17], [1.36, 0.27, 0.19], [1.43, 0.22, 0.16], [1.48, 0.17, 0.11], [1.515, 0.08, 0.05], [1.55, 0, 0], [2.4, 0, 0]]);   /* the trunk: [height, wider, deeper] */
-const FW = curve([[0, 0, 0], [0.9, 0.02, 0.12], [0.98, 0.03, 0.12], [1.06, 0.06, 0.08], [1.12, 0.09, 0.09], [1.2, 0.13, 0.1], [1.28, 0.18, 0.12], [1.36, 0.2, 0.12], [1.43, 0.24, 0.1], [1.48, 0.3, 0.07], [1.515, 0.12, 0.04], [1.55, 0, 0], [2.4, 0, 0]]);   /* a woman's */
+const FW = curve([[0, 0, 0], [0.9, 0.02, 0.12], [0.98, 0.03, 0.12], [1.06, 0.06, 0.08], [1.12, 0.09, 0.09], [1.2, 0.13, 0.1], [1.28, 0.18, 0.12], [1.36, 0.2, 0.12], [1.43, 0.2, 0.1], [1.48, 0.17, 0.07], [1.515, 0.08, 0.04], [1.55, 0, 0], [2.4, 0, 0]]);   /* a woman's */
 const LM = curve([[-0.1, 0.05, 0.03], [0.07, 0.05, 0.03], [0.14, 0.08, 0.08], [0.22, 0.2, 0.24], [0.33, 0.32, 0.36], [0.42, 0.25, 0.24], [0.5, 0.13, 0.13], [0.58, 0.18, 0.18], [0.7, 0.28, 0.3], [0.8, 0.24, 0.28], [0.88, 0.12, 0.2], [0.95, 0.05, 0.16], [2.4, 0.05, 0.16]]);
 const AM = curve([[0.8, 0.05], [0.9, 0.04], [0.98, 0.09], [1.06, 0.16], [1.11, 0.15], [1.165, 0.08], [1.21, 0.2], [1.28, 0.36], [1.34, 0.32], [1.41, 0.3], [1.46, 0.14], [1.5, 0.04], [2.4, 0]]);
 export function massed(m, s) {

@@ -12,6 +12,7 @@
 //   cowl    the colour of the roll of cloth at the neck on the new body (actors/figure.js)
 import { Cape } from './cape.js';
 import { lambert, mergeGeos } from '../render/shared.js';
+import { yokeAt } from './figure-shape.js';
 export const yokeMaterial = () => lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cloak-yoke' });
 
 const hx = (h) => new THREE.Color(h), mixc = (a, b, t) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
@@ -105,14 +106,14 @@ export const cloakOf = (spec) => (spec && typeof spec.cloak === 'string' && CLOA
    hangs from under its back edge (`pins`), from behind one shoulder round to behind the other, and widens as it falls
    (`flare`). All of it in the body's rest space: x across, y up, the back +z. */
 const NECK = [0, 1.5, 0.012], RIN = 0.074;
-function yokeShape(spec) {
-  const pk = spec.pauldron && !spec.mantle ? (spec.pauldronK || 1) : 0, bulk = (spec.bulk || 1);
-  const RX = (pk ? 0.2 + 0.09 * bulk * pk + 0.03 : 0.302) + (spec.metal ? 0.008 : 0), deep = Math.max(1, bulk) * (1 + 0.12 * (spec.mass || 0)) /* (a broad one's chest came through at the throat; Session 4102) */, RB = 0.168, RF = 0.142 * deep, hump = pk ? 0.04 + 0.04 * pk : 0.022;
+function yokeShape(spec, rig) {
+  const pk = spec.pauldron && !spec.mantle ? (spec.pauldronK || 1) : 0, bulk = (spec.bulk || 1), made = !!(rig.person || rig.defs), mass = spec.mass || 0;   /* (`made`: a body of figure-shape.js under it. What lies on its shoulders goes where they went (`yokeAt`) and is as broad as they are; the old build of rig.js keeps the one shape; Session 4116) */
+  const RX = (pk ? 0.2 + 0.09 * bulk * pk + 0.03 : 0.302) + (spec.metal ? 0.008 : 0) + (made ? Math.max(0, 0.2 * ((spec.shoulders || 1) * (spec.span || 1) - 1)) + 0.03 * mass : 0), deep = Math.max(1, bulk) * (1 + 0.12 * mass) /* (a broad one's chest came through at the throat; Session 4102) */, RB = 0.168 * (1 + 0.12 * mass), RF = 0.142 * deep, hump = pk ? 0.04 + 0.04 * pk : 0.022;
   /* a point of it: a round the neck from the front (0) by the left side to the back (PI) and on, t from the neck (0) to its edge (1) */
   const at = (a, t) => {
     const s = Math.sin(a), c = -Math.cos(a), side = s * s, R = Math.hypot(RX * s, (c > 0 ? RB : RF) * c), over = Math.max(0, Math.min(1, (t - 0.68) / 0.32)), r = RIN + (R - RIN) * (side > 0 ? Math.min(1, t / (1 - 0.32 * side)) : t);
     const drop = (0.1 + 0.06 * side) * Math.pow(t, 1.5 + 1.2 * side) + (c < 0 ? 0.02 * t * (1 - side) : 0) + 0.1 * side * over * over * (3 - 2 * over), lift = hump * side * Math.sin(Math.min(1, t * 1.25) * Math.PI) ;
-    return [NECK[0] + s * r, NECK[1] + 0.012 - drop + lift, NECK[2] + c * r];
+    const p = [NECK[0] + s * r, NECK[1] + 0.012 - drop + lift, NECK[2] + c * r]; if (!made) return p; const q = yokeAt(p, { child: spec.child, woman: spec.woman, shoulders: spec.shoulders || 1, span: spec.span }); if (q[1] < p[1]) q[1] = p[1]; return q;   /* (up with the shoulder; where the trapezius came down it stays over it) */
   };
   /* how much of a point is the upper arm's: none by the neck, three quarters at the shoulder's point */
   const armW = (x) => { const k = Math.min(1, Math.max(0, (Math.abs(x) - 0.14) / 0.12)); return 0.75 * k * k * (3 - 2 * k); };
@@ -121,7 +122,7 @@ function yokeShape(spec) {
 /* what holds it shut at the throat, by the cloak: a round pin, a cord, two toggles or a knot of its own cloth */
 const CLASP = { blue: 'pin', sack: 'knot', hide: 'toggles', striped: 'cord', check: 'pin', fur: 'toggles', crimson: 'pin', moth: 'cord', feather: 'cord', ember: 'pin', rings: 'pin' };
 function yoke(rig, spec, k, colourAt) {
-  const { at, armW } = yokeShape(spec), NA = 40, NT = 7, pos = [], col = [], idx = [], si = [], sw = [], sk = rig.mesh.skeleton, B = (n) => sk.bones.indexOf(rig.bones[n]);
+  const { at, armW } = yokeShape(spec, rig), NA = 40, NT = 7, pos = [], col = [], idx = [], si = [], sw = [], sk = rig.mesh.skeleton, B = (n) => sk.bones.indexOf(rig.bones[n]);
   const bc = B('chest'), bl = B('armL'), br = B('armR'), c = new THREE.Color();
   const put = (p, hex, w) => { pos.push(p[0], p[1], p[2]); c.set(hex); col.push(c.r, c.g, c.b); const wa = w === undefined ? armW(p[0]) : w; si.push(bc, p[0] < 0 ? bl : br, 0, 0); sw.push(1 - wa, wa, 0, 0); return pos.length / 3 - 1; };
   for (let j = 0; j <= NT; j++) for (let i = 0; i <= NA; i++) {
@@ -149,7 +150,7 @@ function yoke(rig, spec, k, colourAt) {
 /* the cloak a body's look asks for, or null for a body that wears none */
 export function cloakFor(rig, spec) {
   const k = cloakOf(spec); if (!k) return null;
-  const cut = CUT[k.hem] || CUT.straight, { at, armW } = yokeShape(spec), A0 = 0.6 * Math.PI, A1 = 1.4 * Math.PI, pins = [];
+  const cut = CUT[k.hem] || CUT.straight, { at, armW } = yokeShape(spec, rig), A0 = 0.6 * Math.PI, A1 = 1.4 * Math.PI, pins = [];
   /* six columns of cloth, from behind the left shoulder round the back to behind the right, each hung just under the yoke's edge */
   for (let i = 0; i < 6; i++) { const a = A0 + (A1 - A0) * i / 5, p = at(a, 0.96); p[1] -= 0.004; pins.push({ p, w: armW(p[0]), arm: p[0] < 0 ? 'armL' : 'armR' }); }
   /* and it is sewn on under the yoke all along that edge, a finger in from it and a little below (cape.js, `lay`; Session 3701) */
