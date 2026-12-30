@@ -10,7 +10,7 @@
 import * as Land from './land.js';
 import { insidePrism } from './collide.js';
 
-const OVER = 1.2, UP = 0.35, LEAST = 0.03, HELD = 0.3, LIP = 0.02, TILE = 4;
+const OVER = 1.2, UP = 0.35, LEAST = 0.03, HELD = 0.3, LIP = 0.02, TILE = 4, ROOM = 1.7, BESIDE = 0.7 /* (as far as a pull carries a body on to what it takes: MANTLE.probe, actors/player.js) */, EDGE = 2;
 export const NOT = /snow$|slide|cracks|water|\bsea$|sea:isle|sea:far|sea:ring|foam|smoke|glow|flame|fire|spark|lamp|dressing|trim|masts|wake|folk|oar|flag|banner|cloth|rag|sail|hull|roll|ship|boat|rope|chain|wheel|hoist|reel|lift|cage|tub|drum|crank|load|leaf|hang|balls|point|grass|flora|\btree|pine|far$|life|paving|:crowns?$|:hedges|:ivy|:vines|:cedars|:roses|:crops|:lavender|:plants|:greens?\b|:yew|:coals|:olive|:orange|:fig|:plane:|:cypress|thorn$|:ring$|:arm$|:raft|:barge|:hammer$|^nests|^lid$/i;
 
 export function* topSteps(g, zone, { not = null, skip = null, land = Land.heightAt, frame = null } = {}) {
@@ -28,18 +28,18 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
       let x = A[j0], y = A[j0 + 1], z = A[j0 + 2]; const ax = e0x * x + e4 * y + e8 * z + tx, ay = e1x * x + e5 * y + e9 * z + ty, az = e2x * x + e6 * y + e10 * z + tz;
       x = A[j1]; y = A[j1 + 1]; z = A[j1 + 2]; const bx = e0x * x + e4 * y + e8 * z + tx, by1 = e1x * x + e5 * y + e9 * z + ty, bz = e2x * x + e6 * y + e10 * z + tz;
       x = A[j2]; y = A[j2 + 1]; z = A[j2 + 2]; const cx = e0x * x + e4 * y + e8 * z + tx, cy = e1x * x + e5 * y + e9 * z + ty, cz = e2x * x + e6 * y + e10 * z + tz;
-      const ux = bx - ax, uy = by1 - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
+      const ux = bx - ax, uy = by1 - ay, uz = bz - az, vx = cx - ax, vy = cy - ay, vz = cz - az; let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx; const down = ny < 0;
       const l = Math.sqrt(nx * nx + ny * ny + nz * nz); if (l < LEAST * 2 || Math.abs(ny) < UP * l || (ay < OVER && by1 < OVER && cy < OVER)) continue;
       const mx = (ax + bx + cx) / 3, my = (ay + by1 + cy) / 3, mz = (az + bz + cz) / 3;
       q[0] = ax; q[1] = ay; q[2] = az; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; q[3] = cx; q[4] = cy; q[5] = cz; q[6] = bx; q[7] = by1; q[8] = bz; } else { q[3] = bx; q[4] = by1; q[5] = bz; q[6] = cx; q[7] = cy; q[8] = cz; }   /* (every material is drawn from both sides, and some tops are laid face down) */
       /* asked at places spread over it, one about every two metres along its longest side and across from it (a wide face is held in one part and not in another), a little in from its edges */
       let o = 0, far = 0; for (let k = 0; k < 9; k += 3) { const j = (k + 3) % 9, d = Math.hypot(q[j] - q[k], q[j + 1] - q[k + 1], q[j + 2] - q[k + 2]); if (d > far) { far = d; o = k; } }
-      const o1 = (o + 3) % 9, o2 = (o + 6) % 9, wide = l / far, one = far < 0.9, KU = one ? 0 : Math.min(60, Math.ceil(far / 2)), KV = one ? 0 : Math.min(60, Math.max(1, Math.ceil(wide / 2))), e0 = one ? 1 / 3 : Math.min(0.12, 0.3 / far); let bare = false;
+      const o1 = (o + 3) % 9, o2 = (o + 6) % 9, wide = l / far, one = far < 0.9, KU = one ? 0 : Math.min(60, Math.ceil(far / 2)), KV = one ? 0 : Math.min(60, Math.max(1, Math.ceil(wide / 2))), e0 = one ? 1 / 3 : Math.min(0.12, 0.3 / far), at = down ? [] : null; let bare = false, edge = false;   /* `at`: for one that looks down, every place where nothing holds */
       for (let v = 0; v <= KV && !bare; v++) { const s2 = one ? 1 / 3 : Math.min(0.12, 0.3 / wide) + v / KV * (1 - Math.min(0.12, 0.3 / wide) - 2 * e0), run = 1 - s2 - 2 * e0, n = one ? 0 : Math.max(1, Math.ceil(KU * run)); for (let u = 0; u <= n && !bare; u++) {
-        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; bare = !holds(x, z, y) && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0)));
-      } }
-      if (!bare || (skip && skip(mx, my, mz, m.name))) continue;
-      T.push([m, Float64Array.from(q), nx / ny, nz / ny, l / 2]);
+        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; const by = holds(x, z, y), no = !by && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0))); if (by === EDGE) edge = true; if (no && down) at.push(x, y, z); else bare = no;
+      } }
+      const lay = down ? at.length > 0 : bare; if (!(lay || edge) || (skip && skip(mx, my, mz, m.name))) continue;
+      T.push([m, Float64Array.from(q), nx / ny, nz / ny, l / 2, at, !lay]);
     }
   }
   clock.push(performance.now()); yield;
@@ -53,10 +53,25 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
     area += ar; const s = by[name] || (by[name] = [0, 0]); s[0]++; s[1] += ar;
   }
   clock.push(performance.now()); yield;
-  for (const [k, b] of bins) {
-    square(zone, P, own, g, ((k % 1024) - 512 + 0.5) * TILE, (Math.floor(k / 1024) - 512 + 0.5) * TILE, Int32Array.from(b)); laid++; if (++todo > 1500) { todo = 0; yield; }
+  /* a face that looks down and has next over it, wherever it is bare and with no room for a body between, one that looks up is the underside of a thing, and is not laid: a joist's was a floor inside the
+     ceiling, where the inn's camera met it, and one who pulled himself up by a stair's stub came to stand in the stone. (One with nothing over it, or with another that looks down, is a top drawn face down.) */
+  const under = new Uint8Array(T.length), near = new Map(), spots = []; let unders = 0;
+  for (let i = 0; i < T.length; i++) { const at = T[i][5]; if (at) for (let k = 0; k < at.length; k += 3) { const o = { i, x: at[k], y: at[k + 1], z: at[k + 2], up: ROOM, down: ROOM }, c = (Math.floor(o.z) + 2048) * 4096 + Math.floor(o.x) + 2048, l = near.get(c); spots.push(o); if (l) l.push(o); else near.set(c, [o]); } }
+  if (spots.length) for (let i = 0; i < T.length; i++) {
+    const t = T[i][1], down = !!T[i][5], q = i * 12, c0 = Math.floor(Math.min(t[0], t[3], t[6]) - LIP), c1 = Math.floor(Math.max(t[0], t[3], t[6]) + LIP), d0 = Math.floor(Math.min(t[2], t[5], t[8]) - LIP), d1 = Math.floor(Math.max(t[2], t[5], t[8]) + LIP);
+    for (let d = d0; d <= d1; d++) for (let c = c0; c <= c1; c++) { const l = near.get((d + 2048) * 4096 + c + 2048); if (++todo > 20000) { todo = 0; yield; } if (l) { todo += l.length; for (const o of l) {
+      const h = P[q] * o.x + P[q + 1] * o.z + P[q + 2] - o.y; if (h > LIP && h < (down ? o.down : o.up) && P[q + 3] * o.x + P[q + 4] * o.z + P[q + 5] >= -LIP && P[q + 6] * o.x + P[q + 7] * o.z + P[q + 8] >= -LIP && P[q + 9] * o.x + P[q + 10] * o.z + P[q + 11] >= -LIP) { if (down) o.down = h; else o.up = h; }
+    } } }
   }
-  clock.push(performance.now()); return (topSteps.last = { clock, laid, faces: T.length, asks, area, by });   /* for a check */
+  for (let i = 0; i < T.length; i++) if (T[i][5] || T[i][6]) under[i] = 1;   /* (an edge is not laid either, but what it covers is under it) */
+  for (const o of spots) if (!(o.up < ROOM && o.up < o.down + LIP)) under[o.i] = 0;
+  for (let i = 0; i < T.length; i++) unders += under[i];
+  clock.push(performance.now()); yield;
+  for (const [k, b] of bins) {
+    const top = b.filter((o) => !under[o / 12]); if (!top.length) continue;
+    square(zone, P, own, g, ((k % 1024) - 512 + 0.5) * TILE, (Math.floor(k / 1024) - 512 + 0.5) * TILE, Int32Array.from(top)); laid++; if (++todo > 1500) { todo = 0; yield; }
+  }
+  clock.push(performance.now()); return (topSteps.last = { clock, laid, faces: T.length, unders, asks, area, by });   /* for a check */
 }
 /* whether a place is inside something solid, as `blocked` (collide.js) finds it, with the squares found by a number and not by a name */
 function solids(zone) {
@@ -71,10 +86,14 @@ function solids(zone) {
 function holder(zone) {
   const by = new Map(); let last = -1, r = null; return (x, z, y) => {
     const cx = Math.floor(x / 8), cz = Math.floor(z / 8), k = (cz + 512) * 1024 + cx + 512;
-    if (k !== last) { last = k; r = by.get(k); if (!r) { const X = (cx + 0.5) * 8, Z = (cz + 0.5) * 8; by.set(k, r = [...zone.floorsBy(x, z, 0), ...zone.floorsBy(x, z, 1)].filter((f) => { const dx = X - f.x, dz = Z - f.z; return Math.abs(dx * f.c - dz * f.s) < f.hx + 5.7 && Math.abs(dx * f.s + dz * f.c) < f.hz + 5.7; })); } }
+    if (k !== last) { last = k; r = by.get(k); if (!r) { const X = (cx + 0.5) * 8, Z = (cz + 0.5) * 8; by.set(k, r = [...zone.floorsBy(x, z, 0), ...zone.floorsBy(x, z, 1)].filter((f) => { const dx = X - f.x, dz = Z - f.z; return Math.abs(dx * f.c - dz * f.s) < f.hx + 5.7 + BESIDE && Math.abs(dx * f.s + dz * f.c) < f.hz + 5.7 + BESIDE; })); } }
     for (let i = 0; i < r.length; i++) {
       const f = r[i], fy = f.y, flat = typeof fy !== 'function'; if (flat && (fy < y - HELD || fy > y + (f.high ? 0.8 : 1.35))) continue; const dx = x - f.x, dz = z - f.z, lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
-      if (Math.abs(lx) > f.hx || Math.abs(lz) > f.hz || (f.in && !f.in(lx, lz, y + 0.05))) continue; const h = flat ? fy : f.y(lx, lz); if (h >= y - HELD && (f.high ? h <= y + 0.15 || (h > y + 0.52 && h <= y + 0.8) : h <= y + 1.35)) return true;
+      const ox = Math.abs(lx) - f.hx, oz = Math.abs(lz) - f.hz;
+      if (ox > 0 || oz > 0) {   /* beside it, and a little under it: the broken edge of that floor, or its trim. An upper floor is not stepped up on to from there, so one who pulled himself up on to the edge stood under the floor he was going to and slipped off (Greywatch's roof): the edge is left as it was, and the pull goes on to the floor */
+        if (!f.high || ox > BESIDE || oz > BESIDE || (ox > 0 && oz > 0 && ox * ox + oz * oz > BESIDE * BESIDE)) continue; const ex = Math.max(-f.hx, Math.min(f.hx, lx)), ez = Math.max(-f.hz, Math.min(f.hz, lz)), h = flat ? fy : f.y(ex, ez); if (h > y + 0.1 && h <= y + 0.5 && (!f.in || f.in(ex, ez, h))) return EDGE; continue;
+      }
+      if (f.in && !f.in(lx, lz, y + 0.05)) continue; const h = flat ? fy : f.y(lx, lz); if (h >= y - HELD && h <= y + (f.high ? 0.8 : 1.35)) return true;   /* (one from 0.15 to 0.52 over it too: the face is then the underside of what the floor lies on, or is shut in under it. Until then a stair's stub in Greywatch was held at its top and again at its underside, and a pull took the lower) */
     }
     return false;
   };
