@@ -34,10 +34,10 @@ export function* topSteps(g, zone, { not = null, skip = null, land = Land.height
       q[0] = ax; q[1] = ay; q[2] = az; if (ny < 0) { nx = -nx; ny = -ny; nz = -nz; q[3] = cx; q[4] = cy; q[5] = cz; q[6] = bx; q[7] = by1; q[8] = bz; } else { q[3] = bx; q[4] = by1; q[5] = bz; q[6] = cx; q[7] = cy; q[8] = cz; }   /* (every material is drawn from both sides, and some tops are laid face down) */
       /* asked at places spread over it, one about every two metres along its longest side and across from it (a wide face is held in one part and not in another), a little in from its edges */
       let o = 0, far = 0; for (let k = 0; k < 9; k += 3) { const j = (k + 3) % 9, d = Math.hypot(q[j] - q[k], q[j + 1] - q[k + 1], q[j + 2] - q[k + 2]); if (d > far) { far = d; o = k; } }
-      const o1 = (o + 3) % 9, o2 = (o + 6) % 9, wide = l / far, one = far < 0.9, KU = one ? 0 : Math.min(60, Math.ceil(far / 2)), KV = one ? 0 : Math.min(60, Math.max(1, Math.ceil(wide / 2))), e0 = one ? 1 / 3 : Math.min(0.12, 0.3 / far), at = down ? [] : null; let bare = false, edge = false, lay = false;   /* `at`: for one that looks down, every place where nothing holds, and no more than an edge's */
+      const o1 = (o + 3) % 9, o2 = (o + 6) % 9, wide = l / far, one = far < 0.9, KU = one ? 0 : Math.min(60, Math.ceil(far / 2)), KV = one ? 0 : Math.min(60, Math.max(1, Math.ceil(wide / 2))), e0 = one ? 1 / 3 : Math.min(0.12, 0.3 / far), at = down ? [] : null; let bare = false, edge = false, lay = false;   /* `at`: for one that looks down, every place where nothing holds */
       for (let v = 0; v <= KV && !bare; v++) { const s2 = one ? 1 / 3 : Math.min(0.12, 0.3 / wide) + v / KV * (1 - Math.min(0.12, 0.3 / wide) - 2 * e0), run = 1 - s2 - 2 * e0, n = one ? 0 : Math.max(1, Math.ceil(KU * run)); for (let u = 0; u <= n && !bare; u++) {
-        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; const by = holds(x, z, y), no = !by && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0))); if (by === EDGE) edge = true; if (!down) bare = no; else if (no || by === EDGE) { at.push(x, y, z); lay = lay || no; }
-      } }
+        const s1 = e0 + (one ? 0 : run * u / n), s0 = 1 - s1 - s2; x = s0 * q[o] + s1 * q[o1] + s2 * q[o2]; y = s0 * q[o + 1] + s1 * q[o1 + 1] + s2 * q[o2 + 1]; z = s0 * q[o + 2] + s1 * q[o1 + 2] + s2 * q[o2 + 2]; if (y < OVER || y <= H(x, z) + OVER) continue; todo += 2; asks++; const by = holds(x, z, y), no = by !== true && !within(x, z, y + 0.5) && (plain(x, z) || (zone.groundAt(x, z, y + 0.05) < y - HELD && !zone.blocked(x, y + 0.5, z, 0))); if (no) { if (down) at.push(x, y, z); if (by === EDGE) edge = true; else if (down) lay = true; else bare = true; }
+      } }
       lay = lay || bare; if (!(lay || edge) || (skip && skip(mx, my, mz, m.name))) continue;
       T.push([m, Float64Array.from(q), nx / ny, nz / ny, l / 2, at, !lay]);
     }
@@ -87,16 +87,16 @@ function holder(zone) {
   const by = new Map(); let last = -1, r = null; return (x, z, y) => {
     const cx = Math.floor(x / 8), cz = Math.floor(z / 8), k = (cz + 512) * 1024 + cx + 512;
     if (k !== last) { last = k; r = by.get(k); if (!r) { const X = (cx + 0.5) * 8, Z = (cz + 0.5) * 8; by.set(k, r = [...zone.floorsBy(x, z, 0), ...zone.floorsBy(x, z, 1)].filter((f) => { const dx = X - f.x, dz = Z - f.z; return Math.abs(dx * f.c - dz * f.s) < f.hx + 5.7 + BESIDE && Math.abs(dx * f.s + dz * f.c) < f.hz + 5.7 + BESIDE; })); } }
-    for (let i = 0; i < r.length; i++) {
+    let edge = false; for (let i = 0; i < r.length; i++) {
       const f = r[i], fy = f.y, flat = typeof fy !== 'function'; if (flat && (fy < y - HELD || fy > y + (f.high ? 0.8 : 1.35))) continue; const dx = x - f.x, dz = z - f.z, lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
       const ox = Math.abs(lx) - f.hx, oz = Math.abs(lz) - f.hz;
       if (ox > 0 || oz > 0) {   /* beside it, and a little under it: the broken edge of that floor, or its trim. It is laid, and holds who lands on it; but an upper floor is not stepped up on to from there, and one who pulled himself up on
          to the edge stood under the floor he was going to, and slipped off (Greywatch's roof). So a pull passes it over for the floor, as it did before the edge was laid: `zone.pull`, which `ledge` sets (actors/player.js) */
-        if (!f.high || ox > BESIDE || oz > BESIDE || (ox > 0 && oz > 0 && ox * ox + oz * oz > BESIDE * BESIDE)) continue; const ex = Math.max(-f.hx, Math.min(f.hx, lx)), ez = Math.max(-f.hz, Math.min(f.hz, lz)), h = flat ? fy : f.y(ex, ez); if (h > y + 0.1 && h <= y + 0.5 && (!f.in || f.in(ex, ez, h))) return EDGE; continue;
+        if (!f.high || ox > BESIDE || oz > BESIDE || (ox > 0 && oz > 0 && ox * ox + oz * oz > BESIDE * BESIDE)) continue; const ex = Math.max(-f.hx, Math.min(f.hx, lx)), ez = Math.max(-f.hz, Math.min(f.hz, lz)), h = flat ? fy : f.y(ex, ez); if (h > y + 0.1 && h <= y + 0.5 && (!f.in || f.in(ex, ez, h))) edge = EDGE; continue;
       }
       if (f.in && !f.in(lx, lz, y + 0.05)) continue; const h = flat ? fy : f.y(lx, lz); if (h >= y - HELD && h <= y + (f.high ? 0.8 : 1.35)) return true;   /* (one from 0.15 to 0.52 over it too: the face is then the underside of what the floor lies on, or is shut in under it. Until then a stair's stub in Greywatch was held at its top and again at its underside, and a pull took the lower) */
     }
-    return false;
+    return edge;
   };
 }
 /* A solid that was given no top is a column up to the sky: one who came down on the roof of a house was put off it by nothing they could see (the vale's houses, its oratory, the den, the gate:
