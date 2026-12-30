@@ -38,8 +38,30 @@ he fixes when he plays. Its first two sessions were run by hand
 on 16 Dec (Sessions 3270 and 3271). On the control room it has the *Story* tab, a row under *Team* and one card a
 session.
 
+## Who works, and how many (Michael, 30 Dec 2026)
+**Eight sessions at once at the most, the lead and any scheduled run among them. Eight is a ceiling, not a target:** a seat with no ready brief stays empty. Provisional: five Opus and three Sonnet, looked at again after the trial in [sonnet.md](sonnet.md).
+
+| Seat | Model | Owns |
+|---|---|---|
+| Lead | Opus | what is built next, the briefs, the review against them, the order things land in, Michael's cards |
+| Places | Opus | how a place is laid out, its light and its look; new buildings and kits |
+| Bodies | Opus | new people, creatures, clothes and weapons, and how they move and sound |
+| Systems | Opus | rules, the save, the renderer, loading, anything two areas share |
+| Play | Opus | fights, encounters, quests from approved words. The writers' room or the critic sits here on its day |
+| Building, two seats | Sonnet | what an Opus session has decided: dressing from a plan, rooms from a kit, wiring |
+| Checks | Sonnet | reds, audits, measures, mends whose cause is known |
+
+**What the lead does**
+- **Reads the meter before a round** (`docs/ops/usage-baseline.md`, "The rule for a round"), and starts what fits it.
+- **Writes a brief before it starts a session**, in under a page: the one thing, why, its files, what is decided and what is open, *Done when*, the seat. It looks up what the helper would have to look for, once, and writes down the answer: the backlog's words, the module, the entry.
+- **One session, one task.** New work is a new session. It sends a session back only what that session just built, within the hour.
+- **Reviews from the pull request**: its body, its pictures on one sheet, its `gate`. A diff is read by a subagent told what to look for, never through by the lead.
+- **Watches landings with one query** (`gh pr list --json number,title,isDraft,mergeable,statusCheckRollup`), when told something is ready and otherwise no oftener than every twenty minutes. It lets a region's pull requests in one or two at a time.
+- **Begins afresh each round.** What the next lead must know is in the closing session's devlog, with a table of what each session cost; a lead that has run for days is the dearest seat there is.
+- **Stops work that has outgrown its brief**, and does not send two sessions to find out the same thing.
+
 ## How they are made
-CLAUDE.md already holds what every routine shares ("A routine's run": the freeze, overlap, numbering, one branch and one
+`docs/rules/routines.md` holds what every routine shares ("A routine's run": the freeze, overlap, numbering, one branch and one
 PR, asking, stuck). A prompt holds only its role, its files, its order of work and what its sessions owe. Each is about
 600 words; the old game's ran to 4,000.
 
@@ -98,7 +120,7 @@ After a week, at his word and if the prompts have held, the systems builder woul
 "i still want a control room absolutely." A new and smaller one, built in Session 3163 (`tools/control-room/`, with its
 `README.md`). It keeps an address of its own, and the old game's page stays as it was on 7 Dec, a record (the session had
 picked the old address; he tapped the other). The critic fills it in once a day and each builder writes its part at the
-start and end of its run (CLAUDE.md, "The control room", since Session 3164). Pull request 2589 is merged (9 Dec). What is left of his about the
+start and end of its run (`docs/rules/routines.md`, "The control room", since Session 3164). Pull request 2589 is merged (9 Dec). What is left of his about the
 team: the systems builder's switch-on.
 
 ## Before anything is switched on

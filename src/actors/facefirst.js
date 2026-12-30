@@ -7,17 +7,21 @@
 import { sampleMove } from './anim.js';
 import { clamp, smooth } from '../core/util.js';
 
-const V3 = THREE.Vector3, _h = new V3(), _d = new V3(), _h2 = new V3(), _d2 = new V3(), _v = new V3(), O = {}, TRACKS = new WeakMap();
+const V3 = THREE.Vector3, _h = new V3(), _d = new V3(), _h2 = new V3(), _d2 = new V3(), _v = new V3(), _p = new V3(), O = {}, TRACKS = new WeakMap();
 const N = 9, STEP = 0.012, HEAD = 0.67;
 /* the kinds of thing that have a face, 1, and those with an edge to each side, 2, of which either may go first (Session 4034) */
-const ONE = /(axe|wedge|mace|hammer|castoff|falchion|knife|cleaver)$/, TWO = /(sword|crownlong|blade|dagger|great|rusty)$/;
+const ONE = /(axe|wedge|mace|hammer|castoff|falchion|knife|cleaver)$/, TWO = /(sword|crownlong|blade|dagger|great|rusty|maul)$/;
 export const faced = (it) => { const u = it.userData; if (u.faced === undefined) u.faced = u.across || ONE.test(u.kind || '') ? 1 : TWO.test(u.kind || '') ? 2 : 0; return u.faced; };
+/* how far round a blow has turned the body at `t`, in radians to the left, and nothing once it has come all the way (`spin`, game/moves.js; Session 4078) */
+const spun = (S, t) => Math.PI * 2 * smooth(S[0], S[1], t);
+export const turnOf = (A) => { const S = A && A.def && A.def.spin; return S && A.t > S[0] && A.t < S[1] ? spun(S, A.t) : 0; };
 /* the axis at `N` moments of a blow's window. A moment where the head hardly crosses its haft (a thrust) has little say beside its neighbours */
-function track(keys, hit, lunge) {
+function track(keys, hit, lunge, spin) {
   const by = TRACKS.get(keys); if (by && by.a === hit[0]) return by; const raw = [], out = { a: hit[0], ax: [], k: 0 };
   for (let i = 0; i < N; i++) {
     const t = hit[0] + (hit[1] - hit[0]) * i / (N - 1); sampleMove(keys, t - STEP, _h, _d, O); sampleMove(keys, t + STEP, _h2, _d2, O);
     _v.copy(_h2).addScaledVector(_d2, HEAD).sub(_h).addScaledVector(_d, -HEAD).multiplyScalar(0.5 / STEP); if (lunge && t >= lunge[0] && t < lunge[1]) _v.z -= lunge[2] / (lunge[1] - lunge[0]);
+    if (spin) { const w = (spun(spin, t + STEP) - spun(spin, t - STEP)) / (2 * STEP); _p.copy(_h2).addScaledVector(_d2, HEAD); _v.x += w * _p.z; _v.z -= w * _p.x; }   /* and the body's own turn carries the head round */
     raw.push(new V3().crossVectors(_d.add(_d2).normalize(), _v));
   }
   out.k = smooth(5, 9, raw.reduce((s, q) => s + q.length(), 0) / N);   /* (a thrust has no face to put first) */
@@ -27,7 +31,7 @@ function track(keys, hit, lunge) {
 /* how much of the hand is the blow's own at `A.t`, 0 to 1, and in `axis` the line it is swung about, in the body's own frame */
 export function swungAbout(A, axis) {
   const d = A.def, h = d && d.hit; if (!h || d.noHit || !A.keys) return 0;
-  const T = track(A.keys, h, d.lunge), u = clamp((A.t - h[0]) / (h[1] - h[0]), 0, 1) * (N - 1), i = Math.min(N - 2, Math.floor(u)); axis.copy(T.ax[i]).lerp(T.ax[i + 1], u - i).normalize();
+  const T = track(A.keys, h, d.lunge, d.spin), u = clamp((A.t - h[0]) / (h[1] - h[0]), 0, 1) * (N - 1), i = Math.min(N - 2, Math.floor(u)); axis.copy(T.ax[i]).lerp(T.ax[i + 1], u - i).normalize();
   return T.k * smooth(0, h[0] * 0.75, A.t) * (1 - smooth(h[1] + (d.dur - h[1]) * 0.25, d.dur - (d.dur - h[1]) * 0.12, A.t));
 }
 /* The roll of a weapon about its own length, kept from one frame to the next in the body's own space (Session 4034). `y`: the way its face looked, `b`: the way it pointed. Where a haft comes

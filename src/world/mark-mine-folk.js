@@ -72,7 +72,7 @@ export function* folk(g) { for (const o of WHO) { crew.push(new Miner(o, g)); yi
 /* a piece's price in gold, paid when it is made. The dearest things there are (his note, 29 Dec 2026: "way more expensive"; Session 4053): ten times the first draft's. A sword is a horse and a half, and a whole set
    with sword and shield 10,800. Nobody makes one to sell: what a shop gives is under it (`WORTH`, game/metals.js). And each is ONE captain's token and ONE shard (his A on #3630; Session 4103), struck by you (mark-anvil.js).
    A shard that breaks costs `ANOTHER`, and never another captain */
-export const PRICE = { sword: 1800, greatsword: 2600, axe: 1800, mace: 1800, dagger: 1200, bow: 1800, staff: 1800, wand: 1200, shield: 2000, plate: 2800, helm: 1600, gauntlets: 1200, greaves: 1400 }, ANOTHER = 400;
+export const PRICE = { sword: 1800, greatsword: 2600, greataxe: 2600, maul: 2600, axe: 1800, mace: 1800, dagger: 1200, bow: 1800, staff: 1800, wand: 1200, shield: 2000, plate: 2800, helm: 1600, gauntlets: 1200, greaves: 1400 }, ANOTHER = 400;
 const SHARD = 'adamant_shard', gold = (n) => n.toLocaleString('en-GB') + ' gold', named = (k) => ITEMS['adamant_' + k].name.replace('Adamant ', '').toLowerCase(), many = (k) => (k === 'gauntlets' || k === 'greaves'), a = (k) => (many(k) ? 'your ' : k === 'axe' ? 'an ' : 'a ') + named(k);
 let last = 'sword', next = null, glass = false;
 /* struck and whole: the token is spent, the shard is gone into it, and she is paid */
@@ -106,7 +106,7 @@ TALK.mark_breaker = { name: 'The breaker', title: 'At the bench', root: () => { 
   use: ['Nobody knows. Ask anybody down here, and they’ll tell you nobody knows, and then they’ll tell you what they think.', [bye]],
   choose: ['What’s it to be?', [['Something with an edge.', 'edge'], ['Something heavy.', 'heavy'], ['A bow, a staff or a wand.', 'far'], ['Something to wear.', 'wear'], bye]],
   edge: ['Long, short, or stupid?', [row('sword'), row('dagger'), row('greatsword'), back]],
-  heavy: ['That I can do with my eyes shut. I have done.', [row('axe'), row('mace'), row('shield'), back]],
+  heavy: ['That I can do with my eyes shut. I have done.', [row('axe'), row('mace'), row('greataxe'), row('maul'), row('shield'), back]],
   far: ['I only do the green bits. The rest’s pine and patience.', [row('bow'), row('staff'), row('wand'), back]],
   wear: ['Don’t scratch your nose in it.', [row('plate'), row('helm'), row('gauntlets'), row('greaves'), back]],
   /* what a bad blow costs, before the first of them */

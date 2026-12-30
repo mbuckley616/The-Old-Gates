@@ -503,6 +503,18 @@
      "does": []
     },
     {
+     "label": "Great Axe: 2,600 gold.",
+     "to": "sure",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Maul: 2,600 gold.",
+     "to": "sure",
+     "when": "",
+     "does": []
+    },
+    {
      "label": "Shield: 2,000 gold.",
      "to": "sure",
      "when": "",

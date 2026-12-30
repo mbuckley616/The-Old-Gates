@@ -40,7 +40,7 @@ const ROOM = {
 };
 
 export const SET = ['adamant_sword', 'adamant_shield', 'adamant_plate', 'adamant_helm', 'adamant_gauntlets', 'adamant_greaves'];
-const REST = ['adamant_greatsword', 'adamant_axe', 'adamant_mace', 'adamant_dagger', 'adamant_bow', 'adamant_staff', 'adamant_wand'];
+const REST = ['adamant_greatsword', 'adamant_greataxe', 'adamant_maul', 'adamant_axe', 'adamant_mace', 'adamant_dagger', 'adamant_bow', 'adamant_staff', 'adamant_wand'];
 export const MINE = {
   id: 'mine', order: 13, replaces: ['mine'], build: yard, rooms: [ROOM],
   foes: [{ id: 'mark:mine:old:0', kind: 'dead', family: 'gate', zone: ID, x: -2.6, z: -44.4, y: FOOT, yaw: Math.PI }, { id: 'mark:mine:old:1', kind: 'dead', family: 'gate', zone: ID, x: 3.2, z: -45.2, y: FOOT, yaw: Math.PI + 0.3, way: 'wall' }, { id: 'mark:mine:old:2', kind: 'dead', family: 'gate', zone: ID, x: -6.2, z: -40.6, y: FOOT, yaw: Math.PI / 2 }],

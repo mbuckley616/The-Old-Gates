@@ -40,7 +40,7 @@ export const WATER = {
   shot: { slow: 0.5, far: 14, deep: 1 },
 };
 /* how much of what it does ashore a weapon's blow does in the water (a thrust is one blow, and slower to come again: all told a bit under half of what the hand does ashore), and how much longer it takes over it; `near`: how close a lunge brings you */
-export const PART = { steel: [1.1, 1], dagger: [1.35, 0.8], axe: [0.82, 1.12], mace: [0.85, 1.15], great: [0.8, 1.28], bow: [0.6, 0.85], staff: [0.6, 1.05], wand: [0.45, 0.85] };
+export const PART = { steel: [1.1, 1], dagger: [1.35, 0.8], axe: [0.82, 1.12], mace: [0.85, 1.15], great: [0.8, 1.28], greataxe: [0.74, 1.3], maul: [0.72, 1.36], bow: [0.6, 0.85], staff: [0.6, 1.05], wand: [0.45, 0.85] };
 const _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _e = new V3(), _q = new V3(), rnd = (r) => (Math.random() - 0.5) * 2 * r;
 const topAt = (q) => (G.diving ? G.diving.top(q) : waterAt(q.x, q.z, q.y));
 const bubbles = (q, n, r = 0.1, vx = 0, vy = 0, vz = 0) => { if (Under.built && !G.noDraw) for (let i = 0; i < n; i++) Under.bubble(q.x + rnd(r), q.y + rnd(r), q.z + rnd(r), 0.01 + Math.random() ** 2 * 0.04, vx + rnd(0.7), vy + rnd(0.5), vz + rnd(0.7)); };

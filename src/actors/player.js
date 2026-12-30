@@ -12,7 +12,7 @@ import { cloakFor } from './cloaks.js';
 const _v3640 = new THREE.Vector3();
 import { WARD, spendWard, warmth as warmth3640, ITEMS as ITEMS3640, S as S3640, count as count3688, barefoot } from '../game/state.js';   /* what a warm cloak does (Session 3640) */
 const _air = new THREE.Vector3();
-import { MOVES, HANDS, MAGE, HELD, AIR, END, ends } from '../game/moves.js';
+import { MOVES, HANDS, MAGE, HELD, AIR, END, LONGER, ends } from '../game/moves.js';
 import { seen, Hold, Aim, aimPoint } from './sightline.js';   /* what can be seen, and what the view is on (Session 3896) */
 import { Zones } from '../world/collide.js';
 import { waterAt } from '../world/land.js';
@@ -133,6 +133,7 @@ const JUMP = 7.7, GRAV = 24; /* the jump's speed off the ground and the fall's p
 export const GLIDE = { speed: 11.5, sink: 1.5, turn: 1.9, bank: 1.25, cost: 4.5, start: 3, aim: 0.5, dead: 0.12, fast: 1.6, aft: 1.4, burn: 2.5, drift: 5.5, push: 13, brake: 9 };
 
 /* a blow turned is an answer earned: whatever breath a chain had left owed is wiped out by it (END, game/moves.js) */
+G.on('blocked', (tgt, att) => { if (att && att.owes && att.act) att.act.turned = true; });
 G.on('parry', (tgt) => { if (tgt && tgt.owes) { tgt.owe = -9; tgt.links = 0; } });
 /* how much of an enemy stands before the place on it that a blow is aimed at: its radius, from its middle; and nothing where that place is on its skin already
    (`onSkin`). The wreck's crab is 3.2 m about, that was taken off a mark on its hide, and no blow at it ever stepped (Session 4067) */
@@ -303,12 +304,15 @@ export class Player extends Actor {
      A blow is past landing: what it leaves owed */
   owes(a) {
     const d = a.def, secs = END[this.hand.name] ?? END.other; a.paid = true; if (d.crit) { this.owe = -9; this.links = 0; return; } if (!secs || d.air || (d.noHit && !d.shot)) return;
+    if (a.turned && !d.hold && !(ends(d) && !this.further(d))) { this.links = 0; this.owe = -9; return; }   /* turned by a shield: the chain is done with, at no price, and the next begun from its first blow. Carried on, it brought one who only clicks to a greatsword's last blow over and over */
     let share = 0;
     if (d.hold) { if (d.mp) return; share = a.heels ? 1 : END.cut[this.links]; this.heldT = a.heels ? -9 : G.t; this.links = 0; if (!share) return; }
-    else if (ends(d)) { share = 1; this.links = 0; }
-    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = d.next; this.linkOf = this.hand; }
+    else if (ends(d) && !this.further(d)) { share = 1; this.links = 0; }
+    else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = this.further(d) || d.next; this.linkOf = this.hand; }
     this.rested = secs * share; this.owe = G.t + this.rested;
   }
+  /* the blow that follows this one for a hand that has learnt a longer chain (LONGER, game/moves.js; Session 4077), or null */
+  further(d) { const L = LONGER[this.hand.name]; return L && d.name === L.after && S3640.w?.flags.longer && S3640.c.skills[L.skill][0] >= L.at ? L.blow : null; }
   /* whether a blow may begin, and how old a press of a button may be and still count: older for one made while the breath ran */
   mayStrike() { return this.links > 0 || G.t >= this.owe; }
   keeps(win) { return G.t - this.owe < 0.1 ? Math.max(win, END.keep) : win; }
@@ -603,7 +607,7 @@ export class Player extends Actor {
         if (d.walk && alive && this.act === a) { this.vel.x = damp(vx, wx * d.walk, 10, dt); this.vel.z = damp(vz, wz * d.walk, 10, dt); }
         if (d === MOVES.drink) { this.vel.x = damp(this.vel.x, wx * 1.8, 10, dt); this.vel.z = damp(this.vel.z, wz * 1.8, 10, dt); if (a.t > 0.45 && a.t < 0.95) this.hp = Math.min(this.hpMax, this.hp + this.flaskHeal * dt / 0.5); }
         if (alive && a.t >= (d.chain || 9) && ctl && !(d.air && !this.grounded)) {
-          if (this.mayStrike() && I.buffered('attack', 0.4)) this.attack(d.next, wantYaw, has);
+          if (this.mayStrike() && I.buffered('attack', 0.4)) this.attack(this.further(d) || d.next, wantYaw, has);
           else if (this.mayStrike() && I.buffered('heavy', 0.4)) this.attack(h.held, wantYaw, has);
           else if (I.buffered('dodge', 0.3)) this.roll(has ? wantYaw : null);
           else if (I.down('block')) { this.act = null; this.mode = 'move'; this.parryT = G.t; }
