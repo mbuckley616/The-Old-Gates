@@ -53,7 +53,7 @@ function insideRing(e, x, z) {
   return c;
 }
 export class Zone {
-  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; this.shy = this.held = this.gone = false; this.fell = -1e9; }
+  constructor(name, ground) { this.name = name; this.grid = new Map(); this.floors = new Floors(); this.pits = []; this.ground = ground; this.n = 0; this.shy = this.held = this.gone = this.pull = false; this.fell = -1e9; }
   _put(it, x0, z0, x1, z1) {
     it.id = this.n++;
     for (let cz = Math.floor(z0 / CELL); cz <= Math.floor(z1 / CELL); cz++) for (let cx = Math.floor(x0 / CELL); cx <= Math.floor(x1 / CELL); cx++) {
@@ -119,7 +119,7 @@ export class Zone {
       const dx = x - f.x, dz = z - f.z; if (Math.abs(dx) > f.r || Math.abs(dz) > f.r) continue;
       if (typeof f.y !== 'function' && !(f.y > g && f.y <= feet + 0.65)) continue;   /* a level one that is under what is found, or out of reach overhead: whatever its outline (Session 3771) */
       const lx = dx * f.c - dz * f.s, lz = dx * f.s + dz * f.c;
-      if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz, feet))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469); told whose feet ask, for one of many heights (world/mark-tops.js; Session 4076) */
+      if (Math.abs(lx) > f.hx + SEAM || Math.abs(lz) > f.hz + SEAM || (f.in && !f.in(lx, lz, feet))) continue;   /* `in`: a floor that holds only inside an outline of its own (world/climb.js; Session 3469); told whose feet ask, for one of many heights (world/tops.js; Session 4076) */
       const y = typeof f.y === 'function' ? f.y(lx, lz) : f.y;
       if (y > g && y < feet + SHY && y > feet + (f.high ? 0.1 : 0.65)) this.shy = true;
       if (f.high && (feet < y - 0.1 || feet > y + 0.6 + drop)) { if (y < feet && y > this.fell) this.fell = y; continue; }
@@ -215,6 +215,8 @@ export class Zone {
   }
   /* whether a point is where no water comes though it lies under the water's top: inside a ship (world/deck.js; Session 3861) */
   dry(x, y, z) { if (this.decks) for (const d of this.decks) if (d.dry && d.dry(x, y, z)) return true; return false; }
+  /* whether a point is in a hedge or a crown a place has built, which slows whoever falls through it (world/tops.js; Session 4085) */
+  leaves(x, y, z) { const r = this.leafy && this.leafy.get(Math.floor(z) * 8192 + Math.floor(x)); return !!r && y > r[0] - 0.5 && y < r[1] + 0.2 && r[1] - r[0] > 0.3; }
   blocked(x, y, z, r = 0.12) {
     if (y < this.groundAt(x, z, y + 0.2) - 0.02) return true;
     if (this.roof && y > this.roof(x, z) - 0.15) return true;

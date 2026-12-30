@@ -6,6 +6,7 @@
 // `SEA.origin` is moved to where the ship is as she goes (game/crossing.js), and everything here stands in the world by its place less that.
 //   The rough islands are drawn from a region too while a ship sails by it, all but the square that region draws for itself: so the
 // headland seen from the bay is the headland seen from the sea, and stands where it stood.
+import { topSteps } from './tops.js';
 import { G } from '../game/ctx.js';
 import { lambert } from '../render/shared.js';
 import { clamp, fbm, lerp, smooth } from '../core/util.js';
@@ -87,6 +88,7 @@ const FARTOWNS = { vale: [[430, 250, 6, 8, 5], [444, 274, 5, 7, 6], [410, 236, 5
 const things = [], _v = new THREE.Vector3(); let root = null, isles = [], towns = {};
 function thing(id, x, z, build) {
   const M = new Mesher(3789 + things.length), d = new Deck('sea:' + id, 'sea', { out: () => 1e9, reach: 1, low: -1e6 }); d.reach = build(M, d.body) + 6; const m = M.mesh('sea:' + id); m.castShadow = m.receiveShadow = m.matrixAutoUpdate = true; root.add(m);
+  m.updateMatrixWorld(true); for (const _ of topSteps(m, d.body, { frame: m.matrixWorld.clone(), land: (a, b) => Math.max(0, rough(a + x, b + z)) }));   /* its roofs and wall tops hold whoever comes down on them (world/tops.js; Session 4085) */
   const t = { id, x, z, y: 0, yaw: 0, m, d }; things.push(t); d.lay(); return t;
 }
 /* the islands' rough heights, a row at a time (core/idle.js) */
@@ -101,7 +103,7 @@ export const Seas = {
     if (this.open) return; this.open = true; REGIONS.sea = SEA; const Z = landZone('sea'); Z.ground = (x, z) => rough(x + SEA.origin[0], z + SEA.origin[1]); Z.under = (x, z) => { const g = Z.ground(x, z); return g > BED + 0.01 ? g : -4000; }; /* (for one who dives, no bed at all where there is only the open sea; Session 3904) */ Z.wide = 2e4;
     for (const _ of roughLand()); root = new THREE.Group(); root.name = 'sea'; G.scene.add(root); isles = ISLES.map(isleMesh); root.add(...isles);
     for (const id in FARTOWNS) { const M = new Mesher(37), [ox, oz] = REGIONS[id].origin; for (const [x, z, hx, h, hz] of FARTOWNS[id]) { const y = Math.max(0, rough(x, z)); M.ink(PALE).box(x - ox, y + h / 2 - 4, z - oz, hx, h / 2 + 4, hz); } const m = towns[id] = M.mesh('sea:far:' + id); m.userData.at = [ox, oz]; m.matrixAutoUpdate = true; root.add(m); }
-    for (const id in THINGS) if (id !== 'fog' && id !== 'back') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, 6); Ice.build(root); Town.build(root); Perch.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
+    for (const id in THINGS) if (id !== 'fog' && id !== 'back') thing(id, THINGS[id].x, THINGS[id].z, BUILD[id]); Light.build(root, 6); Ice.build(root, things.find((q) => q.id === 'ice').d); Town.build(root); Perch.build(root); Rings.build(things.find((q) => q.id === 'rings').m);
     Island.build(root); buildShoals(thing, sunk);
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;

@@ -21,6 +21,7 @@ import { Mesher, SURF } from './kit.js';
 import { Swell } from './swell.js';
 import { THINGS } from './seachart.js';
 import { wayUp, waySolids } from './seaice-way.js';   /* what shows where one gets up on to it (Session 3874) */
+import { topSteps } from './tops.js';
 import { CHEST, HALL, MADE, NICHE, TURN, floorOf, hollow, iceAt, into, makeIce, mountain, out, within } from './seaice.js';
 import { clamp, lerp, rng, smooth } from '../core/util.js';
 
@@ -31,8 +32,8 @@ export const courseAt = (day, hour) => { const a = ((day + hour / 24) % 1) * TAU
 
 export const Ice = {
   pinned: false, made: false, group: null, job: null, mats: null, chest: null, box: null, bits: [], small: null, foam: null, solids: [], next: 9, shut: 0,
-  build(root) {
-    if (this.made) return; this.made = true; this.group = new THREE.Group(); this.group.name = 'sea:ice'; this.group.rotation.y = TURN; root.add(this.group); this.job = this.work(); alsoInSpareTime(this.job); [Q.x, Q.z] = courseAt(G.S.w.day || 1, G.sky.hour);
+  build(root, deck) {
+    if (this.made) return; this.made = true; this.deck = deck; this.group = new THREE.Group(); this.group.name = 'sea:ice'; this.group.rotation.y = TURN; root.add(this.group); this.job = this.work(); alsoInSpareTime(this.job); [Q.x, Q.z] = courseAt(G.S.w.day || 1, G.sky.hour);
     const c = out(CHEST.x, CHEST.z), n = Zones.sea.n; G.emit('built', 'sea', { chests: [{ id: 'sea:ice', zone: 'sea', x: c[0], z: c[1], y: floorOf(CHEST.x, CHEST.z), yaw: TURN - Math.PI / 2, reach: 2 }], spots: [] });
     this.chest = (G.chests || []).find((q) => q.def.id === 'sea:ice'); for (const l of Zones.sea.grid.values()) for (const it of l) if (it.id === n) this.box = it;
     /* a place to lie down in the lee of it, by the way in, so that a death within does not cost the voyage again (Session 3840) */
@@ -42,7 +43,9 @@ export const Ice = {
   /* its shape is worked out in the time frames leave, and at once if somebody is near (`ready`) */
   *work() {
     yield* makeIce(); const m = this.mats = iceMaterials(), add = (g, mat, name, cast) => { const e = new THREE.Mesh(g, mat); e.name = name; e.castShadow = cast; e.receiveShadow = !cast; this.group.add(e); return e; };
-    this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.group.add(camp()); this.group.add(wayUp()); waySolids((x, z, r, a, b) => { const [X, Z] = out(x, z); this.solids.push(Zones.sea.circle(X, Z, r, a, b)); }); this.edge(); this.growlers();
+    this.shell = add(MADE.shell, m.shell, 'ice:shell', true); add(MADE.lip, m.shell, 'ice:lip', true); this.inside = add(MADE.inside, m.inside, 'ice:inside', false); this.group.add(offerings()); this.group.add(camp()); this.group.add(wayUp()); waySolids((x, z, r, a, b) => { const [X, Z] = out(x, z); this.solids.push(Zones.sea.circle(X, Z, r, a, b)); }); this.edge();
+    /* over the hall it is stood on as it is anywhere else on it: one who came down there went through the roof, and into the hall (world/tops.js; Session 4085) */
+    this.group.updateMatrixWorld(true); yield* topSteps(this.group, this.deck.body, { frame: new THREE.Matrix4().makeRotationY(-TURN).premultiply(this.group.matrixWorld), not: /inside/, land: (X, Z) => iceAt(...into(X, Z)) }); this.growlers();
     gloomMap({ zone: 'sea', x: 0, z: 0, hx: 58, hz: 58, dark: () => (this.pinned ? 0.38 : 0), mouth: out(-9, 46), ramp: [2, 26] }, (X, Z) => { const [x, z] = into(X, Z); if (z > 48) return null; for (let y = 47; y > 6; y -= 3) for (const [a, b] of [[0, 0], [1.6, 0], [-1.6, 0], [0, 1.6], [0, -1.6]]) if (hollow(x + a, y, z + b) > 0) return y + 3; return null; });
     this.done = true; this.pin(this.pinned, true);
   },

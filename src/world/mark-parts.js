@@ -50,7 +50,6 @@ import { BYLINK } from './regions.js';
 import { Zones } from './collide.js';
 import { footingSteps } from './ironhaven-footing.js';
 import { treadSteps } from './ironhaven-treads.js';
-import { topSteps } from './mark-tops.js';
 import { giveShrine, raiseShrines } from './wayshrines.js';
 import { giveBed } from './beds.js';
 import { openRooms, doors } from './roomkit.js';
@@ -103,7 +102,7 @@ setFinish(function* (g, zone, made) {
   const fires = grey.children.flatMap((o) => o.userData.fires || []);
   for (const id in made) if (made[id].floors.length) { yield* treadSteps(made[id].group, zone, { low: false, floors: made[id].floors, only: STAIR }); yield; }
   yield* footingSteps(g, zone, PAVED); yield;
-  yield* topSteps(g, zone); yield;   /* and what is left: rims, copings, ledges and roofs (Session 4076) */
+     /* and what is left: rims, copings, ledges and roofs (Session 4076) */
   const out = { spots: [], fires }; if (shrines.length) out.spots.push(...raiseShrines(g, zone, shrines, 'mark', 60).spots);
   for (const r of rooms) if (r.outside) { yield; r.outside(g, zone); }
   out.spots.push(...rooms.flatMap(doors)); return out;

@@ -1,6 +1,7 @@
 /* global THREE */
 // What stands in the vale: Ashenmoor's lime-and-thatch houses, the forge, the oratory and its round tower, field walls,
 // the bridge over An Dearg, the crypt on the hill, the ruined watchtower, the Crown's camp and the North Door itself.
+import { topSteps } from './tops.js';
 import * as Land from './land.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
@@ -1557,6 +1558,8 @@ function gate(scene) {
   ring(4.6, 4.75, SURF.gilt); ring(3.35, 4.35, SURF.etched); ring(2.95, 3.08, SURF.gilt); ring(0.8, 2.3, SURF.etched, 32); ring(0.55, 0.66, SURF.gilt, 20); ring(0.1, 0.26, SURF.gilt, 12);
   rect(-0.65, 0.65, SY + 4.9, gy + 43, SURF.etched); rect(-1.0, -0.88, SY + 4.9, gy + 43, SURF.gilt); rect(0.88, 1.0, SY + 4.9, gy + 43, SURF.gilt);
   Z.box(gx, zb - 3, a4 + 1, 3.2, 0);
+  /* and its top, from the front back to the cliff behind (Session 4085): the front was stone with nothing laid over it, and behind the last step two pits a hundred metres deep that a glider could drop into and not come out of */
+  M.ink(0x5c5f58, SURF.slab, 0.1).box(gx, TOP - 0.6, (gz - 0.3 + zb - 18) / 2, 41, 0.5, (30 + 18 - 0.3) / 2, 0, 0.8); Z.box(gx, (gz - 0.3 + zb - 18) / 2, 41, (30 + 18 - 0.3) / 2, 0, TOP - 1.1, TOP - 0.1);
   // the paved approach, in slabs the height of a man's knee
   M.ink(0x75736b, SURF.slab, 0.1).box(gx, gy - 0.45, gz - 7.25, 12, 0.5, 23.25, 0, 0.8).box(gx, gy - 0.6, gz + 20, 14, 0.5, 4.5, 0, 0.8);
   Z.floor(gx, gz - 7.25, 12, 23.25, 0, gy + 0.05);
@@ -1677,7 +1680,7 @@ function* denSteps(scene) {
     const p = L[i], q = L[Math.min(n - 1, i + 2)], mx = (p.x + q.x) / 2, mz = (p.z + q.z) / 2, l = Math.hypot(q.x - p.x, q.z - p.z) || 1, tx = (q.x - p.x) / l, tz = (q.z - p.z) / l, len = l / 2 + 0.15, yaw = Math.atan2(tx, tz);
     const wi = Math.min(p.w, q.w) * 0.84, wo = Math.max(p.w, q.w) + DEN.thick + 0.4, fy = H(mx, mz), hh = Math.min(p.h, q.h);
     for (const sd of [-1, 1]) { const off = sd * (wi + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - wi) / 2, len, yaw); }
-    Z.box(mx, mz, wi, len, yaw, fy + hh * 0.9, fy + 30);
+    Z.box(mx, mz, wi, len, yaw, fy + hh * 0.9, 1e9);
     /* and for the camera alone, which rides over the shoulder: the rock nearer in, from a body's chest up, and the roof
        lower, so that it never looks out through the cave's skin from inside it. None of it may hold the head of one standing
        anywhere on the floor, or the arm, which grows only from a clear shoulder, stays at its shortest for good (Session
@@ -1686,10 +1689,10 @@ function* denSteps(scene) {
        above any head on that side of the floor, which slopes, the band nearer in. The roof likewise clears every head */
     const gr = (X) => H(mx - tz * X, mz + tx * X), hi = (a, b) => { let m = -1e9; for (let k = 0; k <= 4; k++) m = Math.max(m, gr(a + (b - a) * k / 4)); return m; };
     for (const sd of [-1, 1]) {
-      const lo = wi - 0.15, off = sd * (lo + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - lo) / 2, len, yaw, gr(sd * lo) + 1.2, fy + 30).cam = true;
-      const ci = Math.min(p.w, q.w) * 0.6, o2 = sd * (ci + lo) / 2; Z.box(mx - tz * o2, mz + tx * o2, (lo - ci) / 2, len, yaw, hi(sd * ci, sd * lo) + 2.0, fy + 30).cam = true;
+      const lo = wi - 0.15, off = sd * (lo + wo) / 2; Z.box(mx - tz * off, mz + tx * off, (wo - lo) / 2, len, yaw, gr(sd * lo) + 1.2, 1e9).cam = true;
+      const ci = Math.min(p.w, q.w) * 0.6, o2 = sd * (ci + lo) / 2; Z.box(mx - tz * o2, mz + tx * o2, (lo - ci) / 2, len, yaw, hi(sd * ci, sd * lo) + 2.0, 1e9).cam = true;
     }
-    Z.box(mx, mz, wi, len, yaw, Math.max(fy + hh * 0.8, hi(-wi, wi) + 2.0), fy + 30).cam = true;
+    Z.box(mx, mz, wi, len, yaw, Math.max(fy + hh * 0.8, hi(-wi, wi) + 2.0), 1e9).cam = true;
   }
   yield; { const q = L[n - 1]; Z.box(q.x + q.tx * 1.2, q.z + q.tz * 1.2, q.w + 0.5, 0.8, Math.atan2(q.tx, q.tz)); }
   // the pack's bed of bracken and moss at the back, bones in the mouth and out before it, stone dripping from the roof
@@ -2065,6 +2068,7 @@ function pass(g) {
 }
 /* All of it, a step at a time, for a game begun in another region (main.js, `raiseVale`; Session 3886): one who is walking to the vale has it made
    on the way. A place whose making is under ten milliseconds is one step; the longer ones are cut in their own modules (`<name>Steps`) */
+const TOPS = { not: /^(valefour|rockfall)$/ };
 export function* valeSteps(scene, unseen) {
   const g = new THREE.Group(); g.name = 'vale-built';
   yield* villageSteps(g); yield; { const a = mark(); oratory(g); out.parts.oratory = [a, mark()]; } yield; farm(g); yield; bridge(g); yield; crypt(g); yield; ruin(g); yield; camp(g); yield; gate(g); yield; yield* denSteps(g); yield; yield* buildHollowSteps(g, out); yield; falls(g); yield; rockfall(g); yield; for (const t of TORS) { tor(g, t); yield; } buildAqueduct(g, out); yield; pass(g); yield; yield; yield* tallSteps(g); yield; out.shrine = buildShrine(g); out.chests.push(out.shrine.chest); out.stack = buildStack(g, Z, Land); /* the sea stack the rising air takes you to (world/updraft.js; Session 3395); its chest is added last, below */ yield; buildWreck(g, out); yield; out.boats = buildHamlet(g, house); yield; out.chests.push(...buildHarbour(g)); yield; buildFarmstead(g, out); yield;   /* what the hamlet holds to find, and the skerry off it (world/harbour.js) */
@@ -2114,5 +2118,6 @@ export function* valeSteps(scene, unseen) {
   yield; out.dovecote = buildDovecote(g); out.chests.push(out.dovecote.chest);   /* the old dovecote under the west rock face (world/dovecote.js; Session 4109): its chest on the keeper's floor at the top of the potence, after the cliff stair's, for the order of the chests before it */
   yield; dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   yield; out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
+  yield; yield* topSteps(g, Z, TOPS);   /* and whatever of it is drawn and held nobody holds (world/tops.js; Session 4085): last of all */
   return out;
 }
