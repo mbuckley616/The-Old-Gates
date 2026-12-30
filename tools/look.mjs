@@ -1,7 +1,7 @@
 // The look's fixed views (backlog 0.2): the views of docs/look/vale/views.json drawn at High, each laid beside the concept
 // art it is to be judged against, so the whole frame is judged against the art and never one object against one image.
 // A view names its art (Session 3177): the art of its own subject first and large, then what else shows that subject, and
-// last its panel of the art direction (P10b, OG-147), which until then was all a view stood beside. CLAUDE.md, "Judging
+// last its panel of the art direction (P10b, OG-147), which until then was all a view stood beside. docs/rules/checks.md, "Judging
 // the look", says when to run it.
 //
 //   node tools/look.mjs                        every view, this checkout, into docs/look/vale/
