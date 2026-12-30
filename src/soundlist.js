@@ -11,6 +11,10 @@
 export const MUTE = ['stone_near'];
 export const SETS = [
 /* ---- never heard ---- */
+['You', 4078, 'The maul and the great axe', `
+maul_tap@0.8 A maul hits the ground
+maul_ground A held blow of the maul shakes the ground
+axe_round A great axe swung all the way round`],
 ['Places', 4013, 'The Mark: the heights', `
 snow_creak@0.6 Loose snow creaks under your weight
 snow_whumpf The snow slope gives: the warning
@@ -34,6 +38,9 @@ ring_rise A ring of standing stones comes up
 ring_hit An arrow stops at a stone
 ring_sink The stones go down again
 ring_fall The stones fall outward
+boulder_rise Boulders are pulled out of the ground
+boulder_throw A boulder is thrown
+boulder_break A boulder breaks
 *air_catch@0.7 An arrow caught in still air`],
 ['The sea and the ship', 3973, 'Your ship, hurt', `
 hull_burst@0.9 A plank breaks and the sea comes in
@@ -300,6 +307,7 @@ skillup A skill goes up`],
 ['Blows', 0, 'Your weapon', `
 swing_light@0.25 A quick swing
 swing_heavy A heavy swing
+swing_fourth The fourth swing of a chain
 riposte The answer after a parry
 bow_draw@0.7 Bow drawn
 bow_loose Bow let go

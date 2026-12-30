@@ -43,6 +43,12 @@ const spear = () => thing('markspear', () => joined([[rod(0.016, 0.018, 1.02, -1
 const PAINT = [[0x5e201a, 0x9c927a], [0x20303e, 0x8a7c50], [0x24221e, 0x7a2a20], [0x9a8f78, 0x2f4038], [0x6a4a2a, 0x24282c]];
 const shield = (i) => thing('markshield' + i % 5, () => { const [a, b] = PAINT[i % 5], L = [], face = (h, r0, r1, t0, t1, hex, x) => L.push([new THREE.CylinderGeometry(r1, r0, h, 6, 1, false, t0, t1 - t0).rotateZ(-Math.PI / 2).translate(x, 0, 0), hex]); for (let k = 0; k < 4; k++) face(0.03, 0.39, 0.385, k * Math.PI / 2, (k + 1) * Math.PI / 2, k % 2 ? a : b, 0); L.push([new THREE.TorusGeometry(0.39, 0.017, 5, 22).rotateY(Math.PI / 2), 0x35383d], [new THREE.SphereGeometry(0.085, 10, 6).scale(0.8, 1, 1).translate(0.02, 0, 0), 0x6a6f75]); for (let k = 0; k < 8; k++) { const t = k / 8 * Math.PI * 2 + 0.2; L.push([new THREE.BoxGeometry(0.02, 0.022, 0.022).translate(0.016, Math.cos(t) * 0.36, Math.sin(t) * 0.36), 0x6a6f75]); } return joined(L); }, { len: 0 });
 const items = (i, lit) => [spear(), lit ? heldItem('torch') : shield(i)];
+/* three of them have a great axe on the shoulder and neither shield nor torch: the two at the door of the keep's hall, and one at the captains' by day (Session 4078) */
+const GREAT = new Set(['door:0', 'door:1', 'hall:1']), greatAxe = () => [heldItem('steelgreataxe'), null];
+const shouldered = (w) => (w.bear || (w.bear = (P) => {
+  const t = G.t * 0.11 + w.ph, k = Math.sin(t); P.rw = 1; P.rh.set(0.27, 1.13 + 0.008 * k, -0.27); P.rd.set(0.12, 0.8, 0.52); P.lw = 0.85; P.lh.set(-0.27, 0.98, -0.12); P.twist = 0.05 * Math.sin(t * 0.7); P.lean = -0.02; P.head = P.head || 0;
+  const n = (G.t - w.nodT) / 0.9; if (n > 0 && n < 1) P.head -= 0.4 * Math.sin(n * Math.PI);
+}));
 
 /* ---------------- how they stand ---------------- the spear upright at the right side, its foot on the stone; at ease against it, and now and then the weight goes over */
 const bearing = (w) => (w.bear || (w.bear = (P) => {
@@ -72,7 +78,7 @@ const isDay = (h) => h >= 6.6 && h < 19.4;
 
 class Sentry {
   constructor([id, x, z, yaw, day, night, y], i, group) {
-    Object.assign(this, { id: 'mark:watch:' + id, short: id, i, x, z, home: yaw, yaw, day: !!day, night: !!night, torch: night === 't', near0: y, y: null, group, on: null, away: false, near: false, lit: null, rig: null, nodT: -9 }); this.kind = 'mark:guard' + (i * 5 + 2) % GUARDS.length;
+    Object.assign(this, { id: 'mark:watch:' + id, short: id, i, x, z, home: yaw, yaw, day: !!day, night: !!night, great: GREAT.has(id), torch: night === 't' && !GREAT.has(id), near0: y, y: null, group, on: null, away: false, near: false, lit: null, rig: null, nodT: -9 }); this.kind = 'mark:guard' + (i * 5 + 2) % GUARDS.length;
     this.q = lookOf(this.id, this.kind); this.look = this.q.L; this.scale = this.q.h; this.ink = inks(this.q, newLook(this.id, this.q)); this.ph = rng(this.id)() * 9; this.pos = new THREE.Vector3(x, y, z);
     this.st = { x, y: 0, z, yaw, vx: 0, vz: 0, vy: 0, mode: 'move', u: 0, armed: true, block: false, action: null, gesture: null, look: null }; this.fire = { x: 0, y: 0, z: 0, r: 0.2, zone: 'mark', torch: true };
   }
@@ -85,11 +91,11 @@ class Sentry {
     if (!this.on || this.away || d > FAR || !Watch.on) { this.hide(); return; } const wait = !this.rig && !leapt && Watch.made > 0; if (!this.rig && d <= SEEN && !wait) Watch.made++;
     if (d > SEEN || wait) { this.hide(); this.afar = true; return; } this.afar = false;
     if (!this.rig) { this.rig = dressed(this.id, this.kind).rig; this.anim = new HumanAnim(this.rig, { scale: this.scale, r: rng('walk:' + this.id) }); this.rig.mesh.frustumCulled = true; this.group.add(this.rig.root); }
-    const lit = this.torch && (hour >= PATROL.dusk || hour < PATROL.dawn); if (lit !== this.lit) { this.lit = lit; this.anim.hold(...items(this.i, lit)); }
+    const lit = this.torch && (hour >= PATROL.dusk || hour < PATROL.dawn); if (lit !== this.lit) { this.lit = lit; this.anim.hold(...(this.great ? greatAxe() : items(this.i, lit))); }
     const flat = Math.abs(p.pos.y - this.y) < 2.5 && !p.dead, close = d < 3.6 && flat; if (close && !this.near) this.nodT = G.t + 0.25; this.near = close;
     const off = angDelta(this.home, Math.atan2(-dx, -dz)), want = close ? this.home + Math.max(-0.7, Math.min(0.7, off)) : this.home; this.yaw = dt > 0 && !leapt ? dampAngle(this.yaw, want, 2.6, dt) : want;
     if (d < 0.75 && d > 1e-3 && flat && p.mode !== 'roll') { const k = (0.75 - d) / d; _v.set(p.pos.x + dx * k, p.pos.y, p.pos.z + dz * k); if (!Zones.mark.resolve(_v, 0.3, p.pos.y, 1.8)) { p.pos.x = _v.x; p.pos.z = _v.z; } }
-    const s = this.st; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw; s.gesture = bearing(this); s.look = d < 9 && flat && Math.abs(off) < 2.2 ? p.headPos(_v) : null; this.rig.root.visible = true; this.anim.update(dt, s); if (this.rig.detail) this.rig.detail(d);
+    const s = this.st; s.x = this.x; s.y = this.y; s.z = this.z; s.yaw = this.yaw; s.gesture = this.great ? shouldered(this) : bearing(this); s.look = d < 9 && flat && Math.abs(off) < 2.2 ? p.headPos(_v) : null; this.rig.root.visible = true; this.anim.update(dt, s); if (this.rig.detail) this.rig.detail(d);
     const F = G.fx && G.fx.fires; if (F) { if (lit && this.anim.flame(_v)) { this.fire.x = _v.x; this.fire.y = _v.y; this.fire.z = _v.z; if (F.indexOf(this.fire) < 0) F.push(this.fire); } else this.douse(); }
   }
 }
@@ -100,7 +106,7 @@ function deckOut(rig, l, key) {
   if (rig.decked) return; rig.decked = true; for (const part in BITS) { const k = part + key, i = HUMAN_BONES.findIndex((b) => b[0] === part); if (!made[k]) { const B = new Builder(HUMAN_BONES); BITS[part](B, l, 1.1); const g = B.geometry(); g.applyMatrix4(rig.mesh.skeleton.boneInverses[i]); for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n); made[k] = g; } const m = new THREE.Mesh(made[k], mat()); m.castShadow = true; rig.mesh.skeleton.bones[i].add(m); }
 }
 const plain = (i, id) => { const g = GUARDS[i], q = lookOf('mark:round:' + id, 'mark:guard' + i), { mantle, hood, ...L } = q.L; void mantle; void hood; return { look: { ...L, iron: g[2], fur: dark(g[1], 0.62), kindOf: 'mark' + i }, scale: q.h }; };
-function arm(sol, m) { if (!sol || !sol.rig) return; const l = plain(+m.kind.slice(10), m.id).look; deckOut(sol.rig, l, 'mark' + m.kind.slice(10)); sol.anim.hold(heldItem('axe'), shield(m.i)); }
+function arm(sol, m) { if (!sol || !sol.rig) return; const l = plain(+m.kind.slice(10), m.id).look; deckOut(sol.rig, l, 'mark' + m.kind.slice(10)); sol.anim.hold(...(m.great ? greatAxe() : [heldItem('axe'), shield(m.i)])); }
 const man = (i, id, torch) => { const { look, scale } = plain(i, id); return { look, scale, torch, armed: true, items: (lit) => items(i, lit), pose(w) { w.ph = w.ph || i * 1.7; w.nodT = w.nodT || -9; return bearing(w); }, after(w) { deckOut(w.rig, look, 'mark' + i); w.rig.mesh.frustumCulled = true; } }; };
 /* a day of there and back, as many times as fit, a halt at each end */
 function there(P, faceA, faceB) { let len = 0; for (let i = 1; i < P.length; i++) len += Math.hypot(P[i][0] - P[i - 1][0], P[i][1] - P[i - 1][1]); const go = len / (PATROL.pace * 100), n = Math.max(1, Math.floor(24 / (2 * (go + 0.1)))), wait = (24 - 2 * n * go) / (2 * n), back = P.slice().reverse(), out = [{ go: [P[0]] }]; for (let i = 0; i < n; i++) out.push({ go: P }, { wait, yaw: faceB }, { go: back }, { wait: i === n - 1 ? Math.max(0, wait - 0.001) : wait, yaw: faceA }); return out; }
@@ -129,6 +135,6 @@ export function raiseWatch(g) {
   const by = {}; for (const m of Watch.men) { const k = m.short.split(':')[0]; (by[k] = by[k] || []).push(m); }
   /* the city is one street over another: a post answers what is on its own, never what is over or under it */
   const def = {}, level_ = (m) => (def[m.short.split(':')[0]].alarm || []).some((f) => Math.abs(f.pos.y - m.y) < 5);
-  for (const k in by) { const men = by[k], n = men.length, list = men.map((m) => { const st = { id: m.short, look: plain(+m.kind.slice(10), m.id).look, scale: m.scale, weapon: 'axe', shield: true, hp: PATROL.hp, power: PATROL.power, where: () => (G.patrolOff || !m.on || m.y === null ? null : { x: m.x, z: m.z, yaw: m.home, y: m.y, hold: k === 'wall' || !level_(m) }), show: (onIt, sol) => m.show(onIt, sol, st) }; return st; }); def[k] = { sight: 28, id: 'mark-' + k, zone: 'mark', x: men.reduce((s, m) => s + m.x, 0) / n, z: men.reduce((s, m) => s + m.z, 0) / n, rooms: null, stations: () => list }; if (G.crownPost) G.crownPost(def[k]); }
+  for (const k in by) { const men = by[k], n = men.length, list = men.map((m) => { const st = { id: m.short, look: plain(+m.kind.slice(10), m.id).look, scale: m.scale, weapon: m.great ? 'greataxe' : 'axe', shield: !m.great, hp: PATROL.hp, power: PATROL.power, where: () => (G.patrolOff || !m.on || m.y === null ? null : { x: m.x, z: m.z, yaw: m.home, y: m.y, hold: k === 'wall' || !level_(m) }), show: (onIt, sol) => m.show(onIt, sol, st) }; return st; }); def[k] = { sight: 28, id: 'mark-' + k, zone: 'mark', x: men.reduce((s, m) => s + m.x, 0) / n, z: men.reduce((s, m) => s + m.z, 0) / n, rooms: null, stations: () => list }; if (G.crownPost) G.crownPost(def[k]); }
   if (!Patrol.posts.includes(Watch)) Patrol.posts.push(Watch); G.markwatch = Watch;
 }

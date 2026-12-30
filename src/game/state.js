@@ -19,6 +19,8 @@ export const ITEMS = {
      are first guesses */
   smith_hammer: { name: 'Smith’s Hammer', type: 'weapon', mesh: 'hammer', hand: 'mace', skill: 'blunt', dmg: 9, post: 1.3, value: 8, desc: 'A square iron head on a short ash haft, its face worn bright. It has moved hotter things than whatever you mean it for.' },
   iron_greatsword: { name: 'Iron Greatsword', type: 'weapon', mesh: 'irongreat', hand: 'great', skill: 'blade', dmg: 17, value: 110, desc: 'As long as its bearer is tall, and it wants both hands. Bram made it for a man who did not come back for it.' },
+  iron_greataxe: { name: 'Iron Great Axe', type: 'weapon', mesh: 'irongreataxe', hand: 'greataxe', skill: 'blunt', dmg: 18, post: 1.3, value: 110, desc: 'A beard as long as your forearm, on a haft as long as you can swing. Stand clear. They will not.' },   /* (Session 4078) */
+  iron_maul: { name: 'Iron Maul', type: 'weapon', mesh: 'ironmaul', hand: 'maul', skill: 'blunt', dmg: 15, post: 1.6, value: 110, desc: 'For driving posts. It is lifted once, and the rest it does by itself.' },
   /* the first thing that holds a charge (backlog 1.13, and "embers", below): warm, it does its 27 and the 6 over the
      Steel Longsword's 21 are the word's harm; cold, it is that longsword. The words are his (15 Dec 2026) */
   warden_brand: { name: 'The Warden’s Brand', type: 'weapon', rare: 3, mesh: 'longsword', skill: 'blade', dmg: 27, value: 600, glow: true, charge: { cold: 21, full: 60, row: 'The script', feed: 'Feed the Brand', spent: 'The Brand has gone cold.' }, desc: 'The script along the blade is the same hand as the script on the gate. It is warm, and should not be.' },
@@ -97,6 +99,8 @@ export const ITEMS = {
   cast_off: { name: 'Cast-off', type: 'weapon', rare: 3, mesh: 'castoff', hand: 'axe', skill: 'blunt', dmg: 22, post: 1.9, value: 900, desc: 'The only blade on eleven ships, and it was locked away. A blow from it breaks a guard almost at once, and it goes through any rope there is.' },   /* what the last ship in the fog holds (Session 3851; world/fogtie.js) */
   steel_mace: { name: 'Steel Mace', type: 'weapon', mesh: 'steelmace', hand: 'mace', skill: 'blunt', dmg: 19, post: 1.6, value: 170, desc: 'Seven flanges, each drawn to a point. A helm is no great help against it.' },
   steel_greatsword: { name: 'Steel Greatsword', type: 'weapon', mesh: 'steelgreat', hand: 'great', skill: 'blade', dmg: 21, value: 195, desc: 'The two lugs over the cross are there to keep another blade off your hands. It balances better than anything that long should.' },
+  steel_greataxe: { name: 'Steel Great Axe', type: 'weapon', mesh: 'steelgreataxe', hand: 'greataxe', skill: 'blunt', dmg: 22, post: 1.3, value: 195, desc: 'An edge on either side, so that it need not be turned round to come back.' },
+  steel_maul: { name: 'Steel Maul', type: 'weapon', mesh: 'steelmaul', hand: 'maul', skill: 'blunt', dmg: 19, post: 1.6, value: 195, desc: 'Nine points to each face, as a mason’s has. It was never meant for stone.' },
   war_bow: { name: 'War Bow', type: 'weapon', mesh: 'warbow', hand: 'bow', skill: 'bow', dmg: 19, value: 180, desc: 'Dark, thick, and bound in steel. You do not so much draw it as argue with it.' },
   steel_staff: { name: 'Steel-bound Staff', type: 'weapon', mesh: 'steelstaff', hand: 'staff', skill: 'arcana', word: 'solas', dmg: 15, casts: { cost: 0.8 }, value: 185, desc: 'Walnut, shod and hooped in steel. The marked head stands inside the hoops and touches neither.' },
   steel_wand: { name: 'Steel-bound Wand', type: 'weapon', mesh: 'steelwand', hand: 'wand', skill: 'arcana', word: 'solas', dmg: 15, casts: { gather: 0.66 }, value: 185, desc: 'Walnut, with a steel cup to keep the hand and a steel hoop round the mark.' },
@@ -215,7 +219,7 @@ for (const k in ITEMS) ITEMS[k].id = k;
 // Arcana is not of the book: it stays until the schools of magic take its place (backlog 2.4).
 export const SKILLS = {
   blade: { name: 'Blade', desc: 'Raised by landing blows with a sword. Each level adds to the harm a sword does in your hand.', perks: [[25, 'Follow-through', 'The third blow of a chain strikes a quarter harder.'], [50, 'Breaker', 'Heavy blows shake a foe’s footing half again as much.'], [75, 'The Opening', 'A blow into a staggered foe strikes half again as hard.'], [100, 'Unbroken', 'Light blows cost a third less breath.']] },
-  blunt: { name: 'Blunt', desc: 'Raised by landing blows with an axe or a mace. Each level adds to the harm it does in your hand.', perks: [] },
+  blunt: { name: 'Blunt', desc: 'Raised by landing blows with an axe, a mace or a maul. Each level adds to the harm it does in your hand.', perks: [] },
   bow: { name: 'Bow', desc: 'Raised by arrows that find their mark.', perks: [] },
   guard: { name: 'Guard', desc: 'Raised by blocking and by turning blows aside.', perks: [[25, 'Braced', 'Blocking costs a quarter less stamina.'], [50, 'Quick Wrists', 'The moment in which a blow can be turned is longer.'], [75, 'Answer', 'After turning a blow, your next strike lands half again as hard.'], [100, 'The Wall', 'Nothing gets past a raised guard.']] },
   hand: { name: 'Hand-to-hand', desc: 'Raised by landing blows with an empty hand. Each level adds to the harm a fist does.', perks: [] },

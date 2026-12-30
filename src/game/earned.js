@@ -13,6 +13,7 @@
 // it wakes, and a touch gives the move.
 //   id      the spot's own name ('stone:spire')      zone  the zone it stands in      x, z  where       y  the floor (else the ground there)
 //   move    'uisce:sprint', 'uisce:jump', 'uisce:dodge' ... or 'swift', 'leap', 'glide'
+//   cast    'boulders': a spell, in place of a move (game/gatecast.js, a row that is its `own`); `move` is then 'cloch:cast', which says no more than whose it is (Session 4100)
 //   when    () => true once it may wake. Left out, it is awake
 //   form    which of the family (`FORMS`, world/oldstone.js): 'great' (left out: open ground, some 6 m tall), 'small' (a room or a roof, 3.6 m),
 //           'flat' (a round slab, face up, its middle at x, y, z: for a stone that is laid; turn `st.g` to lay it face down)
@@ -68,6 +69,11 @@ function tellMove(m) {
   const a = m.split(':')[1], [name, how] = SAY[m]; G.emit('banner', name, how.replace('#', KEY[a][Input.pad ? 1 : 0]));
   if (S.c.moves.length && !S.c.schools) G.emit('note', (Input.pad ? 'Right on the cross' : 'P') + ': choose a power for each action');
 }
+/* a spell, told the same way: its name, its key, and how it shares its number */
+function tellCast(id) {
+  const C = G.gatecast, q = C.about(id), too = C.had().filter((k) => k !== id && C.number(k) === C.number(id)).map((k) => C.about(k).name); G.emit('banner', q.name, (Input.pad ? 'LT' : 'F') + ': ' + q.line);
+  if (too.length) G.emit('note', (Input.pad ? 'Left on the cross' : C.number(id)) + ' changes between ' + [...too, q.name].join(' and '));
+}
 /* and which of what is had answers an action, or null for plain (the page: game/mixed.js, `choose`) */
 export function setMove(a, id) { if (!HAS[a] || (id && !hasMove(id, a))) return false; S.c.moveOn = { ...S.c.moveOn, [a]: id || null }; return true; }
 /* one of the old three learnt after a move of the new kind goes onto its action, as the new ones do */
@@ -76,10 +82,10 @@ G.on('learnt', (k) => { if (!OLD[k] || !S.c.moves.length || S.c.schools) return;
 // ---- the stones
 const COLD = 'The stone is cold under your hand.', WARM = 'The old carving warms under your hand.', SPENT = 'The stone is warm, and has no more to give you.';
 const stones = [], _a = new THREE.Vector3();
-const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands', guard: 'hands', rise: 'feet', blow: 'hands' };
+const MAGIC = { gaoth: 'wind', uisce: 'water', cloch: 'stone', tine: 'fire', scath: 'shadow', solas: 'light' }, INTO = { sprint: 'feet', jump: 'feet', dodge: 'body', air: 'hands', guard: 'hands', rise: 'feet', blow: 'hands', cast: 'hands' };
 export function earnStone(o) {
-  const m = OLD[o.move] || o.move; if (!real(m)) throw new Error('earnStone: no such move, ' + o.move);
-  const [id, a] = m.split(':'), y = o.y ?? Zones[o.zone].groundAt(o.x, o.z, 1e9), had = () => hasMove(id, a), awake = () => had() || !o.when || !!o.when(), magic = o.magic || (m === OLD.leap ? 'wind' : MAGIC[id]);
+  const m = OLD[o.move] || o.move; if (!real(m) && !o.cast) throw new Error('earnStone: no such move, ' + o.move);
+  const [id, a] = m.split(':'), y = o.y ?? Zones[o.zone].groundAt(o.x, o.z, 1e9), had = () => (o.cast ? !!(S.c.casts || {})[o.cast] : hasMove(id, a)), awake = () => had() || !o.when || !!o.when(), magic = o.magic || (m === OLD.leap ? 'wind' : MAGIC[id]);
   const drawn = o.bare ? null : buildOldStone({ ...o, y, magic }), scene = o.scene ?? !o.bare, heart = o.heart || (drawn ? drawn.heart : [o.x, y + 1.3, o.z]);
   const st = { o, drawn, g: drawn && drawn.g, awake, had, magic, heart, floor: y, into: o.into || INTO[a], was: null, who: null, k: 0, near: 0,
     get state() { return Moment.st === st ? 'moment' : had() ? 'yours' : !awake() ? 'asleep' : st.near > 0.02 ? 'near' : 'awake'; },
@@ -87,8 +93,8 @@ export function earnStone(o) {
     reveal(then) { if (!scene) { if (then) then(); return false; } return Moment.begin('reveal', st, then); } };
   st.touch = () => {
     const p = G.player; if (o.tried) o.tried(had() ? 'spent' : awake() ? 'gift' : 'cold'); if (had()) { G.emit('note', SPENT); return false; } if (!awake()) { G.emit('note', COLD); say('deny'); return false; }
-    p.mp = p.mpMax; const told = () => { G.emit('note', WARM); tellMove(m); }, then = () => { if (o.then) o.then(); };
-    earnMove(m, true); if (scene) Moment.begin('gift', st, then, told); else { say('heal', p.pos); G.fx?.burst(_a.set(...heart), [1.0, 0.72, 0.3], 26, 2.4, 0.07); told(); then(); } return true;
+    p.mp = p.mpMax; const told = () => { G.emit('note', WARM); if (o.cast) tellCast(o.cast); else tellMove(m); }, then = () => { if (o.then) o.then(); };
+    if (o.cast) G.castGiven(o.cast); else earnMove(m, true); if (scene) Moment.begin('gift', st, then, told); else { say('heal', p.pos); G.fx?.burst(_a.set(...heart), [1.0, 0.72, 0.3], 26, 2.4, 0.07); told(); then(); } return true;
   };
   addSpot({ id: o.id, zone: o.zone, x: o.x, z: o.z, y, r: o.r || 2.4, label: o.label || 'Touch the stone', ruin: o.ruin, when: () => !Moment.on && (!o.off || !o.off()) && (!o.there || o.there()), act: st.touch });
   stones.push(st); return st;

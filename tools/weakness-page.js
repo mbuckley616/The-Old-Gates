@@ -20,8 +20,8 @@ const V3 = THREE.Vector3, DT = 1 / 60, r2 = (v) => Math.round(v * 100) / 100;
 /* one in the middle of the first act: level 6, forty in the skill of what is in the hand, and ten points placed as the run of src/curve.js places
    them (half in Vigour, then the weapon's own and Endurance by turns). Every way has the same, and the iron step of its weapon */
 export const WHO = { level: 6, skill: 40, points: 3, vig: 5, end: 2, hp: 45, stam: 15 };
-const FEEDS = { sword: 'might', axe: 'might', mace: 'might', great: 'might', dagger: 'fin', bow: 'fin', staff: 'will', wand: 'will' };
-export const ARMS = { sword: 'iron_sword', mace: 'iron_mace', dagger: 'iron_dagger', axe: 'iron_axe', great: 'iron_greatsword', bow: 'hunting_bow', staff: 'iron_staff', wand: 'iron_wand' };
+const FEEDS = { sword: 'might', axe: 'might', mace: 'might', great: 'might', greataxe: 'might', maul: 'might', dagger: 'fin', bow: 'fin', staff: 'will', wand: 'will' };
+export const ARMS = { sword: 'iron_sword', mace: 'iron_mace', dagger: 'iron_dagger', axe: 'iron_axe', great: 'iron_greatsword', greataxe: 'iron_greataxe', maul: 'iron_maul', bow: 'hunting_bow', staff: 'iron_staff', wand: 'iron_wand' };
 /* what is measured is one skill: practice is wiped as it is had, or a hundred blows struck would raise it */
 const still = () => { const k = S.c.skills; for (const s in k) k[s][1] = 0; };
 const step = (n = 1) => { for (let i = 0; i < n; i++) G.step(DT); };
@@ -64,7 +64,7 @@ const STATES = {
   'gate-water': [['drawn up', hide(GW.water.drawn)], ['about', hide(GW.water.hide)]], 'gate-stone': [['bare', hide(0)], ['its stones up', hide(GW.stone.hide)]],
 };
 export const BLOWS = {
-  edge: ['sword', { dmg: 1 }], point: ['dagger', { dmg: 1 }], weight: ['mace', { dmg: 1 }], arrow: ['bow', { dmg: 1, shot: true }], magic: ['staff', { dmg: 1, shot: true, word: true }],
+  edge: ['sword', { dmg: 1 }], hew: ['axe', { dmg: 1 }], point: ['dagger', { dmg: 1 }], weight: ['mace', { dmg: 1 }], arrow: ['bow', { dmg: 1, shot: true }], magic: ['staff', { dmg: 1, shot: true, word: true }],
   spell: ['sword', { dmg: 1, spell: true, unblockable: true }], ember: ['warden_brand', { dmg: 1 }],
 };
 export function table(want, share = 0, of = 1) {
@@ -152,7 +152,7 @@ export function fight(kind, way, suit, seed, rule = {}, secs = 90) {
     Input.sim('attack', false); Input.sim('dodge', false); Input.sim('left', false); Input.sim('spell', false);
     if (due < 0.17 && due > 0 && near && how === 'roll' && cool <= 0) { Input.sim('left', true); Input.sim('dodge', true); cool = 0.5; } else if (due < 0.5 && near && how === 'ward') ward = true;
     else if (rule.mend && !p.act && p.mode === 'move' && p.hp < p.hpMax * 0.6 && p.mp >= p.spell.cost && due > 0.9 && t - healed > (rule.wait || 0.5)) { Input.sim('spell', true); healed = t; words++; }
-    else if (!p.act && p.mode === 'move' && !drawn) { if (casts && d > 7 && !rule.stand && p.canBegin(ready)) { Input.sim('heavy', true); drawn = DT; } else if (p.canBegin(quick) && (casts || d < 2.6) && ++shut % 5 === 0) Input.sim('attack', true); else if (!p.canBegin(quick)) dry += DT; }
+    else if (!p.act && p.mode === 'move' && !drawn) { if (casts && d > 7 && !rule.stand && p.canBegin(ready)) { Input.sim('heavy', true); drawn = DT; } else if (rule.big && !casts && d < 2.6 && due > 1 && p.canBegin(ready) && ++shut % 5 === 0 && rnd() < rule.big) { Input.sim('heavy', true); drawn = DT; } /* (`big`: how many of a hand weapon's blows are the held one; Session 4078) */ else if (p.canBegin(quick) && (casts || d < 2.6) && ++shut % 5 === 0) Input.sim('attack', true); else if (!p.canBegin(quick)) dry += DT; }
     const out = Math.hypot(p.pos.x - x, p.pos.z - z); Input.sim('block', ward); Input.sim('back', casts && d < 7 && !ward && !rule.stand); Input.sim('forward', !casts && d > 2.1); if (out > 13 && casts) Input.sim(rnd() < 0.5 ? 'left' : 'right', true); else Input.sim('right', false);
     still(); G.step(DT); t += DT;
   }

@@ -49,6 +49,9 @@ export const LOOT = {
     2: [['fur_cloak', 3], ['check_cloak', 2], ['hide_cloak', 2], ['feather_cloak', 1]],
     3: [['crimson_cloak', 3], ['fur_cloak', 2], ['moth_cloak', 2], ['feather_cloak', 2], ['ember_cloak', 1]],
   },
+  /* a great axe or a maul (Session 4078): as a cloak is, by a roll and a stream of its own after every other, so that no chest's older fill moved; and only
+     where the pool that chest draws on is iron's or steel's, as the greatsword is */
+  twain: 0.1, twains: { 2: [['iron_greataxe', 1], ['iron_maul', 1]], 3: [['steel_greataxe', 1], ['steel_maul', 1]] },
   pools: {
     1: [['leather_cap', 2], ['hide_gauntlets', 2], ['leather_greaves', 2], ['round_shield', 2], ['iron_dagger', 2], ['wood_axe', 2], ['hunting_bow', 2], ['ash_charm', 1], ['wolf_charm', 1], ['old_staff', 1], ['old_wand', 1]],
     2: [['iron_staff', 2], ['yew_bow', 2], ['iron_gauntlets', 2], ['iron_shield', 2], ['iron_greaves', 2], ['kettle_hat', 2], ['leather_jerkin', 2], ['iron_axe', 2], ['iron_mace', 2], ['iron_greatsword', 1], ['iron_sword', 2], ['iron_wand', 2]],
@@ -73,6 +76,7 @@ export function fillChest(d, locked) {
   let n = 1 + (g >> 1) + (R.chance(0.5) ? 1 : 0); if (d.small) n = Math.max(1, n - 1);
   for (let i = 0; i < n; i++) { const s = weighed(R, LOOT.supplies[t]), q = loot.find((v) => v[0] === s); if (q) q[1]++; else loot.push([s, 1]); }
   { const C = rng('loot:cloak:' + d.id); if (reach >= 1 && C.chance(LOOT.cloak)) loot.push([weighed(C, LOOT.cloaks[t]), 1]); }
+  { const H = rng('loot:twain:' + d.id), two = LOOT.twains[(d.reach || 0) >= 3 ? Math.min(3, t + 1) : t]; if (two && reach >= 1 && !d.small && H.chance(LOOT.twain)) loot.push([weighed(H, two), 1]); }
   { const B = rng('loot:better:' + d.id), at = loot.findIndex((q) => q[0] === 'better'), list = LOOT.better[t].filter((q) => d.reach > 0 || !(q[0] === 'gear' || q[0].endsWith('_charm')));   /* (nothing to wear beside a road, as ever) */
     if (at >= 0) for (let k = loot.splice(at, 1)[0][1]; k > 0; k--) { const id = weighed(B, list), n = list.find((q) => q[0] === id)[2], is = id === 'gear' ? weighed(B, LOOT.pools[t]) : id, q = loot.find((v) => v[0] === is); if (q) q[1] += n; else loot.push([is, n]); } }
   return { loot, gold };
@@ -97,9 +101,11 @@ export const CARRIED = {
   who: { bandit: ['sword', 'axe', 'dagger', 'shield', 'head', 'hands', 'legs', 'lightbody', 'lighthead'], archer: ['bow', 'bow', 'dagger', 'lighthands', 'lightlegs', 'lighthead'], dead: ['sword', 'mace', 'great', 'shield', 'body', 'head', 'hands', 'legs'], chieftain: ['axe', 'great', 'body', 'head'] },
 };
 CARRIED.who.chief = CARRIED.who.bandit;
+/* and of those who would have had a greatsword, an axe or a mace, some had the great kind of it: by a roll after the one that says which (Session 4078) */
+CARRIED.great = { great: ['great', 'greataxe', 'maul'], axe: ['axe', 'axe', 'greataxe'], mace: ['mace', 'mace', 'maul'] };
 export function carriedBy(f, day) {
   const L = CARRIED.who[f.type], n = Math.min(5, f.grade || 1); if (!L || f.team !== 'foe' || f.zone === 'crypt') return null; const key = 'foe:' + f.id + ':' + day, R = rng('carried:' + key);
-  return R.chance(CARRIED.chance[n]) ? foundAs(LINES[R.pick(L)][CARRIED.from[n]], key, 0.5 + 0.5 * n) : null;
+  if (!R.chance(CARRIED.chance[n])) return null; const l = R.pick(L), G2 = CARRIED.great[l]; return foundAs(LINES[G2 ? R.pick(G2) : l][CARRIED.from[n]], key, 0.5 + 0.5 * n);
 }
 /* The treasures: what stands at the end of eight hard ways, each found there and nowhere else (Session 3859; the things are in
    state.js). A chest named here is filled by hand, so the rule and every other chest's fill are untouched. One that was opened

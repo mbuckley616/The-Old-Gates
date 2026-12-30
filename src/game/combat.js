@@ -68,6 +68,7 @@ export function blast(att, x, z, r, def, a) {
   for (const o of targets(att)) {
     if (o.dead || o.zone !== att.zone) continue;
     const dx = o.pos.x - x, dz = o.pos.z - z;
+    if (a && a.only && !a.only.has(o)) continue;   /* (what a maul's head has struck already; game/thump.js) */
     if (dx * dx + dz * dz > (r + o.radius) ** 2 || (def.ground && !o.grounded)) continue;
     strike(att, o, def, a || { n: ++att.swingN, charge: 1 }, _p.set(o.pos.x, o.pos.y + 1, o.pos.z).clone(), x, z); n++;
   }
@@ -129,7 +130,8 @@ export function strike(att, tgt, def, a, pt, fromX = att.pos.x, fromZ = att.pos.
     G.emit('blocked', tgt, att, dmg);
     return 'block';
   }
-  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8) * (att.through ?? 1) /* a high grade's blow goes part way through what you wear (game/grades.js; Session 3852) */);
+  const heft = att.hand && att.hand.through && !def.shot && !def.spell && !def.word && tgt.armor < WASTED ? att.hand.through : 1;   /* a maul's goes part way through steel too, though not through what is proof (HANDS, moves.js; Session 4078) */
+  dmg *= hard * (1 - clamp(tgt.armor, 0, 0.8) * heft * (att.through ?? 1) /* a high grade's blow goes part way through what you wear (game/grades.js; Session 3852) */);
   dmg = Math.max(1, Math.round(dmg));
   tgt.hp -= dmg; tgt.post += def.post * 10 * (att.postK || 1) * (att.postMod ? att.postMod(def) : 1); tgt.postT = G.t;
   G.fx?.spark(pt, tgt.bloodless ? 'dust' : 'hit', def.big || keen ? 18 : 10, kx, kz);

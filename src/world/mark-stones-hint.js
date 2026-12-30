@@ -9,7 +9,7 @@ import { G } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { Runes, ownLight } from './mark-loch-stone.js';
 
-const GIFTS = new Set(['The Wall', 'The Pillar', 'The Crack', 'The Charge']);
+const GIFTS = new Set(['The Wall', 'The Pillar', 'The Crack', 'The Charge', 'The Boulders']);
 export const Hint = {
   want: null, on: false, line: '',
   ask(key, pad, words) { if (!this.want) this.want = [Input.pad ? pad : key, words]; },
