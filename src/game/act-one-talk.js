@@ -5,7 +5,7 @@
 // A node is [words, answers, what coming to it does, what is seen and not said]; an answer is [label, to, when, does].
 import { G, say } from './ctx.js';
 import { S, ITEMS, count, flag, give } from './state.js';
-import { stage, TALK } from './quests.js';
+import { stage, TALK, Talk } from './quests.js';
 import { thurstan } from './one-tag.js';   /* the ship he has found (Session 3931) */
 import { SPINE, Steps, acting, barred, has, saw, LIT, PAPER } from './act-one.js';
 import { UNDER } from './act-two.js'; import { BRYNN, CALDRIC, brynnRoot, next } from './act-two-talk.js';   /* and what comes after her order (Session 3930) */
@@ -23,6 +23,22 @@ const bye = ['Farewell.', null], at = (k) => stage(k === 'under' ? UNDER : SPINE
 /* an answer that ends the talk, and one that goes back to what else may be asked */
 const leaf = (text, on) => [text, [bye], on], back = (text, opts) => [text, opts];
 
+
+/* An answer that only tells you something does not shut off the others: after it come the ones not yet asked, and the leaving one (his note, 30 Dec; Session 4149). `hubs`
+   are the lines whose answers are offered again, `told` the lines that are followed by them. Only the talk in hand sees it: whoever reads a tree gets it as it is written */
+function leadBack(T, hubs, told) {
+  let hub = null; const asked = new Set();
+  for (const [id, n] of Object.entries(T)) {
+    const own = n[1];
+    Object.defineProperty(n, 1, { get() {
+      if (!Talk.id || Talk.nid !== id || Talk.t.nodes[id] !== n) return own;
+      if (hubs.includes(id)) { hub = id; asked.clear(); return own; }
+      asked.add(id); if (!told.includes(id)) return own;
+      const more = T[hub][1].filter((o) => o[1]);   /* (its own leaving one is kept, not the hub's) */
+      return [...more, ...own.filter((o) => !more.some((m) => m[1] === o[1]))].filter((o) => !asked.has(o[1]));
+    } });
+  }
+}
 
 // ---------------------------------------------------------------- steps 1 to 4, in the village
 const healed = () => { const p = G.player; p.hp = p.hpMax; if (G.fx) G.fx.heal(p); say('heal'); };
@@ -76,6 +92,7 @@ const EDNA = {
   after: ['Thirty years. I keep saying it. Go on — Corwin’s waiting, and I’ve a hip to rest.', [['I’m hurt. Can you help?', 'heal'], bye]],
   parting: ['Tomorrow, I said. Look at the window. Now at me.\n\nStill alive. Go on, then.', [['I’m hurt. Can you help?', 'heal'], bye]],
 };
+leadBack(EDNA, ['send'], ['what', 'you']);
 const CORWIN = {
   first: ['A customer who walks out of a crypt. I do get the interesting ones.\n\nCorwin. I buy, I sell, I mind my own business and a little of everyone else’s.', [['I’ve something from Edna.', 'account', () => at('merchant') === 10 && count('edna_account')], bye]],
   account: ['Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\nThey want the Crown sent for, up the street. The Crown won’t read four pages. There is a man in Ironhaven named Thurstan who will. He keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred'], ['You’re not coming?', 'staying']]],
@@ -161,6 +178,7 @@ const HERALD = {
   climbed: ['I know. Every glass on that shelf rang. Nobody else in the building remarked on it.', [['I’ll rest, then.', 'resta'], bye]],
   names: ['Sit down, then. It takes a little while.', [['I’ll rest, then.', 'resta'], bye], null, 'He does not need the book.'],
 };
+leadBack(HERALD, ['hello', 'brief', 'wait', 'rider', 'rest'], ['q4b', 'q4c', 'aldred', 'mended', 'took', 'q6ra', 'q6rb', 'q6rc', 'restb', 'climbed', 'names']);
 const vault = [['Understood. Eight on the lower floor.', 'q5a', null, Steps.toVault], ['Is a survey team going to be enough?', 'q5b', null, Steps.toVault], ['Why eight?', 'q5c', null, Steps.toVault]];
 export const TALKS = {
   thurstan: { root: () => { const h = at('home'), c = at('crypt'); return h >= 100 ? 'rest' : h === 50 ? 'shut' : h >= 45 ? 'notyet' : h >= 10 ? 'home' : c === 20 ? 'back' : c >= 10 ? 'wait' : c >= 5 ? 'believe' : 'hello'; }, nodes: HERALD },
@@ -170,6 +188,8 @@ export const TALKS = {
     q5r: [W.q5r, [['What comes next?', next, null, Steps.vaultTold], ['My thanks, Captain.', next, null, Steps.vaultTold]]], ...BRYNN,
   } },
 };
+/* and the two who send you off: a question about the order takes it, as it did, and leaves the others to be asked (his yes, 31 Dec; Session 4161) */
+leadBack(TALKS.brynn.nodes, ['q5'], ['q5b', 'q5c']);
 
 // ---------------------------------------------------------------- step 7: the two in the burned village. Edna is told of her ring here by one who had not told her before the fire
 /* (she has asked you to see to Brother Oswin: only then has she sent you, Session 4058) */
@@ -216,6 +236,7 @@ const AFTER = {
   ogate: ['I’ve been writing about those sigils for eleven years and I have never been so afraid of them as I have been this afternoon. Whatever was done, it wasn’t a binding being strained. It was a binding being edited. That is a different kind of harm. Tell Thurstan I said so. He’ll understand what I mean.', [['Rest, Brother. I’ll come back.', null]]],
 };
 { const G1 = AFTER.gone[1]; G1.splice(0, 0, ...AFTER.sit[1].filter((o) => /^ring/.test(o[1]))); }   /* (the ring may be gone to after the rubbing is had, and she is still the one to tell) */
+leadBack(AFTER, ['sit', 'cameback', 'tea', 'gone', 'knocked', 'held', 'up'], ['what', 'whodid', 'worse', 'leave', 'gate', 'ringm', 'ringt', 'noticed', 'ask2', 'edna', 'edna1', 'owhat', 'owhat1', 'owhat2', 'fight', 'fight1', 'stay', 'ogate']);
 TALKS.edna = { root: () => (at('home') >= 45 && at('home') < 100 ? 'gone' : !has('edna') ? 'sit' : again('edna', 'cameback', 'tea')), nodes: AFTER };
 TALKS.oswin = { root: () => (!has('oswin') ? 'knocked' : again('oswin', 'held', 'up')), nodes: AFTER };
 
@@ -241,6 +262,7 @@ const RONAN = {
   stone: [() => (S.c.swift ? 'You put your hand on it, and now you run like that. I’ve stood beside that stone for nine years, and I never touched it. My orders are the door.' : flag(LIT) ? 'It lit up while you were in there. Nobody has touched it. I’ve told my men to leave it alone. You’re not one of my men.' : 'It was here before any of us were. It’s never done anything. I’ve still had to put it in the report every night for nine years. “Stone: no change.”'), [bye]],
   stirs: [STREET.ronan[0], [bye], () => heard('stirs:ronan')],
 };
+leadBack(RONAN, ['turned', 'open', 'openfought', 'out'], ['inside', 'stone']);
 export const STRUCK = [RONAN.strike1[0], RONAN.strike2[0], RONAN.fight[0], RONAN.beaten[0]];
 TALKS.captain = { root: () => (ronanStirs() ? 'stirs' : barred() ? (count(PAPER) ? 'paper' : 'turned') : flag(LIT) ? 'out' : S.w.flags.ronan_beaten ? 'openfought' : 'open'), nodes: RONAN };
 
