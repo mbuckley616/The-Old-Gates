@@ -159,7 +159,7 @@ export function wearing(M, s, Q, K, body) {
       }
       /* in rags (Session 3635) the hem is the shirt's own cloth, frayed and uneven, with a patch sewn on the skirt's front;
          `skirtK` is a skirt that much fuller at the hem (boiled leather stands off the leg) */
-      const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || 1, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
+      const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || (s.woman && !s.child ? 1.08 : 1) /* (her thighs are as wide as the hem was, and her breeches came through it at every step; Session 4139) */, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
       skirt = hang({
         K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, shut: s.child ? 0.86 : undefined /* (a smock to the knee is seen into as he walks: lined like a gown; Session 3707) */, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
         col: (y, fold, p) => (y < hemTop ? (rag ? mul(worn(coat, p, 0.1), 0.66 + 0.1 * fold) : mul(edge, 0.9 + 0.1 * fold)) : mul(worn(coat, p, metal ? 0.03 : 0.08), (0.88 + 0.2 * fold) * (metal ? 0.92 + 0.16 * (Math.round(y * 60) % 2) : 1))),
