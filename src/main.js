@@ -232,6 +232,7 @@ async function boot() {
     const p = G.player;
     if (run) {
       if (LATE.here) LATE.all.Sail.update(dt);   /* a ship, and all who are aboard her carried with her, before any of them is stepped (game/sail.js; Session 3698: its test links alone) */
+      if (LATE.here) LATE.all.Skin.ahead();   /* great creatures' bodies read for the blade (actors/drawnbody.js; Session 4082) */
       if (LATE.here) LATE.all.Titan.update(dt);   /* a giant one stands on, and whoever is on him carried with him (actors/titan.js; Session 3981: its test links alone) */
       if (LATE.here) LATE.all.Ride.update(dt);   /* the ridden horse, and you on it, before the bodies are stepped (game/ride.js; Session 3517) */
       if (!G.schools) for (const a of G.actors) a.update(dt); else G.schools.step(dt);   /* (a body that is chilled, frozen or thrown is stepped by what holds it: game/schools.js) */

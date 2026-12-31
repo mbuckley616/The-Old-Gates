@@ -869,6 +869,16 @@ try {
   });
   t.check('a great axe held goes all the way round, and three who stand about you are struck once each; a maul held comes down on one, throws them, and shakes the ground', Object.values(twoHands.axe.hits).join() === '1,1,1' && twoHands.axe.by === 'greataxe' && !twoHands.axe.thrown && twoHands.maul.by === 'maul' && twoHands.maul.thrown >= 1 && twoHands.thump === 1 && !twoHands.errs, JSON.stringify(twoHands));
 
+  /* a blow that is seen to go in does something (Session 4082): a great creature's body answers a blade as it is drawn, at its wings and its legs too, and the air beside it does not */
+  const skin = await page.evaluate(() => {
+    const was = G.noDraw, V = THREE.Vector3, out = {}; for (const [id, kind] of [['bear', 'bear'], ['troll', 'troll'], ['gargoyle', 'gargoyle'], ['spider-nest', 'spider'], ['faolchu', 'faolchu']]) {
+      G.jump(id); G.noDraw = true; G.run(30, 1 / 60); const f = G.foes.find((q) => q.type === kind && !q.dead && q.zone === G.player.zone), m = f && f.rig.mesh; if (!m) { out[id] = 'none'; continue; }
+      f.rig.root.updateMatrixWorld(true); m.skeleton.update(); const v = new V(), N = m.geometry.attributes.position.count; let n = 0, no = 0, far = 0, wide = 0; for (let i = 0; i < N; i += Math.ceil(N / 400)) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); n++; if (!G.Skin.at(f, v.x, v.y, v.z, 0.15)) no++; const x = v.x - f.pos.x, z = v.z - f.pos.z, l = Math.hypot(x, z); if (l > far) far = l; if (l > f.radius + 0.2) wide++; }
+      out[id] = [n > 100, no, wide > 0, G.Skin.at(f, f.pos.x + far + 1, f.pos.y + 1, f.pos.z, 0.42)].join(); }
+    G.noDraw = was; return out;
+  });
+  t.check('a bear, a troll, a gargoyle, a spider and the Faolchú answer a blade wherever they are drawn, and nowhere that they are not', Object.values(skin).every((q) => q === 'true,0,true,false'), JSON.stringify(skin));
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));
 } catch (e) {

@@ -526,6 +526,7 @@ export function attachLeviathan(f) {
   f.parts = [...Array.from({ length: SAILS }, (_, i) => ({ id: 'sail' + i, what: 'a sail', sail: i, at: (o) => (!(e.sail[i] > 0) ? null : open(f) || gaping(f) ? false : (o.copy(body.sailMid[i]), true)) })), ...['head', 'heart'].map((k) => ({ id: k, what: k === 'head' ? 'its skull' : 'the light in its ribs', at: (o) => open(f) && (o.copy(body[k]), true) }))];
   f.soft = () => (laid(e) && open(f) ? GR.more : 1);   /* stretched out after a miss, it takes more (asked in `strike`) */
   const felt = (k, p) => { e.part = k; e.partT = G.t; e.hx = p.x; e.hy = p.y; e.hz = p.z; if (gaping(f)) f.mode = k === 'gape' ? 'stagger' : 'move'; /* into its open mouth is a telling blow, as into one that reels, and nowhere else on it is */ };
+  f.grazed = (p) => felt('bone', p);
   f.within = (x, y, z, pad = 0) => { _e.set(x, y, z); const k = touch(f, _e, pad); if (k) felt(k, _e); return !!k; };
   /* a blade goes for a sail, or for what is laid bare, before the bone it meets on the way */
   f.swept = (att, b0, t0, b1, t1, o) => { let best = null; for (let s = 1; s <= 3 && (!best || best === 'bone'); s++) for (let k = 0; k <= 7; k++) { const u = s / 3, w = k / 7 * 1.12; _a.lerpVectors(b0, b1, u); _b.lerpVectors(t0, t1, u); _a.lerp(_b, w); const q = touch(f, _a, 0.14); if (q && (!best || q !== 'bone')) { best = q; o.copy(_a); if (q !== 'bone') break; } } if (best) felt(best, o); return !!best; };
