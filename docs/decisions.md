@@ -6,6 +6,9 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Six places, passed (31 Dec 2026, 16:41 to 16:43 UTC; taps on the control room; recorded by a chat, Session 4155)
+- **"Looks right", each with no note:** the old stone quarry (3506, `quarry`; its card had never been shown to him till today), the stone columns redrawn (3660, `columns`), the sharp ground further out (3853, `hearthwick`), the island at sea (3926, `sea-island-ashore`), the island walkway made harder (4030, `crannog`), the ruined sword school (4056, `duelcourt`). The school's three Duelists are brief 4156.
+
 ### When the producer goes on (31 Dec 2026, 16:40 UTC, in chat; recorded by a chat, Session 4155)
 - At the reset, now, or with the three designers beside it. **Michael:** "At the reset / I set up the producer alone for 1 January, 10 pm. The rest stay off". The words are the button's.
 - **Tapped on 28 December and written down only now:** the critic's "Should they punish just clicking, the way the dungeon boss now does?", of the three outlaws at the jousting field (`critic-1228-tiltyard`, 20:19 UTC): yes, with no note. Built the same day, Session 3925.
