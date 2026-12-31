@@ -1004,7 +1004,7 @@ function stowed(M, s) {
 }
 /* and what is made apart from the body (a `Builder`: a fur, a collar, a guard's plate) laid on it in the same way, once it has been moved. Only what goes with the trunk and the upper arms: a hat, a beard and an apron's skirt are not asked */
 function laidOver(m, s) {
-  if (m instanceof Mesh || s.child) return m; const no = shareOf(m, /^(head|jaw|hips|thigh|shin|foot|fore|hand|fin|thumb)/), off = new Float32Array(no.length); let any = false; for (let i = 0; i < off.length; i++) if (no[i] < 0.01 && m.pos[i * 3 + 1] > 1.1) { off[i] = 0.01; any = true; }
+  if (m instanceof Mesh || s.child) return m; const no = shareOf(m, /^(head|jaw|hips|thigh|shin|foot|fore|hand|fin|thumb)/), off = new Float32Array(no.length); let any = false; for (let i = 0; i < off.length; i++) if (no[i] < 0.01 && m.pos[i * 3 + 1] > 1.1) { off[i] = s.mantle ? 0.046 /* (over a shawl as well, which lies on the same shoulders) */ : 0.01; any = true; }
   return any ? lay(m, bust(s), off, 0.026) : m;
 }
 /* a finished surface moved by a rule of where each corner stands: f(p, i) says where it goes. A corner that knows which way it faces (`lit`) is turned as the surface about it is */
