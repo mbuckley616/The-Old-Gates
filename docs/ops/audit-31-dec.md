@@ -29,7 +29,7 @@ Not covered: answers given only in chat and never filed, and anything from befor
 
 ## Pages that said what is no longer true
 - `docs/rules/play.md` named nine things as "only on its links" that are in the game. Corrected in this session.
-- `docs/team/README.md` says the routines are on. All four are paused since 30 Dec. It is rewritten when the roles are settled ([the draft](../team/roles-draft.md)).
+- `docs/team/README.md` says the routines are on. All four are paused since 30 Dec. It is rewritten when the roles are settled ([the draft](../team/history/roles-draft-31-dec.md)).
 - The control room's Team tab, build, status line and Story tab were two to three days old. Corrected today.
 - The Studio Floor (another page, on his computer) still lists the old game's team. He chose on 8 Dec to have that fixed; it was not.
 - `docs/lore_canon.md` has neither Dar Nasij nor how the gates hold the world, both agreed with him on 7 Dec. It is his text: nobody edits it unasked.

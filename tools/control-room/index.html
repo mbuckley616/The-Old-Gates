@@ -70,6 +70,7 @@ h2 .n{color:var(--accent)}
 .meta{display:flex;flex-wrap:wrap;gap:6px 8px;align-items:center;font-size:13px;color:var(--muted)}
 .pill{font-family:var(--mono);font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;padding:2px 8px;border-radius:999px;border:1px solid var(--line);color:var(--muted);white-space:nowrap}
 .pill.wait{border-color:var(--wait);color:var(--wait)} .pill.ok{border-color:var(--ok);color:var(--ok)} .pill.bad{border-color:var(--bad);color:var(--bad)}
+.more .sent{margin-top:8px}
 .links{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:15px}
 .try{margin:0;padding-left:22px;display:flex;flex-direction:column;gap:2px;max-width:65ch}
 .asks{font-weight:700}
@@ -309,17 +310,34 @@ details.stage>summary::-webkit-details-marker{display:none}
       h('div', { class: 'row' }, h('button', { type: 'button', class: 'quiet', disabled: busy.has(x.id), onclick: () => takeBack(kind, x) }, 'Take it back')), oops(x.id));
   }
 
+  // The producer reads his answers and writes the briefs. When it is off, or has missed two runs, the page says so first (31 Dec 2026).
+  function absent() {
+    if (!S.team.length) return null;
+    const p = S.team.find((t) => t.id === 'producer') || {}, hrs = p.lastRun && p.lastRun.at ? (Date.now() - Date.parse(p.lastRun.at)) / 36e5 : 1e9, on = p.state === 'on';
+    if (on && hrs < 16) return null;
+    return h('article', { class: 'card stall' }, h('h3', null, on ? 'The producer has missed two runs' : 'The producer is off'), h('p', null, txt(p.cover) || 'Nobody reads your answers on a clock until it runs. A chat you write in can.'));
+  }
+  const STATES = [['building', 'Being built'], ['landing', 'Built, in its tests'], ['next', 'Next'], ['waiting', 'Waiting'], ['landed', 'In the game, card to come'], ['checked', 'Done']];
+  function viewQueue() {
+    const q = S.meta.queue || {}, rows = q.rows || []; if (!rows.length) return null;
+    const name = (r) => ({ places: 'places designer', people: 'people designer', rules: 'rules designer', finisher: 'place finisher', quests: 'quest builder', tester: 'tester', writers: 'writers’ room' }[r] || txt(r));
+    return h('section', null, h('h2', null, 'What is being made', h('span', { class: 'n' }, rows.filter((r) => r.state !== 'checked').length)), h('p', { class: 'lede' }, 'As of ', stamp(q.at), '. Under each, your words it came from.'),
+      STATES.map(([s, label]) => { const at = rows.filter((r) => r.state === s); return at.length ? h('details', { class: 'more', open: opened.has('q-' + s) || s === 'building', ontoggle: (e) => { if (e.target.open) opened.add('q-' + s); else opened.delete('q-' + s); } }, h('summary', null, label + ' (' + at.length + ')'),
+        at.map((r) => h('div', { class: 'sent' }, h('span', { class: 'what' }, txt(r.title)), h('span', { class: 'said' }, name(r.role) + (r.why ? ' · ' + txt(r.why) : '')), r.words ? h('span', { class: 'said' }, txt(r.words) + (txt(r.words).length > 255 ? '…' : '')) : null))) : null; }));
+  }
+
   // ---- the views, one a tab
   function viewMove() {
     const first = (x) => (x.kind === 'blocker' ? 0 : 1), by = (k) => (a, b) => txt(a[k]).localeCompare(txt(b[k]));
-    const qs = S.decisions.filter((d) => d.status === 'pending').sort((a, b) => first(a) - first(b) || by('asked')(a, b));
-    const hs = S.merges.filter((m) => m.status === 'ready').sort(by('asked')), ls = S.looks.filter((l) => l.status === 'new').sort((a, b) => by('at')(b, a));
+    const qs = [...S.decisions.filter((d) => d.status === 'pending'), ...(S.oddAsks || [])].sort((a, b) => first(a) - first(b) || by('asked')(a, b));
+    const hs = S.merges.filter((m) => m.status === 'ready').sort(by('asked')), ls = [...S.looks.filter((l) => l.status === 'new'), ...(S.oddLooks || [])].sort((a, b) => by('at')(b, a));
     const out = [...S.decisions.filter((d) => d.status === 'answered').map((d) => ['decisions', d]), ...S.merges.filter((m) => m.status === 'approved').map((m) => ['merges', m]), ...S.looks.filter((l) => l.status === 'seen').map((l) => ['looks', l])];
     const dr = draft('note');
     const leave = h('button', { type: 'button', class: 'go', onclick: leaveNote }, 'Leave it for the team');
     const freshNote = () => { leave.disabled = busy.has('note') || !dr.note.trim(); }; freshNote();
     const mine = S.notes.slice().sort((a, b) => txt(b.at).localeCompare(txt(a.at))).slice(0, 5);
     return [
+      absent(),
       !qs.length && !hs.length ? h('p', { class: 'empty' }, S.conn === 'wait' ? 'Fetching what waits on you.' : 'Nothing waits on you. The team has what it needs.') : null,
       qs.length ? h('section', null, h('h2', null, 'Questions', h('span', { class: 'n' }, qs.length)), qs.map(question)) : null,
       hs.length ? h('section', null, h('h2', null, 'Held for you', h('span', { class: 'n' }, hs.length)), hs.map(held)) : null,
@@ -327,7 +345,7 @@ details.stage>summary::-webkit-details-marker{display:none}
       out.length ? h('section', null, h('h2', null, 'Sent, not yet picked up', h('span', { class: 'n' }, out.length)), h('p', { class: 'lede' }, 'Each is read by the one that asked at its next run. Until then you can take it back.'), out.map(([k, x]) => sent(k, x))) : null,
       h('section', null, h('h2', null, 'A note for the team'),
         h('div', { class: 'card' }, note('note', 'An idea, a thing you saw, a change of mind', freshNote), h('div', { class: 'row' }, leave), oops('note')),
-        mine.map((n) => h('div', { class: 'sent' }, h('span', { class: 'what' }, txt(n.text)), h('span', { class: 'said' }, ago(n.at), n.status === 'taken' ? ' · taken up by ' + who(n.takenBy) : ' · not yet read')))),
+        mine.map((n) => h('div', { class: 'sent' }, h('span', { class: 'what' }, txt(n.text)), h('span', { class: 'said' }, ago(n.at), n.status === 'taken' ? ' · read' + (n.became ? ': ' + txt(n.became) : ', taken up by ' + who(n.takenBy)) : ' · not yet read')))),
     ];
   }
 
@@ -482,8 +500,9 @@ details.stage>summary::-webkit-details-marker{display:none}
   }
 
   function viewTeam() {
-    const team = S.team.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), sw = S.meta.switchon, rep = S.meta.report;
+    const team = S.team.filter((x) => x.state !== 'gone' /* a role that is no more */).sort((a, b) => (a.order || 0) - (b.order || 0)), sw = S.meta.switchon, rep = S.meta.report;
     return [
+      viewQueue(),
       h('section', null, h('h2', null, 'The team'),
         team.length ? h('div', { class: 'who' }, team.map((t) => { const r = t.lastRun || {}; return h('article', { class: 'card' },
           h('div', { class: 'meta' }, h('span', { class: 'pill ' + (t.state === 'on' ? 'ok' : '') }, t.state === 'on' ? 'Running' : t.state === 'asked' ? 'When you ask' : 'Off')),
@@ -491,7 +510,7 @@ details.stage>summary::-webkit-details-marker{display:none}
           h('dl', { class: 'kv' }, h('dt', null, 'Runs'), h('dd', null, txt(t.schedule) || 'not set'),
             h('dt', null, 'Last run'), h('dd', null, r.at ? [stamp(r.at), r.did ? ': ' + txt(r.did) : ''] : 'none yet'),
             r.next ? [h('dt', null, 'Next'), h('dd', null, txt(r.next))] : null),
-          h('div', { class: 'links' }, link(t.prompt, 'Its prompt'), r.pr ? link(r.pr, 'Its last pull request') : null)); })) : h('p', { class: 'empty' }, 'No routine is recorded yet.')),
+          h('div', { class: 'links' }, link(t.prompt, 'Its instructions'), r.pr ? link(r.pr, 'Its last pull request') : null)); })) : h('p', { class: 'empty' }, 'No routine is recorded yet.')),
       sw && (sw.steps || []).length ? h('section', null, h('h2', null, 'Before the team is switched on'),
         h('ul', { class: 'steps' }, sw.steps.map((s) => h('li', { class: txt(s.status) }, h('span', { class: 'tick' }, s.status === 'done' ? '✓' : s.status === 'yours' ? '→' : '·'),
           h('span', { class: 's' }, txt(s.text), s.status === 'yours' ? h('span', { class: 'pick', style: 'color:var(--wait)' }, 'yours') : null, s.note ? h('small', null, txt(s.note)) : null))))) : null,
@@ -530,6 +549,9 @@ details.stage>summary::-webkit-details-marker{display:none}
     sub(db.collection('decisions').where('status', 'in', ['pending', 'answered']), 'decisions');
     sub(db.collection('merges').where('status', 'in', ['ready', 'approved']), 'merges');
     sub(db.collection('looks').where('status', 'in', ['new', 'seen']), 'looks');
+    // a card whose status the page does not know was on nobody's screen, twice: it is shown with the rest, and a page that cannot ask says nothing
+    const odd = (from, known, key) => { try { db.collection(from).where('status', 'not-in', known).onSnapshot((snap) => { S[key] = rows(snap).filter((x) => x.title); render(); }, () => {}); } catch (e) { /* as before */ } };
+    odd('looks', ['new', 'seen', 'done'], 'oddLooks'); odd('decisions', ['pending', 'answered', 'done'], 'oddAsks');
     sub(db.collection('notes').where('status', 'in', ['new', 'taken']), 'notes');
     sub(db.collection('stages'), 'stages');
     sub(db.collection('team'), 'team');

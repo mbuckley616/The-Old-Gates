@@ -1,5 +1,7 @@
 # A helper session's brief
 
+The roles that take a brief from the queue read this from "Rules that keep many sessions from colliding" on, with the differences `run.md` gives. It was written for helpers, and is theirs whole.
+
 Not a routine, and not a prompt of Michael's: this is what a local session hands to the cloud sessions it starts when he
 asks for many things built at once (his word, 22 Dec 2026: "I'd like to swarm the shit out of development"; and again
 on 23 Dec). Each helper builds ONE thing, start to finish, on its own branch and pull request. The session that
