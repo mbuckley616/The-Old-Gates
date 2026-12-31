@@ -16,14 +16,24 @@
 // so every animation plays as it did; they are kept off `rig.bones` and are in `rig.more`.
 import { HUMAN_BONES, makeSkeleton, bodyMaterial } from './rig.js';
 import { makeGaze, gazeTick } from './gaze.js';   /* what the eyes look at and how they get there (Session 3617), on a line of its own */
+import { halfway } from './figure-lay.js';   /* the shoulder that clothes lie on (Session 4139) */
 import { shape, LEVELS, LID, THUMB, MCP, PIP, DIP, FZ } from './figure-shape.js';   /* the surface: a file of its own since Session 3778 */
 export * from './figure-shape.js';
+
+/* THE SHOULDER THAT CLOTHES LIE ON (Session 4139). A plate or a cape shared between the chest and the arm sank into the shoulder when the arm went up: half of one turn and half of another make a smaller thing, not a
+   thing half turned. `capR` and `capL` stand where the arms' joints do and lie half way between how the arm hangs and where it now points, and no further than a plate can (`halfway`, figure-lay.js). They ask the arm beside them each time they are worked out, so nothing has to move them, whoever's bones they hang among (`dress`, people.js) */
+const _hd = new THREE.Vector3(), _hr = new THREE.Vector3(0, -1, 0);
+function half() {
+  const n = 'arm' + this.name[3]; let a = this.beside; if (!a || a.parent !== this.parent) a = this.beside = this.parent ? this.parent.children.find((b) => b.name === n) : null;
+  if (a) { _hd.set(0, -1, 0).applyQuaternion(a.quaternion); this.quaternion.setFromUnitVectors(_hr, _hd.fromArray(halfway(_hd.x, _hd.y, _hd.z, this.name[3] === 'R' ? 1 : -1))); this.position.copy(a.position); }
+  this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true;
+}
 
 const _ax = new THREE.Vector3(), _q = new THREE.Quaternion(), _q2 = new THREE.Quaternion(), _v = new THREE.Vector3(), _m = new THREE.Matrix4();
 export function buildFigure(spec = {}, o = {}) {
   const Q = LEVELS[o.level] || LEVELS.B, t0 = performance.now();
   const made = o.geo ? null : shape(spec, Q), geo = o.geo || made.M.geometry(), { s, defs } = o.geo ? o.geo.userData.figure : made;
-  const skel = makeSkeleton(defs), mesh = new THREE.SkinnedMesh(geo, bodyMaterial());
+  const skel = makeSkeleton(defs), mesh = new THREE.SkinnedMesh(geo, bodyMaterial()); skel.bones.capR.updateMatrix = skel.bones.capL.updateMatrix = half;
   mesh.add(skel.root); mesh.bind(new THREE.Skeleton(skel.list));
   mesh.castShadow = true; mesh.receiveShadow = true; mesh.boundingSphere = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6); mesh.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh);

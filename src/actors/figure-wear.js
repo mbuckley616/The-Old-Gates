@@ -159,7 +159,7 @@ export function wearing(M, s, Q, K, body) {
       }
       /* in rags (Session 3635) the hem is the shirt's own cloth, frayed and uneven, with a patch sewn on the skirt's front;
          `skirtK` is a skirt that much fuller at the hem (boiled leather stands off the leg) */
-      const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || 1, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
+      const rag = !!s.rags && s.armour === undefined && !s.surcoat, FL = s.skirtK || (s.woman && !s.child ? 1.08 : 1) /* (her thighs are as wide as the hem was, and her breeches came through it at every step; Session 4139) */, Kf = FL === 1 ? Kc : Kc.map((r) => { const f = 1 + (FL - 1) * sm(1.0, 0.76, r[0]); return [r[0], r[1] * f, r[2] * f, r[3] * f]; });
       skirt = hang({
         K: Kf, nf: Q.folds > 1 ? 9 : 7, amp: (y) => 0.075 * sm(1.03, 0.75, y) * (metal ? 0.55 : 1), w: wTunic, shut: s.child ? 0.86 : undefined /* (a smock to the knee is seen into as he walks: lined like a gown; Session 3707) */, inside: [0.04], sub: s.coat ? 1 : 2, ragged: rag ? 0.022 : 0,
         col: (y, fold, p) => (y < hemTop ? (rag ? mul(worn(coat, p, 0.1), 0.66 + 0.1 * fold) : mul(edge, 0.9 + 0.1 * fold)) : mul(worn(coat, p, metal ? 0.03 : 0.08), (0.88 + 0.2 * fold) * (metal ? 0.92 + 0.16 * (Math.round(y * 60) % 2) : 1))),
@@ -337,7 +337,7 @@ export function wearing(M, s, Q, K, body) {
       M.box([sx * (ax + 0.03), 0.874, -0.001], [0.006, 0.009, 0.036], mul(g, 0.7), { ['hand' + S]: 1 });
     }
     M.tag = 'body';
-    if (s.knap && s.pauldron !== undefined && !s.mantle) { const w = { ['arm' + S]: 0.5, chest: 0.5 }; for (const [x, z, X, Y, Z, r] of far ? [[0.03, 0, 0.13, 0.13, 0, 0.034]] : [[0.035, 0.012, 0.118, 0.115, 0.02, 0.031], [0.012, -0.045, 0.062, 0.1, -0.075, 0.026], [0.0, 0.058, 0.05, 0.085, 0.09, 0.025], [0.058, -0.02, 0.125, 0.04, -0.045, 0.024]]) splint([sx * (ax + x), 1.488 - x * 0.35, z], [sx * (ax + X), 1.488 + Y, Z], r, s.knap, w); }
+    if (s.knap && s.pauldron !== undefined && !s.mantle) { const w = s.cloak ? { ['arm' + S]: 0.5, chest: 0.5 } : { ['cap' + S]: 1 }; for (const [x, z, X, Y, Z, r] of far ? [[0.03, 0, 0.13, 0.13, 0, 0.034]] : [[0.035, 0.012, 0.118, 0.115, 0.02, 0.031], [0.012, -0.045, 0.062, 0.1, -0.075, 0.026], [0.0, 0.058, 0.05, 0.085, 0.09, 0.025], [0.058, -0.02, 0.125, 0.04, -0.045, 0.024]]) splint([sx * (ax + x), 1.488 - x * 0.35, z], [sx * (ax + X), 1.488 + Y, Z], r, s.knap, w); }
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
     if (!(s.fire && s.fire.bare && s.fire.bare[S]) && B && s.bracer === undefined && !s.gauntlet && !s.rags && !s.linen && !s.bathe) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));
@@ -392,7 +392,7 @@ export function wearing(M, s, Q, K, body) {
         return { p, c: mul(worn(part === 1 ? sl : long && typeof s.dress === 'number' ? C(s.dress) : coat, p, 0.08), seam ? (part === 1 ? 0.9 : 0.74) : 1), w: part === 1 || i === 2 || i === 8 ? wArm(sx > 0 ? 'R' : 'L', y) : onArm(p, wTorso(y)) };
       }, { inside: [sx * ax * 0.6, 1.42, 0.005] });
     }
-    if (s.mantle) mantle();
+    if (s.mantle) { M.lie = 0.012; mantle(); M.lie = 0; }   /* (laid on the shoulders once they are made: figure-lay.js; Session 4139) */
     /* A CUIRASS (Session 3950; OG-019): one shell over the mail, breast and back, lipped at the neck, the arms and the waist. `cuirass: 'muscle'` is cast to a
        body's shape; 'plate' has a keel down the breast, a second plate over the belly and lames under the belt; `cuirassMark` is what is laid on it */
     if (s.cuirass && armour) {
