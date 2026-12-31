@@ -40,6 +40,8 @@ You may turn the tables at any time once she is alongside: jump to her deck and 
   | The quiet one, in black: no horn, no shouting | 5 | nothing. She kills you | `raid-quiet` |
 
   If the captain is dead, the mate asks (`raid-mate`).
+- **With your crew beside you** they are more, and harder, by who leads them (Session 4123): the new and the old captain's are weak, the trader's and the greedy one's a fair fight, the quiet one's very dangerous. Mildred calls out which.
+  Their captain comes over when about half of them are down, not last, so that when he falls there are men left to give up.
 - **If they give up to you** and you strike one with his hands up, the rest take up their axes, and nobody on that ship gives up or asks again (`raid-surrender`).
 - **What is won:** what each man drops, and one chest on her deck, better than a chest ashore of the same danger. Three clean cuts of the rope and she
   gives up: you are safe, and win nothing.
