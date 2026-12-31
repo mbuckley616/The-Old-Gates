@@ -23,6 +23,7 @@ import { rng, clamp, damp, lerp, angDelta } from '../core/util.js';
 import { Zones } from './collide.js';
 import { HEAT } from './sea-dead-heat.js';
 import { Drag, PULL, pulls, room, stalks } from './drowner.js';
+import { skating } from './sea-dead.js';
 
 export const FIGHT = { hp: 46, most: 2, gap: 1.4, ring: [3.8, 5.6], swim: 1.7, haste: 2.6, come: 2.35, near: 1.8, tell: 0.85, grab: 0.45, fling: 4.5 /* faster than you, whatever you swim at */, slack: 0.95, arm: 1.5, moving: 1.2, keep: 7, arms: 4, slow: [9, 1.7, 1.2, 0.85, 0.6], rest: [1.6, 3], low: 0.35, away: 6, deep: 9, fade: 7 };
 const V3 = THREE.Vector3, _a = new V3(), _g = new V3(), _c = new V3(), R = rng('sea:dead:fight');
@@ -127,8 +128,8 @@ export class Shoal {
         if (!under && !low && p.block && facing) {
           /* a guard: it closes on the shield. One raised as it came throws it open */
           const clean = G.t - p.parryT <= PARRY_WINDOW + (p.parryBonus || 0); shoved(b, p, clean ? 3 : 2); _c.set((b.x + cx) / 2, b.y + 1.3, (b.z + cz) / 2); G.fx?.spark(_c, clean ? 'parry' : 'block', 12); say(clean ? 'parry' : p.ward ? 'ward' : 'block', f.pos); if (clean) { f.onStagger(); G.emit('parry', p, f); } else { if (p.ward && !p.basics) { p.mp = Math.max(0, p.mp - 9); p.mpT = G.t; } else p.spend(14); b.st = 'hurt'; b.sT = 0.7; G.emit('blocked', p, f, 6); }
-        } else if (low && Drag.take(b, this, p)) { b.st = 'clutch'; b.sT = 0; this.arms = []; }
-        else if (this.arms.length < F.arms && !Drag.n) { b.st = 'hold'; b.sT = 0; b.side = Math.atan2(b.x - cx, b.z - cz); this.arms.push(b); this.D.grip(p, b); if (W) W.jolt(p); }
+        } else if (low && !skating(p) && Drag.take(b, this, p)) { b.st = 'clutch'; b.sT = 0; this.arms = []; }
+        else if (!skating(p) /* (one falling on a skater closes on nothing: Session 4119) */ && this.arms.length < F.arms && !Drag.n) { b.st = 'hold'; b.sT = 0; b.side = Math.atan2(b.x - cx, b.z - cz); this.arms.push(b); this.D.grip(p, b); if (W) W.jolt(p); }
         else this.loose(b);
       }
       if (b.st === 'grab' && b.sT > F.grab) { this.loose(b); b.rest = Math.max(b.rest, 1.1); }
