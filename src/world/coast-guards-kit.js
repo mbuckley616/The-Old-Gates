@@ -10,6 +10,7 @@ import { G } from '../game/ctx.js';
 import { rng } from '../core/util.js';
 import { Builder, HUMAN_BONES, heldItem } from '../actors/rig.js';
 import { person } from '../actors/people.js';
+import { yoked } from '../actors/figure-shape.js';   /* (what lies on the shoulders goes where they went; Session 4116) */
 import { HumanAnim } from '../actors/anim.js';
 import { lambert, RIM } from '../render/shared.js';
 
@@ -69,7 +70,7 @@ function sash(B, k, hex, fat) {
 const court = { head: (B, l, HS) => plume(B, HS), chest: (B, l) => plate(B, l.bulk), hips(B, l) { const k = l.bulk, face = (z0) => (x, y) => { const a = Math.max(-0.95, Math.min(0.95, x / 0.2)); return [x, 0.86 + y, -(z0 * k * Math.sqrt(1 - a * a * 0.5))]; }; star(B, face(0.176), 0.082, ['hips', 1]); }, armR: (B, l) => puff(B, l.bulk, l.shoulders, 1), armL: (B, l) => puff(B, l.bulk, l.shoulders, -1) };
 const plain = (hat, cloth) => ({ head: (B, l, HS) => cap(B, HS, hat), hips: (B, l) => sash(B, l.bulk, cloth, 0.012) });
 const PARTS = { palace: court, officer: { ...court, chest: (B, l) => plate(B, l.bulk, true) } /* (his cape lies where the plate would be) */, drummer: court, quay: plain(RED, RED), port: plain(0x6e3226, 0x7d3528) };
-function over(kind, look, HS, only) { const B = new Builder(HUMAN_BONES), P = PARTS[kind]; for (const n in P) if (!only || only === n) P[n](B, look, HS); return B; }
+function over(kind, look, HS, only) { const B = new Builder(HUMAN_BONES), P = PARTS[kind]; for (const n in P) if (!only || only === n) P[n](B, look, HS); return yoked(B, look); }
 const under = (hs) => ({ c: [0.012 * hs, 1.548 + (1.735 - 1.56) * hs, 0.014 * hs], r: [0.086 * hs, 0.076 * hs, 0.103 * hs] });
 /* one body: made the first time it is wanted */
 export function body(w, group) {

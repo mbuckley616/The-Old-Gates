@@ -8,7 +8,7 @@ import { Builder, HUMAN_BONES } from '../actors/rig.js';
 import { person } from '../actors/people.js';   /* which body a person has (Session 3610); what is worn here goes onto either (Session 3612) */
 import { kidOf, kidSize, kidTall, wideOf } from '../actors/figure-child.js';
 import { lambert, RIM } from '../render/shared.js';
-import { SHW, massed } from '../actors/figure-shape.js';
+import { SHW, massed, yoked } from '../actors/figure-shape.js';
 import { rng, smooth } from '../core/util.js';
 
 const SKIN = [0xc9966f, 0xb88660, 0xd0a482, 0xa8784f, 0xc49470, 0xbf8f6e], HAIR = [0x2a1c14, 0x4a3220, 0x6a4a2c, 0x3a2a1a, 0x7a5434, 0x1e1712, 0x84542e], FAIR = [0x7a5434, 0x9a7444, 0x6a4a2c, 0xa8824c, 0x84542e, 0x5a3c26] /* (children's hair) */;
@@ -70,7 +70,7 @@ function crown(w, big = 1, kid = null) {
 /* another region's own clothes, drawn after these: { key of `wear`: (B, its value, { L, HS, fig, head: onto the head's own size }) => draws it } (Session 4044) */
 export const WORE = {};
 /* (on a heavy body it is moved out as the body is; Session 4063) */
-export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); return fig && L.mass ? massed(B, L) : B; }
+export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); if (!fig) return B; yoked(B, L); return L.mass ? massed(B, L) : B; }
 function wornOn(L, w, HS, fig) {
   const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   const brow = fig ? 1.768 : 1.748, face = (x, y, z) => !(z < -0.03 && y < brow - Math.abs(x) * 0.12);   /* (on the new body it sits back from the brow, and the hairline shows) */
@@ -221,9 +221,9 @@ vec3 folkInk(float n) { vec3 c = vec3(floor(n / 65536.0), mod(floor(n / 256.0), 
   if (hide > 0.5 && c > 1.5 && c < 3.5 && q < 4.5 && position.y > 1.3) vFolk = folkInk(iC1.w) * 0.85;
   vec3 p = transformed; float s = sin(iGo.x) * iGo.y;
   if (kid > 0.5) { if (p.y > 1.5) p = vec3(p.x * 1.42, 1.5 + (p.y - 1.5) * 1.38, p.z * 1.36); else if (q < 5.5) p.x *= 0.88; }   /* a child: a large head on narrow shoulders (Session 3707) */
-  /* a Markman: heavy (Session 4063). The trunk goes straight down to a wide coat, the legs are thick and stand apart, the arms hang wide of it all. A woman's skirt is wide already and her middle is not, so hers is less below the belt */
-  if (big > 0.5) { if (q < 0.5) { float up = 1.0 - smoothstep(1.47, 1.51, p.y); p.x *= 1.0 + up * (0.24 + 0.1 * hide * smoothstep(1.2, 1.4, p.y) + 0.24 * mix(0.7, 1.0, 1.0 - sk) * (1.0 - smoothstep(1.08, 1.34, p.y)) * smoothstep(0.55 * sk, 0.9, p.y)); p.z *= 1.0 + up * (0.3 + 0.16 * (1.0 - smoothstep(1.1, 1.36, p.y)) * step(p.z, 0.0)); }
-    else if (q < 2.5) p.x = p.x * 1.3 ; else if (q < 4.5) p.x = p.x * 1.1 + sign(p.x) * mix(0.045, -0.01, smoothstep(1.2, 1.46, p.y)); if (q > 0.5 && q < 4.5) p.z *= 1.4; }
+  /* a Markman: powerful (Session 4063; an athlete's shape since Session 4116). The chest and the shoulders are broad, the middle is hardly wider than anybody's, the coat falls straight from there, the legs are strong and under him and the arms hang wide of it all. A woman's skirt is wide already */
+  if (big > 0.5) { if (q < 0.5) { float up = 1.0 - smoothstep(1.47, 1.51, p.y), rib = smoothstep(1.08, 1.36, p.y); p.x *= 1.0 + up * (mix(0.08, 0.28, rib) + 0.1 * hide * smoothstep(1.2, 1.4, p.y)); p.z *= 1.0 + up * mix(0.1, 0.22, rib); }
+    else if (q < 2.5) p.x = p.x * 1.12; else if (q < 4.5) p.x = p.x * 1.1 + sign(p.x) * mix(0.045, 0.005, smoothstep(1.2, 1.46, p.y)); if (q > 0.5 && q < 4.5) p.z *= 1.3; }
   if (q > 0.5 && q < 2.5) { float a = (q < 1.5 ? s : -s) * 0.55 * smoothstep(0.95, 0.2, p.y); a += sit * 1.35 * smoothstep(0.95, 0.75, p.y); float y = p.y - 0.92; p.z -= sin(a) * -y; p.y = 0.92 + y * cos(a); if (sit > 0.5 && position.y < 0.5) { p.z = -0.5 + position.z; p.y = position.y + 0.72; } }
   else if (q > 2.5 && q < 4.5) { float a = (q < 3.5 ? -s : s) * 0.5 + 0.12 + sit * 0.6, y = p.y - 1.44; p.z -= sin(a) * -y; p.y = 1.44 + y * cos(a); }
   else if (q > 4.5 && q < 5.5) { p *= sk * (1.0 - sit); if (kid > 0.5) p.y = 1.06 - (1.06 - p.y) * 0.77; } else if (q > 5.5 && q < 6.5) { if (brim < 0.5) p = vec3(0.0, 1.72, 0.0); } else if (q > 6.5 && apr < 0.5) p = vec3(0.0, 1.1, 0.0);
