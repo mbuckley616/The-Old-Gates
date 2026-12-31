@@ -333,10 +333,12 @@ export class Player extends Actor {
     return d - near;
   }
   /* the charge of a held blow (`rush`, game/moves.js; Session 4120): up to its pace as the weapon is back, and eased out of it before its end or before whoever it is aimed at. What it has
-     covered is counted (`a.run`), so that neither the frame's length nor how long the button is held can carry it past its end; an edge stops it as it stops a step (`brink`) */
+     covered is counted (`a.run`), so that neither the frame's length nor how long the button is held can carry it past its end; an edge stops it as it stops a step (`brink`). It is paid by the metre: free, one who only holds
+     the button won two bouts in ten in the tiltyard, and on main none */
   rush(a, dt) {
-    const [far, pace] = a.def.rush, t = this.target || (a.aim && !a.aim.dead ? a.aim : a.aim = this.assist(this.yaw)), left = Math.max(0, Math.min(far - (a.run || 0), t ? this.roomTo(t) : far));
+    const [far, pace, tires] = a.def.rush, t = this.target || (a.aim && !a.aim.dead ? a.aim : a.aim = this.assist(this.yaw)), left = this.stam > 0 ? Math.max(0, Math.min(far - (a.run || 0), t ? this.roomTo(t) : far)) : 0;
     a.pace = Math.min(damp(a.pace || 0, Math.min(pace * (this.wet > 0.45 ? 0.5 : 1), left * 14), 24, dt), left / Math.max(dt, 1e-4)); a.run = (a.run || 0) + a.pace * dt; this.vel.x = this.fx * a.pace; this.vel.z = this.fz * a.pace;
+    if (a.pace > 0.3) this.spend(tires * a.pace * dt);
   }
   /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
      over that again (Session 4067). The body is drawn bending to it (actors/anim.js), and it is the drawn blade that strikes */

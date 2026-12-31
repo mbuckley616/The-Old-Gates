@@ -381,7 +381,7 @@ function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.s
 export const MAGE = { stam: 9, dart: 0.6, last: 0.85, held: 14, back: 2.5, wait: 1 };
 
 export const MOVES = {
-  /* `rush`: while the sword's held blow is gathered it carries you forward, as far as the first number in metres and no further, at the second a second (a sprint is 7.3), and no
+  /* `rush`: while the sword's held blow is gathered it carries you forward, as far as the first number in metres and no further, at the second a second (a sprint is 7.3), for the third in stamina a metre, and no
      nearer an enemy than the weapon's own distance; let go, it takes its step from there. (His note, 29 Dec 2026: "the held power attack with a sword used to charge forward, now it
      just holds in place. I preferred it better when it did the auto charge-forward, to help close distance". What he liked had been a fault with no end to it: seven metres and more, 4077.
      `rush`, actors/player.js; Session 4120) */
@@ -389,7 +389,7 @@ export const MOVES = {
   light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11, light: true },
   light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 2.0, plain: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
   light4: { keys: K.light4, dur: 0.86, hit: [0.28, 0.41], chain: 0.48, stam: 16, dmg: 2.2, plain: 1.6, post: 2.2, lunge: [0.12, 0.34, 1.3], next: 'light1', sfx: 'swing_fourth', stop: 0.1, heavyAt: 0.2, light: true },
-  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.32, 0.52, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, rush: [4, 7.5], big: true },
+  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.32, 0.52, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, rush: [4, 7.5, 3], big: true },
   thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
   /* `low` is the same answer aimed down, for a foe that stands no higher than your chest (actors/player.js, LOW): the
      sword's passed over a wolf's head as the others did (his "Yes, on green" of 11 Dec 2026). Against a man it is `keys` */
