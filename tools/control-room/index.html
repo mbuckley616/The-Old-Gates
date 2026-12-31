@@ -500,7 +500,7 @@ details.stage>summary::-webkit-details-marker{display:none}
   }
 
   function viewTeam() {
-    const team = S.team.slice().sort((a, b) => (a.order || 0) - (b.order || 0)), sw = S.meta.switchon, rep = S.meta.report;
+    const team = S.team.filter((x) => x.state !== 'gone' /* a role that is no more */).sort((a, b) => (a.order || 0) - (b.order || 0)), sw = S.meta.switchon, rep = S.meta.report;
     return [
       viewQueue(),
       h('section', null, h('h2', null, 'The team'),
