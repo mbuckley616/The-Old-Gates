@@ -337,7 +337,7 @@ export function wearing(M, s, Q, K, body) {
       M.box([sx * (ax + 0.03), 0.874, -0.001], [0.006, 0.009, 0.036], mul(g, 0.7), { ['hand' + S]: 1 });
     }
     M.tag = 'body';
-    if (s.knap && s.pauldron !== undefined && !s.mantle) { const w = { ['arm' + S]: 0.5, chest: 0.5 }; for (const [x, z, X, Y, Z, r] of far ? [[0.03, 0, 0.13, 0.13, 0, 0.034]] : [[0.035, 0.012, 0.118, 0.115, 0.02, 0.031], [0.012, -0.045, 0.062, 0.1, -0.075, 0.026], [0.0, 0.058, 0.05, 0.085, 0.09, 0.025], [0.058, -0.02, 0.125, 0.04, -0.045, 0.024]]) splint([sx * (ax + x), 1.488 - x * 0.35, z], [sx * (ax + X), 1.488 + Y, Z], r, s.knap, w); }
+    if (s.knap && s.pauldron !== undefined && !s.mantle) { const w = { ['cap' + S]: 1 }; for (const [x, z, X, Y, Z, r] of far ? [[0.03, 0, 0.13, 0.13, 0, 0.034]] : [[0.035, 0.012, 0.118, 0.115, 0.02, 0.031], [0.012, -0.045, 0.062, 0.1, -0.075, 0.026], [0.0, 0.058, 0.05, 0.085, 0.09, 0.025], [0.058, -0.02, 0.125, 0.04, -0.045, 0.024]]) splint([sx * (ax + x), 1.488 - x * 0.35, z], [sx * (ax + X), 1.488 + Y, Z], r, s.knap, w); }
     if (s.surcoat && !far && !s.mantle) ring([1.418, 1.414, 1.396, 1.392], [0.002, 0.01, 0.011, 0.002], (j, p) => mul(worn(C(s.surcoat), p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.78 : 0.94));
     /* a cloth sleeve ends in a hem at the wrist, where nothing is worn over it */
     if (!(s.fire && s.fire.bare && s.fire.bare[S]) && B && s.bracer === undefined && !s.gauntlet && !s.rags && !s.linen && !s.bathe) ring([0.936, 0.934, 0.92, 0.918], [0.001, 0.0065, 0.007, 0.001], (j, p) => mul(worn(C(s.sleeve || s.tunic), p, 0.08), j === 3 ? 0.45 : j === 2 ? 0.8 : 1.04));

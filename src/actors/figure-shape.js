@@ -42,6 +42,8 @@ export function figureBones(sh = 1) {
      (both on one hinge through the eyes, as the upper are), and a brow each side under `brow`, which tips about its outer third */
   defs.push(['cornR', 'head', ...hs(0.025, 1.617, -0.088)], ['cornL', 'head', ...hs(-0.025, 1.617, -0.088)], ['lipU', 'head', ...hs(0, 1.623, -0.096)], ['lipL', 'jaw', ...hs(0, 1.608, -0.096)], ['cornRj', 'jaw', ...hs(0.025, 1.617, -0.088)], ['cornLj', 'jaw', ...hs(-0.025, 1.617, -0.088)], ['under', 'head', ...hs(0, EYE.y, EYE.z)],
     ['browR', 'brow', ...hs(0.045, 1.7, EYE.z)], ['browL', 'brow', ...hs(-0.045, 1.7, EYE.z)]);
+  /* and a shoulder each side for what lies on it: it stands where the arm's joint does and goes half the way the arm goes (`half`, figure.js; Session 4139) */
+  for (const S of ['R', 'L']) { const a = defs.find((d) => d[0] === 'arm' + S); defs.push(['cap' + S, 'chest', a[2], a[3], a[4]]); }
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const X = sx * (ax + PALMX), Y = 0.895;
     defs.push(['finA' + S, 'hand' + S, X, Y + fy(MCP, 0), 0], ['finB' + S, 'finA' + S, X, Y + fy(PIP, 0), 0], ['finC' + S, 'finB' + S, X, Y + fy(DIP, 0), 0],
@@ -780,7 +782,7 @@ export function shape(spec, Q) {
   /* the shirt's collar, standing a finger off the neck */
   if (Q.extras >= 0 && !lin && !bathe) M.loft([1.497, 1.534, 1.537, 1.506], Math.max(8, seg - 2), (y, c, sn, j) => { const t = NK(y), o = j < 2 ? 0.008 : 0.003, dip = sn < 0 ? 0.014 * sn * sn : 0; const tp = trapOf(y, sn); return { p: [c * (t[1] + o + tp), y - (j === 1 || j === 2 ? dip - (sn > 0 ? 0.02 * sn * sn : 0) /* and it stands higher on the nape (Session 3647) */ : 0), t[3] + sn * (t[2] + (sn > 0 ? (j < 2 ? o * 0.4 : -0.002) : o))], c: mul(sleeve, j > 1 ? 0.55 : 1.05), w: wTorso(y) }; });
   /* a worn coat's neck: a rolled edge of its own hide, standing off the shirt's collar */
-  if (Q.extras >= 1 && s.armour !== undefined && !metal && (s.cowl === undefined || s.cowl === null)) {
+  if (Q.extras >= 1 && s.armour !== undefined && !metal && !s.mantle /* (a cape's own band is there, and this came through it) */ && !Q.bust && (s.cowl === undefined || s.cowl === null)) {
     M.grid(seg + 4, 5, (i, j) => {
       const a = (i / (seg + 4)) * Math.PI * 2 - Math.PI / 2, c = Math.cos(a), sn = Math.sin(a), b = (j / 4) * Math.PI * 2, front = Math.max(0, -sn), tr = 0.0085;
       const p0 = trunk(1.504 - 0.03 * front * front * front, c, sn), l = Math.hypot(p0[0], p0[2] - 0.012) || 1, o = tr * Math.cos(b) + 0.004;
@@ -857,15 +859,15 @@ export function shape(spec, Q) {
     W.arm(S, sx, arm); M.tag = 'body';
     if (s.pauldron !== undefined && !s.mantle) {
       /* a cap of hide over the point of the shoulder, and a second plate under it */
-      const pc = C(s.pauldron), cen = [sx * (ax - 0.012), 1.462, 0], pw2 = { ['arm' + S]: 0.5, chest: 0.5 }, np = Math.max(far ? 6 : 8, seg - 2);
+      const pc = C(s.pauldron), cen = [sx * (ax - 0.012), 1.462, 0], pw2 = { ['cap' + S]: 1 }, np = Math.max(far ? 6 : 8, seg - 2);
       const plate = (r, a0, a1, drop, tint) => M.grid(np, 6, (i, j) => {
         const a = (i / np) * Math.PI * 2, b = lerp(a0, a1, Math.min(j, 4) / 4) * Math.PI / 180, rr = j === 5 ? 0.9 : 1;
         const ox = r[0] * k * Math.sin(b) * Math.cos(a) * rr;
         const p = [cen[0] + sx * ox, cen[1] + r[1] * Math.cos(b) - drop + (j === 5 ? 0.003 : 0) - 0.22 * Math.max(-0.03, ox), cen[2] + r[2] * k * Math.sin(b) * Math.sin(a) * rr];
         return { p, c: mul(worn(pc, p, 0.06), tint * (j === 4 ? 1.2 : j === 5 ? 0.5 : 1)), w: pw2 };
       }, { wrap: true, capA: a0 < 1, inside: [cen[0], cen[1] - 0.03, cen[2]] });
-      M.lie = 0.012; plate([0.077 * PK, 0.058 * PK, 0.084 * PK], 0, 96, -0.012 * (PK - 1), 1);
-      if (Q.extras >= 1) plate([0.081 * PK, 0.076 * PK, 0.088 * PK], 60, 102, 0.008, 0.86); M.lie = 0;
+      plate([0.077 * PK, 0.058 * PK, 0.084 * PK], 0, 96, -0.012 * (PK - 1), 1);
+      if (Q.extras >= 1) plate([0.081 * PK, 0.076 * PK, 0.088 * PK], 60, 102, 0.008, 0.86);
     }
     M.tag = s.gauntlet ? 'hands' : null; const n0 = M.pos.length; hand(M, s, Q, sx, ax); if (B) B.wrist(S, sx, n0 / 3); M.tag = null;
     if (s.child) { for (let i = n0; i < M.pos.length; i += 3) { M.pos[i] = sx * ax + (M.pos[i] - sx * ax) * HAND; M.pos[i + 1] = 0.9 + (M.pos[i + 1] - 0.9) * HAND; M.pos[i + 2] *= HAND; } for (const d of defs) if (d[0] === 'thumb' + S || (/^fin/.test(d[0]) && d[0].endsWith(S))) { d[2] = sx * ax + (d[2] - sx * ax) * HAND; d[3] = 0.9 + (d[3] - 0.9) * HAND; d[4] *= HAND; } }
@@ -880,7 +882,7 @@ export function shape(spec, Q) {
     if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */
     yoked(M, s); if (s.mass) massed(M, s);
   };
-  if (Q.bust) { const hid = hidden(M); settle(); return surface(M, hid); }
+  if (Q.bust) { const hid = hidden(M); settle(); return surface(M, hid, ['R', 'L'].map((S) => [M.idx['arm' + S], M.idx['cap' + S], M.idx.chest, defs.find((d) => d[0] === 'arm' + S).slice(2)])); }
 
   /* the legs: breeches to the boot's top, a boot with a turned cuff, a foot with a heel and a sole under it */
   if (!s.float) {
@@ -992,7 +994,7 @@ function bust(spec) {
 /* and what is made apart from the body (a `Builder`: a fur, a collar, a guard's plate) laid on it in the same way, once it has been moved. Only what goes with the trunk and the upper arms: a hat, a beard and an apron's skirt are not asked */
 function laidOver(m, s) {
   if (m instanceof Mesh || s.child) return m; const no = shareOf(m, /^(head|jaw|hips|thigh|shin|foot|fore|hand|fin|thumb)/), off = new Float32Array(no.length); let any = false; for (let i = 0; i < off.length; i++) if (no[i] < 0.01 && m.pos[i * 3 + 1] > 1.1) { off[i] = 0.01; any = true; }
-  return any ? lay(m, bust(s), off) : m;
+  return any ? lay(m, bust(s), off, 0.026) : m;
 }
 /* a finished surface moved by a rule of where each corner stands: f(p, i) says where it goes. A corner that knows which way it faces (`lit`) is turned as the surface about it is */
 function shifted(m, f) {
@@ -1028,7 +1030,7 @@ const AM = curve([[0.8, 0.05], [0.9, 0.04], [0.98, 0.09], [1.06, 0.16], [1.11, 0
    again, at his sides and a little behind, so that he comes down from the shoulders in one line and stands on straight legs: [height, how much narrower, how much less deep]. A woman of the Mark by a third of it */
 const HIPM = curve([[0, 0, 0], [0.5, 0, 0], [0.58, 0.05, 0], [0.64, 0.1, 0], [0.7, 0.165, 0.02], [0.76, 0.235, 0.05], [0.85, 0.24, 0.07], [0.91, 0.19, 0.075], [0.96, 0.13, 0.07], [1.02, 0.05, 0.05], [1.07, 0, 0], [1.12, 0, 0], [2.4, 0, 0]]);
 export function massed(m, s) {
-  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1) * SHW, lx = 0.095, T = wo ? FW : FM, hip = s.child ? 0 : Math.min(1, q / 0.5) * (wo ? 0.33 : 1), A = shareOf(m, /^(arm|fore|hand|fin|thumb)/), gown = s.skirt === 'long';
+  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1) * SHW, lx = 0.095, T = wo ? FW : FM, hip = s.child ? 0 : Math.min(1, q / 0.5) * (wo ? 0.33 : 1), A = shareOf(m, /^(arm|cap|fore|hand|fin|thumb)/), gown = s.skirt === 'long';
   return laidOver(shifted(m, ([x, y, z], i) => {
     const a = A[i], sx = x < 0 ? -1 : 1, X = Math.abs(x), t = T(y); let bx = X * (1 + q * t[1]), bz = z * (1 + q * t[2]);
     if (y < 0.98) { const l = gown ? [0, 0.2, 0.2] : LM(y), f = sm(0.98, 0.86, y), o = lx * (1 + 0.2 * q); bx = lerp(bx, Math.max(Math.min(X, 0.004), o + (X - lx) * (1 + q * l[1])), f); bz = lerp(bz, z * (1 + q * l[2]), f); }   /* (a gown hangs by one measure from the hip to its hem) */
