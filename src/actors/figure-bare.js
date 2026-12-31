@@ -33,26 +33,27 @@ export function bareBody(M, s, Q, K, body) {
   const AK = curve(ARM), LK = curve(LEG), F = curve(FOOT), LX = 0.095, y0 = 0.002; let NK = null, trapOf = null;
 
   /* the trunk with no coat on it: a finger slimmer, and what lies under the skin as relief, and as a little shade in its hollows */
+  const cut = 1 + 0.8 * (s.brawn || 0);   /* how plainly the muscle shows: a strong body's stands out more (Session 4116) */
   const slim = (y) => 1 - 0.07 * sm(1.3, 1.42, y) - 0.06 * sm(1.45, 1.5, y) - 0.2 * sm(1.515, 1.54, y);
   const at = (y, c, sn, grow = 0) => {
     const p = trunk(y, c, sn); p[0] *= slim(y);   /* the ribs go up inside the arms, and its top is inside the neck */
     if (y > 1.5) p[2] = TK(y)[4] + (p[2] - TK(y)[4]) * (1 - 0.3 * sm(1.515, 1.54, y)); const x = p[0], ax = Math.abs(x), z0 = TK(y)[4], f = sm(0.1, 0.75, -sn), b = sm(0.1, 0.75, sn); let d = -0.007 * sm(1.5, 1.44, y) + 0.007 * gs(y - 1.09, 0.045), t = 1;
     if (!far) {
       const chest = gs(y - 1.368, 0.036) * gs(ax - 0.075, 0.042) * f, fold = gs(y - 1.316 - 0.016 * sm(0.08, 0.14, ax), 0.01) * sm(0.015, 0.05, ax) * sm(0.15, 0.115, ax) * f;
-      d += man * 0.012 * chest; t -= man * 0.14 * fold;
-      const mid = gs(ax, 0.012) * f * (sm(1.1, 1.14, y) * sm(1.3, 1.26, y) + man * sm(1.315, 1.335, y) * sm(1.43, 1.4, y)); d -= 0.0036 * mid; t -= 0.08 * mid;
-      const belly = (gs(y - 1.225, 0.02) + gs(y - 1.165, 0.02)) * gs(ax - 0.034, 0.02) * f; d += (0.003 * man + 0.0006) * belly;
-      t -= (0.05 * man + 0.02) * gs(ax - 0.076, 0.012) * f * sm(1.06, 1.1, y) * sm(1.28, 1.22, y);
+      d += man * 0.012 * cut * chest; t -= man * 0.14 * cut * fold;
+      const mid = gs(ax, 0.012) * f * (sm(1.1, 1.14, y) * sm(1.3, 1.26, y) + man * sm(1.315, 1.335, y) * sm(1.43, 1.4, y)); d -= 0.0036 * cut * mid; t -= 0.08 * cut * mid;
+      const belly = (gs(y - 1.225, 0.02) + gs(y - 1.165, 0.02)) * gs(ax - 0.034, 0.02) * f; d += (0.003 * man + 0.0006) * cut * belly; t -= (cut - 1) * 0.1 * (gs(y - 1.195, 0.006) + gs(y - 1.135, 0.006) + gs(y - 1.255, 0.006)) * gs(ax - 0.034, 0.022) * f;
+      t -= (0.05 * man + 0.02) * cut * gs(ax - 0.076, 0.012) * f * sm(1.06, 1.1, y) * sm(1.28, 1.22, y);
       const cy = 1.462 + 0.016 * sm(0.03, 0.15, ax), collar = gs(y - cy, 0.0075) * sm(0.018, 0.035, ax) * sm(0.16, 0.13, ax) * f; d += 0.0045 * collar; t += 0.04 * collar; t -= 0.08 * gs(y - cy + 0.017, 0.008) * sm(0.02, 0.04, ax) * sm(0.15, 0.12, ax) * f;
-      const spine = gs(ax, 0.013) * b * sm(1.03, 1.08, y) * sm(1.47, 1.42, y); d -= 0.0075 * spine; t -= 0.12 * spine;
-      d += 0.0075 * gs(ax - 0.088 + (y - 1.36) * 0.12, 0.03) * gs(y - 1.375, 0.05) * b; t -= 0.08 * gs(ax - 0.05, 0.012) * gs(y - 1.36, 0.045) * b + 0.06 * gs(y - 1.305, 0.014) * gs(ax - 0.08, 0.03) * b;
+      const spine = gs(ax, 0.013) * b * sm(1.03, 1.08, y) * sm(1.47, 1.42, y); d -= 0.0075 * cut * spine; t -= 0.12 * cut * spine;
+      d += 0.0075 * cut * gs(ax - 0.088 + (y - 1.36) * 0.12, 0.03) * gs(y - 1.375, 0.05) * b; t -= 0.08 * cut * gs(ax - 0.05, 0.012) * gs(y - 1.36, 0.045) * b + 0.06 * gs(y - 1.305, 0.014) * gs(ax - 0.08, 0.03) * b;
       d += (0.002 + 0.004 * man) * gs(ax - 0.045, 0.022) * gs(y - 1.13, 0.06) * b;   /* the long muscles either side of the spine */
     }
     const l = Math.hypot(x, p[2] - z0) || 1, o = d + grow; return { p: [x * (1 + o / l), y, z0 + (p[2] - z0) * (1 + o / l)], t };
   };
   const limb = (T, x0, y, c, sn, sx, kk, grow = 0) => { const t = T(y); return [sx * (x0 + t[4] + c * (t[1] * kk + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk + grow)]; };
   /* `brawn`: a Markman's strength goes down the arm and into the forearm (as a sleeve's does, figure-shape.js; Session 4063) */
-  const brawn = curve([[1.48, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.22], [1.155, 1.27], [1.11, 1.16], [1.05, 1.19], [0.98, 1.2], [0.93, 1.1], [0.9, 1], [0.88, 1]]), BR = s.brawn || 0;
+  const brawn = curve([[1.48, 1], [1.45, 0.94], [1.4, 0.95], [1.33, 1.05], [1.25, 1.12], [1.19, 1.13], [1.155, 1.12], [1.11, 1.12], [1.05, 1.14], [0.98, 1.12], [0.93, 1.06], [0.9, 1], [0.88, 1]]), BR = s.brawn || 0;
   const ka = (y) => lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.1 * wo) * (BR ? 1 + BR * (brawn(y)[1] - 1) : 1), kg = (y) => lerp(kl, 1, sm(0.3, 0.12, y)) * (1 + 0.02 * wo * sm(0.6, 0.8, y));
 
   /* ONE SKIN. The trunk, the neck, the arms and the legs are each a tube of its own, and where two meet a dressed body has a coat over it. Here every corner near such a

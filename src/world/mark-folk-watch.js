@@ -9,6 +9,7 @@ import './mark-ways.js';   /* the places one may ask the way to (Session 4102) *
 import { G } from '../game/ctx.js';
 import { heldItem, HUMAN_BONES, Builder } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
+import { yoked, massed } from '../actors/figure-shape.js';
 import { lambert, RIM } from '../render/shared.js';
 import { Zones } from './collide.js';
 import { addRound, Patrol, PATROL } from './patrol.js';
@@ -103,7 +104,7 @@ class Sentry {
 /* ---------------- those who walk, and one who has to fight ---------------- the same things hung bone by bone on a body somebody else made (world/patrol.js, actors/crown.js) */
 const BITS = { head: (B, l, hs) => ironCap(B, l.iron, (x, y, z) => [x * hs, 1.548 + (y - 1.56) * hs, z * hs]), chest: (B, l) => WORE.fur(B, l.fur, { L: l }) }, made = {};
 function deckOut(rig, l, key) {
-  if (rig.decked) return; rig.decked = true; for (const part in BITS) { const k = part + key, i = HUMAN_BONES.findIndex((b) => b[0] === part); if (!made[k]) { const B = new Builder(HUMAN_BONES); BITS[part](B, l, 1.1); const g = B.geometry(); g.applyMatrix4(rig.mesh.skeleton.boneInverses[i]); for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n); made[k] = g; } const m = new THREE.Mesh(made[k], mat()); m.castShadow = true; rig.mesh.skeleton.bones[i].add(m); }
+  if (rig.decked) return; rig.decked = true; for (const part in BITS) { const k = part + key, i = HUMAN_BONES.findIndex((b) => b[0] === part); if (!made[k]) { const B = new Builder(HUMAN_BONES); BITS[part](B, l, 1.1); yoked(B, l); if (l.mass) massed(B, l);   /* (as `worn` does; Session 4116) */ const g = B.geometry(); g.applyMatrix4(rig.mesh.skeleton.boneInverses[i]); for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n); made[k] = g; } const m = new THREE.Mesh(made[k], mat()); m.castShadow = true; rig.mesh.skeleton.bones[i].add(m); }
 }
 const plain = (i, id) => { const g = GUARDS[i], q = lookOf('mark:round:' + id, 'mark:guard' + i), { mantle, hood, ...L } = q.L; void mantle; void hood; return { look: { ...L, iron: g[2], fur: dark(g[1], 0.62), kindOf: 'mark' + i }, scale: q.h }; };
 function arm(sol, m) { if (!sol || !sol.rig) return; const l = plain(+m.kind.slice(10), m.id).look; deckOut(sol.rig, l, 'mark' + m.kind.slice(10)); sol.anim.hold(...(m.great ? greatAxe() : [heldItem('axe'), shield(m.i)])); }

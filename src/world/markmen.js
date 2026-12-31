@@ -1,7 +1,7 @@
 /* global THREE */
 /* What a Markman is (Session 4063; docs/lore_canon.md, section 2: "tall, broad, pale, ash-blond, grey-eyed, weathered young"). The one place that says so: how tall
    and how broad, what colour of skin, hair and eye, and how hair and beard are worn. A nation who row and cut timber: big in the shoulder, thick in the arm
-   and the leg, heavy through the middle (`mass`, actors/figure-shape.js) and nobody's joke. Most of them are no raiders. Whoever makes one of the Mark's people asks here, by one of two doors:
+   and the leg, deep in the chest and narrow at the waist (`mass`, actors/figure-shape.js: an athlete's body, never a fat one; Session 4116) and nobody's joke. Most of them are no raiders. Whoever makes one of the Mark's people asks here, by one of two doors:
      born: markman          on a row of LOOKS (ironhaven-folk-body.js), for whoever is made by `lookOf` and `dressed`: a crowd, a room's people, the watch, rowers
      bred(id, look, more)   for a look handed straight to `person`: answers { look, scale, o }, to be used as person(look, o) and as the animator's scale
    A person's own roll is by their id, so they are the same each time. `HIGH` is height against the player's, who is 1. The bodies' own blows, doors and seats go by the
@@ -23,7 +23,7 @@ function roll(id, { woman, child, grey, old, h }) {
 /* broad: never less than the first, never more than the last */
 const between = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 function build(L, woman, old, x) {
-  L.bulk = between((L.bulk || 1) * (woman ? 1.07 : 1.05), woman ? 1.04 : 1.08, woman ? 1.18 : 1.24) * (old ? 0.94 : 1); L.shoulders = (woman ? 1.03 : 1.07) + x * 0.06 - (old ? 0.08 : 0); L.limb = woman ? 1.0 : 1.04; L.brawn = woman ? 0.45 : 1; L.neck = woman ? 1.08 : 1.24; L.headScale = woman ? 1.2 : 1.235; L.mass = ((woman ? 0.5 : 0.52) + ((x * 7.3) % 1) * (woman ? 0.18 : 0.3)) * (old ? 0.6 : 1); L.span = woman ? 1.1 : 1.09;   /* (a head and a neck to go with it: on broad shoulders the same head is a doll's) */
+  L.bulk = between((L.bulk || 1) * (woman ? 1.07 : 1.05), woman ? 1.04 : 1.08, woman ? 1.18 : 1.24) * (old ? 0.94 : 1); L.shoulders = (woman ? 1.03 : 1.07) + x * 0.06 - (old ? 0.08 : 0); L.limb = woman ? 1.0 : 1.04; L.brawn = woman ? 0.45 : 1; L.neck = woman ? 1.08 : 1.24; L.headScale = woman ? 1.2 : 1.235; L.mass = ((woman ? 0.5 : 0.52) + ((x * 7.3) % 1) * (woman ? 0.18 : 0.3)) * (old ? 0.6 : 1); L.span = woman ? 1.05 : 1.09;   /* (a head and a neck to go with it: on broad shoulders the same head is a doll's) */
 }
 /* how hair and beard are worn. `hat`: what is on the head hides the hair, and what hangs below it still shows. `coat`: how far the chest's cloth or fur stands out */
 function locks(L, w, { woman, child, old, hat, beard, coat }, R) {
