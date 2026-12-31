@@ -6,6 +6,10 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### When the producer goes on (31 Dec 2026, 16:40 UTC, in chat; recorded by a chat, Session 4155)
+- At the reset, now, or with the three designers beside it. **Michael:** "At the reset / I set up the producer alone for 1 January, 10 pm. The rest stay off". The words are the button's.
+- **Tapped on 28 December and written down only now:** the critic's "Should they punish just clicking, the way the dungeon boss now does?", of the three outlaws at the jousting field (`critic-1228-tiltyard`, 20:19 UTC): yes, with no note. Built the same day, Session 3925.
+
 ### The team's roles, approved (31 Dec 2026, in chat; recorded by a chat, Session 4135)
 - **Who does what** (`docs/team/README.md`; the draft he read is `docs/team/history/roles-draft-31-dec.md`): a producer; three designers on Opus and three roles on Sonnet; the writers' room; the critic. The button said: "I write the work check and each role's instructions. Nothing switches on until you say." **Michael:** "Approve this version".
 - **What each run does first.** **Michael:** "When we initialize each session, are we first checking if there is any work, THEN reading them? I feel like we could save a lot on context / tokens if there's nothing for them to do. That should be the first check. Producer obviously should be an exception." Built: `tools/next.mjs`.

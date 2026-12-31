@@ -313,8 +313,9 @@ details.stage>summary::-webkit-details-marker{display:none}
   // The producer reads his answers and writes the briefs. When it is off, or has missed two runs, the page says so first (31 Dec 2026).
   function absent() {
     if (!S.team.length) return null;
-    const p = S.team.find((t) => t.id === 'producer') || {}, hrs = p.lastRun && p.lastRun.at ? (Date.now() - Date.parse(p.lastRun.at)) / 36e5 : 1e9, on = p.state === 'on';
-    if (on && hrs < 16) return null;
+    const p = S.team.find((t) => t.id === 'producer') || {}, starts = Date.parse(p.starts || '') || 0, last = Math.max(Date.parse((p.lastRun || {}).at || '') || 0, starts), on = p.state === 'on';
+    if (on && starts > Date.now()) return h('article', { class: 'card stall' }, h('h3', null, 'The producer starts ' + when(p.starts)), h('p', null, txt(p.cover)));
+    if (on && Date.now() - last < 16 * 36e5) return null;
     return h('article', { class: 'card stall' }, h('h3', null, on ? 'The producer has missed two runs' : 'The producer is off'), h('p', null, txt(p.cover) || 'Nobody reads your answers on a clock until it runs. A chat you write in can.'));
   }
   const STATES = [['building', 'Being built'], ['landing', 'Built, in its tests'], ['next', 'Next'], ['waiting', 'Waiting'], ['landed', 'In the game, card to come'], ['checked', 'Done']];
