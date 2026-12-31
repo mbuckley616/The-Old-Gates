@@ -178,7 +178,7 @@ const HERALD = {
   climbed: ['I know. Every glass on that shelf rang. Nobody else in the building remarked on it.', [['I’ll rest, then.', 'resta'], bye]],
   names: ['Sit down, then. It takes a little while.', [['I’ll rest, then.', 'resta'], bye], null, 'He does not need the book.'],
 };
-leadBack(HERALD, ['hello', 'wait', 'rider', 'rest'], ['aldred', 'mended', 'took', 'q6ra', 'q6rb', 'q6rc', 'restb', 'climbed', 'names']);
+leadBack(HERALD, ['hello', 'brief', 'wait', 'rider', 'rest'], ['q4b', 'q4c', 'aldred', 'mended', 'took', 'q6ra', 'q6rb', 'q6rc', 'restb', 'climbed', 'names']);
 const vault = [['Understood. Eight on the lower floor.', 'q5a', null, Steps.toVault], ['Is a survey team going to be enough?', 'q5b', null, Steps.toVault], ['Why eight?', 'q5c', null, Steps.toVault]];
 export const TALKS = {
   thurstan: { root: () => { const h = at('home'), c = at('crypt'); return h >= 100 ? 'rest' : h === 50 ? 'shut' : h >= 45 ? 'notyet' : h >= 10 ? 'home' : c === 20 ? 'back' : c >= 10 ? 'wait' : c >= 5 ? 'believe' : 'hello'; }, nodes: HERALD },
@@ -188,6 +188,8 @@ export const TALKS = {
     q5r: [W.q5r, [['What comes next?', next, null, Steps.vaultTold], ['My thanks, Captain.', next, null, Steps.vaultTold]]], ...BRYNN,
   } },
 };
+/* and the two who send you off: a question about the order takes it, as it did, and leaves the others to be asked (his yes, 31 Dec; Session 4161) */
+leadBack(TALKS.brynn.nodes, ['q5'], ['q5b', 'q5c']);
 
 // ---------------------------------------------------------------- step 7: the two in the burned village. Edna is told of her ring here by one who had not told her before the fire
 /* (she has asked you to see to Brother Oswin: only then has she sent you, Session 4058) */
