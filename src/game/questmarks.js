@@ -41,10 +41,10 @@ export const WHAT = {
   act_embers: { on: T, words: 'The oldest stone' }, act_under: { on: T, words: 'The gate under the lake' },
   sitter_bartle: { on: P, words: 'Bartle', who: 'bartle' }, sitter_wen: { on: P, words: 'Wen', who: 'wen' }, sitter_orla: { on: P, words: 'Orla', who: 'orla' }, sitter_wat: { on: P, words: 'Wat', who: 'wat' },
   sitter_tower: { on: T, words: 'The drowned tower' }, sitter_vault: { on: D, words: 'The Vault of the Tide' }, hodge_fort: { on: A, r: 46, words: 'The ring fort' }, hodge_stone: { on: T, words: 'The old stone' }, hodge_hare: { on: T, words: 'Dorcas' }, hodge_him: { on: P, words: 'Hodge', who: 'hodge' },
-  sitter_tag_office: { on: P, words: 'The harbour master', who: 'renaud' }, sitter_tag_gervase: { on: P, words: 'Gervase', who: 'gervase' }, sitter_tag_yard: { on: P, words: 'Gervase', who: 'gervase' },
+  sitter_tag_office: { on: P, words: 'The harbour master', who: 'renaud' }, sitter_tag_gervase: { on: P, words: 'Gervase', who: 'gervase' }, sitter_tag_renaud: { on: P, words: 'Renaud', who: 'renaud' }, sitter_tag_yard: { on: P, words: 'Gervase', who: 'gervase' },
   sitter_tag_rudder: { on: A, r: 14, words: 'Under the warehouse' }, sitter_tag_mast: { on: A, r: 34, words: 'The wreck' }, sitter_tag_sails: { on: A, r: 24, words: 'The old fort’s tower' }, sitter_tag_post: { on: T, words: 'The last post' },
   /* the crew's errands at Portclare (game/crew.js; Session 3953) */
-  sitter_crew_gervase: { on: P, words: 'Gervase', who: 'gervase' }, sitter_crew_sera: { on: P, words: 'Sera', who: 'sera' }, sitter_crew_idir: { on: P, words: 'Idir', who: 'idir' },
+  sitter_crew_renaud: { on: P, words: 'Renaud', who: 'renaud' }, sitter_crew_gervase: { on: P, words: 'Gervase', who: 'gervase' }, sitter_crew_sera: { on: P, words: 'Sera', who: 'sera' }, sitter_crew_idir: { on: P, words: 'Idir', who: 'idir' },
   sitter_wickinn: { on: D, words: 'The inn' }, sitter_ninth: { on: A, r: 14, words: 'The tower at Greywatch' },   /* (game/tagnine.js) */
   sitter_crew_ship: { on: T, words: 'Your ship' }, sitter_crew_float: { on: T, words: 'The next float' }, sitter_crew_berth: { on: T, words: 'Her berth' },
 };

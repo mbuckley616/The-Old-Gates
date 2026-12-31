@@ -61,7 +61,7 @@ const mark = (id, o) => { MARKS['sitter_' + id] = { zone: 'coast', ...o }; retur
 const M = {
   office: mark('tag_office', { x: 442, z: 777, room: 'coast-harbour-office' }), bench: mark('tag_gervase', { get x() { return G.tagfolk ? G.tagfolk.gervase().x : 446.4; }, get z() { return G.tagfolk ? G.tagfolk.gervase().z : 781; } }),
   rudder: mark('tag_rudder', { ...WAREHOUSE, room: SHELF }), mast: mark('tag_mast', { x: 768, z: 456 }), sails: mark('tag_sails', { get x() { return G.player && G.player.pos.y > 30 ? FORT_TOP.x : FORT_FOOT.x; }, get z() { return G.player && G.player.pos.y > 30 ? FORT_TOP.z : FORT_FOOT.z; } }),
-  yard: mark('tag_yard', { x: 566, z: 842 }), post: mark('tag_post', { x: 576.7, z: 841 }),
+  renaud: mark('tag_renaud', { x: 577.9, z: 844.3 }), yard: mark('tag_yard', { x: 566, z: 842 }), post: mark('tag_post', { x: 576.7, z: 841 }),
 };
 /* charged by Lord Caldric, and not yet been to Thurstan for the paper (“See him when we are done”; game/act-two-talk.js) */
 const unread = () => !!flag('act') && !tagged() && !sat('thurstan:ship');
@@ -73,7 +73,7 @@ const next = () => { const a = lacking(), b = lying(), p = G.player && G.player.
 sitterQuest(Q, { name: 'The One Tag', story: true, stages: {
   10: { get obj() { return unread() ? 'See Thurstan about a ship' : tagged() ? 'Find Gervase, who was her carpenter' : 'Show your commission to the harbour master at Portclare'; }, get mark() { return unread() ? 'act_aldwyn' : tagged() ? M.bench : M.office; }, log: 'Two gates on this island, and four that are not. Thurstan has found me a ship. He has not seen her.' },
   20: { get obj() { const n = next(); return n === 'yard' ? 'Have Gervase put in ' + list(lying().map((id) => (id === 'sails' ? 'her sails' : 'the ' + id))) : 'She wants ' + list(lacking().map((id) => WHAT[id])) + '. ' + WHERE[n]; }, get mark() { return M[next()]; }, log: 'She stands on the sand at Portclare with her side open. She wants a rudder, a mast and sails. Gervase has the planks.' },
-  30: { get obj() { return !named() ? 'Tell Gervase what she is to be called' : 'At high water, seven in the evening, knock out the last post under ' + theShip(); }, get mark() { return named() ? M.post : M.bench; }, log: 'She is whole. She wants a name, and a push.' },
+  30: { get obj() { return !named() ? 'Tell Gervase what she is to be called' : seeHim() ? 'Talk to Renaud, the harbour master, on the sand by ' + theShip() : toldPost() || afloat() ? 'At high water, seven in the evening, knock out the last post under ' + theShip() : 'Be on the sand by ' + theShip() + ' at seven in the evening, to launch her'; }, get mark() { return !named() ? M.bench : seeHim() ? M.renaud : M.post; }, log: 'She is whole. She wants a name, and a push.' },
   100: { log: 'She floats.' } } });
 
 /* ---- Thurstan, at his desk. He speaks of her once the gate under the lake has answered, and Lord Caldric has charged you with the other four, where that is in the game */
@@ -91,12 +91,18 @@ export const thurstan = (other) => (!thurstanKnows() ? null : sat('thurstan:ship
 /* ---- Renaud, the harbour master */
 /* who may still be asked to sail with you: game/crew.js, which is built on this file */
 const needs = () => (G.crew ? G.crew.left() : []);
+/* on the evening of the launch he is on the sand (world/shipfolk.js), and is talked to there (Session 4131). `renaud:post`: he has told you what is yours to do. `renaud:berth`: he has something to tell
+   you, from the blow until he has said it (`owes`, game/crew.js); a world where she floated before there was this has it not, and is asked nothing. One who knocks the post out without him loses nothing */
+export const toldPost = () => !!sat('renaud:post'), onSand = () => named() && !afloat() && !!G.launch && G.launch.evening();
+const seeHim = () => onSand() && !toldPost(), still = () => afloat() && !!G.launch && G.launch.evening();
 sitter('renaud', { words: RENAUD, when: {
   'You come without the commission': () => true,
   'You come with it': () => stage(Q) >= 10,
   'You have the tag': tagged,
+  'It is the evening of the launch': onSand, 'He has told you about the last post': () => onSand() && toldPost(), 'The post still stands': () => !afloat(), 'The post is down': afloat, 'It is still the evening of the launch': still,
+  'He has not told you where he tied your ship up': () => !!G.crew && G.crew.owes(), 'Sera is on the quay': () => needs().includes('sera'), 'Gervase is aboard': () => !!G.crew && (G.crew.hers('gervase') || !!G.crew.round()),
   'The ship is in the water': afloat, 'You have bunks empty': () => needs().length > 0, 'He is not aboard': () => needs().includes('gervase'), 'She is not aboard': () => needs().includes('sera'), 'The cook is not aboard': () => needs().includes('idir'),
-}, does: { pay: giveTag, where: giveTag, empty: hang } });
+}, does: { pay: giveTag, where: giveTag, empty: hang, sand() { sit('renaud:post'); if (G.hud) G.hud.trackDirty = true; }, bunks() { G.crew.heard(); } } });
 
 /* ---- Gervase, her carpenter. What he says of a part he says once, and puts it in when you have done talking */
 const news = (id) => () => tagged() && told() && !sat('gervase:' + id) && (loose(id) || fitted(id));
@@ -137,7 +143,7 @@ sitter('thibault', { words: THIBAULT, when: {
 }, does: { sail() { sit('thibault:asked'); }, give() { cut('sails'); } } });
 
 LINE_MOOD.ship_thurstan = { '*': 'calm', offer: 'tired', wrong: 'wry', paid: 'amused', after: 'pleased' };
-LINE_MOOD.renaud = { '*': 'dour', paper: 'noticing', name: 'calm', pay: 'amused', empty: 'pleased' };
+LINE_MOOD.renaud = { '*': 'dour', paper: 'noticing', name: 'calm', pay: 'amused', empty: 'pleased', sand: 'pleased', crowd: 'calm', pot: 'calm', tied: 'pleased', bunks: 'calm', sera: 'calm', fire: 'calm' };
 LINE_MOOD.gervase = { '*': 'dour', sail: 'wary', went: 'sad', r: 'sad', rr: 'sad', left: 'wry', rudder: 'pleased', rudder2: 'wry', mast: 'pleased', mast2: 'wry', sails: 'pleased', sails2: 'amused', think: 'amused', hammer: 'noticing', bram: 'calm', launched: 'pleased', come: 'sad', thanks: 'pleased', after: 'pleased' };
 LINE_MOOD.thibault = { '*': 'calm', first: 'noticing', sail: 'wary', roof: 'pleased', give: 'pleased', hat: 'amused', after: 'pleased' };
 

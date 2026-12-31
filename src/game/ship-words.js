@@ -25,7 +25,11 @@ export const RENAUD = {
     ['You come without the commission', 'early'],
     ['You come with it', 'first'],
     ['You have the tag', 'where'],
+    ['It is the evening of the launch', 'sand'],
+    ['He has told you about the last post', 'again'],
     ['The ship is in the water', 'empty'],
+    ['It is still the evening of the launch', 'more'],
+    ['He has not told you where he tied your ship up', 'tied'],
   ],
   nodes: {
     early: { say: [['', 'If you want somewhere to tie up a boat, take any place you like. Take six. They’re all empty.']], opts: [['(You leave.)', null]] },
@@ -35,21 +39,24 @@ export const RENAUD = {
     pay: { tell: [['', 'He laughs. It goes on for some time.']], say: [['', 'That’s Thurstan all right. Here. Have the tag.']], opts: [['Where is she?', 'where']] },
     where: { say: [['', 'Out on the beach, past the south arm of the harbour, propped up like somebody’s old uncle. Ask Gervase. He was her carpenter. He’s sitting on my bench. He’s been sitting on my bench for twenty-six years.']], opts: [['(You leave.)', null]] },
     empty: { say: [['', 'You’ve taken the only tag I had. Now I’ve got nothing to look at but the wall.']], opts: [['She has nobody to sail her.', 'crew', 'You have bunks empty'], ['(You leave.)', null]] },
+    /* the evening she goes in, on the sand (Session 4131; every line a draft, and the first half of `sand`, `tied` and most of `bunks` were called across the sand in 4055 and 4124): before the
+       post goes, why the town is there and what is yours to do; once she is tied up, where, and whom to ask first; and what one may ask him, each with a way back to the list and out */
+    sand: { say: [['', 'Everybody comes down to see a ship launched. We haven’t had one in years. They’re all waiting for you to knock out the last post under your ship. Hit it hard, and then stand back.']], opts: [['Remind me who you are.', 'me'], ['Why does it matter so much to them?', 'crowd'], ['Who is the man with the pot?', 'pot'], ['(You go to the post.)', null]] },
+    again: { say: [['', 'The last post is still under your ship, and it can wait a minute. What do you want to know?']], opts: [['Remind me who you are.', 'me'], ['Why has everybody come?', 'crowd'], ['Who is the man with the pot?', 'pot'], ['(You go to the post.)', null]] },
+    me: { say: [['', 'Renaud. I’m the harbour master. You got the ship’s tag from me, in my office by the quay.']], opts: [['I have another question.', 'again', 'The post still stands'], ['I have another question.', 'more', 'The post is down'], ['(You leave.)', null]] },
+    crowd: { say: [['', 'This harbour has room for forty ships, and it has been empty for years. Tonight everybody in the town gets to see a ship go into the water.']], opts: [['I have another question.', 'again'], ['(You go to the post.)', null]] },
+    pot: { say: [['', 'That’s the cook. He keeps his fire at the end of the harbour arm. Tonight he brought a pot down here, to fill everybody’s cup.']], opts: [['I have another question.', 'again'], ['(You go to the post.)', null]] },
+    tied: { say: [['', 'I’ve tied your ship up by the cook’s fire, at the end of the harbour arm.'], ['Sera is on the quay', 'I’ve tied your ship up by the cook’s fire, where Sera of Ashenmoor stands guard every night.']], opts: [['What do I need now?', 'bunks'], ['(You leave.)', null]] },
+    bunks: { say: [['', 'You’ll want a crew. Ask Gervase first. He mended your ship, and he’s sitting on the bench outside.'], ['It is still the evening of the launch', 'You’ll want a crew. Ask Gervase first. He mended your ship, and he’s standing right there.'], ['Gervase is aboard', 'You’ll want a crew. You have Gervase already, so that’s a start.']], opts: [['Who is Sera?', 'sera', 'Sera is on the quay'], ['Who is the cook?', 'fire'], ['Remind me who you are.', 'me'], ['(You leave.)', null]] },
+    more: { say: [['', 'What else do you want to know?']], opts: [['Who is Sera?', 'sera', 'Sera is on the quay'], ['Who is the cook?', 'fire'], ['Remind me who you are.', 'me'], ['(You leave.)', null]] },
+    sera: { say: [['', 'She was a guard in Ashenmoor, until it burned. Now she stands on the quay every night and watches for boats. Nobody pays her to.']], opts: [['I have another question.', 'more'], ['(You leave.)', null]] },
+    fire: { say: [['', 'He cooks at the end of the harbour arm, next to your ship. He has three pots there. You’ll smell him before you see him.']], opts: [['I have another question.', 'more'], ['(You leave.)', null]] },
     /* who to ask, for one who asks again (Session 4055; drafts) */
     crew: { say: [['', 'A ship wants a carpenter, a lookout and a cook. Which haven’t you got?']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
     carpenter: { say: [['', 'Gervase. He mended her. He’s on my bench again.']], opts: [['Who is the lookout?', 'lookout', 'She is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
     lookout: { say: [['', 'There’s a guard from Ashenmoor on the quay. She’s looked at the sea for days, and nobody pays her to.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the cook?', 'cook', 'The cook is not aboard'], ['(You leave.)', null]] },
     cook: { say: [['', 'End of the harbour arm. A man with three pots. You’ll smell him before you see him.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['(You leave.)', null]] },
   },
-};
-/* the evening she goes in: what Renaud calls to you across the sand, a line at a time, with who he is over it (Sessions 4055 and 4124; every one a draft). `comes`: as you come down to the
-   sand, why the town is there. `berth`: when the cheering is done, where she lies, and who was there before her (`alone`: in a world where Sera is not) */
-export const HARBOUR = 'Renaud, harbour master';
-export const BUNKS_EMPTY = {
-  comes: 'Everybody comes down to see a ship launched. We haven’t had one in years.',
-  berth: 'I’ve tied your ship up by the cook’s fire, where Sera of Ashenmoor stands guard every night.',
-  alone: 'I’ve tied your ship up by the cook’s fire, at the end of the harbour arm.',
-  gervase: 'You’ll want a crew. Ask Gervase first. He mended your ship, and he’s standing right there.',
 };
 export const GERVASE = {
   starts: [

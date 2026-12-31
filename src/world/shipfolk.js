@@ -12,7 +12,6 @@ import { LOOKS, SCALE } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
 import { hold, prop } from './ironhaven-roomfolk-poses.js';
 import { afloat, loose, named, rename, tagged, whole } from '../game/one-tag.js';
-import { HARBOUR } from '../game/ship-words.js';
 import { BERTHS } from './gangway.js';
 import { smooth } from '../core/util.js';
 
@@ -116,16 +115,15 @@ const SPOTS = [[584.7, 843.4], [587.1, 842.4], [589.3, 841.3], [591.7, 842.0], [
 const POT = { x: 583.5, z: 846.3 }, COOK = { x: 582.95, z: 846.9, yaw: Math.atan2(-0.55, 0.6), does: 'stir', look: EYE, turns: false }, QUAY = { x: 600.4, z: 764.4, yaw: E, does: 'back' };
 const early = (id, look, q, when) => { if (!LOOKS[id]) LOOKS[id] = LOOKS[look]; const f = sitting(id, { ...q, zone: 'coast', name: '', where: () => q, shown: () => eve() && when() }), was = f.sits; f.sits = (dt, d) => { was(dt, d); f.mute = true; }; f.mute = true; return f; };
 /* Renaud, the harbour master: before the post goes he is by it, on the side the town is on; once she floats, and it has been dark, he has come over to you (the nearest of `BY` that is before your
-   eyes). While what he calls is on the screen his hands are about his mouth, and he is turned to you. He is spoken to when she floats: what he says of the tag before that is said of another day */
-const BY = [[577.9, 844.3], [574.2, 847.2], [580.6, 846.2], [569.6, 846.2], [583.6, 838.6], [577.4, 836.4], [570.2, 838.8], [589.2, 838.4], [595.4, 837.6], [563.2, 842.6]], HE = { x: BY[0][0], z: BY[0][1], yaw: 0.9, there: true };
-const calling = () => !!(G.words && G.words.now && G.words.now.who === HARBOUR);
+   eyes). He is talked to there, before and after, as anybody is (Session 4131), and has nothing to say while she is on her way down */
+const BY = [[577.9, 844.3], [574.2, 847.2], [580.6, 846.2], [569.6, 846.2], [583.6, 838.6], [577.4, 836.4], [570.2, 838.8], [589.2, 838.4], [595.4, 837.6], [563.2, 842.6]], HE = { x: BY[0][0], z: BY[0][1], yaw: 0.9, does: 'stand', there: true };
 function comes() {
   const p = P0(), yaw = G.cam ? G.cam.yaw : 0; let b = BY[0], m = 1e9; if (afloat()) for (const q of BY) { const d = Math.hypot(q[0] - p.x, q[1] - p.z), off = 1 - Math.cos(Math.atan2(-(q[0] - p.x), -(q[1] - p.z)) - yaw), k = Math.abs(d - 4.5) + 6 * off + (d < 2.6 ? 20 : 0); if (k < m) { m = k; b = q; } }
   HE.x = b[0]; HE.z = b[1];
 }
 function harbourmaster() {
-  comes(); const f = F.harbour = sitting('renaud', { ...HE, zone: 'coast', name: 'Renaud', title: 'Harbour Master', where: () => { const c = calling(), s = G.launch.at(); HE.yaw = c ? F.harbour.yawTo(G.player) : Math.atan2(-(s.x - HE.x), -(s.z - HE.z)); HE.does = c ? 'hands' : 'stand'; return HE; }, during: (n) => TALKS[n] || 'stand', shown: eve }), was = f.sits;
-  f.sits = (dt, d) => { was(dt, d); if (!afloat()) f.mute = true; };
+  comes(); const f = F.harbour = sitting('renaud', { ...HE, zone: 'coast', name: 'Renaud', title: 'Harbour Master', where: () => { const s = G.launch.at(); HE.yaw = Math.atan2(-(s.x - HE.x), -(s.z - HE.z)); return HE; }, during: (n) => TALKS[n] || 'stand', shown: eve }), was = f.sits;
+  f.sits = (dt, d) => { was(dt, d); if (G.launch.st.on) f.mute = true; };
 }
 function townsman(i) {
   const last = i === SPOTS.length - 1, look = last ? 'nadira' : i === 8 ? 'thibault' : 'launch:' + i, id = last ? 'nadira' : 'launch:' + i; if (!LOOKS[id]) LOOKS[id] = LOOKS[look] || TOWN[i % TOWN.length]; if (i === 6) SCALE[id] = 0.68;

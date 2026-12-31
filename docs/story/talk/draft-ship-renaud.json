@@ -20,8 +20,24 @@
    "to": "where"
   },
   {
+   "when": "It is the evening of the launch",
+   "to": "sand"
+  },
+  {
+   "when": "He has told you about the last post",
+   "to": "again"
+  },
+  {
    "when": "The ship is in the water",
    "to": "empty"
+  },
+  {
+   "when": "It is still the evening of the launch",
+   "to": "more"
+  },
+  {
+   "when": "He has not told you where he tied your ship up",
+   "to": "tied"
   }
  ],
  "nodes": {
@@ -188,6 +204,316 @@
      "label": "She has nobody to sail her.",
      "to": "crew",
      "when": "You have bunks empty",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sand": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Everybody comes down to see a ship launched. We haven’t had one in years. They’re all waiting for you to knock out the last post under your ship. Hit it hard, and then stand back."
+    }
+   ],
+   "does": [
+    "Your next step: the last post"
+   ],
+   "opts": [
+    {
+     "label": "Remind me who you are.",
+     "to": "me",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Why does it matter so much to them?",
+     "to": "crowd",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Who is the man with the pot?",
+     "to": "pot",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You go to the post.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "again": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The last post is still under your ship, and it can wait a minute. What do you want to know?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Remind me who you are.",
+     "to": "me",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Why has everybody come?",
+     "to": "crowd",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Who is the man with the pot?",
+     "to": "pot",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You go to the post.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "me": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Renaud. I’m the harbour master. You got the ship’s tag from me, in my office by the quay."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I have another question.",
+     "to": "again",
+     "when": "The post still stands",
+     "does": []
+    },
+    {
+     "label": "I have another question.",
+     "to": "more",
+     "when": "The post is down",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "crowd": {
+   "say": [
+    {
+     "when": "New",
+     "text": "This harbour has room for forty ships, and it has been empty for years. Tonight everybody in the town gets to see a ship go into the water."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I have another question.",
+     "to": "again",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You go to the post.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "pot": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s the cook. He keeps his fire at the end of the harbour arm. Tonight he brought a pot down here, to fill everybody’s cup."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I have another question.",
+     "to": "again",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You go to the post.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "tied": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve tied your ship up by the cook’s fire, at the end of the harbour arm."
+    },
+    {
+     "when": "Sera is on the quay",
+     "text": "I’ve tied your ship up by the cook’s fire, where Sera of Ashenmoor stands guard every night."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do I need now?",
+     "to": "bunks",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "bunks": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ll want a crew. Ask Gervase first. He mended your ship, and he’s sitting on the bench outside."
+    },
+    {
+     "when": "It is still the evening of the launch",
+     "text": "You’ll want a crew. Ask Gervase first. He mended your ship, and he’s standing right there."
+    },
+    {
+     "when": "Gervase is aboard",
+     "text": "You’ll want a crew. You have Gervase already, so that’s a start."
+    }
+   ],
+   "does": [
+    "Your next step: Gervase"
+   ],
+   "opts": [
+    {
+     "label": "Who is Sera?",
+     "to": "sera",
+     "when": "Sera is on the quay",
+     "does": []
+    },
+    {
+     "label": "Who is the cook?",
+     "to": "fire",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Remind me who you are.",
+     "to": "me",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "more": {
+   "say": [
+    {
+     "when": "New",
+     "text": "What else do you want to know?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who is Sera?",
+     "to": "sera",
+     "when": "Sera is on the quay",
+     "does": []
+    },
+    {
+     "label": "Who is the cook?",
+     "to": "fire",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Remind me who you are.",
+     "to": "me",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "sera": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She was a guard in Ashenmoor, until it burned. Now she stands on the quay every night and watches for boats. Nobody pays her to."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I have another question.",
+     "to": "more",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "(You leave.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "fire": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He cooks at the end of the harbour arm, next to your ship. He has three pots there. You’ll smell him before you see him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I have another question.",
+     "to": "more",
+     "when": "",
      "does": []
     },
     {
