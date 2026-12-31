@@ -830,6 +830,22 @@ try {
   });
   t.check('the unfinished keep’s outlaws follow one up the scaffold as far as its gap, and the man at the crane does not come down; on the cliff stair each man wakes for his own stretch alone',
     held.top > 2.5 && held.south && held.boss === 'idle' && held.low === 'fight,idle,idle,idle' && held.gap === 'idle,idle,idle,idle' && held.over === 'idle,fight,idle,idle' && !held.errs, JSON.stringify(held));
+  // and the way past its fifth flight is open to a running jump: that flight's foot stands out from the rock, so the jump over the gallery's gap goes on to the landing beyond (Session 4117; his note: the stair covered the only walkway)
+  const leap = await page.evaluate(async () => {
+    const { stairPlan, CLIFFSTAIR } = await import('/src/world/cliffstair.js'), was = G.noDraw, miss = [], p = () => G.player;
+    G.jump('cliffstair-gap'); G.noDraw = true; G.run(30, 1 / 30);
+    for (let i = G.foes.length - 1; i >= 0; i--) if (G.foes[i].id.startsWith('cliffstair:')) G.foes.splice(i, 1);   /* what is asked here is the stair's, not the four who hold it */
+    const g = stairPlan().gallery, far = CLIFFSTAIR.gap[1];
+    for (const w of [0.3, 0.5, 0.7]) for (const d of [0.1, 0.3, 0.5]) {
+      p().act = null; p().mode = 'move'; p().hp = p().hpMax; p().pos.set(far + 3, g.y + 0.02, g.z + w); p().vel.set(0, 0, 0); p().yaw = G.cam.yaw = Math.PI / 2; G.run(20, 1 / 60);
+      let up = false; G.hold('forward', true);
+      for (let i = 0; i < 300 && p().pos.y > g.y - 1 && p().pos.x > 820.2; i++) { G.cam.yaw = Math.PI / 2; if (!up && p().pos.x <= far + d) { G.tap('jump'); up = true; } G.run(1, 1 / 60); }
+      G.hold('forward', false);
+      if (!(p().pos.x <= 820.2 && p().pos.y > g.y - 0.5)) miss.push(`${w}/${d}: ${p().pos.x.toFixed(1)}, ${(p().pos.y - g.y).toFixed(1)}`);
+    }
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return miss;
+  });
+  t.check('on the cliff stair a running jump clears the gallery’s gap and reaches the landing past the fifth flight, from nine places', !leap.length, leap.join('; '));
   // what has a face to it lands with its face: every blow of the axe's hand and the mace's, at the middle of its window (Session 4019; actors/facefirst.js)
   const faces = await page.evaluate(async () => {
     const { MOVES } = await import('/src/game/moves.js'), { equip, give } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, V = THREE.Vector3, out = { n: 0, worst: 0, bad: [] }; G.jump('swing-heavy'); G.noDraw = true; G.run(30, 1 / 60);

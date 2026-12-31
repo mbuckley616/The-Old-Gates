@@ -23,6 +23,7 @@ export const CLIFFSTAIR = {
   id: 'cliffstair', reach: 3,
   x0: 834, x1: 850, g0: 820.4, g1: 836.4, turn: 2.4, gap: [825.2, 827.6],
   foot: [833.0, -406.6], lip: [819.2, -433.4],
+  splay: 1,   /* the fifth flight's foot is set this far out from the rock (its head stays): laid by the rock, it came down across the gallery and its rail knocked whoever landed the jump there back off (Session 4117; his note) */
   wide: 1.1, run: 16, rise: 0.2,
   hut: { x: 830, z: -447.6, hx: 1.9, hz: 1.6, wall: 0.55, h: 2.3 },
   beacon: [843, -434.5], hoist: [815.6, -432.2],
@@ -49,13 +50,13 @@ export function stairPlan() {
      the rock where it is, on the inner track at the foot and the outer at the head, so that two flights meet a landing side
      by side; the flight is the straight line that gives every tread at least that. `dir` its way in plan, `v` across it,
      away from the rock; `yaw` what turns a tread to it; each tread's `x`, `z` the inner edge at its middle */
-  const flight = (k, xa, s, ya, from, to) => {
+  const flight = (k, xa, s, ya, from, to, out = 0) => {
     const need = []; for (let i = 0; i < n; i++) { const x = xa + s * (i + 0.5) * run, y = ya + (i + 1) * rise; need.push(edgeZ(x, y) + 0.05 + 1.2 * (i + 0.5) / n); }
     /* and it leaves its landing from the inner track and comes to the next on the outer, wherever the rock pushes those out */
     /* (its slant is its own treads', so that pushing it out at a landing does not turn it, and so push the next one further) */
-    const d = (i) => (i + 0.5) * run, b = (need[n - 1] - need[0]) / (d(n - 1) - d(0));
+    const d = (i) => (i + 0.5) * run, lay_b = (need[n - 1] - need[0]) / (d(n - 1) - d(0)), b = lay_b - out / P.run;
     if (from) need[0] = Math.max(need[0], from.z + 0.05); if (to && to.k !== 7) need[n - 1] = Math.max(need[n - 1], to.z + 1.25);
-    let a = -1e9; for (let i = 0; i < n; i++) a = Math.max(a, need[i] - b * d(i));
+    let a = -1e9; for (let i = 0; i < n; i++) a = Math.max(a, need[i] - lay_b * d(i)); a += out;
     const T = []; for (let i = 0; i < n; i++) T.push({ x: xa + s * d(i), y: ya + (i + 1) * rise, z: a + b * d(i) });
     const l = Math.hypot(1, b), dir = [s / l, b / l], v = s > 0 ? [-b / l, 1 / l] : [b / l, 1 / l];
     const f = { k, xa, xb: xa + s * P.run, s, ya, yb: ya + h, T, W, dir, v, yaw: Math.atan2(-dir[1], dir[0]), step: run * l }; flights.push(f); return f;
@@ -69,13 +70,13 @@ export function stairPlan() {
   const g = { y: L4.y, xa: P.g0, xb: P.x0 - P.turn, z: -1e9 }; for (let x = g.xa; x <= g.xb; x += 0.8) g.z = Math.max(g.z, edgeZ(x, g.y)); g.z += 0.05;
   /* laid again until it settles: a flight that leaves a landing may be pushed out by the rock further than the landing is, and the one
      that arrives must then come to it further out again, beside it */
-  const lay = () => { flights.length = 0; flight(1, P.x0, 1, y0, null, L1); flight(2, P.x1, -1, L1.y, L1, L2); flight(3, P.x0, 1, L2.y, L2, L3); flight(4, P.x1, -1, L3.y, L3, L4); flight(5, P.g0, 1, L5.y, L5, L6); flight(6, P.g1, -1, L6.y, L6, L7); };
+  const lay = (out) => { flights.length = 0; flight(1, P.x0, 1, y0, null, L1); flight(2, P.x1, -1, L1.y, L1, L2); flight(3, P.x0, 1, L2.y, L2, L3); flight(4, P.x1, -1, L3.y, L3, L4); flight(5, P.g0, 1, L5.y, L5, L6, out); flight(6, P.g1, -1, L6.y, L6, L7); };
   for (let pass = 0, was = ''; pass < 24; pass++) {
     lay(); const F = flights, now = landings.map((L) => L.z.toFixed(3)).join() + g.z.toFixed(3); if (now === was) break; was = now;   /* until nothing moves: each landing waits on the flight above it */
     for (const [L, D] of [[L1, F[1]], [L2, F[2]], [L3, F[3]], [L5, F[4]], [L6, F[5]]]) L.z = Math.max(L.z, D.T[0].z - 0.05);
     L4.z = Math.max(L4.z, g.z - 0.05); L5.z = Math.max(L5.z, g.z - 0.05); g.z = Math.max(g.z, L4.z + 0.05, L5.z + 0.05);
   }
-  lay();
+  lay(P.splay);   /* the fifth flight's foot is moved out only now, so that no landing is drawn out after it */
   /* each landing reaches out to the inner edges of what arrives and leaves, and as far south as the one that arrives needs */
   const F = flights, ends = [[F[0], F[1]], [F[1], F[2]], [F[2], F[3]], [F[3], g], [g, F[4]], [F[4], F[5]], [F[5], null]];
   landings.forEach((L, i) => {

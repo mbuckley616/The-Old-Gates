@@ -12,7 +12,7 @@ import { rng } from '../core/util.js';
 import * as Land from './land.js';
 import { Mesher, SURF } from './kit.js';
 import { bar, lump } from './mark-mine-hall.js';
-import { cageFrom, stillFalls } from './mark-mine-works.js';
+import { cageFrom } from './mark-mine-works.js';
 import { ID, GALLERY, TUN } from './mark-mine-plan.js';
 import { Hint } from './mark-stones-hint.js';
 import { ended } from './mark-stones-plan.js';
@@ -41,7 +41,7 @@ export const STONES = {
   tick(dt, p) { if (portal) { const o = !!S.w.flags[OPEN]; portal.m.visible = o; portal.box.dead = !o; } Wedge.tick(dt, p); Beacon.tick(dt, p); Cove.tick(dt, p); Gorge.tick(dt, p); if (G.zone === 'mark') Hint.end(); },
   views: [{ jump: 'mark-stones-wall', name: 'The Mark: the hut under the slope' }, { jump: 'mark-stones-pillar', name: 'The Mark: the beacon under the north road' }, { jump: 'mark-stones-crack', name: 'The Mark: the ship in the ice' }, { jump: 'mark-stones-boulders', name: 'The Mark: the gorge under the pass' }],
   jumps(kit) {
-    const set = () => { kit.seasoned(); kit.S.c.level = 24; stillFalls(); ended(); cageFrom(false); }, W = Wedge.at, Q = Beacon.B, I = Cove.at;
+    const set = () => { kit.seasoned(); kit.S.c.level = 24; ended(); cageFrom(false); }, W = Wedge.at, Q = Beacon.B, I = Cove.at;
     return {
       'mark-stones-charge': { name: 'A stone’s gift: the charge', what: 'in the iron mine, before a tunnel that came down long ago. Green light comes through the chinks of it. The old stone on the sledge gives you a charge. There is more behind the first fall than there looks', hour: 10.5, zone: ID, say: 'Touch the stone on the sledge.', at: [-19.5, -7.2, Math.PI / 2], y: GALLERY + 0.02, pitch: 0.02, setup: set },
       'mark-stones-tunnel': { name: 'The first miners’ tunnel, open', what: 'the same tunnel after you have broken through. At its end is the room where the first miners were shut in, and a door out to the hillside', hour: 10.5, zone: ID, say: 'Walk to the end, and look round before you go out.', at: [-36.5, TUN.z, Math.PI / 2], y: GALLERY + 0.02, setup() { set(); setFlag(OPEN); earnMove('cloch:sprint', true); } },
