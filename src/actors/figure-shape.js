@@ -8,6 +8,7 @@ import { kidFace, kidRelief, kidTone, kidSize, kidTrunk, kidSlope, bend, HAND, w
 import { burnt, bound } from './figure-burnt.js';   /* one who came out of a fire, for a look with `fire` (Session 3983) */
 import { linenOf, bathing, bareBody } from './figure-bare.js';   /* one dressed down to their linen, for a look with `linen` (Session 4095) */
 import { wearing } from './figure-wear.js';   /* everything worn but the first clothes (Session 3611) */
+import { hidden, surface, lay } from './figure-lay.js';   /* what lies on the shoulders, laid on them (Session 4139) */
 
 export const LEVELS = {
   far: { id: 'far', seg: 6, sub: 0, face: 0, fingers: 0, folds: 0, extras: 0, skirt: 8 },
@@ -86,9 +87,9 @@ function curve(keys) {
 
 // ---- the mesh being made
 class Mesh {
-  constructor(defs) { this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i)); this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = []; this.weld = []; this.lit = null; /* (corner: the way it faces, where a shape knows better than its triangles; figure-bare.js) */ this.tag = null; this.tags = []; }   /* (tag: the slot a corner is made under, 'body', 'head', 'hands' or 'legs', for figurePiece) */
+  constructor(defs) { this.idx = {}; defs.forEach((d, i) => (this.idx[d[0]] = i)); this.pos = []; this.col = []; this.si = []; this.sw = []; this.ind = []; this.weld = []; this.lit = null; /* (corner: the way it faces, where a shape knows better than its triangles; figure-bare.js) */ this.tag = null; this.tags = []; this.lie = 0; this.lies = []; }   /* (tag: the slot a corner is made under, 'body', 'head', 'hands' or 'legs', for figurePiece) */
   v(p, c, w) {
-    const n = this.pos.length / 3; this.pos.push(p[0], p[1], p[2]); this.col.push(c[0], c[1], c[2]); this.tags.push(this.tag);
+    const n = this.pos.length / 3; this.pos.push(p[0], p[1], p[2]); this.col.push(c[0], c[1], c[2]); this.tags.push(this.tag); this.lies.push(this.lie);
     const e = []; for (const k in w) if (w[k] > 0.004) e.push([this.idx[k], w[k]]);
     e.sort((a, b) => b[1] - a[1]); e.length = Math.min(e.length, 4); let s = 0; for (const x of e) s += x[1];
     for (let k = 0; k < 4; k++) { this.si.push(k < e.length ? e[k][0] : 0); this.sw.push(k < e.length ? e[k][1] / s : 0); }
@@ -748,6 +749,7 @@ export function shape(spec, Q) {
   };
   const W = wearing(M, s, Q, KIT, { trunk, k, sh, ax, defs, wo }), BL = lin || bathe ? bareBody(M, s, Q, KIT, { trunk, TK, wo, k, kl, ax, skin }) : null /* the bare legs and feet */, B = lin ? BL : null /* and all the rest of it */;
   M.tag = 'body';
+  if (Q.bust) M.parts = [[0, TK.span(sub).length, seg + 2]];
   if (B) B.trunk(); else M.loft(TK.span(sub), seg + 2, (y, c, sn, j, i) => {
     let p = trunk(y, c, sn); if (s.skirt && y < 1.04) { const sq = 1 - 0.05 * sm(1.04, 0.99, y); p[0] *= sq; p[2] *= sq; }   /* under a skirt the hips stand clear of its folds (they showed through, dark, at the hip) */
     let col = y < (s.skirt === 'tunic' ? 0.8 : s.skirt ? 0.9 : 1.0) ? trous : s.skirt === 'long' ? dressC0 : coat;
@@ -804,15 +806,15 @@ export function shape(spec, Q) {
     }, { wrap: true, inside: [0, 1.497, 0.012] });
   }
 
-  const h0 = M.pos.length;
+  const h0 = M.pos.length; let h1 = h0;
+  if (!Q.bust) {
   head(M, s, Q);
   /* the head is made a touch large and set down smaller on the shoulders */
   const kid = FV.kid; if (kid) for (let i = h0; i < M.pos.length; i += 3) { const eye = kid.eyes && i >= kid.eyes[0] && i < kid.eyes[1], x = M.pos[i], q = bend(kid, [x, eye ? M.pos[i + 1] : lowY(M.pos[i + 1], M.pos[i + 2]), M.pos[i + 2]], eye ? (x > 0 ? 1 : -1) : 0); for (let a = 0; a < 3; a++) M.pos[i + a] = HQ[a] + (q[a] - HP[a]) * HS; }
   else for (let i = h0; i < M.pos.length; i += 3) { M.pos[i + 1] = lowY(M.pos[i + 1], M.pos[i + 2]); for (let a = 0; a < 3; a++) M.pos[i + a] = HQ[a] + (M.pos[i + a] - HP[a]) * HS; }
   if (kid) kidBones(kid, defs, kidSize(kid.age));
-  W.head(h0);
-
-  const h1 = M.pos.length;
+  W.head(h0); h1 = M.pos.length;
+  }
   /* the arms: a sleeve from the shoulder's cap to the wrist, creased where it bends, and a bracer on the forearm */
   const AK = curve([[1.49, 0.02, 0.022, 0.022, -0.016, 0], [1.477, 0.05, 0.052, 0.052, -0.01, 0], [1.45, 0.065, 0.066, 0.066, -0.004, 0], [1.4, 0.066, 0.066, 0.066, 0, 0], [1.33, 0.058, 0.062, 0.058, 0.002, -0.002],
     [1.25, 0.052, 0.056, 0.053, 0.001, -0.002], [1.19, 0.045, 0.047, 0.047, 0, 0], [1.155, 0.042, 0.043, 0.045, 0, 0.002], [1.11, 0.048, 0.05, 0.048, 0.001, -0.002], [1.05, 0.045, 0.047, 0.044, 0.001, -0.002],
@@ -837,11 +839,13 @@ export function shape(spec, Q) {
   for (const [S, sx] of [['R', 1], ['L', -1]]) {
     const arm = (y, c, sn, grow = 0) => { const t = AK(y), kk = lerp(kl, 1, sm(1.0, 0.9, y)) * (1 - 0.07 * wo) * (BR ? 1 + BR * (BK(y)[1] - 1) : 1), f = 1 + crease(y); return [sx * (ax + t[4] + c * (t[1] * kk * f + grow)), y, t[5] + sn * ((sn < 0 ? t[2] : t[3]) * kk * f + grow)]; };
     M.tag = 'body'; const RY = bareAt(S);
+    if (Q.bust) M.parts.push([M.pos.length / 3, ays.length, seg]);
     if (B) B.arm(S, sx); else M.loft(ays, seg, (y, c, sn) => { const p = arm(y, sx * c, sn); return { p, c: y < RY ? mul(worn(skin, p, 0.04), 1 - 0.1 * sm(1.0, 1.13, y)) : mul(W.sleeve(worn(capC && y > 1.352 ? capC : sleeve, p, metal ? 0.03 : 0.08), y), 1 - 0.5 * Math.abs(crease(y)) / 0.045 * 0.3 - 0.12 * sm(1.46, 1.5, y)), w: wArm(S, y) }; }, { capA: true, capB: true });
     /* in rags the sleeve ends torn at the elbow, standing a little off the bare arm */
     if (RY) { const ry = [RY + 0.022, RY + 0.018, RY + 0.001, RY - 0.003], ro = [0.001, 0.008, 0.01, 0.002]; M.loft(ry, seg, (y, c, sn, j, i) => { const p = arm(y + (j > 1 ? (ragArm ? 0.008 : 0.013) * Math.sin(i * 2.3 + sx) : 0), sx * c, sn, ro[j]); return { p, c: mul(worn(RY > 1.3 && capC ? capC : sleeve, p, 0.08), j === 3 ? 0.42 : j === 2 ? 0.74 : 0.95), w: wArm(S, y) }; }); }
     /* a jerkin ends on the arm in a short sleeve with a rolled edge */
     if (capC) { const wy = [1.372, 1.368, 1.348, 1.344], wo = jerkin ? [0.002, 0.01, 0.0115, 0.002] : [0.001, 0.0055, 0.0065, 0.001]; M.loft(wy, seg, (y, c, sn, j) => { const p = arm(y, sx * c, sn, wo[j]); return { p, c: mul(worn(capC, p, 0.06), j === 3 ? 0.4 : j === 2 ? 0.74 : 0.9), w: wArm(S, y) }; }); }
+    if (Q.bust) continue;
     if (s.fire && s.fire.bind && s.fire.bind[S]) { const [a, b] = s.fire.bind[S]; bound(M, KIT, seg, a, b, (y, c, sn, o) => arm(y, sx * c, sn, o), (y) => wArm(S, y)); }
     if (bracer && !RY) {
       const by = [1.108, 1.104, 1.07, 1.03, 0.985, 0.945, 0.928, 0.925], bo = [0.001, 0.0065, 0.006, 0.0058, 0.0055, 0.0052, 0.005, 0.0005];
@@ -860,12 +864,23 @@ export function shape(spec, Q) {
         const p = [cen[0] + sx * ox, cen[1] + r[1] * Math.cos(b) - drop + (j === 5 ? 0.003 : 0) - 0.22 * Math.max(-0.03, ox), cen[2] + r[2] * k * Math.sin(b) * Math.sin(a) * rr];
         return { p, c: mul(worn(pc, p, 0.06), tint * (j === 4 ? 1.2 : j === 5 ? 0.5 : 1)), w: pw2 };
       }, { wrap: true, capA: a0 < 1, inside: [cen[0], cen[1] - 0.03, cen[2]] });
-      plate([0.077 * PK, 0.058 * PK, 0.084 * PK], 0, 96, -0.012 * (PK - 1), 1);
-      if (Q.extras >= 1) plate([0.081 * PK, 0.076 * PK, 0.088 * PK], 60, 102, 0.008, 0.86);
+      M.lie = 0.012; plate([0.077 * PK, 0.058 * PK, 0.084 * PK], 0, 96, -0.012 * (PK - 1), 1);
+      if (Q.extras >= 1) plate([0.081 * PK, 0.076 * PK, 0.088 * PK], 60, 102, 0.008, 0.86); M.lie = 0;
     }
     M.tag = s.gauntlet ? 'hands' : null; const n0 = M.pos.length; hand(M, s, Q, sx, ax); if (B) B.wrist(S, sx, n0 / 3); M.tag = null;
     if (s.child) { for (let i = n0; i < M.pos.length; i += 3) { M.pos[i] = sx * ax + (M.pos[i] - sx * ax) * HAND; M.pos[i + 1] = 0.9 + (M.pos[i + 1] - 0.9) * HAND; M.pos[i + 2] *= HAND; } for (const d of defs) if (d[0] === 'thumb' + S || (/^fin/.test(d[0]) && d[0].endsWith(S))) { d[2] = sx * ax + (d[2] - sx * ax) * HAND; d[3] = 0.9 + (d[3] - 0.9) * HAND; d[4] *= HAND; } }
   }
+
+  /* the shoulders, drawn in (`SHW`): the bones stay where rig.js has them, since a person's own skeleton is what moves
+     this body (people.js's `misfit`), so it is the surface that comes in, most at the shoulder's height and not at all
+     by the elbow, the neck or the middle of the chest. What is worn is in the same mesh and comes with it */
+  const settle = () => {
+    const pull = ax * (1 - SHW);
+    for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
+    if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */
+    yoked(M, s); if (s.mass) massed(M, s);
+  };
+  if (Q.bust) { const hid = hidden(M); settle(); return surface(M, hid); }
 
   /* the legs: breeches to the boot's top, a boot with a turned cuff, a foot with a heel and a sole under it */
   if (!s.float) {
@@ -963,16 +978,21 @@ export function shape(spec, Q) {
     for (let n = 0; n < 5; n++) { const y = 1.4 - n * 0.055, z = trunk(y, 0, -1)[2] - 0.003; M.box([0, y, z], [0.017, 0.0035, 0.002], mul(coat, 0.5), wTorso(y), 0); }
   }
   M.tag = 'body'; W.body(); M.tag = null;
-  /* the shoulders, drawn in (`SHW`): the bones stay where rig.js has them, since a person's own skeleton is what moves
-     this body (people.js's `misfit`), so it is the surface that comes in, most at the shoulder's height and not at all
-     by the elbow, the neck or the middle of the chest. What is worn is in the same mesh and comes with it */
   if (s.fire) { const ex = HQ[0] + (EYE.x - HP[0]) * HS, ey = HQ[1] + (EYE.y - HP[1]) * HS; burnt(M, s, KIT, at, [ex, ey]); }
   if (BL) BL.done();
-  const pull = ax * (1 - SHW);
-  for (let i = 0; i < M.pos.length; i += 3) { const x = M.pos[i], y = M.pos[i + 1], axx = Math.abs(x), w = sm(1.1, 1.4, y) * sm(1.62, 1.52, y) * sm(0.05, 0.16, axx); if (w > 0) M.pos[i] = x - Math.sign(x) * pull * w; }
-  if (s.child) for (let i = 0; i < M.pos.length; i += 3) if (i < h0 || i >= h1) M.pos[i + 1] -= kidSlope(M.pos[i], M.pos[i + 1]);   /* a child's shoulders slope */
-  yoked(M, s); if (s.mass) massed(M, s);
+  settle(); if (!far && M.lies.some((x) => x)) lay(M, bust(spec), M.lies);
   return { M, s, defs, ax };
+}
+/* the trunk, the neck and the sleeves of a look and nothing more of it, finished: what a garment lies on (figure-lay.js; Session 4139). The last few are kept, for a crowd's clothes ask in runs */
+const BUST = { ...LEVELS.B, id: 'bust', folds: 0, bust: true }, BUSTS = new Map(), OF = ['bulk', 'shoulders', 'span', 'limb', 'mass', 'brawn', 'neck', 'woman', 'child', 'skirt', 'metal', 'fair', 'faceSeed'], OFF = ['linen', 'bathe', 'hood', 'helm', 'cowl', 'mantle', 'pauldron', 'fire', 'rags'];
+function bust(spec) {
+  const key = OF.map((k) => spec[k]).join() + (spec.armour !== undefined) + (spec.sleeve === spec.tunic); let S = BUSTS.get(key); if (S) return S;
+  const l = { ...spec }; for (const k of OFF) delete l[k]; S = shape(l, BUST); if (BUSTS.size > 7) BUSTS.delete(BUSTS.keys().next().value); BUSTS.set(key, S); return S;
+}
+/* and what is made apart from the body (a `Builder`: a fur, a collar, a guard's plate) laid on it in the same way, once it has been moved. Only what goes with the trunk and the upper arms: a hat, a beard and an apron's skirt are not asked */
+function laidOver(m, s) {
+  if (m instanceof Mesh || s.child) return m; const no = shareOf(m, /^(head|jaw|hips|thigh|shin|foot|fore|hand|fin|thumb)/), off = new Float32Array(no.length); let any = false; for (let i = 0; i < off.length; i++) if (no[i] < 0.01 && m.pos[i * 3 + 1] > 1.1) { off[i] = 0.01; any = true; }
+  return any ? lay(m, bust(s), off) : m;
 }
 /* a finished surface moved by a rule of where each corner stands: f(p, i) says where it goes. A corner that knows which way it faces (`lit`) is turned as the surface about it is */
 function shifted(m, f) {
@@ -994,7 +1014,7 @@ export function yokeAt(p, s, head = 0) {
   if (s.child || head >= 1) return p; const y = p[1]; if (y < 1.385 || y > 1.61) return p;
   const d = (s.woman ? YW : YK)(Math.abs(p[0]) / (0.2 * (s.shoulders || 1) * (s.span || 1) * SHW))[1]; return [p[0], y + d * (1 - head) * (d > 0 ? sm(1.385, 1.47, y) : sm(1.42, 1.52, y)) * sm(1.61, 1.545, y), p[2]];
 }
-export function yoked(m, s) { if (s.child) return m; const H = shareOf(m, /^(head|jaw|lid|eye|brow|corn|lip|under)/); return shifted(m, (p, i) => yokeAt(p, s, H[i])); }
+export function yoked(m, s) { if (s.child) return m; const H = shareOf(m, /^(head|jaw|lid|eye|brow|corn|lip|under)/); shifted(m, (p, i) => yokeAt(p, s, H[i])); return s.mass ? m : laidOver(m, s); }
 
 /* A powerful body (`mass`, 0 to 1 and a little over; Session 4063, and made an athlete's in Session 4116: "They just look fatter. They should be more muscular ... Broader shoulders, denser muscles, but still
    taper at the waist"). The whole surface, once it is made, is moved out by one rule of where it stands, so that a belt, a fur, a bib or a braid goes with what is under it and nothing has to be drawn twice.
@@ -1009,13 +1029,13 @@ const AM = curve([[0.8, 0.05], [0.9, 0.04], [0.98, 0.09], [1.06, 0.16], [1.11, 0
 const HIPM = curve([[0, 0, 0], [0.5, 0, 0], [0.58, 0.05, 0], [0.64, 0.1, 0], [0.7, 0.165, 0.02], [0.76, 0.235, 0.05], [0.85, 0.24, 0.07], [0.91, 0.19, 0.075], [0.96, 0.13, 0.07], [1.02, 0.05, 0.05], [1.07, 0, 0], [1.12, 0, 0], [2.4, 0, 0]]);
 export function massed(m, s) {
   const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1) * SHW, lx = 0.095, T = wo ? FW : FM, hip = s.child ? 0 : Math.min(1, q / 0.5) * (wo ? 0.33 : 1), A = shareOf(m, /^(arm|fore|hand|fin|thumb)/), gown = s.skirt === 'long';
-  return shifted(m, ([x, y, z], i) => {
+  return laidOver(shifted(m, ([x, y, z], i) => {
     const a = A[i], sx = x < 0 ? -1 : 1, X = Math.abs(x), t = T(y); let bx = X * (1 + q * t[1]), bz = z * (1 + q * t[2]);
     if (y < 0.98) { const l = gown ? [0, 0.2, 0.2] : LM(y), f = sm(0.98, 0.86, y), o = lx * (1 + 0.2 * q); bx = lerp(bx, Math.max(Math.min(X, 0.004), o + (X - lx) * (1 + q * l[1])), f); bz = lerp(bz, z * (1 + q * l[2]), f); }   /* (a gown hangs by one measure from the hip to its hem) */
     if (hip && y < 1.12) { const h = HIPM(gown ? Math.max(y, 0.88) : y); bx *= 1 - hip * h[1]; bz *= 1 - hip * h[2]; }
     if (a > 0) { const g = 1 + q * AM(y)[1], up = sm(1.36, 1.46, y); bx = lerp(bx, ax + (X - ax) * g, a * (1 - 0.4 * up)); bz = lerp(bz, z * g, a * (1 - 0.4 * up)); }
     return [sx * bx, y, bz];
-  });
+  }), s);
 }
 /* a look's shape alone, for people of one look to share: hand it back as `o.geo` (and the far body's, made at level
    'far', as `o.farGeo`) and buildFigure makes only the bones */

@@ -392,7 +392,7 @@ export function wearing(M, s, Q, K, body) {
         return { p, c: mul(worn(part === 1 ? sl : long && typeof s.dress === 'number' ? C(s.dress) : coat, p, 0.08), seam ? (part === 1 ? 0.9 : 0.74) : 1), w: part === 1 || i === 2 || i === 8 ? wArm(sx > 0 ? 'R' : 'L', y) : onArm(p, wTorso(y)) };
       }, { inside: [sx * ax * 0.6, 1.42, 0.005] });
     }
-    if (s.mantle) mantle();
+    if (s.mantle) { M.lie = 0.012; mantle(); M.lie = 0; }   /* (laid on the shoulders once they are made: figure-lay.js; Session 4139) */
     /* A CUIRASS (Session 3950; OG-019): one shell over the mail, breast and back, lipped at the neck, the arms and the waist. `cuirass: 'muscle'` is cast to a
        body's shape; 'plate' has a keel down the breast, a second plate over the belly and lames under the belt; `cuirassMark` is what is laid on it */
     if (s.cuirass && armour) {
