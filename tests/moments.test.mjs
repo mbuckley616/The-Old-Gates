@@ -830,6 +830,22 @@ try {
   });
   t.check('the unfinished keep’s outlaws follow one up the scaffold as far as its gap, and the man at the crane does not come down; on the cliff stair each man wakes for his own stretch alone',
     held.top > 2.5 && held.south && held.boss === 'idle' && held.low === 'fight,idle,idle,idle' && held.gap === 'idle,idle,idle,idle' && held.over === 'idle,fight,idle,idle' && !held.errs, JSON.stringify(held));
+  // and the way past its fifth flight is open to a running jump: that flight's foot stands out from the rock, so the jump over the gallery's gap goes on to the landing beyond (Session 4117; his note: the stair covered the only walkway)
+  const leap = await page.evaluate(async () => {
+    const { stairPlan, CLIFFSTAIR } = await import('/src/world/cliffstair.js'), was = G.noDraw, miss = [], p = () => G.player;
+    G.jump('cliffstair-gap'); G.noDraw = true; G.run(30, 1 / 30);
+    for (let i = G.foes.length - 1; i >= 0; i--) if (G.foes[i].id.startsWith('cliffstair:')) G.foes.splice(i, 1);   /* what is asked here is the stair's, not the four who hold it */
+    const g = stairPlan().gallery, far = CLIFFSTAIR.gap[1];
+    for (const w of [0.3, 0.5, 0.7]) for (const d of [0.1, 0.3, 0.5]) {
+      p().act = null; p().mode = 'move'; p().hp = p().hpMax; p().pos.set(far + 3, g.y + 0.02, g.z + w); p().vel.set(0, 0, 0); p().yaw = G.cam.yaw = Math.PI / 2; G.run(20, 1 / 60);
+      let up = false; G.hold('forward', true);
+      for (let i = 0; i < 300 && p().pos.y > g.y - 1 && p().pos.x > 820.2; i++) { G.cam.yaw = Math.PI / 2; if (!up && p().pos.x <= far + d) { G.tap('jump'); up = true; } G.run(1, 1 / 60); }
+      G.hold('forward', false);
+      if (!(p().pos.x <= 820.2 && p().pos.y > g.y - 0.5)) miss.push(`${w}/${d}: ${p().pos.x.toFixed(1)}, ${(p().pos.y - g.y).toFixed(1)}`);
+    }
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return miss;
+  });
+  t.check('on the cliff stair a running jump clears the gallery’s gap and reaches the landing past the fifth flight, from nine places', !leap.length, leap.join('; '));
   // what has a face to it lands with its face: every blow of the axe's hand and the mace's, at the middle of its window (Session 4019; actors/facefirst.js)
   const faces = await page.evaluate(async () => {
     const { MOVES } = await import('/src/game/moves.js'), { equip, give } = await import('/src/game/state.js'), was = G.noDraw, p = G.player, V = THREE.Vector3, out = { n: 0, worst: 0, bad: [] }; G.jump('swing-heavy'); G.noDraw = true; G.run(30, 1 / 60);
@@ -852,6 +868,16 @@ try {
     o.axe = one('fight-greataxe', 1.25); o.thump = 0; o.maul = one('fight-maul', 1.25); o.on = null; o.errs = G.errs.length; G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return o;
   });
   t.check('a great axe held goes all the way round, and three who stand about you are struck once each; a maul held comes down on one, throws them, and shakes the ground', Object.values(twoHands.axe.hits).join() === '1,1,1' && twoHands.axe.by === 'greataxe' && !twoHands.axe.thrown && twoHands.maul.by === 'maul' && twoHands.maul.thrown >= 1 && twoHands.thump === 1 && !twoHands.errs, JSON.stringify(twoHands));
+
+  /* a blow that is seen to go in does something (Session 4082): a great creature's body answers a blade as it is drawn, at its wings and its legs too, and the air beside it does not */
+  const skin = await page.evaluate(() => {
+    const was = G.noDraw, V = THREE.Vector3, out = {}; for (const [id, kind] of [['bear', 'bear'], ['troll', 'troll'], ['gargoyle', 'gargoyle'], ['spider-nest', 'spider'], ['faolchu', 'faolchu']]) {
+      G.jump(id); G.noDraw = true; G.run(30, 1 / 60); const f = G.foes.find((q) => q.type === kind && !q.dead && q.zone === G.player.zone), m = f && f.rig.mesh; if (!m) { out[id] = 'none'; continue; }
+      f.rig.root.updateMatrixWorld(true); m.skeleton.update(); const v = new V(), N = m.geometry.attributes.position.count; let n = 0, no = 0, far = 0, wide = 0; for (let i = 0; i < N; i += Math.ceil(N / 400)) { m.getVertexPosition(i, v); v.applyMatrix4(m.matrixWorld); n++; if (!G.Skin.at(f, v.x, v.y, v.z, 0.15)) no++; const x = v.x - f.pos.x, z = v.z - f.pos.z, l = Math.hypot(x, z); if (l > far) far = l; if (l > f.radius + 0.2) wide++; }
+      out[id] = [n > 100, no, wide > 0, G.Skin.at(f, f.pos.x + far + 1, f.pos.y + 1, f.pos.z, 0.42)].join(); }
+    G.noDraw = was; return out;
+  });
+  t.check('a bear, a troll, a gargoyle, a spider and the Faolchú answer a blade wherever they are drawn, and nowhere that they are not', Object.values(skin).every((q) => q === 'true,0,true,false'), JSON.stringify(skin));
 
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && w.errs.length === 0, errs.concat(w.errs).join(' | ').slice(0, 400));

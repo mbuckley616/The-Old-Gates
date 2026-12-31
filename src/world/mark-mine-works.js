@@ -1,28 +1,25 @@
 /* global THREE */
-/* What moves in the iron mine (Session 4015): the cage in its shaft, the weight that is dropped on the blade, and the roof.
+/* What moves in the iron mine (Session 4015): the cage in its shaft, and the weight that is dropped on the blade.
 
    THE CAGE goes down with whoever comes in at the head, and up again from the ledge, which is the way back.
    THE WEIGHT is the only thing that breaks adamant: wound up at the gantry and let go. For one with a token it breaks one piece off; it falls to the
-   foot, twenty metres under whoever did it, and lies there. The blade rings, and what a ring does to a roof is the price of it.
+   foot, twenty metres under whoever did it, and lies there. The blade rings.
    LEAVE. The blade is the captains', and nobody lets a stranger at the weight: a man of theirs stands at the winch (mark-mine-folk.js) and it does not turn for one who has no `leave()`. Leave is a captain's token, won in the ring of shields
    (mark-captains.js; his A on #3630, 29 Dec 2026; Session 4103), and it is good for the weight once: ONE piece comes off for it. Let go by one with none, it rings, and nothing breaks
-   THE ROOF comes down anywhere under the ledge: three knocks in the rock and a stream of dust where it will be, and a second and a half after them a stone as big as a man. It is aimed at where
-   you are going, so one who hears the knocks and steps aside is never hit. Now and then for whoever walks there; one on the heels of another for `RAIN` seconds after the weight has struck */
+   THE ROOF no longer falls (it dropped stones on whoever walked under the ledge; he found that more annoying than cool, 29 Dec 2026; Session 4117). The great gate's way has a fall of its own, mark-stones-tunnel.js */
 import { G } from '../game/ctx.js';
 import { S } from '../game/state.js';
 import { owed, strikeFor, win } from './mark-captains.js';
-import { theirs } from '../game/challenge.js';
 import { Zones } from './collide.js';
 import { Mesher, SURF } from './kit.js';
 import { lambert } from '../render/shared.js';
-import { rng, clamp, lerp } from '../core/util.js';
+import { lerp } from '../core/util.js';
 import * as P from './mark-mine-plan.js';
 import { bar, rock, adamant, bedrock } from './mark-mine-hall.js';
 import { leaf, runHole } from './mark-mine-hole.js';
 import './mark-mine-sounds.js';
 
 const { ID, CAGE, FOOT, SHELF, SPUR } = P, heard = (n, x, y, z, v = 1) => G.sound && G.sound.play(n, { at: { x, y, z }, vol: v });
-export const FALL = { warn: 1.5, from: 25, g: 26, r: 1.75, hurt: 0.24, near: [11, 17], rain: [1.7, 2.6] }, RAIN = 22;
 
 /* ---------------- leave */
 export const leave = () => !!owed();
@@ -77,38 +74,15 @@ function runWeight(p, dt) {
 }
 function struck() {
   weight.ring = 1; heard('mm_strike', SPUR.x, SPUR.top, SPUR.z); G.cam.shake(0.55); const F = G.fx; if (F) { F.burst({ x: SPUR.x, y: SPUR.top + 0.3, z: SPUR.z }, [0.5, 1.5, 0.95], 40, 7, 0.09); dust(SPUR.x, SPUR.top + 0.3, SPUR.z, 12, 2); }
-  Falls.rain = RAIN; Falls.next = 2.6; const c = owed();
+  const c = owed();
   if (!c) { G.emit('note', 'It rings, and nothing breaks.'); return; } strikeFor(c.id);
   G.Drops.spill('mark:mine:shard:' + c.id, 10.4, FOOT, 6.8, ID, { loot: [['adamant_shard', 1]], up: 17 }); G.emit('note', 'One piece broke off, and fell to the bottom.'); G.emit('save');
 }
 
-/* ---------------- the roof ---------------- */
+/* ---------------- what the weight shakes down ---------------- */
 const R3 = (k) => (Math.random() - 0.5) * k;
 function dust(x, y, z, n, sp) { const F = G.fx; if (F) for (let i = 0; i < n; i++) F.soft.emit(x + R3(1.6), y + 0.1, z + R3(1.6), R3(sp * 2), 0.4 + Math.random() * sp * 0.6, R3(sp * 2), 0.9 + Math.random() * 0.8, 0.3, 0.42, 0.41, 0.42, 0.42, 0.2, 1.4, 0.9); }
-export const Falls = { on: [], pool: [], next: 9, rain: 0, n: 0, hits: 0, off: false };
-function* makeRocks(g) {
-  for (let k = 0; k < 5; k++) { const M = new Mesher(4030 + k), G0 = new THREE.IcosahedronGeometry(0.95, 1), A = G0.attributes.position, r = rng('mark:mine:rock:' + k), J = new Map(), at = (i) => { const v = [A.getX(i), A.getY(i), A.getZ(i)], q = v.map((n) => n.toFixed(2)).join(); if (!J.has(q)) J.set(q, 0.72 + 0.4 * r()); return v.map((n) => n * J.get(q)); }; for (let i = 0; i < A.count; i += 3) { M.ink([0x57565a, 0x4b4a4f, 0x626066, 0x6a4a3a][Math.floor(r() * 4)], SURF.plain, 0.08); M.tri(at(i), at(i + 1), at(i + 2)); } const m = M.mesh('mark:mine:falling'); m.visible = false; m.matrixAutoUpdate = true; m.castShadow = true; g.add(m); Falls.pool.push(m); }
-  yield;
-}
-/* one is begun over a place: knocks, dust, then the stone */
-export function bring(x, z) {
-  const Z = Zones[ID]; if (P.ground(x, z) >= P.ROCK || P.rim(x, z) > 0.95 && z > P.PASS.z1 || z < P.PASS.z1 || Math.hypot(x, z - P.PASS.z1) < 5.5 /* (they propped it, there; and nobody is hit with both hands on the bar) */ || Math.hypot(x - P.GUARD.x, z - P.GUARD.z) < 2.6) return false; const y = Z.groundAt(x, z, P.LEDGE - 2), m = Falls.pool.find((q) => !Falls.on.some((f) => f.m === q)); if (!m || y >= P.LEDGE - 3 || Z.blocked(x, y + 1, z, 0.5)) return false;
-  Falls.on.push({ x, z, y, top: Math.min(P.dome(x, z), y + FALL.from), h: 0, v: 0, t: 0, m, puff: 0, spin: [R3(5), R3(5)] }); heard('mm_knock', x, y + 5, z); return true;
-}
-function runFalls(p, dt) {
-  const F = Falls, low = p.pos.y < P.LEDGE - 2 && p.pos.z > P.PASS.z1 && !p.rapt && !(p.pos.x < -20 && p.pos.z < 0 && p.pos.y > P.GALLERY - 1); /* (none before the old stone and the way it opens, which has a roof of its own to bring down: mark-stones-tunnel.js; Session 4046) */ F.rain = Math.max(0, F.rain - dt);
-  if (low && !p.dead && !F.off && G.control !== false) { F.next -= dt; if (F.next <= 0) { const r = rng('mark:mine:fall:' + S.w.day + ':' + F.n++), [a, b] = F.rain > 0 ? FALL.rain : FALL.near; F.next = a + (b - a) * r(); const lead = 2.8; if (!bring(p.pos.x + p.vel.x * lead + (r() - 0.5) * 2.4, p.pos.z + p.vel.z * lead + (r() - 0.5) * 2.4) && !bring(p.pos.x + (r() - 0.5) * 3, p.pos.z + (r() - 0.5) * 3)) F.next = 0.8; } }
-  for (let i = F.on.length - 1; i >= 0; i--) {
-    const f = F.on[i]; f.t += dt; f.puff -= dt; if (f.puff <= 0 && G.fx) { f.puff = 0.06; const y = f.y + 0.5 + Math.random() * 7; G.fx.soft.emit(f.x + R3(1.4), y, f.z + R3(1.4), 0, -3.5, 0, 0.8, 0.09, 0.62, 0.6, 0.58, 0.55, 0, 0.6, 0.5); if (f.t < FALL.warn + 0.4) G.fx.soft.emit(f.x + R3(1.8), f.y + 0.1, f.z + R3(1.8), R3(1), 0.3, R3(1), 0.7, 0.14, 0.5, 0.48, 0.46, 0.4, 0, 1, 0.9); }
-    if (f.t < FALL.warn) continue; if (!f.h) f.h = f.top; f.v += FALL.g * dt; f.h -= f.v * dt; f.m.visible = true; f.m.position.set(f.x, f.h + 0.7, f.z); f.m.rotation.set(f.t * f.spin[0], 0, f.t * f.spin[1]);
-    if (f.h > f.y) continue; f.m.visible = false; F.on.splice(i, 1); heard('mm_fall', f.x, f.y, f.z); dust(f.x, f.y, f.z, 16, 2.4); const d = Math.hypot(p.pos.x - f.x, p.pos.z - f.z); G.cam.shake(clamp(0.5 - d * 0.03, 0, 0.45));
-    if (d < FALL.r && Math.abs(p.pos.y - f.y) < 2 && !p.dead && !p.iframe) { F.hits++; p.hp -= p.hpMax * FALL.hurt * theirs(); G.emit('playerHurt'); G.sound && G.sound.play('hurt', { at: p.pos }); if (p.hp <= 0) p.onDie(p, 0, 0); }
-    for (const e of G.foes) if (e.zone === ID && !e.dead && Math.hypot(e.pos.x - f.x, e.pos.z - f.z) < FALL.r && Math.abs(e.pos.y - f.y) < 2) e.hp = Math.max(1, e.hp - e.hpMax * 0.4);
-  }
-}
-export function stillFalls() { for (const f of Falls.on) f.m.visible = false; Falls.on.length = 0; Falls.next = 9; Falls.rain = 0; }
-
-export function* works(g, zone) { yield* makeCage(g, zone); yield* makeWeight(g); yield* makeRocks(g); yield* leaf(g, zone); }
+export function* works(g, zone) { yield* makeCage(g, zone); yield* makeWeight(g); yield* leaf(g, zone); }
 /* the light down here is what they carried down, the same at noon and midnight; the blade takes more of it, and all but burns when it rings */
 export function lights() { const u = rock.userData.u, a = adamant.userData.u, b = bedrock.userData.u, f = 1 + 0.03 * Math.sin(G.t * 7.3) + 0.02 * Math.sin(G.t * 11.9), k = weight.ring; u.uLampCol.value.set(1.25 * f, 0.95 * f, 0.7 * f); u.uSkyIn.value.set(0, 0, 0); b.uLampCol.value.copy(u.uLampCol.value); b.uSkyIn.value.set(0, 0, 0); a.uLampCol.value.set(lerp(1.25, 4.4, k), lerp(1.25, 6.4, k), lerp(1.1, 5, k)); a.uSkyIn.value.set(0, 0, 0); }
-export function run(p, dt) { runCage(p, dt); runWeight(p, dt); runFalls(p, dt); runHole(p, dt); lights(); }
+export function run(p, dt) { runCage(p, dt); runWeight(p, dt); runHole(p, dt); lights(); }
