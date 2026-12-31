@@ -132,8 +132,8 @@ function townsman(i) {
   const [x, z] = SPOTS[i], q = { x, z, yaw: Math.atan2(-(SHIP.x - x), -(SHIP.z - 4 - z)), does: last ? 'tally' : i % 3 === 1 ? 'stand' : holds, look: EYE, turns: false }, up = { ...q, does: cheer };
   const f = sitting(id, { ...q, zone: 'coast', name: '', where: () => (!last && G.launch && G.launch.cheering() ? up : q), shown: eve });
   f.c.no = i; f.c.i = i; const was = f.sits; f.sits = (dt, d) => { was(dt, d); f.mute = true; const s = G.launch && G.launch.at(); if (s) { const y = Math.atan2(-(s.x - f.pos.x), -(s.z - f.pos.z)); if (!last) f.yaw += Math.atan2(Math.sin(y - f.yaw), Math.cos(y - f.yaw)) * Math.min(1, dt * 1.5); } };
-  /* (the cup is laid at the fist where the arm has it this step, and not where it had it the step before: at the top of a raise it hung a hand's breadth behind) */
-  f.after = (c) => { if (!c.props.mug) return; f.rig.bones.handR.updateWorldMatrix(true, false); hold(c); };
+  /* (the cup is laid at the fist and in the palm: the tavern's drinkers have it before the knuckles, which is right for an arm on a table and not for one over a head) */
+  f.after = (c) => { if (!c.props.mug) return; const h = f.rig.bones.handR, m = c.props.mug; h.updateWorldMatrix(true, false); hold(c); f.rig.root.worldToLocal(h.localToWorld(m.position.set(-0.034, -0.072, -0.004))); m.position.y -= 0.06; };
   f.mute = true; return f;
 }
 
@@ -142,7 +142,7 @@ const TORCH = [[571.2, 841.6], [581.6, 842.4], [593.5, 841.6], [604, 840.6], [59
 /* the cook's pot on three legs over a fire, and a crate with cups on it that nobody has taken yet */
 function cookpot(m, Z) {
   const { x, z } = POT, y = Z.groundAt(x, z, 6); m.ink(0x24201d, 0, 0.1); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; bar(m, [x + 0.36 * Math.cos(a), y - 0.1, z + 0.36 * Math.sin(a)], [x + 0.2 * Math.cos(a), y + 0.5, z + 0.2 * Math.sin(a)], 0.018); }
-  m.ink(0x34302c, 0, 0.06).drum(x, y + 0.42, z, 0.2, 0.28, 0.14, 14, false).drum(x, y + 0.56, z, 0.28, 0.25, 0.16, 14, false).drum(x, y + 0.72, z, 0.27, 0.26, 0.025, 14, false); m.ink(0xb8522c, 0, 0.02).drum(x, y + 0.67, z, 0.24, 0.24, 0.004, 14); m.ink(0x2a1d14, SURF.wood, 0.2); for (let i = 0; i < 4; i++) m.box(x, y + 0.07, z, 0.3, 0.035, 0.04, i * 0.785); torch.fires.push({ x, y: y + 0.16, z, r: 0.09, zone: 'coast' });
+  m.ink(0x34302c, 0, 0.06).drum(x, y + 0.42, z, 0.2, 0.28, 0.14, 14, false).drum(x, y + 0.56, z, 0.28, 0.25, 0.16, 14, false).drum(x, y + 0.72, z, 0.27, 0.26, 0.025, 14, false); m.ink(0xb8522c, 0, 0.02).drum(x, y + 0.67, z, 0.24, 0.24, 0.004, 14); m.ink(0x2a1d14, SURF.wood, 0.2); for (let i = 0; i < 4; i++) m.box(x, y + 0.07, z, 0.3, 0.035, 0.04, i * 0.785); torch.fires.push({ x, y: y + 0.16, z, r: 0.09, low: 0.4, zone: 'coast' });
   const cx = x + 0.95, cz = z + 0.5, h = Z.groundAt(cx, cz, 6); m.ink(0x6a563c, SURF.wood, 0.15).box(cx, h + 0.24, cz, 0.36, 0.26, 0.26, 0.2); m.ink(0x7a5a36, SURF.wood, 0.12); for (const [a, b] of [[-0.2, -0.08], [-0.06, 0.07], [0.09, -0.09], [0.21, 0.06]]) m.drum(cx + a, h + 0.5, cz + b, 0.043, 0.047, 0.12, 9, false);
 }
 function torches(on) {

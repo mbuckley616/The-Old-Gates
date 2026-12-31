@@ -47,9 +47,9 @@ export const RENAUD = {
 export const HARBOUR = 'Renaud, harbour master';
 export const BUNKS_EMPTY = {
   comes: 'Everybody comes down to see a ship launched. We haven’t had one in years.',
-  berth: 'I’ve tied her up by the cook’s fire, where Sera of Ashenmoor stands guard every night.',
-  alone: 'I’ve tied her up by the cook’s fire, at the end of the harbour arm.',
-  gervase: 'You’ll want a crew. Ask Gervase first. He mended her, and he’s standing right there.',
+  berth: 'I’ve tied your ship up by the cook’s fire, where Sera of Ashenmoor stands guard every night.',
+  alone: 'I’ve tied your ship up by the cook’s fire, at the end of the harbour arm.',
+  gervase: 'You’ll want a crew. Ask Gervase first. He mended your ship, and he’s standing right there.',
 };
 export const GERVASE = {
   starts: [
