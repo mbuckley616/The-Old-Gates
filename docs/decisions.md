@@ -19,6 +19,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 - **No chat is a role.** **Michael:** "Why are 'you' labelling yourself as the lead? You are serving that function now, but shouldn't that be a routine going forward? … keeping a chat like this running in perpetuity does not feel optimal."
 - **Passed on 16 December with no note, and written down only now:** Wraiths hang back and throw fire (3242), lists that show there is more below (3244), four places with a sound of their own (3245), music by the hour (3246), the roll that breaks a fall (3248), gauntlets and leg armour over hands and feet (3251), prompts that follow the gamepad (3252), enemies that cannot reach you give up (3256), the dead hurry at an archer (3258).
 
+### The walkway, Renaud, and the talks that lead back (31 Dec 2026, 18:05 to 19:25 UTC; taps on the control room, and in chat; recorded by the lead, Session 4162)
+- **A wider walkway on the cliff** (4130, `cliffstair-gap`; 19:17), to "Is this the wider walkway you had in mind?" **Michael:** passed, no note. It has no rail on the drop side, as the card said.
+- **Talk to Renaud at the launch** (4131, `coast-launch`; 19:21), to "Is it clear now how you got here, and what to do next?" **Michael:** passed, no note, so the draft lines in `docs/devlog/4131.md` stand.
+- **Thurstan’s and Captain Brynn’s orders** (in chat): should a question there leave the others to be asked, as Ronan’s now does (4149), or stay as it is? **Michael:** "Yes, both". Session 4161.
+- **Which jobs to start with what is left of the week** (in chat): the Markmen’s shoulders (4139), the longer charge (4143) and Ronan’s answers (4149). **Michael:** "Those two plus Ronan’s answers", and of where they run: "Just run them on my PC like we have been".
+
 ### The new pieces he has tried, and two sheets (31 Dec 2026, 06:00 to 15:20 UTC; taps and notes on the control room, and in chat; recorded by the lead, Session 4129)
 - **The Markmen as athletes** (4116) and **the marks on the ice** (4121), each on a sheet: land both, the Markmen only, or the ice guide only. **Michael** (in chat): "Land both".
 - **The cliff stair stands off the walkway** (4117, `cliffstair-gap`; 06:04): passed, with a note. **Michael:** "Not exactly what I had in mind. Now the player has to walk through the supporting beams. I imagined the stair would stay as it was before, but we would extend the platform to have more space to walk on." To Session 4130.
