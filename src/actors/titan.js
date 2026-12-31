@@ -16,7 +16,7 @@ import { TIERS } from '../world/layout.js';
 import { Mesher, SURF } from '../world/kit.js';
 import { lambert } from '../render/shared.js';
 import { Input } from '../core/input.js';
-import { angDelta, clamp, damp, lerp, smooth, sat, TAU } from '../core/util.js';
+import { angDelta, clamp, damp, lerp, rng, smooth, sat, TAU } from '../core/util.js';
 import { wayOf } from './climb.js';
 import './colossus-sounds.js';
 
@@ -52,7 +52,7 @@ function poseAt(t) {
 
 // ---- his rock: the layers of the Mark's cliffs, folded with him and slipped along three breaks. All of it is laid by where a point is in him as he holds the load
 /* what of his writing is lit, by the fight (actors/titan-fight.js): the band at each wrist (as ARMS counts them), over each face's brow, each face's eyes, and how much of a face's own third still glows */
-export const LIT = { uWrist: { value: [0, 0, 0, 0, 0, 0] }, uBrow: { value: [0, 0, 0] }, uEye: { value: [0, 0, 0] }, uAlive: { value: [1, 1, 1] }, uBreak: { value: 0 } /* the writing about his waist, gone out as he tears loose there */ };
+export const LIT = { uWrist: { value: [0, 0, 0, 0, 0, 0] }, uBrow: { value: [0, 0, 0] }, uEye: { value: [0, 0, 0] }, uAlive: { value: [1, 1, 1] }, uBreak: { value: 0 } /* the writing about his waist, gone out as he tears loose there */, uLead: { value: 1 } /* the holds' own light */, uOpen: { value: 0 } /* and how wide he is let through round the player (titan-eyes.js) */ };
 const stone = () => lambert({ side: THREE.DoubleSide }, {
   key: 'titan', uniforms: LIT, vpars: 'attribute float aWay; varying float vWay; attribute vec3 aK; varying vec3 vK; varying vec3 vRest; varying vec3 vRN;', vnormal: 'vRest = position; vRN = normal; vK = aK; vWay = aWay;',
   fpars: /* glsl */`varying float vWay; varying vec3 vK; varying vec3 vRest; varying vec3 vRN; uniform sampler2D noiseTex; uniform float uWrist[6]; uniform float uBrow[3]; uniform float uEye[3]; uniform float uAlive[3]; uniform float uBreak; vec3 kGlow; float kUp;
@@ -93,6 +93,31 @@ const stone = () => lambert({ side: THREE.DoubleSide }, {
   fnormal: /* glsl */`{ vec3 dx = dFdx(-vViewPosition), dy = dFdy(-vViewPosition), r1 = cross(dy, normal), r2 = cross(normal, dx); float det = dot(dx, r1); vec3 g = sign(det) * (dFdx(kUp) * r1 + dFdy(kUp) * r2); normal = normalize(abs(det) * normal - clamp(length(g), 0.0, abs(det) * 0.9) * (length(g) > 1e-9 ? normalize(g) : vec3(0.0))); }`,
   flight: 'outgoingLight += kGlow;',
 });
+
+// ---- the holds (Session 4118): cut into him, with a lip that stands out, and the light of him at the back of each. Where they are is worked out by tools/titan-way.mjs
+/* eight corners round; a ring of them deep in the rock, one where it comes out of it, one along the top of the rim, one down inside; and the back. The foot of the rim is the lip: it stands out furthest */
+const RIM = [[-0.42, -0.36], [0.02, -0.41], [0.45, -0.34], [0.68, -0.02], [0.55, 0.33], [0.04, 0.42], [-0.52, 0.35], [-0.7, 0]];
+const RINGS = [[1.16, -0.85, -0.85, 0], [1.1, 0.02, 0.05, 0.05], [0.98, 0.16, 0.42, 1], [0.72, 0.13, 0.3, 0.55], [0.6, -0.1, -0.1, 0]];
+function carved(buf, skeleton) {
+  const D = new DataView(buf), N = buf.byteLength / 16, R = RIM.length, V = R * RINGS.length + 1, pos = new Float32Array(N * V * 3), cut = new Uint8Array(N * V * 4), si = new Uint8Array(N * V * 4), sw = new Uint8Array(N * V * 4), to = new Float32Array(N * V), idx = [], n = new V3(), u = new V3(), x = new V3(), c = new V3(), v = new V3();
+  for (let i = 0; i < N; i++) {
+    const o = i * 16, r = rng('hold:' + i), wide = 0.92 + 0.2 * r(), tall = 0.92 + 0.22 * r(), tip = (r() - 0.5) * 0.2; c.set(D.getInt16(o, true), D.getInt16(o + 2, true), D.getInt16(o + 4, true)).multiplyScalar(1 / 200); n.set(D.getInt8(o + 6), D.getInt8(o + 7), D.getInt8(o + 8)).normalize(); u.set(D.getInt8(o + 9), D.getInt8(o + 10), D.getInt8(o + 11)); u.addScaledVector(n, -u.dot(n)).normalize(); x.crossVectors(u, n); const at = i * V, put = (k, a, b, z, light, worn) => { v.copy(c).addScaledVector(x, a).addScaledVector(u, b).addScaledVector(n, z).toArray(pos, (at + k) * 3); cut[(at + k) * 4] = light * 255; cut[(at + k) * 4 + 1] = worn * 255; cut[(at + k) * 4 + 2] = D.getUint8(o + 13); si[(at + k) * 4] = D.getUint8(o + 12); sw[(at + k) * 4] = 255; to[at + k] = D.getUint16(o + 14, true) / 10; };
+    const jog = RIM.map(() => 0.93 + 0.14 * r()), out = RIM.map(() => (r() - 0.5) * 0.07);
+    RINGS.forEach(([k, z, foot, worn], q) => RIM.forEach(([a, b], j) => { const w = q === 4 ? 1 : jog[j], low = b < -0.2; put(q * R + j, (a * k * w) * wide, (b * k * w + (q > 2 && low ? 0.05 : 0) + a * tip) * tall, (low ? foot : z) + (q === 1 || q === 2 ? out[j] : 0), q === 4 ? 0.8 : q === 3 ? 0.22 : 0, worn); })); put(V - 1, 0, -0.03 * tall, -0.12, 1, 0);
+    for (let q = 0; q + 1 < RINGS.length; q++) for (let j = 0; j < R; j++) { const a = at + q * R + j, b = at + q * R + (j + 1) % R; idx.push(a, b, b + R, a, b + R, a + R); } for (let j = 0; j < R; j++) idx.push(at + (RINGS.length - 1) * R + j, at + (RINGS.length - 1) * R + (j + 1) % R, at + V - 1);
+  }
+  const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4, true)); g.setAttribute('aTo', new THREE.BufferAttribute(to, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.computeVertexNormals();
+  const m = lambert({ side: THREE.DoubleSide, flatShading: true }, {
+    key: 'titanhold', uniforms: LIT, vpars: 'attribute vec4 aCut; attribute float aTo; varying vec4 vCut; varying float vTo; varying vec3 vRest;', vnormal: 'vCut = aCut; vTo = aTo; vRest = position;',
+    fpars: /* glsl */`varying vec4 vCut; varying float vTo; varying vec3 vRest; uniform sampler2D noiseTex; uniform float uLead; uniform float uOpen;`,
+    fcolor: /* glsl */`{ if (uOpen > 0.05 && vWPos.y > uPlayer.y + 0.3) { vec3 pv = (viewMatrix * vec4(uPlayer + vec3(0.0, 1.1, 0.0), 1.0)).xyz, fp = -vViewPosition; float t = dot(fp, pv) / dot(pv, pv); if (t > 0.0 && (1.0 - t) * length(pv) > 0.8 && length(fp / t - pv) < uOpen) discard; }
+      float grain = texture2D(noiseTex, vRest.xy * 0.31 + vRest.z * 0.27).g, fine = texture2D(noiseTex, vRest.zy * 1.3 + vRest.x * 0.9).r; vec3 m = mix(vec3(0.15, 0.168, 0.2), vec3(0.27, 0.3, 0.345), grain);
+      m = mix(m, mix(vec3(0.42, 0.43, 0.43), vec3(0.58, 0.575, 0.55), fine), smoothstep(0.55, 1.0, vCut.y + 0.35 * (fine - 0.5)) * 0.85) /* worn pale along the lip, where the hands go */; m *= (0.8 + 0.4 * fine) * (1.0 - 0.85 * smoothstep(0.1, 0.6, vCut.x)); diffuseColor.rgb = m; }`,
+    /* near the climber they are awake, and the light goes up from each to the next, toward the brow */
+    flight: /* glsl */`{ float nigh = 1.0 - smoothstep(7.0, 24.0, distance(vWPos, uPlayer)), run = pow(0.5 + 0.5 * sin(vTo * 0.75 + uTime * 2.6), 3.0), deep = vCut.x * vCut.x; outgoingLight += mix(vec3(0.85, 0.3, 0.05), vec3(1.0, 0.62, 0.2), deep) * deep * uLead * (0.85 + nigh * (0.35 + 1.1 * run)); }`,
+  });
+  const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(skeleton, new M4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'titan-holds'; return mesh;
+}
 
 // ---- the nearest place of a face to a point (a, b, c its corners)
 const _q3 = new V3(), _mi = new M4(), _ab = new V3(), _ac = new V3(), _ap = new V3();
@@ -376,7 +401,7 @@ export const Him = {
       const chunks = [...cells.values()].map((list) => { let a = [1e9, 1e9, 1e9], b = [-1e9, -1e9, -1e9]; for (const i of list) for (let j = 0; j < 9; j++) { a[j % 3] = Math.min(a[j % 3], p[i + j]); b[j % 3] = Math.max(b[j % 3], p[i + j]); } return { list, x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2, z: (a[2] + b[2]) / 2, r: Math.hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]) / 2 }; });
       at += r.i; B.stones.push({ name: r.n, p, way, ids, chunks, c: new V3(x, y, z).multiplyScalar(3 / r.i) }); const b = new THREE.Bone(); b.matrixAutoUpdate = b.matrixWorldAutoUpdate = false; B.bones.push(b); });
     this.map = { pos, stone: si, next: NEXT }; const geo = new THREE.BufferGeometry(); geo.setIndex(new THREE.BufferAttribute(idx.slice(), 1)); geo.setAttribute('position', new THREE.BufferAttribute(pos, 3)); geo.setAttribute('normal', new THREE.BufferAttribute(nor.slice(), 3, true)); { const w = new Uint8Array(pos.length / 3); if (MARK) w.set(MARK.subarray(0, w.length)); geo.setAttribute('aWay', new THREE.BufferAttribute(w, 1, true)); } geo.setAttribute('aK', new THREE.BufferAttribute(k3.slice(), 3, true)); geo.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); geo.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true));
-    const mesh = this.mesh = new THREE.SkinnedMesh(geo, stone()); mesh.bind(new THREE.Skeleton(B.bones, B.stones.map(() => new M4())), new M4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'titan'; g.add(mesh);
+    const mesh = this.mesh = new THREE.SkinnedMesh(geo, stone()); mesh.bind(new THREE.Skeleton(B.bones, B.stones.map(() => new M4())), new M4()); mesh.castShadow = mesh.receiveShadow = true; mesh.frustumCulled = false; mesh.name = 'titan'; g.add(mesh); if (HOLD) mesh.add(this.holds = carved(HOLD, mesh.skeleton));
     this.no = Object.fromEntries(B.stones.map((s, i) => [s.name, i])); this.old = B.bones.map(() => new M4()); B.zone = HERE.zone; /* (he may have been told his hall before his shape had come: built into the trial's own, he was no floor and no wall in the other, and nobody could stand on him there: Session 4071) */ this.at = new M4().makeRotationY(TITAN.yaw).setPosition(TITAN.x, HERE.floor, TITAN.z); this.inv = this.at.clone().invert(); this.pose(0); this.keep();
   },
   /* told where he is: the zone he is in, the group he is drawn in, the height of its floor at his feet, and his load over that. Called again, he is taken from the one hall to the other */
@@ -493,8 +518,8 @@ G.titan = { Him, Grip, bring: () => bring(), WHEN, ROUND, poseAt, HOLDS };
 
 /* his shape, 1.1 MB: fetched the first time it is asked for, `bring()`, and once. A place he stands in calls it while one is on the way there. What starts with him (his own links, the list of links, a script's browser) has it before the first
    frame; `stand` called before it has come remembers what it was told, and he is there when it is */
-let BYTES = null, WAY = null, NEXT = null, MARK = null, coming = null; const get = (f) => fetch(new URL(f, import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
-export const bring = () => coming || (coming = Promise.all([get('./titan.bin'), get('./titan-way.bin')]).then(([b, w0]) => { if (!b) { coming = null; return false; } BYTES = b; if (w0) { const n = w0.byteLength / 5; WAY = new Uint16Array(w0, 0, n); NEXT = new Uint16Array(w0, n * 2, n); MARK = new Uint8Array(w0, n * 4, n); } const w = Him.waits; Him.waits = null; if (w && !Him.body) Him.stand(w); return true; }));
+let BYTES = null, HOLD = null, WAY = null, NEXT = null, MARK = null, coming = null; const get = (f) => fetch(new URL(f, import.meta.url)).then((r) => (r.ok ? r.arrayBuffer() : null)).catch(() => null);
+export const bring = () => coming || (coming = Promise.all([get('./titan.bin'), get('./titan-way.bin')]).then(([b, w0]) => { if (!b) { coming = null; return false; } BYTES = b; if (w0) { const n = new DataView(b).getUint32(0, true), N0 = JSON.parse(new TextDecoder().decode(new Uint8Array(b, 4, n))).verts; HOLD = w0.slice(N0 * 5); w0 = w0.slice(0, N0 * 5); } if (w0) { const n = w0.byteLength / 5; WAY = new Uint16Array(w0, 0, n); NEXT = new Uint16Array(w0, n * 2, n); MARK = new Uint8Array(w0, n * 4, n); } const w = Him.waits; Him.waits = null; if (w && !Him.body) Him.stand(w); return true; }));
 if (navigator.webdriver && !/[?&]far=late\b/.test(location.search) || /[?&](jump=titan|jumps\b)/.test(location.search)) await bring();
 
 /* his links: a named place, an hour of his round, and where one stands: up on him, where he will have carried you a second and a half in */
