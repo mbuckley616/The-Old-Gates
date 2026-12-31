@@ -7,10 +7,11 @@ touches one of those files. Numbers are sessions (`docs/devlog/`, and `build-log
 (`world/far.js`). A start's file never does `import … from` on the other two: a module that matters only once a game is on, or on a test link, is one line of `late-all.js`. The
 `start` suite names the file that breaks this. What a start's file asks of `G` that a later file puts there is asked with a guard; try a new link with `&far=late`.
 
-**Only on its links until Michael passes it.** These sit behind a flag or a jump-in and are never put into the ordinary game without his yes: the six schools' powers (`S.c.schools`), a power chosen for each
-action (`game/mixed.js`), riding's test course (`ride`), the Wind gate's own guard (`keepers()`), the gate wisps, the Sky Leviathan, the Faolchú, Ashenmoor burned (`burned`), the rooftop chase,
-the hull that can be holed (`hull`), a raider's hunt (`world/searaid.js`), a great gate's ending: its seal (`gate_seal`) and the cast it gives on F (`CASTS`, `gateGives`), the fights with the ice (`actors/ice.js`) and
-the giant one climbs (`actors/colossus.js`), the Mark. **A unique fight met only on its jump-in joins no region's table until Michael says where it lives.** The list is as of 29 Dec 2026 and may miss one: a thing with a flag or only a link is
+**Only on its links until Michael passes it.** These sit behind a flag or a jump-in and are never put into the ordinary game without his yes: the six schools' powers as a full set (`S.c.schools`; the moves
+that `game/earned.js` gives are in the game), riding's test course (`ride`), the rooftop chase (`game/chase.js`), a raid at sea and the crew's part in it (`G.raid.begin`, `world/searaid.js`), diving anywhere but the
+open sea (`dive`), the stand-in companion (`actors/ally.js`), the sword's fourth blow, the wisps of the five gates that are not the vale's, the Mark and all that is in it. **A unique fight met only on its jump-in joins no
+region's table until Michael says where it lives.** In the ordinary game since, and off this list: the Wind gate's guard, its wisps, the Sky Leviathan, the Faolchú and Ashenmoor burned (a new game is the first act, 3898), the hull that
+can be holed (4059), a great gate's seal and its cast (3932, 3933), the fights with the ice and the giant in Ironhaven's two dungeons. The list is as of 31 Dec 2026 (Session 4134) and may miss one: a thing with a flag or only a link is
 one of them. Check the devlog for a later yes before you treat one as open, and record his yes when it comes.
 
 **Saves**

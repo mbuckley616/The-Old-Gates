@@ -21,7 +21,7 @@ Not covered: answers given only in chat and never filed, and anything from befor
 - **Five cards** saved with the status `pending`, which the page does not show: the stone columns, sharp ground further out, the greener island, the harder walkway to the island home, the sword court. All five are on his desk since today. Twelve more were of things he judged later on other cards.
 
 ## Passed or tuned by him, and still on links only
-- **Raids at sea:** the chase, the boarding, the captains, the crew beside you. An ordinary voyage never meets one (`G.raid.begin` is called only from links). *Checked.* Nobody has asked him when they go in. The lead's pick: after piece 14.
+- **Raids at sea:** the chase, the boarding, the captains, the crew beside you. The one raid in the ordinary game is the story’s, at the quay in Portclare; a voyage never meets one (`G.raid.begin` is called only from links). *Checked.* Nobody has asked him when they go in. The lead's pick: after piece 14.
 - **The Mark**, the whole region: it is not finished, and is not open to a new game.
 - **The chase over the roofs:** goes in with piece 19.
 - **Diving** anywhere but the open sea.
