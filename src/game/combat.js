@@ -23,7 +23,7 @@ const NECK = 0.25;
 export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? G.foes : !G.player ? [] : G.crown && G.crown.length ? [G.player, ...(G.ally ? [G.ally] : []), ...G.crown] /* and the Crown's soldiers afield (actors/crown.js; Session 3515) */ : G.ally ? [G.player, G.ally] : [G.player]);
 
 /* does the blade go into the skin of it: asked at five steps of the way, and where into `_p` */
-const INTO = 0.15, NEAR = 0.42, LATER = 0.06;
+const INTO = 0, NEAR = 0.42, LATER = 0.06;   /* (INTO: nothing round the skin. With 0.15 m a blade's point counted in the air beside the Faolchú, who has 0.16 of his own) */
 function skinned(o, b0, t0, b1, t1) {
   for (let s = 1; s <= 5; s++) for (let k = 0; k <= 7; k++) { _p.lerpVectors(b0, b1, s / 5); _q.lerpVectors(t0, t1, s / 5); _p.lerp(_q, k / 7); if (G.Skin.at(o, _p.x, _p.y, _p.z, INTO)) return true; } return false;
 }
