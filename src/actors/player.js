@@ -334,10 +334,13 @@ export class Player extends Actor {
   }
   /* the charge of a held blow (`rush`, game/moves.js; Session 4120): up to its pace as the weapon is back, and eased out of it before its end or before whoever it is aimed at. What it has
      covered is counted (`a.run`), so that neither the frame's length nor how long the button is held can carry it past its end; an edge stops it as it stops a step (`brink`). It is paid by the metre: free, one who only holds
-     the button won two bouts in ten in the tiltyard, and on main none */
+     the button won two bouts in ten in the tiltyard, and on main none. A charge that a wall or an edge has stopped for a tenth of a second is over: nobody runs on the spot, or pays for it (Session 4143) */
   rush(a, dt) {
-    const [far, pace, tires] = a.def.rush, t = this.target || (a.aim && !a.aim.dead ? a.aim : a.aim = this.assist(this.yaw)), left = this.stam > 0 ? Math.max(0, Math.min(far - (a.run || 0), t ? this.roomTo(t) : far)) : 0;
+    const [far, pace, tires] = a.def.rush;
+    if (a.at) { a.shut = Math.hypot(this.pos.x - a.at[0], this.pos.z - a.at[1]) < a.at[2] * 0.25 ? (a.shut || 0) + dt : 0; if (a.shut > 0.1) a.run = far; }
+    const t = this.target || (a.aim && !a.aim.dead ? a.aim : a.aim = this.assist(this.yaw)), left = this.stam > 0 ? Math.max(0, Math.min(far - (a.run || 0), t ? this.roomTo(t) : far)) : 0;
     a.pace = Math.min(damp(a.pace || 0, Math.min(pace * (this.wet > 0.45 ? 0.5 : 1), left * 14), 24, dt), left / Math.max(dt, 1e-4)); a.run = (a.run || 0) + a.pace * dt; this.vel.x = this.fx * a.pace; this.vel.z = this.fz * a.pace;
+    a.at = a.pace > 2 ? [this.pos.x, this.pos.z, a.pace * dt] : null;
     if (a.pace > 0.3) this.spend(tires * a.pace * dt);
   }
   /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
@@ -569,13 +572,14 @@ export class Player extends Actor {
     } else if (this.mode === 'attack') {
       const a = this.act, d = a.def;
       if (d.hold && !a.released) {
-        /* a heavy blow is gathered for most of a second and then goes of itself; a drawn bow is held for as long as the
-           breath lasts, full after half a second */
-        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.easy || this.stam > 0 : a.held < 0.85)) {
+        /* a heavy blow is gathered for most of a second and then goes of itself, or as its charge ends if that is later (`rush`; it gathers no more harm by it); a drawn bow is held
+           for as long as the breath lasts, full after half a second */
+        const full = a.held >= 0.85;
+        if (this.atkHeld > 0 && (d.drawn ? !d.breath || this.easy || this.stam > 0 : !full || (a.pace > 0.5 && a.held < d.rush[3]))) {
           if (a.t >= d.hold) {
             a.t = d.hold; a.held += dt;
             if (d.drawn) { const fill = 0.5 * (d.word && this.casts && this.casts.gather || 1); a.charge = 1 + Math.min(a.held / fill, 1) * (HELD - 1); if (d.breath && !this.easy) this.spend(d.breath * dt); if (a.held >= fill && !a.glow) { a.glow = true; say('ui_tick'); } }
-            else { a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
+            else { if (!full) a.charge = 1 + a.held * 0.55; if (a.held > 0.3 && !a.glow) { a.glow = true; G.fx?.charge(this); } }
           }
         }
         else if (a.t >= d.hold) a.released = true;

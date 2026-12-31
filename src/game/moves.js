@@ -380,16 +380,19 @@ function slow(keys, wind, extra, k = 1) { return keys.map((q) => { const c = q.s
    Darts are set against the sword by `node tools/weakness.mjs --part=pace` */
 export const MAGE = { stam: 9, dart: 0.6, last: 0.85, held: 14, back: 2.5, wait: 1 };
 
+/* RUSH: the charge. While the held blow of a weapon in one hand is gathered it carries you forward: as far as the first number in metres and no further, at the second a second (a sprint is 7.3), for the third in
+   stamina a metre, and no nearer an enemy than the weapon's own distance; let go, it takes its step from there. Held on, the blow falls of itself as the charge ends, and at the latest the fourth number of seconds
+   after it was gathered (deep water halves the pace). One row for every such weapon, so that it is learnt once; the two-handers stand still, as they did.
+   His notes: "the held power attack with a sword used to charge forward, now it just holds in place" (29 Dec 2026; Session 4120, which gave the sword four metres), and "The charge does not last long enough / cover
+   enough ground, and it also only works for the sword. I think I would want this to work for every one-handed melee weapon" (31 Dec; Session 4143). The numbers are first guesses. `rush`, actors/player.js */
+export const RUSH = [7, 7.5, 3, 1.6];
+
 export const MOVES = {
-  /* `rush`: while the sword's held blow is gathered it carries you forward, as far as the first number in metres and no further, at the second a second (a sprint is 7.3), for the third in stamina a metre, and no
-     nearer an enemy than the weapon's own distance; let go, it takes its step from there. (His note, 29 Dec 2026: "the held power attack with a sword used to charge forward, now it
-     just holds in place. I preferred it better when it did the auto charge-forward, to help close distance". What he liked had been a fault with no end to it: seven metres and more, 4077.
-     `rush`, actors/player.js; Session 4120) */
   light1: { keys: K.light1, dur: 0.6, hit: [0.17, 0.31], chain: 0.3, stam: 11, dmg: 1.0, post: 1.0, lunge: [0.1, 0.27, 0.9], next: 'light2', sfx: 'swing_light', stop: 0.055, heavyAt: 0.12, light: true },
   light2: { keys: K.light2, dur: 0.6, hit: [0.16, 0.29], chain: 0.29, stam: 11, dmg: 1.05, post: 1.0, lunge: [0.08, 0.25, 0.8], next: 'light3', sfx: 'swing_light', stop: 0.055, heavyAt: 0.11, light: true },
   light3: { keys: K.light3, dur: 0.74, hit: [0.25, 0.36], chain: 0.42, stam: 14, dmg: 2.0, plain: 1.45, post: 1.7, lunge: [0.14, 0.32, 1.1], next: 'light1', sfx: 'swing_heavy', stop: 0.085, heavyAt: 0.16, light: true, third: true },
   light4: { keys: K.light4, dur: 0.86, hit: [0.28, 0.41], chain: 0.48, stam: 16, dmg: 2.2, plain: 1.6, post: 2.2, lunge: [0.12, 0.34, 1.3], next: 'light1', sfx: 'swing_fourth', stop: 0.1, heavyAt: 0.2, light: true },
-  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.32, 0.52, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, rush: [4, 7.5, 3], big: true },
+  heavy: { keys: K.heavy, dur: 0.98, hit: [0.37, 0.55], chain: 0.62, stam: 24, dmg: 2.0, post: 2.6, lunge: [0.32, 0.52, 1.5], next: 'light1', sfx: 'swing_heavy', stop: 0.11, hold: 0.3, rush: RUSH, big: true },
   thrust: { keys: K.thrust, dur: 0.66, hit: [0.18, 0.32], chain: 0.4, stam: 15, dmg: 1.5, post: 1.5, lunge: [0.1, 0.3, 2.6], next: 'light2', sfx: 'swing_light', stop: 0.08 },
   /* `low` is the same answer aimed down, for a foe that stands no higher than your chest (actors/player.js, LOW): the
      sword's passed over a wolf's head as the others did (his "Yes, on green" of 11 Dec 2026). Against a man it is `keys` */
@@ -424,7 +427,7 @@ export const MOVES = {
   stab: { keys: K.stab, dur: 0.42, hit: [0.1, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.18, 0.9], next: 'slit', sfx: 'swing_light', stop: 0.04, heavyAt: 0.09, told: 0.15, light: true },
   slit: { keys: K.slit, dur: 0.42, hit: [0.09, 0.2], chain: 0.21, stam: 7, dmg: 0.64, post: 0.6, lunge: [0.05, 0.16, 0.8], next: 'gut', sfx: 'swing_light', stop: 0.04, heavyAt: 0.08, told: 0.15, light: true },
   gut: { keys: K.gut, dur: 0.54, hit: [0.15, 0.26], chain: 0.3, stam: 9, dmg: 1.35, plain: 0.94, post: 1.0, lunge: [0.1, 0.22, 1.1], next: 'stab', sfx: 'swing_light', stop: 0.06, heavyAt: 0.12, light: true, third: true },
-  pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.36, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, big: true },
+  pounce: { keys: K.pounce, dur: 0.74, hit: [0.29, 0.42], chain: 0.5, stam: 16, dmg: 1.36, post: 1.4, lunge: [0.25, 0.4, 2.6], next: 'stab', sfx: 'swing_heavy', stop: 0.09, hold: 0.22, rush: RUSH, big: true },
   dash: { keys: slow(K.thrust, 0.14, 0, 0.85), dur: 0.56, hit: [0.16, 0.3], chain: 0.34, stam: 10, dmg: 0.94, post: 0.9, lunge: [0.08, 0.28, 3.0], next: 'slit', sfx: 'swing_light', stop: 0.06 },
   shiv: { keys: K.shiv, low: stoop(K.shiv, 0.2, 0.46, 0.5, 0.1, 0.06), left: [-0.16, 1.36, -0.54], dur: 0.72, hit: [0.22, 0.36], chain: 0.5, stam: 0, dmg: 3.2, post: 0, lunge: [0.14, 0.32, 1.4], next: 'stab', sfx: 'swing_heavy', stop: 0.16, crit: true, big: true },
   /* the axe's and the mace's: fewer blows, each of them more, and each harder on a foe's footing. The sword's equal by
@@ -433,11 +436,11 @@ export const MOVES = {
   chop: { keys: K.chop, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'hack', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
   hack: { keys: K.hack, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'fell', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
   fell: { keys: K.fell, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.6, plain: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'chop', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
-  cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
+  cleave: { keys: K.cleave, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'chop', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, rush: RUSH, big: true },
   clout: { keys: K.clout, dur: 0.76, hit: [0.3, 0.44], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.2, 0.38, 0.9], next: 'swat', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.16 },
   swat: { keys: K.swat, dur: 0.76, hit: [0.27, 0.42], chain: 0.44, stam: 14, dmg: 1.4, post: 1.5, lunge: [0.16, 0.34, 0.8], next: 'heave', sfx: 'swing_heavy', stop: 0.075, heavyAt: 0.14 },
   heave: { keys: K.heave, dur: 0.9, hit: [0.36, 0.5], chain: 0.56, stam: 18, dmg: 2.6, plain: 2.05, post: 2.4, lunge: [0.26, 0.44, 1.0], next: 'clout', sfx: 'swing_heavy', stop: 0.1, heavyAt: 0.2, big: true },
-  smash: { keys: K.smash, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'clout', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, big: true },
+  smash: { keys: K.smash, dur: 1.14, hit: [0.46, 0.66], chain: 0.76, stam: 28, dmg: 2.4, post: 3.6, lunge: [0.4, 0.6, 1.8], next: 'clout', sfx: 'swing_heavy', stop: 0.13, hold: 0.36, rush: RUSH, big: true },
   batter: { keys: K.batter, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'swat', sfx: 'swing_heavy', stop: 0.09 },
   upend: { keys: K.upend, low: stoop(K.upend, 0.33, 0.66, 0.16, 0.16, 0.12), left: [-0.14, 1.22, -0.30], dur: 0.92, hit: [0.38, 0.52], chain: 0.62, stam: 0, dmg: 3.2, post: 0, lunge: [0.28, 0.46, 1.2], next: 'clout', sfx: 'swing_heavy', stop: 0.18, crit: true, big: true },
   hew: { keys: K.hew, dur: 0.74, hit: [0.23, 0.38], chain: 0.46, stam: 17, dmg: 1.6, post: 2.0, lunge: [0.15, 0.35, 2.4], next: 'hack', sfx: 'swing_heavy', stop: 0.09 },
