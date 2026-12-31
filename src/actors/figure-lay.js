@@ -74,9 +74,10 @@ function onto(S, p) {
   const l = Math.hypot(...n) || 1; for (let a = 0; a < 3; a++) n[a] /= l; r.n = n; const e = (p[0] - q[0]) * n[0] + (p[1] - q[1]) * n[1] + (p[2] - q[2]) * n[2]; r.d = Math.abs(e) > 0.5 * best ? Math.sign(e) * best : best; return r;
 }
 /* how far along n from q the outermost face of `F` is met, within `lo` and `hi` */
-function met(P, F, box, q, n, lo, hi, o) {
+const SLAB = 0.045, slab = (x) => Math.max(0, Math.min(31, Math.floor(x / SLAB) + 16));   /* (the faces are kept by how far across they stand, so that each corner asks the few beside it) */
+function met(P, F, box, bins, q, n, lo, hi, o) {
   let best = -1e9; const ax = q[0] + n[0] * lo, ay = q[1] + n[1] * lo, az = q[2] + n[2] * lo, bx = q[0] + n[0] * hi, by = q[1] + n[1] * hi, bz = q[2] + n[2] * hi, x0 = Math.min(ax, bx), x1 = Math.max(ax, bx), y0 = Math.min(ay, by), y1 = Math.max(ay, by), z0 = Math.min(az, bz), z1 = Math.max(az, bz);
-  for (let f = 0; f < F.length; f++) {
+  for (let s = slab(x0), e = slab(x1); s <= e; s++) for (const f of bins[s]) {
     const k = f * 6; if (box[k] > x1 || box[k + 1] < x0 || box[k + 2] > y1 || box[k + 3] < y0 || box[k + 4] > z1 || box[k + 5] < z0) continue;
     const [a, b, c] = F[f], ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2], vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
     const px = n[1] * vz - n[2] * vy, py = n[2] * vx - n[0] * vz, pz = n[0] * vy - n[1] * vx, det = ux * px + uy * py + uz * pz; if (Math.abs(det) < 1e-10) continue;
@@ -94,13 +95,14 @@ export function lay(m, S, off, give = 0.018) {
   const same = new Map(), twin = new Int32Array(n).fill(-1); for (const i of on) { const k = Math.round(P[i * 3] * 5e3) + ',' + Math.round(P[i * 3 + 1] * 5e3) + ',' + Math.round(P[i * 3 + 2] * 5e3); if (same.has(k)) twin[i] = same.get(k); else same.set(k, i); }
   const lift = () => { for (const i of on) { if (twin[i] >= 0) continue; const p = [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]], r = onto(S, p); if (!r || r.d >= off[i] || r.d < -0.07) continue; for (let a = 0; a < 3; a++) P[i * 3 + a] += r.n[a] * (off[i] - r.d); } for (const i of on) if (twin[i] >= 0) for (let a = 0; a < 3; a++) P[i * 3 + a] = P[twin[i] * 3 + a]; };
   lift();
-  const box = new Float32Array(F.length * 6), h = {}, first = P.slice ? P.slice() : Array.from(P);
+  const box = new Float32Array(F.length * 6), bins = Array.from({ length: 32 }, () => []), h = {}, first = P.slice ? P.slice() : Array.from(P);
   /* and the faces: where a corner of the body still looks out between three corners of the cloth, those three go up. `Q`: where the cloth stands now, `SP` and `SN` the body and how it faces, `how` the turns the cloth has had, `far` how far a corner may be moved in all */
   const cover = (all, Q, SP, SN, how, k0, far) => {
-    F.forEach((f, k) => { for (let a = 0; a < 3; a++) { const x = Q[f[0] * 3 + a], y = Q[f[1] * 3 + a], z = Q[f[2] * 3 + a]; box[k * 6 + a * 2] = Math.min(x, y, z); box[k * 6 + a * 2 + 1] = Math.max(x, y, z); } });
+    for (const b of bins) b.length = 0; const wide = [1e9, -1e9, 1e9, -1e9, 1e9, -1e9];
+    F.forEach((f, k) => { for (let a = 0; a < 3; a++) { const x = Q[f[0] * 3 + a], y = Q[f[1] * 3 + a], z = Q[f[2] * 3 + a]; box[k * 6 + a * 2] = Math.min(x, y, z); box[k * 6 + a * 2 + 1] = Math.max(x, y, z); wide[a * 2] = Math.min(wide[a * 2], x, y, z); wide[a * 2 + 1] = Math.max(wide[a * 2 + 1], x, y, z); } for (let s = slab(box[k * 6]), e = slab(box[k * 6 + 1]); s <= e; s++) bins[s].push(k); });
     let n = 0; const up = new Float32Array(P.length);
     for (const i of all) {
-      const nx = SN[i * 3], ny = SN[i * 3 + 1], nz = SN[i * 3 + 2]; if (!(nx || ny || nz)) continue; const q = [SP[i * 3], SP[i * 3 + 1], SP[i * 3 + 2]], d = [nx, ny, nz], t = met(Q, F, box, q, d, -0.06, 0.05, h); if (t < -1) continue;
+      const nx = SN[i * 3], ny = SN[i * 3 + 1], nz = SN[i * 3 + 2]; if (!(nx || ny || nz)) continue; const q = [SP[i * 3], SP[i * 3 + 1], SP[i * 3 + 2]], d = [nx, ny, nz]; if (q[0] < wide[0] - 0.06 || q[0] > wide[1] + 0.06 || q[1] < wide[2] - 0.06 || q[1] > wide[3] + 0.06 || q[2] < wide[4] - 0.06 || q[2] > wide[5] + 0.06) continue; const t = met(Q, F, box, bins, q, d, -0.06, 0.05, h); if (t < -1) continue;
       const f = F[h.f], want = k0 * Math.min(off[f[0]], off[f[1]], off[f[2]]); if (t >= want) continue; const s = [1 - h.u - h.v, h.u, h.v], g = (want - t) / (s[0] * s[0] + s[1] * s[1] + s[2] * s[2]); n++;
       f.forEach((c, k) => { const l = Math.min(0.03, g * s[k]); let e = [d[0] * l, d[1] * l, d[2] * l]; if (how) { const M = how[c]; e = [M[0] * e[0] + M[3] * e[1] + M[6] * e[2], M[1] * e[0] + M[4] * e[1] + M[7] * e[2], M[2] * e[0] + M[5] * e[1] + M[8] * e[2]]; } if (twin[c] >= 0) c = twin[c]; for (let a = 0; a < 3; a++) if (Math.abs(e[a]) > Math.abs(up[c * 3 + a])) up[c * 3 + a] = e[a]; });
     }
@@ -116,7 +118,7 @@ export function lay(m, S, off, give = 0.018) {
   }
   /* tried on: the same, with the arms held in each of four ways; and what that let out is shared with the cloth beside it, or it stands in points */
   for (let i = 0; i < P.length; i++) first[i] = P[i]; const Q = new Float32Array(P.length), SP = new Float32Array(S.P.length), SN = new Float32Array(S.P.length), how = [], hs = [], all = S.bare;
-  for (const d of TRY.concat(TRY)) {
+  for (const d of TRY) {
     moved(P, m.si, m.sw, on, S, d, Q, how); moved(S.P, S.si, S.sw, all, S, d, SP, hs);
     for (const i of all) { const M = hs[i], x = S.N[i * 3], y = S.N[i * 3 + 1], z = S.N[i * 3 + 2], X = M[0] * x + M[1] * y + M[2] * z, Y = M[3] * x + M[4] * y + M[5] * z, Z = M[6] * x + M[7] * y + M[8] * z, l = Math.hypot(X, Y, Z), k = l > 0.45 ? 1 / l : 0; SN[i * 3] = X * k; SN[i * 3 + 1] = Y * k; SN[i * 3 + 2] = Z * k; }   /* (where two turns undo each other the body folds in, and says nothing) */
     cover(all, Q, SP, SN, how, 0.4, give);

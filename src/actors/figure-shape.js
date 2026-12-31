@@ -986,7 +986,7 @@ export function shape(spec, Q) {
   return { M, s, defs, ax };
 }
 /* the trunk, the neck and the sleeves of a look and nothing more of it, finished: what a garment lies on (figure-lay.js; Session 4139). The last few are kept, for a crowd's clothes ask in runs */
-const BUST = { ...LEVELS.B, id: 'bust', folds: 0, bust: true }, BUSTS = new Map(), OF = ['bulk', 'shoulders', 'span', 'limb', 'mass', 'brawn', 'neck', 'woman', 'child', 'skirt', 'metal', 'fair', 'faceSeed'], OFF = ['linen', 'bathe', 'hood', 'helm', 'cowl', 'mantle', 'pauldron', 'fire', 'rags'];
+const BUST = { ...LEVELS.B, id: 'bust', seg: 12, sub: 1, face: 0, folds: 0, bust: true }, BUSTS = new Map(), OF = ['bulk', 'shoulders', 'span', 'limb', 'mass', 'brawn', 'neck', 'woman', 'child', 'skirt', 'metal', 'fair', 'faceSeed'], OFF = ['linen', 'bathe', 'hood', 'helm', 'cowl', 'mantle', 'pauldron', 'fire', 'rags'];
 function bust(spec) {
   const key = OF.map((k) => spec[k]).join() + (spec.armour !== undefined) + (spec.sleeve === spec.tunic); let S = BUSTS.get(key); if (S) return S;
   const l = { ...spec }; for (const k of OFF) delete l[k]; S = shape(l, BUST); if (BUSTS.size > 7) BUSTS.delete(BUSTS.keys().next().value); BUSTS.set(key, S); return S;
