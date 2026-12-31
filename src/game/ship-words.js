@@ -42,9 +42,14 @@ export const RENAUD = {
     cook: { say: [['', 'End of the harbour arm. A man with three pots. You’ll smell him before you see him.']], opts: [['Who is the carpenter?', 'carpenter', 'He is not aboard'], ['Who is the lookout?', 'lookout', 'She is not aboard'], ['(You leave.)', null]] },
   },
 };
-/* the evening she goes in, when the cheering is done: what Renaud calls to you across the sand, a line at a time (Session 4055; drafts) */
+/* the evening she goes in: what Renaud calls to you across the sand, a line at a time, with who he is over it (Sessions 4055 and 4124; every one a draft). `comes`: as you come down to the
+   sand, why the town is there. `berth`: when the cheering is done, where she lies, and who was there before her (`alone`: in a world where Sera is not) */
+export const HARBOUR = 'Renaud, harbour master';
 export const BUNKS_EMPTY = {
-  all: 'She’s got four bunks and nobody in them. Get a crew before you take her far.', gervase: 'You want a carpenter first. Ask Gervase. He’s standing right there.',
+  comes: 'Everybody comes down to see a ship launched. We haven’t had one in years.',
+  berth: 'I’ve tied her up by the cook’s fire, where Sera of Ashenmoor stands guard every night.',
+  alone: 'I’ve tied her up by the cook’s fire, at the end of the harbour arm.',
+  gervase: 'You’ll want a crew. Ask Gervase first. He mended her, and he’s standing right there.',
 };
 export const GERVASE = {
   starts: [

@@ -10,7 +10,9 @@ import { addSpot } from '../game/play.js';
 import { Mesher, SURF } from './kit.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
+import { hold, prop } from './ironhaven-roomfolk-poses.js';
 import { afloat, loose, named, rename, tagged, whole } from '../game/one-tag.js';
+import { HARBOUR } from '../game/ship-words.js';
 import { BERTHS } from './gangway.js';
 import { smooth } from '../core/util.js';
 
@@ -28,6 +30,7 @@ const TOWN = [
   man({ skin: 0xa97850, hair: OLD, beard: OLD, tunic: 0x59707a, sleeve: LINEN, faceSeed: 41 }), wife({ skin: 0xc08a62, hair: OLD, tunic: 0x7d5a50, sleeve: LINEN, apron: LINEN, faceSeed: 42, bulk: 1.08 }), man({ skin: 0xc99a74, hair: 0x6b4a2a, tunic: 0x8a7a4c, sleeve: LINEN, faceSeed: 43 }),
   wife({ skin: 0x9a6a46, hair: 0x2a1d14, tunic: 0x4f6a5c, sleeve: LINEN, hairStyle: 'tail', faceSeed: 44 }), man({ skin: 0xb98a66, hair: WHITE, beard: WHITE, tunic: 0x6f6a5c, sleeve: 0x8f8672, bulk: 1.12, faceSeed: 45 }), wife({ skin: 0xc99a74, hair: WHITE, tunic: 0x5f6474, sleeve: 0x9a917c, faceSeed: 46 }),
   { fair: 0.55, skin: 0xc99a74, hair: 0x8a5a2a, hairStyle: 'short', tunic: 0x9a5a3c, sleeve: LINEN, trousers: 0x5c5342, boots: 0x3a2818, leather: 0x3a2a1a, trim: 0x44606c, headScale: 1.34, child: 9, kid: 1, bulk: 0.9, skirt: 'tunic' },
+  man({ skin: 0xb07c54, hair: 0x4a3524, beard: 0x4a3524, tunic: 0x7a6a4e, sleeve: 0xa89c80, apron: 0x6b4a2e, bulk: 1.1, faceSeed: 47 }),
 ];
 
 /* ---- where each is */
@@ -45,7 +48,10 @@ const P0 = () => G.player.pos, off = (q) => Math.hypot(P0().x - q.x, P0().z - q.
 /* a brush held up to a board as high as one can reach */
 const paint = (P, t) => { P.rw = 1; P.rh.set(0.16 + 0.1 * Math.sin(t * 0.7), 1.72 + 0.03 * Math.sin(t * 2.3), -0.5); P.rd.set(0, 0.5, -1); P.lw = 1; P.lh.set(-0.16, 1.02, -0.26); P.head = 0.22; P.lean = -0.04; };
 at.stern.does = paint;
-const cheer = (P, t, c) => { const n = c.no || 0, k = smooth(-0.2, 0.5, Math.sin(t * (0.9 + n * 0.07) + n * 1.9)); if (n % 3 === 1) { const w = 0.04 + 0.12 * Math.abs(Math.sin(t * 5.6 + n)); P.rw = P.lw = 1; P.rh.set(w, 1.36, -0.36); P.lh.set(-w, 1.34, -0.36); P.rd.set(0, 0.8, -0.5); return; } P.rw = 1; P.rh.set(0.26, 1.2 + 0.72 * k, -0.24 + 0.1 * k); P.rd.set(0, 1, -0.1); P.head = 0.08 * k; if (n % 3 === 2) { P.lw = k; P.lh.set(-0.26, 1.86, -0.18); } };
+/* a cup in the right hand: held before them, and drunk from now and then; and up, as she goes. `carry` keeps it in the hand (`hold`, world/ironhaven-roomfolk-poses.js) */
+const cup = (c) => { if (!c.props.mug) c.rig.root.add(c.props.mug = prop('mug')); c.carry = 'mug'; c.mug = 1; };
+const holds = (P, t, c) => { const n = c.no || 0, u = (t / (11 + n) + n * 0.37) % 1, k = smooth(0.1, 0.17, u) * (1 - smooth(0.27, 0.34, u)); cup(c); c.tip = k; P.rw = 1; P.rh.set(0.19 - 0.115 * k, 1.12 + 0.415 * k, -0.33 + 0.095 * k); P.rd.set(-0.12, 1, -0.1); P.head = Math.sin(t * 0.3 + n) * 0.04 + 0.12 * k; };
+const cheer = (P, t, c) => { const n = c.no || 0, k = smooth(-0.2, 0.5, Math.sin(t * (0.9 + n * 0.07) + n * 1.9)); if (n % 3 === 1) { const w = 0.04 + 0.12 * Math.abs(Math.sin(t * 5.6 + n)); P.rw = P.lw = 1; P.rh.set(w, 1.36, -0.36); P.lh.set(-w, 1.34, -0.36); P.rd.set(0, 0.8, -0.5); return; } cup(c); P.rw = 1; P.rh.set(0.26, 1.2 + 0.72 * k, -0.24 + 0.1 * k); P.rd.set(0, 1, -0.1); P.head = 0.08 * k; if (n % 3 === 2) { P.lw = k; P.lh.set(-0.26, 1.86, -0.18); } };
 
 /* Gervase is where he is wanted, and is never seen to go: he changes only while neither place is before your eyes */
 let post = null, of = null, opened = 0;
@@ -96,26 +102,51 @@ function sailRoof() {
 /* ---- the four, as each is needed */
 const TALKS = { pay: 'offer', paper: 'read', first: 'lap', where: 'point' };
 function renaud() {
-  F.renaud = sitting('renaud', { x: 3.35, z: 1.6, yaw: W, zone: 'coast-harbour-office', name: 'Renaud', title: 'Harbour Master', where: () => (afloat() ? at.awake : at.chair), during: (n) => TALKS[n] || 'lap' });
+  F.renaud = sitting('renaud', { x: 3.35, z: 1.6, yaw: W, zone: 'coast-harbour-office', name: 'Renaud', title: 'Harbour Master', where: () => (afloat() ? at.awake : at.chair), during: (n) => TALKS[n] || 'lap', shown: () => !(G.launch && G.launch.evening()) /* (he is on the sand) */ });
   F.renaud.pos.y = 0;
 }
 function gervase() { F.gervase = sitting('gervase', { x: BENCH.x, z: BENCH.z, yaw: E, zone: 'coast', name: 'Gervase', title: 'Ship’s Carpenter', where: place, during: (n) => (n === 'named' ? paint : n === 'hammer' ? 'offer' : null), shown: () => G.region === 'coast' && !(aboard() && Talk.id !== 'gervase' && (unseen(at.door) && unseen(BENCH) || Math.hypot(F.gervase.pos.x - at.door.x, F.gervase.pos.z - at.door.z) < 0.4)) }); }
 function thibault() { F.thibault = sitting('thibault', { x: at.stool.x, z: at.stool.z, yaw: at.stool.yaw, zone: 'coast', name: 'Thibault', title: 'Garrison of the Old Fort', where: () => at.stool, during: (n) => (n === 'sail' || n === 'roof' ? 'lap' : null), shown: () => G.region === 'coast' }); }
 
-/* ---- the evening: a dozen on the sand, along her south side, out of her way; and at the back somebody with a ledger, writing */
-const SPOTS = [[560.5, 846.2], [563.4, 848], [566.8, 846.9], [569.9, 848.8], [579.8, 847.6], [582.9, 846.1], [581.2, 849.3], [586.4, 848.4], [589.6, 846.4], [563.9, 851.2]], EYE = new THREE.Vector3();
+/* ---- the evening: the town and the yard, along the south side of her road down, in the light of the torches, where whoever stands at the post has them before his eyes (they stood
+   behind him, in the dark; Session 4124). Two in three have a cup, and the cups come from the cook's pot; and at the back somebody with a ledger, writing */
+const SPOTS = [[584.7, 843.4], [587.1, 842.4], [589.3, 841.3], [591.7, 842.0], [594.3, 842.9], [596.2, 841.3], [586, 841], [590.2, 843.9], [598.6, 842.3], [588.2, 846.9]], EYE = new THREE.Vector3(), eve = () => !!G.launch && G.launch.evening() && G.region === 'coast';
+/* the cook, whom one meets by the ship an hour later, at the end of the harbour's arm: he has come down with a pot, and fills the cups. And Sera is where she is every night, on the quay the ship is
+   brought to, before there is a ship there. Both stand here only until she floats: from then on they are the crew's own bodies, at their own places (world/crew-ashore.js) */
+const POT = { x: 583.5, z: 846.3 }, COOK = { x: 582.95, z: 846.9, yaw: Math.atan2(-0.55, 0.6), does: 'stir', look: EYE, turns: false }, QUAY = { x: 600.4, z: 764.4, yaw: E, does: 'back' };
+const early = (id, look, q, when) => { if (!LOOKS[id]) LOOKS[id] = LOOKS[look]; const f = sitting(id, { ...q, zone: 'coast', name: '', where: () => q, shown: () => eve() && !afloat() && when() }), was = f.sits; f.sits = (dt, d) => { was(dt, d); f.mute = true; }; f.mute = true; return f; };
+/* Renaud, the harbour master: before the post goes he is by it, on the side the town is on; once she floats, and it has been dark, he has come over to you (the nearest of `BY` that is before your
+   eyes). While what he calls is on the screen his hands are about his mouth, and he is turned to you. He is spoken to when she floats: what he says of the tag before that is said of another day */
+const BY = [[577.9, 844.3], [574.2, 847.2], [580.6, 846.2], [569.6, 846.2], [583.6, 838.6], [577.4, 836.4], [570.2, 838.8], [589.2, 838.4], [595.4, 837.6], [563.2, 842.6]], HE = { x: BY[0][0], z: BY[0][1], yaw: 0.9, there: true };
+const calling = () => !!(G.words && G.words.now && G.words.now.who === HARBOUR);
+function comes() {
+  const p = P0(), yaw = G.cam ? G.cam.yaw : 0; let b = BY[0], m = 1e9; if (afloat()) for (const q of BY) { const d = Math.hypot(q[0] - p.x, q[1] - p.z), off = 1 - Math.cos(Math.atan2(-(q[0] - p.x), -(q[1] - p.z)) - yaw), k = Math.abs(d - 4.5) + 6 * off + (d < 2.6 ? 20 : 0); if (k < m) { m = k; b = q; } }
+  HE.x = b[0]; HE.z = b[1];
+}
+function harbourmaster() {
+  comes(); const f = F.harbour = sitting('renaud', { ...HE, zone: 'coast', name: 'Renaud', title: 'Harbour Master', where: () => { const c = calling(), s = G.launch.at(); HE.yaw = c ? F.harbour.yawTo(G.player) : Math.atan2(-(s.x - HE.x), -(s.z - HE.z)); HE.does = c ? 'hands' : 'stand'; return HE; }, during: (n) => TALKS[n] || 'stand', shown: eve }), was = f.sits;
+  f.sits = (dt, d) => { was(dt, d); if (!afloat()) f.mute = true; };
+}
 function townsman(i) {
-  const last = i === SPOTS.length - 1, look = last ? 'nadira' : i === 7 ? 'renaud' : i === 8 ? 'thibault' : 'launch:' + i, id = last ? 'nadira' : 'launch:' + i; if (!LOOKS[id]) LOOKS[id] = LOOKS[look] || TOWN[i % TOWN.length]; if (i === 6) SCALE[id] = 0.68;
-  const [x, z] = SPOTS[i], q = { x, z, yaw: Math.atan2(-(SHIP.x - x), -(SHIP.z - 4 - z)), does: last ? 'tally' : i % 2 ? 'stand' : 'back', look: EYE, turns: false }, up = { ...q, does: cheer };
-  const f = sitting(id, { ...q, zone: 'coast', name: '', where: () => (!last && G.launch && G.launch.cheering() ? up : q), shown: () => !!G.launch && G.launch.evening() && G.region === 'coast' });
+  const last = i === SPOTS.length - 1, look = last ? 'nadira' : i === 8 ? 'thibault' : 'launch:' + i, id = last ? 'nadira' : 'launch:' + i; if (!LOOKS[id]) LOOKS[id] = LOOKS[look] || TOWN[i % TOWN.length]; if (i === 6) SCALE[id] = 0.68;
+  const [x, z] = SPOTS[i], q = { x, z, yaw: Math.atan2(-(SHIP.x - x), -(SHIP.z - 4 - z)), does: last ? 'tally' : i % 3 === 1 ? 'stand' : holds, look: EYE, turns: false }, up = { ...q, does: cheer };
+  const f = sitting(id, { ...q, zone: 'coast', name: '', where: () => (!last && G.launch && G.launch.cheering() ? up : q), shown: eve });
   f.c.no = i; f.c.i = i; const was = f.sits; f.sits = (dt, d) => { was(dt, d); f.mute = true; const s = G.launch && G.launch.at(); if (s) { const y = Math.atan2(-(s.x - f.pos.x), -(s.z - f.pos.z)); if (!last) f.yaw += Math.atan2(Math.sin(y - f.yaw), Math.cos(y - f.yaw)) * Math.min(1, dt * 1.5); } };
+  /* (the cup is laid at the fist where the arm has it this step, and not where it had it the step before: at the top of a raise it hung a hand's breadth behind) */
+  f.after = (c) => { if (!c.props.mug) return; f.rig.bones.handR.updateWorldMatrix(true, false); hold(c); };
   f.mute = true; return f;
 }
 
 /* torches in the sand along both sides of her road down, lit for that evening and put out after it */
 const TORCH = [[571.2, 841.6], [581.6, 842.4], [593.5, 841.6], [604, 840.6], [593.5, 824.6], [604, 825.2]]; let torch = null;
+/* the cook's pot on three legs over a fire, and a crate with cups on it that nobody has taken yet */
+function cookpot(m, Z) {
+  const { x, z } = POT, y = Z.groundAt(x, z, 6); m.ink(0x24201d, 0, 0.1); for (let i = 0; i < 3; i++) { const a = i * 2.094 + 0.5; bar(m, [x + 0.36 * Math.cos(a), y - 0.1, z + 0.36 * Math.sin(a)], [x + 0.2 * Math.cos(a), y + 0.5, z + 0.2 * Math.sin(a)], 0.018); }
+  m.ink(0x34302c, 0, 0.06).drum(x, y + 0.42, z, 0.2, 0.28, 0.14, 14, false).drum(x, y + 0.56, z, 0.28, 0.25, 0.16, 14, false).drum(x, y + 0.72, z, 0.27, 0.26, 0.025, 14, false); m.ink(0xb8522c, 0, 0.02).drum(x, y + 0.67, z, 0.24, 0.24, 0.004, 14); m.ink(0x2a1d14, SURF.wood, 0.2); for (let i = 0; i < 4; i++) m.box(x, y + 0.07, z, 0.3, 0.035, 0.04, i * 0.785); torch.fires.push({ x, y: y + 0.16, z, r: 0.09, zone: 'coast' });
+  const cx = x + 0.95, cz = z + 0.5, h = Z.groundAt(cx, cz, 6); m.ink(0x6a563c, SURF.wood, 0.15).box(cx, h + 0.24, cz, 0.36, 0.26, 0.26, 0.2); m.ink(0x7a5a36, SURF.wood, 0.12); for (const [a, b] of [[-0.2, -0.08], [-0.06, 0.07], [0.09, -0.09], [0.21, 0.06]]) m.drum(cx + a, h + 0.5, cz + b, 0.043, 0.047, 0.12, 9, false);
+}
 function torches(on) {
-  if (!on && !torch) return; if (!torch) { const m = new Mesher(39313), Z = G.Zones.coast; torch = { fires: [] }; for (const [x, z] of TORCH) { const y = Z.groundAt(x, z, 6); m.ink(0x4a3a28, SURF.wood, 0.15).drum(x, y - 0.3, z, 0.05, 0.04, 2.3, 7); m.ink(0x1c1714, 0, 0.1).drum(x, y + 1.9, z, 0.06, 0.11, 0.24, 8); torch.fires.push({ x, y: y + 2.16, z, r: 0.2, zone: 'coast' }); } torch.mesh = lay(m, 'coast:launch:torches'); torch.on = false; }
+  if (!on && !torch) return; if (!torch) { const m = new Mesher(39313), Z = G.Zones.coast; torch = { fires: [] }; for (const [x, z] of TORCH) { const y = Z.groundAt(x, z, 6); m.ink(0x4a3a28, SURF.wood, 0.15).drum(x, y - 0.3, z, 0.05, 0.04, 2.3, 7); m.ink(0x1c1714, 0, 0.1).drum(x, y + 1.9, z, 0.06, 0.11, 0.24, 8); torch.fires.push({ x, y: y + 2.16, z, r: 0.2, zone: 'coast' }); } cookpot(m, Z); torch.mesh = lay(m, 'coast:launch:torches'); torch.on = false; }
   if (on === torch.on || !G.fx) { if (torch.on !== on) torch.mesh.visible = on; return; } torch.on = on; torch.mesh.visible = on; for (const f of torch.fires) { const i = G.fx.fires.indexOf(f); if (on && i < 0) G.fx.fires.push(f); else if (!on && i >= 0) G.fx.fires.splice(i, 1); }
 }
 
@@ -128,7 +159,7 @@ function tick(dt) {
   { const q = place(), g = F.gervase.pos; if (q !== at.door && Math.hypot(q.x - g.x, q.z - g.z) > 0.5) F.gervase.settle(); }   /* (one far from you is not stepped, and would never hear that he is wanted elsewhere) */
   const there = !loose('sails') && !flag('yard:sails'); if (there) { falls = -1; F.roof.visible = true; F.roof.position.set(0, 0, 0); F.roof.rotation.set(0, 0, 0); } else if (Talk.id === 'thibault') F.roof.visible = true; else if (F.roof.visible) { if (falls < 0) { falls = 0; if (off(ROOF) < 60 && G.zone === 'coast') say('ship_furl', at.stool, 1); else falls = 9; } falls += dt; const u = Math.min(1, falls / 1.6); F.roof.position.set(-9 * u * u, 1.2 * Math.sin(Math.min(1, u * 1.6) * Math.PI) - 16 * u * u * u, 2 * u); if (falls > 1.6) F.roof.visible = false; F.roof.updateMatrixWorld(); }
   /* the dozen are made one to a frame, and only for the evening they come */
-  torches(!!G.launch && G.launch.evening()); if (G.launch && G.launch.evening()) { const s = G.launch.at(); EYE.set(s.x, 6, s.z); if (F.town.length < SPOTS.length) F.town.push(townsman(F.town.length)); }
+  torches(!!G.launch && G.launch.evening()); if (G.launch && G.launch.evening()) { const s = G.launch.at(); EYE.set(s.x, 6, s.z); if (!F.harbour) harbourmaster(); else if (F.town.length < SPOTS.length) F.town.push(townsman(F.town.length)); else if (!F.cook) F.cook = early('launch:cook', 'idir_crew', COOK, () => true); else if (!F.sera) F.sera = early('launch:sera', 'sera_crew', QUAY, () => !!flag('burned')); }
 }
 G.actors.push({ id: 'ship:folk', team: 'folk', act: null, dead: true, zone: 'none', pos: { x: 0, y: -999, z: 0 }, hitting: () => false, update: tick });
 
@@ -140,4 +171,4 @@ function brushes() {
 }
 G.on('region', brushes);
 
-G.tagfolk = { F, SPOTS, at, TOP, ROOF, BENCH, POST, man: () => F.gervase, gervase: () => at[post || 'bench'], settle() { post = wanted(); of = S.w; opened = 20; for (const f of [F.renaud, F.gervase, F.thibault, ...F.town]) if (f) f.settle(); } };
+G.tagfolk = { F, SPOTS, BY, at, TOP, ROOF, BENCH, POST, man: () => F.gervase, gervase: () => at[post || 'bench'], settle() { post = wanted(); of = S.w; opened = 20; comes(); for (const f of [F.renaud, F.gervase, F.thibault, F.harbour, ...F.town]) if (f) f.settle(); } };
