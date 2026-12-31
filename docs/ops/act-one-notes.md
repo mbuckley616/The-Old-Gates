@@ -33,6 +33,8 @@ Ironhaven. They stood unread on the control room for a day. Sorted by Session 41
 > - Edna sort of tasks you with going to the smaller gate, and it’s really framed as a ‘you can swing by if you have time / decide you want to’. There is nothing essential about it, from what it sounds like. Furthermore - do the lesser gates serve any purpose? Should they? I think as of now, we just have the one…
 
 ## Sorted into pieces
+**In the queue since Session 4135:** A (4147 and 4150), B (4137), C (4144), D (4152, and Ronan’s fault 4149), E (4138), H (4154). **Not yet:** F and G, which begin with a card for him.
+
 Each fault is to be seen in the game before it is mended: some may have changed since he played.
 
 | Piece | What is in it | Whose | What he sees first |

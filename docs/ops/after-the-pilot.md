@@ -3,6 +3,8 @@
 **On main by 31 Dec 2026:** 3 (4123), 4 (4118), 5’s first half (4119), 6 but for the line at the baths (4117), 7 (4120) and 10 (4124); the two code faults left over are 4125. His "Land both" (31 Dec) took 1 (4116) and 5’s second half (4121). **To be made again, by his notes on the cards:** 6’s cliff stair (4130) and 10 (4131). The metalworker’s three lines about the knocking are not true now that no stone falls in her room: his to decide. The pilot is closed (`pilot-round.md`). His words are whole at the top of *Answered* in `docs/decisions.md` ("Everything on the desk"): a brief quotes them from there. A piece is one session, and a new one: the
 sessions that built these are at the end of their context and are not woken. Seats are those of `docs/team/README.md`.
 
+**In the queue since Session 4135** (`docs/ops/queue/`): 2 (4141), 12 (4143), 13’s list (4151), 14 (4145), 15 (4139), 16 (4140), 18’s page (4153), 20 (4146), and the lamps below (4148). **Not yet briefs:** 8 (his to choose first), 9, 11, 17, 19 (its lines first), 21 (after 4146) and 22 (after his look at the court); the wide sea and fishing. The producer takes them from here.
+
 ## Pieces, in the order I would take them
 | | Piece | Seat | See it | What is known |
 |---|---|---|---|---|
@@ -27,7 +29,7 @@ sessions that built these are at the end of their context and are not woken. Sea
 | 19 | **The widow’s fire and the gargoyle.** The quest that gives the chase over Ironhaven’s roofs its reason, and puts the chase into the ordinary game | Play, from the approved page | `ironhaven-chase` | His B of 26 Dec: `docs/story/the-fire-on-the-tower.md`. Found by the audit (`audit-31-dec.md`): it stood on no list |
 | 20 | **An enemy at the end of its range goes home whole in about a second,** and a shot does not turn it round | Play | none yet | His A of 16 Dec (`leash-end`). Built only for one that cannot reach you: `actors/foes.js`, the `return` state set without `drawOff` |
 | 21 | **Enemies find their way round what stands before them,** everywhere | Systems | none yet | His A of 16 Dec (`lead-round`). Today only where a place names the way (`Zones[…].via`, `world/deckway.js`, `game/rimewall.js`) |
-| 22 | **The three Duelists at the sword court,** one at a time | Play | `duelcourt` | His note of 28 Dec. The court is built (4056) and empty; his card on it went up on 31 Dec, so wait for that |
+| 22 | **The three Duelists at the sword court,** one at a time | Play | `duelcourt` | His note of 28 Dec. The court is built (4056) and he passed it on 31 Dec: brief 4156 |
 
 ## Bigger, and decided
 - **The wide sea** (#3697 A): five waters, then eleven places in the order of `docs/regions/the-wide-sea.md`. One place a session, Places. The first two new pieces the pilot asks for could be these.

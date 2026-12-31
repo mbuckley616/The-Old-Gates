@@ -18,10 +18,10 @@ come by themselves by the time you change a file of its area, open the page firs
 
 | When you | Read |
 |---|---|
-| are a scheduled routine | `docs/rules/routines.md`, whole, at the start of the run |
+| are a scheduled routine | **nothing, until `node tools/next.mjs <role>` has given you work.** Then `docs/team/run.md` and your role's page |
 | ask Michael something, write a card or post to Slack | its part of `docs/rules/routines.md` |
 | have a pull request that did not simply go green, or start other sessions | `docs/rules/landing.md` |
-| are a helper session, or have a role | `docs/team/`: `helpers.md`, or your role's page |
+| are a helper session, or have a role | `docs/team/`: `helpers.md`, or `run.md` and your role's page |
 | want to know what a file is for | search `docs/rules/layout.md`, then `docs/rules/build-log.md` |
 
 **Where a new rule goes.** A gotcha you hit goes on its area's page, in *Musts* if breaking it breaks something, in one or two lines. What a session built goes in its devlog entry and
@@ -39,7 +39,7 @@ nowhere else. A line is added here only if every session of every role needs it,
 
 ## A session
 1. Start from your brief. Read the backlog item it names, and the devlog entries that item or your files name; search for them, do not read the lists through ("Keeping the context small").
-2. One feature or bug per session: the next open item of the backlog's current stage, unless Michael names another. Ask
+2. One feature or bug per session: your brief's, or the one Michael names. **After two tries that failed in two different ways, stop** and hand on what you saw. Ask
    before building anything whose design is open.
 3. Edit the module the feature lives in with targeted edits. The files have literal Unicode in strings (’ — · ❦); match it,
    don't assume `\u` escapes. Many lines hold several statements: a scripted replace that appends `// note` after code
@@ -75,8 +75,8 @@ him in the moment within about twenty seconds. A session that builds something n
 
 ## Deciding and landing
 - **Michael decides designs, not merges.** Ask before building anything whose design is open: a `DECISION: <what>` issue, label `decision`, with 2–4 lettered options and your pick (`docs/rules/routines.md`,
-  "Asking"). In a local session he answers in chat, and that session writes his `Michael:` line into `docs/decisions.md`. An unanswered question means take another item.
-- **His alone:** new lines of talk and names, the story (`docs/story/` is not the story until he approves it), what leaves its test link for the ordinary game, and anything he said he would judge by eye or ear. Work that crosses the lanes, and anything he starts in chat, is a local session's and not a routine's.
+  "Asking"; a role with a brief asks in its pull request). In a local session he answers in chat, and that session writes his `Michael:` line into `docs/decisions.md`. An unanswered question means take another item.
+- **His alone:** new lines of talk and names, the story (`docs/story/` is not the story until he approves it), what leaves its test link for the ordinary game, and anything he said he would judge by eye or ear. Work that crosses the roles, and anything he starts in chat, is a chat's until it is a brief.
 - **CI** syntax-checks every module and runs every suite, and reports one check, `gate` (a docs-only PR runs none). `automerge` merges a PR the minute `gate` is green and it merges cleanly. Two wait for him: a PR labelled
   `hold` (put it on anything you want his eyes on first, and say why), and one that changes the pipeline (`.github/`, `tests/lib/`, `tests/run.mjs`, `scripts/automerge.mjs`), which merges on `Approved by Michael: <sha>`.
 - **A branch of your own from origin/main**, `claude/<name>-<session>` or `auto/<lane>-<session>`; the PR a draft until the work is done. Push after every working step: a session that reaches its limit stops where it stands.
@@ -133,5 +133,6 @@ Nothing is networked and nothing is built for a second player. These rules keep 
 - **No timing window under 150 ms** (`PARRY_WINDOW`), so a 60–100 ms connection keeps a parry fair.
 
 ## Roles
-Michael makes the design calls; Claude flags risks and asks when the design is open. The lanes are places, systems, the critic and the writers' room; their prompts, who works in which seat and what a helper's brief must hold are in
-`docs/team/README.md`. Whoever may decide how a thing looks, sounds, moves or is laid out is said in the brief: a session whose brief does not give it that decision builds what is described and asks about what is not.
+Michael makes the design calls; Claude flags risks and asks when the design is open. The roles he approved on 31 December 2026 are the producer; three designers (places, people, rules) on Opus, who make new things; the place finisher, the quest builder and the tester on Sonnet, who
+put approved things together; the writers' room; and the critic. Who does what, and what is switched on: `docs/team/README.md`. Work is a brief in `docs/ops/queue/`, which the producer alone writes. **No chat is a role.** A brief says who may decide how a thing looks, sounds, moves or is laid out: a session whose brief does not give it that
+decision builds what is described and asks about what is not.

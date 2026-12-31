@@ -25,12 +25,8 @@ its files, is `build-log.md`, searched the same way.
 - `docs/design_brief.md` — Michael's brief: what the game is and the three things it must feel like. Every proposal and every
   design call argues from it. `docs/decisions.md` — questions for Michael and his answers; nothing is a spec without a
   `Michael:` line.
-- `docs/team/` — the three routines' prompts as he approved them, and how the team runs; `helpers.md` there is the
-  brief a local session's helper sessions follow (23 Dec 2026); `writers.md` and
-  `writers-room.md` there are the writers' room, a standing fourth lane since 17 Dec 2026 (Session 3286; a session
-  every day and when he asks: his word of 21 Dec); what its sessions make is in `docs/story/`
-  (Session 3270), and none of that is the story until he approves it. `docs/reports/` — the critic's
-  reports, one file a run; a builder reads the latest before new work.
+- `docs/team/` — who does what (`README.md`), how a run goes (`run.md`), a page for each role, `helpers.md` for a session that a chat starts; `history/` keeps the older prompts.
+- `docs/ops/queue/` — the work to be done, one small file a brief; `tools/next.mjs` hands them out (Session 4135).
 - `next/index.html` — a redirect to the front page, for the link the slice was first played from.
 
 ## The layout — `src/`

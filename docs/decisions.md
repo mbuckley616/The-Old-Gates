@@ -6,6 +6,19 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### Six places, passed (31 Dec 2026, 16:41 to 16:43 UTC; taps on the control room; recorded by a chat, Session 4155)
+- **"Looks right", each with no note:** the old stone quarry (3506, `quarry`; its card had never been shown to him till today), the stone columns redrawn (3660, `columns`), the sharp ground further out (3853, `hearthwick`), the island at sea (3926, `sea-island-ashore`), the island walkway made harder (4030, `crannog`), the ruined sword school (4056, `duelcourt`). The school's three Duelists are brief 4156.
+
+### When the producer goes on (31 Dec 2026, 16:40 UTC, in chat; recorded by a chat, Session 4155)
+- At the reset, now, or with the three designers beside it. **Michael:** "At the reset / I set up the producer alone for 1 January, 10 pm. The rest stay off". The words are the button's.
+- **Tapped on 28 December and written down only now:** the critic's "Should they punish just clicking, the way the dungeon boss now does?", of the three outlaws at the jousting field (`critic-1228-tiltyard`, 20:19 UTC): yes, with no note. Built the same day, Session 3925.
+
+### The team's roles, approved (31 Dec 2026, in chat; recorded by a chat, Session 4135)
+- **Who does what** (`docs/team/README.md`; the draft he read is `docs/team/history/roles-draft-31-dec.md`): a producer; three designers on Opus and three roles on Sonnet; the writers' room; the critic. The button said: "I write the work check and each role's instructions. Nothing switches on until you say." **Michael:** "Approve this version".
+- **What each run does first.** **Michael:** "When we initialize each session, are we first checking if there is any work, THEN reading them? I feel like we could save a lot on context / tokens if there's nothing for them to do. That should be the first check. Producer obviously should be an exception." Built: `tools/next.mjs`.
+- **No chat is a role.** **Michael:** "Why are 'you' labelling yourself as the lead? You are serving that function now, but shouldn't that be a routine going forward? … keeping a chat like this running in perpetuity does not feel optimal."
+- **Passed on 16 December with no note, and written down only now:** Wraiths hang back and throw fire (3242), lists that show there is more below (3244), four places with a sound of their own (3245), music by the hour (3246), the roll that breaks a fall (3248), gauntlets and leg armour over hands and feet (3251), prompts that follow the gamepad (3252), enemies that cannot reach you give up (3256), the dead hurry at an archer (3258).
+
 ### The new pieces he has tried, and two sheets (31 Dec 2026, 06:00 to 15:20 UTC; taps and notes on the control room, and in chat; recorded by the lead, Session 4129)
 - **The Markmen as athletes** (4116) and **the marks on the ice** (4121), each on a sheet: land both, the Markmen only, or the ice guide only. **Michael** (in chat): "Land both".
 - **The cliff stair stands off the walkway** (4117, `cliffstair-gap`; 06:04): passed, with a note. **Michael:** "Not exactly what I had in mind. Now the player has to walk through the supporting beams. I imagined the stair would stay as it was before, but we would extend the platform to have more space to walk on." To Session 4130.
