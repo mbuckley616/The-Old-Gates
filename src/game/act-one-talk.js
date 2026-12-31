@@ -24,18 +24,19 @@ const bye = ['Farewell.', null], at = (k) => stage(k === 'under' ? UNDER : SPINE
 const leaf = (text, on) => [text, [bye], on], back = (text, opts) => [text, opts];
 
 
-/* An answer that only tells you something does not shut off the others: after it come the ones not yet asked, and the leaving one (his note, 30 Dec; Session 4149). `hubs`
-   are the lines whose answers are offered again, `told` the lines that are followed by them. Only the talk in hand sees it: whoever reads a tree gets it as it is written */
+/* An answer that only tells you something brings back the list it was asked from, whole: what you have asked may be asked again (his notes, 30 and 31 Dec: "I don't like 'deleting' dialog options as the
+   conversation progresses"; the Elder Scrolls games' way; Sessions 4149 and 4162). `hubs` are the lines with a list, `told` the lines that bring it back. What a line itself leads on to comes first, and the leaving one last.
+   Only the talk in hand sees it: whoever reads a tree gets it as it is written */
 function leadBack(T, hubs, told) {
-  let hub = null; const asked = new Set();
+  let hub = null;
   for (const [id, n] of Object.entries(T)) {
     const own = n[1];
     Object.defineProperty(n, 1, { get() {
       if (!Talk.id || Talk.nid !== id || Talk.t.nodes[id] !== n) return own;
-      if (hubs.includes(id)) { hub = id; asked.clear(); return own; }
-      asked.add(id); if (!told.includes(id)) return own;
-      const more = T[hub][1].filter((o) => o[1]);   /* (its own leaving one is kept, not the hub's) */
-      return [...more, ...own.filter((o) => !more.some((m) => m[1] === o[1]))].filter((o) => !asked.has(o[1]));
+      if (hubs.includes(id)) hub = id;
+      if (!told.includes(id)) return own;
+      const list = T[hub][1].filter((o) => o[1]), on = own.filter((o) => o[1] && !list.some((m) => m[1] === o[1])), off = own.filter((o) => !o[1]);
+      return off.length ? [...on, ...list, ...off] : [...list, ...on];
     } });
   }
 }
@@ -136,7 +137,7 @@ export { heard };
 
 // ---------------------------------------------------------------- steps 6 and 9, and the second act's captain
 const HERALD = {
-  hello: [() => `Welcome to Ironhaven, ${S.c.name || 'Wanderer'}. Thurstan — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There’s tea, of a sort.`, [['Edna of Ashenmoor sent you this.', 'pages'], ['Where did Aldred go, after?', 'aldred'], bye]],
+  hello: [() => `Welcome to Ironhaven, ${S.c.name || 'Wanderer'}. Thurstan — the Royal Herald, in such capacity as the Reach still has need of one. Do come in. There’s tea, of a sort.`, [['Edna of Ashenmoor sent you this.', 'pages'], bye]],
   aldred: ['Everyone asks me about the statue. I can give you its height, and what it cost.\n\nNobody asks me that. Ask me again when I can shut that door.', [['Edna of Ashenmoor sent you this.', 'pages', () => at('merchant') === 20], ['I will.', null]], null, 'He looks past you at the door, which is open.'],
   pages: ['Sigil markings, in the deep floors. Yes. I know them. I’ve been trying to get someone to corroborate what I found for two years — and Edna saw them too? That changes things. Those marks aren’t decorative, traveler. They’re binding inscriptions — holding whatever is inside those dungeons in place. And they’re failing.', [['The great gate is burning. The whole valley can see it.', 'burned'], ['What do you mean, ‘failing’?', 'failing'], ['You’ve been sitting on this for two years?', 'sitting']], Steps.marksTold, 'He reads all four standing up, and then the first one again.'],
   burned: ['Burning. Which line went first? No. No, you wouldn’t have—\n\nHow many people live under it?', [['A village.', 'believe'], ['Everyone I know.', 'believe']]],
