@@ -51,11 +51,8 @@ of `what`, so a long card is hidden, not read. A card as it was written until no
 Leave out: how it was built or measured, the session's own history and corrections, who asked whom and when, what was
 not changed, and a build number for something already live. That is the devlog's. One card asks one thing.
 
-## Who writes it (his tap, 8 Dec 2026)
-The critic once a day, each builder at the start and end of its run, and the writers' room each session (its one
-question, the *Story* tab and its own row under *Team*; his word of 17 Dec 2026). docs/rules/routines.md, "The control room", says what each
-reads and writes; a local session does both when he asks. No routine is on yet, and until one is nothing reads his taps but
-a local session.
+## Who writes it (the roles he approved on 31 Dec 2026)
+The producer, at each of its four runs, and nobody else but a chat at his word: `docs/team/producer.md`, and `docs/rules/routines.md`, "The control room". **While the producer is off, nothing reads his taps but a chat he writes in,** and the page says so at its top (`team/producer`: `state`, `lastRun.at`, and `cover`, who does it now).
 
 ## The documents
 | Path | Who writes it | What it holds |
@@ -63,13 +60,14 @@ a local session.
 | `meta/build`, `meta/jumps`, `stages/s<N>` | the critic, from `sync.mjs`, each written whole | the build tag and site; the jump-ins; a stage with its items (`status` done, open, doing, yours) |
 | `meta/state` | whoever wrote last | `by`, `synced_at`, and `carry`, one line shown under the title |
 | `meta/switchon` | a local session | `steps` (`status` done, yours, todo; `text`; `note`): what is left before the team is on. Deleted once it is |
-| `meta/report` | the critic | `title`, `lines`, `url`, `at`: its last report, in three lines |
+| `meta/queue` | the producer, from `node tools/next.mjs --queue`, written whole (Session 4135) | `at`, and `rows` (`n`, `role`, `title`, `state` next, waiting, building, landing, landed, checked; `why`; `words`, his that it came from): *What is being made*, on the Team tab |
+| `meta/report` | the producer, from the critic's report | `title`, `lines`, `url`, `at`: its last report, in three lines |
 | `meta/story` | the writers' room, each session, written whole | the *Story* tab (Session 3286): `sentence`, `sentenceNote`; `made` (`title`, `status` approved, built, yours, draft, next, later; `note`, `url`); `next`, `nextNote`; `room` (`name`, `seat`, `line`), `about`; `sessions` (`n`, `title`, `at`, `came`, `url`) |
 | `team/<lane>` | each lane, its own `lastRun`; a local session the rest | `order`, `role`, `takes`, `state` (on, off, asked: it runs when he asks), `schedule`, `prompt`, `lastRun` (`at`, `did`, `next`, `pr`) |
 | `decisions/<issue number>` (the writers' room: `decisions/writers-<n>`) | the lane that asks; the critic for one left without | `status` pending, `from` (places, systems, critic, writers, local), `asked`, `title`, `question`, `more`, `options` (`key`, `label`, `note`, `recommended`), `links`, `kind: 'blocker'` for something stalled |
 | `merges/pr<number>` | the lane that holds it | `status` ready, `kind` (hold, pipeline), `pr`, `sha` (a pipeline one: the commit he approves), `title`, `why`, `more`, `url`, `links`, `asked` |
 | `looks/<session>-<name>` | the lane that built it; the critic, three at most | `status` new, `from`, `session`, `at`, `title`, `what`, `try`, `ask`, `more`, `url`, `open` (the link's words), `links` |
-| `notes/<id>` | the page | `text`, `at`, `status` new, `from` |
+| `notes/<id>` | the page | `text`, `at`, `status` new, `from`; the producer sets `status` taken, `takenBy` and `became` (what came of it, in a few words, shown to him) |
 | `talk/<id>`, `meta/talk` | whoever changed talk, from `talk.mjs`, each written whole | one talker (or the opening's voice): `name`, `title`, `kind` (game, or `draft` for one not in the game: below), `order`, `build`, `at`, `src`, `starts` (`when`, `to`: which line opens, by where the player is), `nodes` (`<node>`: `say` (`when`, `text`: one row a version of the line), `does`, `opts` (`label`, `to`, `when`, `does`, `act` for a thing done and not said)). `meta/talk`: `at`, `build`, `people`, `lines`, `choices` |
 | `edits/<id>` | the page | his change to one line or answer: `key` (`<talker>/<node>/say/<version>`, `…/tell/<version>` for a line of narration, or `…/opt/<answer>`), `who`, `name`, `node`, `part` (say, tell, opt), `index`, `was` (the words he saw), `text` (his wording, or empty), `note`, `at`, `status` new, `from`, `build`, `src` |
 
