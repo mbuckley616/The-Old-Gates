@@ -94,29 +94,34 @@ const stone = () => lambert({ side: THREE.DoubleSide }, {
   flight: 'outgoingLight += kGlow;',
 });
 
-// ---- the holds (Session 4118): cut into him, with a lip that stands out, and the light of him at the back of each. Where they are is worked out by tools/titan-way.mjs
-/* eight corners round; a ring of them deep in the rock, one where it comes out of it, one along the top of the rim, one down inside; and the back. The foot of the rim is the lip: it stands out furthest */
-const RIM = [[-0.42, -0.36], [0.02, -0.41], [0.45, -0.34], [0.68, -0.02], [0.55, 0.33], [0.04, 0.42], [-0.52, 0.35], [-0.7, 0]];
-const RINGS = [[1.16, -0.85, -0.85, 0], [1.1, 0.02, 0.05, 0.05], [0.98, 0.16, 0.42, 1], [0.72, 0.13, 0.3, 0.55], [0.6, -0.1, -0.1, 0]];
+// ---- the holds (Session 4118): his gold lines, stood out from the rock. Each is a ledge as long as two hands, with a worn lip, a gold edge under it that is seen from below, and light on the rock behind it.
+// Where they are, and how the rock lies under each, is worked out by tools/titan-way.mjs
+/* seven places along a ledge; how far its lip stands out at each, and how deep it is there */
+const AT = [-1.15, -0.85, -0.45, 0, 0.45, 0.85, 1.15], OUT = [0, 0.72, 0.95, 1, 0.95, 0.72, 0];
+/* down it: how high on the rock, which of the three rows of the rock it lies by, how far out (of the lip, and besides), its light, how worn it is, and whether it is only light on the rock */
+const LEDGE = [[0.36, 0, 0, 0.02, 0, 0, 1], [0.15, 0, 0, 0.03, 0.7, 0, 1], [0.03, 1, 0, 0.04, 1, 0, 1], [0.03, 1, 0, 0.03, 0.75, 0.2, 0], [0.09, 1, 0.8, 0, 0.12, 0.9, 0], [0.05, 1, 1, 0, 0.05, 1, 0], [0.02, 1, 1.05, 0, 0.8, 0.3, 0], [-0.06, 1, 1.03, 0, 1, 0, 0], [-0.13, 1, 0.94, 0, 0.7, 0, 0], [-0.16, 1, 0.82, 0, 0, 0, 0], [-0.38, 2, 0, -0.12, 0, 0, 0]];
+const LIP = 0.4, HB = 40;
 function carved(buf, skeleton) {
-  const D = new DataView(buf), N = buf.byteLength / 16, R = RIM.length, V = R * RINGS.length + 1, pos = new Float32Array(N * V * 3), cut = new Uint8Array(N * V * 4), si = new Uint8Array(N * V * 4), sw = new Uint8Array(N * V * 4), to = new Float32Array(N * V), idx = [], n = new V3(), u = new V3(), x = new V3(), c = new V3(), v = new V3();
+  const D = new DataView(buf), N = Math.floor(buf.byteLength / HB), C = AT.length, R = LEDGE.length, V = C * R, pos = new Float32Array(N * V * 3), cut = new Uint8Array(N * V * 4), si = new Uint8Array(N * V * 4), sw = new Uint8Array(N * V * 4), to = new Float32Array(N * V), idx = [], n = new V3(), u = new V3(), x = new V3(), c = new V3(), v = new V3();
   for (let i = 0; i < N; i++) {
-    const o = i * 16, r = rng('hold:' + i), wide = 0.92 + 0.2 * r(), tall = 0.92 + 0.22 * r(), tip = (r() - 0.5) * 0.2; c.set(D.getInt16(o, true), D.getInt16(o + 2, true), D.getInt16(o + 4, true)).multiplyScalar(1 / 200); n.set(D.getInt8(o + 6), D.getInt8(o + 7), D.getInt8(o + 8)).normalize(); u.set(D.getInt8(o + 9), D.getInt8(o + 10), D.getInt8(o + 11)); u.addScaledVector(n, -u.dot(n)).normalize(); x.crossVectors(u, n); const at = i * V, put = (k, a, b, z, light, worn) => { v.copy(c).addScaledVector(x, a).addScaledVector(u, b).addScaledVector(n, z).toArray(pos, (at + k) * 3); cut[(at + k) * 4] = light * 255; cut[(at + k) * 4 + 1] = worn * 255; cut[(at + k) * 4 + 2] = D.getUint8(o + 13); si[(at + k) * 4] = D.getUint8(o + 12); sw[(at + k) * 4] = 255; to[at + k] = D.getUint16(o + 14, true) / 10; };
-    const jog = RIM.map(() => 0.93 + 0.14 * r()), out = RIM.map(() => (r() - 0.5) * 0.07);
-    RINGS.forEach(([k, z, foot, worn], q) => RIM.forEach(([a, b], j) => { const w = q === 4 ? 1 : jog[j], low = b < -0.2; put(q * R + j, (a * k * w) * wide, (b * k * w + (q > 2 && low ? 0.05 : 0) + a * tip) * tall, (low ? foot : z) + (q === 1 || q === 2 ? out[j] : 0), q === 4 ? 0.8 : q === 3 ? 0.22 : 0, worn); })); put(V - 1, 0, -0.03 * tall, -0.12, 1, 0);
-    for (let q = 0; q + 1 < RINGS.length; q++) for (let j = 0; j < R; j++) { const a = at + q * R + j, b = at + q * R + (j + 1) % R; idx.push(a, b, b + R, a, b + R, a + R); } for (let j = 0; j < R; j++) idx.push(at + (RINGS.length - 1) * R + j, at + (RINGS.length - 1) * R + (j + 1) % R, at + V - 1);
+    const o = i * HB, r = rng('hold:' + i), tip = (r() - 0.5) * 0.16; c.set(D.getInt16(o, true), D.getInt16(o + 2, true), D.getInt16(o + 4, true)).multiplyScalar(1 / 200); n.set(D.getInt8(o + 6), D.getInt8(o + 7), D.getInt8(o + 8)).normalize(); u.set(D.getInt8(o + 9), D.getInt8(o + 10), D.getInt8(o + 11)); u.addScaledVector(n, -u.dot(n)).normalize(); x.crossVectors(u, n);
+    for (let k = 0; k < C; k++) { const jut = 0.84 + 0.3 * r(), jog = (r() - 0.5) * 0.09, thick = 0.85 + 0.35 * r(), t = OUT[k], a = AT[k] * (t ? 1 : 0.94 + 0.12 * r());
+      LEDGE.forEach(([b, row, lip, more, light, worn, only], q) => { const at = i * V + k * R + q; v.copy(c).addScaledVector(x, a).addScaledVector(u, (only ? b * (0.35 + 0.65 * t) : b * (t ? thick : 0.2)) + jog + a * tip).addScaledVector(n, D.getInt8(o + 16 + row * C + k) / 100 + lip * LIP * t * jut + (t || only ? more : -0.06)).toArray(pos, at * 3);
+        cut[at * 4] = light * (0.3 + 0.7 * t) * 255; cut[at * 4 + 1] = worn * 255; cut[at * 4 + 2] = q > 7 ? 110 : 255; /* (in its own shade, under) */ cut[at * 4 + 3] = only * 255; si[at * 4] = D.getUint8(o + 12); sw[at * 4] = 255; to[at] = D.getUint16(o + 14, true) / 10; }); }
+    for (let k = 0; k + 1 < C; k++) for (let q = 0; q + 1 < R; q++) { if (q === 2) continue; const at = i * V + k * R + q; idx.push(at, at + 1, at + R + 1, at, at + R + 1, at + R); }
   }
   const g = new THREE.BufferGeometry(); g.setIndex(idx); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('aCut', new THREE.BufferAttribute(cut, 4, true)); g.setAttribute('aTo', new THREE.BufferAttribute(to, 1)); g.setAttribute('skinIndex', new THREE.BufferAttribute(si, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(sw, 4, true)); g.computeVertexNormals();
   const m = lambert({ side: THREE.DoubleSide, flatShading: true }, {
     key: 'titanhold', uniforms: LIT, vpars: 'attribute vec4 aCut; attribute float aTo; varying vec4 vCut; varying float vTo; varying vec3 vRest;', vnormal: 'vCut = aCut; vTo = aTo; vRest = position;',
-    fpars: /* glsl */`varying vec4 vCut; varying float vTo; varying vec3 vRest; uniform sampler2D noiseTex; uniform float uLead; uniform float uOpen;`,
+    fpars: /* glsl */`varying vec4 vCut; varying float vTo; varying vec3 vRest; uniform sampler2D noiseTex; uniform float uLead; uniform float uOpen; vec2 gGold;`,
     fcolor: /* glsl */`{ if (uOpen > 0.05 && vWPos.y > uPlayer.y + 0.3) { vec3 pv = (viewMatrix * vec4(uPlayer + vec3(0.0, 1.1, 0.0), 1.0)).xyz, fp = -vViewPosition; float t = dot(fp, pv) / dot(pv, pv); if (t > 0.0 && (1.0 - t) * length(pv) > 0.8 && length(fp / t - pv) < uOpen) discard; }
-      float grain = texture2D(noiseTex, vRest.xy * 0.31 + vRest.z * 0.27).g, fine = texture2D(noiseTex, vRest.zy * 1.3 + vRest.x * 0.9).r; vec3 m = mix(vec3(0.15, 0.168, 0.2), vec3(0.27, 0.3, 0.345), grain);
-      m = mix(m, mix(vec3(0.42, 0.43, 0.43), vec3(0.58, 0.575, 0.55), fine), smoothstep(0.55, 1.0, vCut.y + 0.35 * (fine - 0.5)) * 0.85) /* worn pale along the lip, where the hands go */; m *= (0.8 + 0.4 * fine) * (1.0 - 0.85 * smoothstep(0.1, 0.6, vCut.x)); diffuseColor.rgb = m; }`,
-    /* near the climber they are awake, and the light goes up from each to the next, toward the brow */
-    flight: /* glsl */`{ float nigh = 1.0 - smoothstep(7.0, 24.0, distance(vWPos, uPlayer)), run = pow(0.5 + 0.5 * sin(vTo * 0.75 + uTime * 2.6), 3.0), deep = vCut.x * vCut.x; outgoingLight += mix(vec3(0.85, 0.3, 0.05), vec3(1.0, 0.62, 0.2), deep) * deep * uLead * (0.85 + nigh * (0.35 + 1.1 * run)); }`,
+      float grain = texture2D(noiseTex, vRest.xy * 0.31 + vRest.z * 0.27).g, fine = texture2D(noiseTex, vRest.zy * 1.3 + vRest.x * 0.9).r;
+      /* the light on the rock behind it has a ragged edge, as his gold lines have */ float lit = vCut.x + (fine - 0.5) * 0.7 + (grain - 0.5) * 0.4; gGold = vec2(smoothstep(0.36, 0.56, lit), smoothstep(0.5, 1.1, lit)); if (vCut.w > 0.5 && gGold.x < 0.3) discard;
+      vec3 m = mix(vec3(0.16, 0.178, 0.21), vec3(0.29, 0.318, 0.36), grain); m = mix(m, mix(vec3(0.44, 0.445, 0.44), vec3(0.62, 0.61, 0.58), fine), smoothstep(0.45, 0.95, vCut.y + 0.35 * (fine - 0.5)) * 0.9) /* worn pale along the lip, where the hands go */; diffuseColor.rgb = m * vCut.z * (0.8 + 0.4 * fine) * (1.0 - 0.85 * gGold.x); }`,
+    /* his own gold, as in the lines, and brighter. Near the climber they are awake, and the light goes up from each to the next, toward the brow */
+    flight: /* glsl */`{ float nigh = 1.0 - smoothstep(7.0, 24.0, distance(vWPos, uPlayer)), run = pow(0.5 + 0.5 * sin(vTo * 0.75 + uTime * 2.6), 3.0); outgoingLight += mix(vec3(0.75, 0.27, 0.05), vec3(1.0, 0.6, 0.2), gGold.y) * gGold.x * uLead * (0.54 + nigh * (0.1 + 0.55 * run)); }`,
   });
-  const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(skeleton, new M4()); mesh.frustumCulled = false; mesh.receiveShadow = true; mesh.name = 'titan-holds'; return mesh;
+  const mesh = new THREE.SkinnedMesh(g, m); mesh.bind(skeleton, new M4()); mesh.frustumCulled = false; mesh.castShadow = mesh.receiveShadow = true; mesh.name = 'titan-holds'; return mesh;
 }
 
 // ---- the nearest place of a face to a point (a, b, c its corners)

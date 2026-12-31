@@ -51,6 +51,17 @@ try {
 
   /* he was a floor and a wall in his trial's hall and in no other: one walked through his hand in the real one (Session 4071) */
   const giant = all.filter((r) => r.giant !== null && r.giant !== undefined); if (giant.length) t.check(`the giant is solid in the hall he stands in (${giant.length} links)`, giant.every((r) => r.giant), JSON.stringify(giant.filter((r) => !r.giant).map((r) => r.id)));
+  /* and the climb of him (Session 4118): one who hangs on his arm was slapped every eleven seconds, and one who stood on his waist waited 77 for the hand that lifts them to his face */
+  if (giant.length) { const [slaps, taken] = await page.evaluate(async () => {
+    const { Him, Grip } = await import('/src/actors/titan.js'), F = G.titanFight.Fight, V = THREE.Vector3, dt = 1 / 30, p = G.player, begin = () => { G.jump('titan-fight'); G.run(2, dt); F.e.awake = true; F.f.ai = 'fight'; }, slaps = []; let t0, act, taken = null;
+    begin(); { /* the first steep place up that arm that a hand can hold */ const b = Him.no.fo0R, st = Him.body.stones[b], M = Him.body.bones[b].matrixWorld, L = [], v = new V(); for (let j = 0; j < st.p.length; j += 9) L.push(new V((st.p[j] + st.p[j + 3] + st.p[j + 6]) / 3, (st.p[j + 1] + st.p[j + 4] + st.p[j + 7]) / 3, (st.p[j + 2] + st.p[j + 5] + st.p[j + 8]) / 3).applyMatrix4(M)); L.sort((a, b) => a.y - b.y);
+      for (let u = 0.15; u < 0.9 && !Grip.on; u += 0.03) { const s = L[Math.floor(L.length * u)]; p.mode = 'move'; p.act = null; p.pos.set(s.x, s.y - 1, s.z); p.vel.set(0, 0, 0); p.grounded = false; Grip.wait = 0; Him.body.gather(p.pos); const q = Him.body.nearestTo(s.x, s.y, s.z, 2, (ny) => Grip.can(ny), v); if (q) { Grip.take(p, q); G.run(2, dt); } } }
+    for (t0 = G.t, act = null; G.t - t0 < 30; G.run(1, dt)) { p.hp = p.hpMax; const a = F.e.act; if (a !== act && a && a.name === 'slap') slaps.push(+(G.t - t0).toFixed(1)); act = a; }
+    begin(); Him.put('hips', [0, 26, 24], 0); for (t0 = G.t; G.t - t0 < 12 && taken === null; G.run(1, dt)) { p.hp = p.hpMax; if (F.e.act && F.e.act.name === 'caught') taken = +(G.t - t0).toFixed(1); }
+    return [slaps, taken];
+  });
+  t.check('one who hangs on the giant’s arm has fourteen seconds to climb in between two slaps', slaps.length > 1 && slaps.every((s, i) => !i || s - slaps[i - 1] >= 14), JSON.stringify(slaps));
+  t.check('and one who stands on his waist is taken up to his face within ten', taken !== null && taken < 10, JSON.stringify(taken)); }
 
   /* a counter moved, a wall laid, a pile of logs, and somebody of the crowd is standing in it (Session 3797): "completely stuck inside of a white block" */
   if (mine === 'far') { const stuck = await page.evaluate(() => window.stuckIn || {});
