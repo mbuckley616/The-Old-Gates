@@ -20,7 +20,7 @@ import { bar } from './mark-mine-hall.js';
 import { looseMesh } from './mark-harbour-plan.js';
 import { TUCK, boat as fisher } from './mark-ships-draw.js';
 import { awake } from './mark-stones-plan.js';
-import { Hint, Lit } from './mark-stones-hint.js';
+import { Guide, Hint } from './mark-stones-hint.js';
 import { Ship } from './mark-stones-ship.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _s = new V3(1, 1, 1);
@@ -114,10 +114,8 @@ export function* build(g, zone) {
   /* one who is in the water there can climb out on to it */
   (zone.landings || (zone.landings = [])).push({ x: C.x, z: C.z, r: 60 });
   drawLines(g); yield;
-  /* and beside each line of holes a line of writing in the ice, lit while that line is wanted, with a ring where one is to stand at either end (Session 4098) */
-  lits = LINES.map((L) => { const l = new Lit(2.2, 9), n = len(L), y = () => C.ice + 0.035, A = [C.x + L.a[0], 0, C.z + L.a[1]], Z = [C.x + L.b[0], 0, C.z + L.b[1]], k = 1.7 / n, P = (q) => [lerp(A[0], Z[0], q), 0, lerp(A[2], Z[2], q)]; l.line(P(k), P(1 - k), 0.36, 0.72, { y }); for (const e of [A, Z]) l.ring(e[0], e[2], y, 1.35, 0.07); l.mesh('mark:stones:lit', g);
-    /* it is cut deep: pale writing is not seen on pale ice, but it is on the dark of a groove */
-    const M = new Mesher(4206), w = 0.5, dx = (Z[0] - A[0]) / n * w, dz = (Z[2] - A[2]) / n * w, Y0 = C.ice + 0.022, a = P(k * 0.8), z = P(1 - k * 0.8); M.ink(0x123644, SURF.plain, 0).quad([a[0] - dz, Y0, a[2] + dx], [z[0] - dz, Y0, z[2] + dx], [z[0] + dz, Y0, z[2] - dx], [a[0] + dz, Y0, a[2] - dx]); for (const e of [A, Z]) for (let i = 0; i < 36; i++) { const q = (j, r) => [e[0] + Math.cos(j / 36 * 6.2832) * r, Y0, e[2] + Math.sin(j / 36 * 6.2832) * r]; M.quad(q(i, 1.2), q(i + 1, 1.2), q(i + 1, 1.5), q(i, 1.5)); } l.bed = M.mesh('mark:stones:groove'); l.bed.receiveShadow = true; g.add(l.bed); return l; }); yield;
+  /* and over each line of holes a guide, lit while that line is wanted, with a hoop where one is to stand at either end (Session 4098). It is laid over the world and is not in it: there is nothing cut in the ice under it (4121) */
+  lits = LINES.map((L) => { const l = new Guide(), y = () => C.ice, A = [C.x + L.a[0], 0, C.z + L.a[1]], Z = [C.x + L.b[0], 0, C.z + L.b[1]], k = 1.7 / len(L), P = (q) => [lerp(A[0], Z[0], q), 0, lerp(A[2], Z[2], q)]; l.line(P(k), P(1 - k), 0, 0, { y, flat: true }); for (const e of [A, Z]) l.ring(e[0], e[2], y); return l.mesh('mark:stones:lit', g); }); yield;
   { const B = fisher(), m = looseMesh(g, B.hull, 'dinghy'); m.name = 'mark:stones:dinghy'; m.scale.setScalar(TUCK); m.rotation.order = 'YXZ'; const [x, z] = at(DINGHY.u, DINGHY.v); m.position.set(x, 0, z); boat = { m, x, z, box: zone.box(x, z, 0.85, 4.1, DINGHY.yaw, -1, 0.72), k: 0 }; }
   const M = new Mesher(4204), R = rng('mark:stones:cove'); shoreThings(M, R, zone); { const m = M.mesh('mark:stones:cove'); m.castShadow = m.receiveShadow = true; g.add(m); } yield;
   yield* Ship.build(g, zone);
@@ -166,7 +164,7 @@ function guide(dt, p, u, v, d) {
   const can = awake() && hasMove('cloch', 'blow') && T.state === 'held', want = (i) => can && !T.lines[i] && (i ? !!flag(BOAT) : !flag(BOAT)); let best = 1e9, who = -1, end = 0; LINES.forEach((L, i) => { if (want(i)) [L.a, L.b].forEach((e, n) => { const k = Math.hypot(u - e[0], v - e[1]); if (k < best) { best = k; who = i; end = n; } }); });
   /* where two lines end at one pole, the one that is looked along */
   if (who > 0 && best < 3) { let c = -2; LINES.forEach((L, i) => { if (!want(i) || !i) return; [[L.a, L.b], [L.b, L.a]].forEach(([a, b], n) => { if (Math.hypot(u - a[0], v - a[1]) > 3) return; const q = ((b[0] - a[0]) * p.fx + (b[1] - a[1]) * p.fz) / len(L); if (q > c) { c = q; who = i; end = n; } }); }); }
-  const sum = T.lines.filter((k) => k === 2).length; T.wait = can && sum === T.sum && d < 60 ? (T.wait || 0) + dt : 0; T.sum = sum; lits.forEach((l, i) => { l.bed.visible = !T.lines[i] && T.state === 'held'; }); lits.forEach((l, i) => l.call(want(i), who === i ? best : 20, dt, T.wait));
+  const sum = T.lines.filter((k) => k === 2).length; T.wait = can && sum === T.sum && d < 60 ? (T.wait || 0) + dt : 0; T.sum = sum; lits.forEach((l, i) => { const L = LINES[i]; l.from(Math.hypot(u - L.a[0], v - L.a[1]), Math.hypot(u - L.b[0], v - L.b[1]), dt).call(want(i), who === i ? best : 20, dt, T.wait); });
   if (T.state === 'broken' && Ship.state === 'free' && !Ship.holds(p) && d < 55) return Hint.ask(...(Ship.near ? ['Space', 'A', 'Jump at her side'] : ['', '', 'She is loose. Run for the ship'])); if (!can || who < 0 || d > 62) return;
   const L = LINES[who], [a, b] = end ? [L.b, L.a] : [L.a, L.b], turned = ((b[0] - a[0]) * p.fx + (b[1] - a[1]) * p.fz) / len(L) > 0.93; if (best > 2.6) { if (!who || !T.lines.slice(1).some((k) => k)) Hint.ask('', '', who ? 'Three lit lines go round the ship. Stand at an end of one' : 'Stand in the ring at the end of the lit line'); return; }
   if (!turned) Hint.ask('Mouse', 'RS', 'Look along the lit line'); else Hint.ask('Hold left click', 'Hold RB', 'Then let go: the ice opens along the line');
