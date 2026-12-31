@@ -49,7 +49,7 @@ const MAST = [0.08, -1.12];   /* where he sits, before the foot of it */
 
 const B = { fires: {}, b: null, wilf: null, sera: null, wait: 0, t: 0, told: false, warnT: 0, ending: false };
 export const Quay = Object.assign(Object.create(Raid), {
-  on: false, w: null, phase: '', men: [], crew: MEN, more: 0 /* (one boat's few, whoever is with you) */, cap: { ...CAPTAINS.mildred, fight: { hp: 235, ...row(FIRST) } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
+  on: false, w: null, phase: '', men: [], crew: MEN, more: 0 /* (one boat's few, whoever is with you) */, strong: null, cap: { ...CAPTAINS.mildred, fight: { hp: 235, ...row(FIRST) } } /* (always her; at sea, the second time, she has more of it) */, broken: false, grade: 2 /* (as at sea: the Coast's own outlaws are a grade over these; game/grades.js) */, q: null, side: 1, refused: false, root: null, mine: null, hers: null, gone: null, B,
   yield: { who: null, downs: 0, home() {}, waits: () => false, turned() {} },
   note(t) { if (!G.player.dead) G.emit('note', t); },
   cry(id, far, vol) { if (G.sound && this.q) G.sound.play(id, { at: this.q.b.deck.world(0, 4, 0, new V3()), vol, carry: FAR[far] }); },

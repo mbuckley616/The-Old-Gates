@@ -20,7 +20,7 @@ import { rng, clamp, damp, dampAngle, angDelta, lerp, smooth, sat } from '../cor
 import { FAR } from '../actors/dead.js';
 import { Zones } from './collide.js';
 import { Swell } from './swell.js';
-import { ANKLE, NONE, WET, dry, place, pose, ring, spray } from './sea-dead.js';
+import { ANKLE, NONE, WET, dry, place, pose, ring, skating, spray } from './sea-dead.js';
 import { swim } from './sea-dead-lure.js';
 import { Waters } from './sea-dead-way.js';
 import { Under } from '../fx/underwater.js';
@@ -107,8 +107,8 @@ export function chase(D, dt0, p, awake) {
     if ((h.look -= dt) <= 0) { h.look = 0.12 + R() * 0.08; if (e > 0.6) { const way = go && !WS.line(b.x, b.z, gx, gz) ? WS.toward(b.x, b.z, clear) : null; h.to = way === null ? steer(b, h, Math.atan2(-ex, -ez)) : way; h.way = way !== null; } if ((h.wait = (h.wait || 0) + 1) > 8) { h.wait = 0; if (v > 2 && Math.hypot(b.x - h.px, b.z - h.pz) < 1) { h.hand = -h.hand; h.stuck++; } else h.stuck = 0; h.px = b.x; h.pz = b.z; } }
     if (h.way) v = Math.max(v, 3); if (h.to !== undefined && e > 0.4) h.hd += clamp(angDelta(h.hd, h.to), -3.4 * dt, 3.4 * dt); h.v = damp(h.v, v, v > h.v ? 2.2 : 4, dt);
     /* one goes by within its reach at a skater's pace: it throws itself, and is too late */
-    /* (after the bell it is not too late: whoever skates by within its arms' reach is had by the ankles, and the ice with them. There is a way between them, for one who looks) */
-    if (S.doom && p.icy && off < C.trip && b.up > 0.9 && !p.rapt && !p.dead && G.t > (D.tripT || 0)) { D.tripT = G.t + 1; D.crack(p, b); }
+    /* (after the bell, one who stands or creeps on the ice within its arms' reach is had by the ankles at once, and the ice with them; one who skates never is: Session 4119) */
+    if (S.doom && p.icy && !skating(p) && off < C.trip && b.up > 0.9 && !p.rapt && !p.dead && G.t > (D.tripT || 0)) { D.tripT = G.t + 1; D.crack(p, b); }
     if (!hears && p.icy && sp > RUNS && off < C.lunge && G.t > (h.threw || 0)) { h.threw = G.t + 3; h.v = 6.5; h.hd = Math.atan2(-ox, -oz); spray(b.x, b.z, 18, 4.6); say('undead_groan', _v.set(b.x, 0, b.z), 0.9); say('step_water', _v.set(b.x, 0, b.z), 0.8); }
     let vx = -Math.sin(h.hd) * h.v, vz = -Math.cos(h.hd) * h.v; for (const q of L) if (q !== b && q.hunt && !q.hunt.gone && !q.dead && !q.hunt.set) { const x = b.x - q.x, z = b.z - q.z, l = Math.hypot(x, z); if (l < C.apart && l > 1e-3) { const m = (C.apart - l) * 1.6 / l; vx += x * m; vz += z * m; } } move(b, h, vx, vz, dt);
     /* (one that has got nowhere for six seconds, in some corner nobody has thought of, goes under and lies down again) */

@@ -52,6 +52,8 @@ export function ring(x, z, r = 0.8, n = 12) { const s = G.fx && G.fx.soft; if (!
 export function spray(x, z, n = 10, up = 3) { const s = G.fx && G.fx.soft; if (!s || G.noDraw) return; const y = Swell.at(x, z); for (let i = 0; i < n; i++) { const a = Math.random() * TAU, v = 0.4 + Math.random() * 1.2; s.emit(x + Math.cos(a) * 0.3, y, z + Math.sin(a) * 0.3, Math.cos(a) * v, up * (0.4 + Math.random() * 0.6), Math.sin(a) * v, 0.6 + Math.random() * 0.4, 0.09, 0.82, 0.88, 0.9, 0.5, 9, 0.6, 0.1); } }
 /* one who stands on something out of the water, a roof or a rock: they do not come up after them (Session 3944) */
 export const dry = (p) => p.grounded && !p.icy && !(p.wet > 0.1) && p.pos.y > Swell.at(p.pos.x, p.pos.z) + 0.3;
+/* one who skates: on your own ice and going no slower than `CHASE.slow`, under which they can reach you. No hand takes hold of such a one (Session 4119) */
+export const skating = (p) => p.icy && Math.hypot(p.vel.x, p.vel.z) >= CHASE.slow;
 const KEPT = ['hips', 'spine', 'chest', 'neck', 'head', 'armR', 'foreR', 'handR', 'armL', 'foreL', 'handL', 'thighR', 'shinR', 'thighL', 'shinL'], was = KEPT.map(() => new THREE.Quaternion());
 const REST = Object.fromEntries([['none', 0, 0, 0], ['armR', 0.1, 0, 0.09], ['armL', 0.1, 0, -0.09], ['foreR', 0.16, 0, 0], ['foreL', 0.16, 0, 0], ['spine', 0.05, 0, 0]].map(([k, x, y, z]) => [k, new THREE.Quaternion().setFromEuler(new THREE.Euler(x, y, z))]));
 const turn = (b, x, y, z) => b.quaternion.setFromEuler(_e.set(x, y, z));

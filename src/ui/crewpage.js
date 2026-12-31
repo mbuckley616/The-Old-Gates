@@ -32,7 +32,7 @@ const DOES = {
   gervase: () => (holed() ? 'He goes round her with his hammer. If she is holed at sea he goes below and nails boards over it.' : 'He goes round her with his hammer, all day, and listens to her.'),
   sera: () => 'She stands in the bow, and calls out what is ahead before you can see it.',
   idir: () => 'He cooks. Sit down to supper at seven and you are healed, and stronger for a day. Each of the crew at the table adds to it.',
-  mildred: () => 'She hauls on the ropes. Raiders who know her shout hello, and then you know they are coming.',
+  mildred: () => 'She hauls on the ropes. When raiders come, she tells you what kind they are and who leads them.',
   wilf: () => 'He hauls on the ropes. Some nights he has a trader to supper, who knows of somewhere you have not been.',
 };
 /* where to look for whoever might have it. Nobody is named before they have told you who they are */
