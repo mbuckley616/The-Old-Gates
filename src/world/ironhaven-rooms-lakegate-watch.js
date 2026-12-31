@@ -56,7 +56,7 @@ export const BEDS = [20, 58, 96, 134], bedAt = (ET, b) => at(ET, ET.r - 1.12, b)
 export function watchroom(P, T) {
   const { N, K, J, iron } = P, { LG, ET, round, disc, throat, W, D2R } = T, { F, L } = LG, { tube } = K;
   round(P, ET, ET.r, F, L - 0.4, { gaps: [[245, 295, F, 4.6]], wins: [[40, 1.7], [80, 1.7], [0, 1.7], [120, 1.7]].map(([b, y]) => ({ b, y: F + y, w: 0.55, h: 1.5, gain: 1.4 })) });
-  T.planks(P, ET, ET.r, F, [W.board, W.board2, W.board3]); T.skin(P, ET, ET.r + 0.45, [[F - 0.5, F + 0.9], [L - 0.9, L + 0.7], [LG.east.top - 0.9, LG.east.top + 0.7]]); P.zone.floor(ET.x, ET.z, ET.r + 0.2, ET.r + 0.2, 0, F).in = (a, b) => a * a + b * b < (ET.r + 0.2) ** 2; throat(P, ET, LG.w, 295, 245, F, 4.6);
+  T.planks(P, ET, ET.r, F, [W.board, W.board2, W.board3]); T.skin(P, ET, ET.r + 0.45, [[F - 0.5, F + 0.9], [L - 0.9, L + 0.7], [LG.east.top - 0.9, LG.east.top + 0.7]], [[245, 295, F, 4.6], [205, 235, L, 2.8]]); P.zone.floor(ET.x, ET.z, ET.r + 0.2, ET.r + 0.2, 0, F).in = (a, b) => a * a + b * b < (ET.r + 0.2) ** 2; throat(P, ET, LG.w, 295, 245, F, 4.6);
   /* its ceiling: the boards of the room above, on beams; solid through */
   disc(P, ET, ET.r, L - 0.4, -1, { ink: (b) => [[0x5e432c, 0x6a4c33][(b / 10) % 2], SURF.wood, 0.1] }); P.zone.circle(ET.x, ET.z, ET.r + 0.2, L - 0.4, L - 0.06);
   J.at(0, 0, 0); J.ink(W.oak2, SURF.wood, 0.07); for (const x of [-2.6, 0, 2.6]) { const l = Math.sqrt(ET.r ** 2 - x * x) - 0.02; J.beam([ET.x + x, L - 0.54, -l], [ET.x + x, L - 0.54, l], 0.24, 0.28); }
