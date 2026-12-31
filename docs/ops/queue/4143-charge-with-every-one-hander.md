@@ -1,6 +1,6 @@
 ---
 role: rules
-order: 20
+order: 5
 files: src/game/moves.js, src/actors/player.js
 from: his note on the card, 31 Dec 2026 (`docs/decisions.md`, "The new pieces he has tried")
 ---
