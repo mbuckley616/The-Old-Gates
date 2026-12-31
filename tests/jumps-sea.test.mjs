@@ -102,7 +102,7 @@ try {
   /* and it wants your ship too (Session 3851; world/fogtie.js): the last chest gives the axe once; the crews come and throw their lines, and while one is on her she goes nowhere; a save made on their net, on the
      deck of the last ship or aboard your own is taken up on a floor; let go eight times over, nothing is lost and she is cut loose still; and once she is clear it is over for good */
   const crews = await page.evaluate(async () => {
-    const { continueGame } = await import('/src/game/play.js'), { equip } = await import('/src/game/state.js'), p = G.player, T = G.fog.tie, o = { saves: [] }, held = () => G.S.c.inv.filter((q) => q[0] === 'cast_off').length, { Grip } = await import('/src/world/foggrab.js'); Grip.off = true; /* (what their hands do is the next check's) */ G.jump('sea-fog-last'); G.run(60, 1 / 30); p.pos.set(-1.2, 2.7, -5.3); G.run(6, 1 / 30); o.ask = G.prompt && G.prompt.label; o.calm = !T.phase && !G.foes.some((f) => /^fog:/.test(f.id)); G.tap('interact'); G.run(60, 1 / 30); G.Drops.gather(); o.axe = held();
+    const { continueGame } = await import('/src/game/play.js'), { equip } = await import('/src/game/state.js'), p = G.player, T = G.fog.tie, o = { saves: [] }, held = () => G.S.c.inv.filter((q) => q[0] === 'cast_off').length, { Grip } = await import('/src/world/foggrab.js'); Grip.off = true; /* (what their hands do is the next check's) */ G.jump('sea-fog-last'); G.run(60, 1 / 30); o.ice = G.S.w.flags.icebound; p.pos.set(-1.2, 2.7, -5.3); G.run(6, 1 / 30); o.ask = G.prompt && G.prompt.label; o.calm = !T.phase && !G.foes.some((f) => /^fog:/.test(f.id)); G.tap('interact'); G.run(60, 1 / 30); G.Drops.gather(); o.axe = held();
     for (let i = 0; i < 120 && T.count() < 1; i++) { p.hp = p.hpMax; G.run(15, 1 / 30); } o.first = +T.t.toFixed(0); o.men = T.men.length; const s = G.sail, x = s.x, z = s.z; s.set = 2; G.run(60, 1 / 30); o.held = Math.hypot(s.x - x, s.z - z) < 0.1 && !G.crossing.made().length; s.set = 0;
     for (const at of [[21.4, 5.3, 5.3], [0, 2.7, -5.6], [30, 2.2, 17]]) { p.act = null; p.mode = 'move'; p.hp = p.hpMax; p.pos.set(...at); p.vel.set(0, 0, 0); G.run(8, 1 / 30); G.Save.write(); continueGame(); G.run(75, 1 / 30); o.saves.push(p.grounded && p.wet < 0.1 && Math.hypot(p.pos.x - at[0], p.pos.z - at[2]) < 2.5 && G.sail.on); }
     o.three = T.count(); for (let i = 0; i < 200 && T.phase !== 'bound'; i++) { p.hp = p.hpMax; G.run(15, 1 / 30); } o.bound = T.phase; G.run(30, 1 / 30); o.free = !p.rapt && p.grounded && p.deck === G.sail.ship.deck && T.count() === 8 && !G.foes.some((f) => f.ai === 'fight'); equip('cast_off'); for (const l of T.lines) T.cut(l); o.loose = (G.run(5, 1 / 30), !G.fogHeld);
@@ -110,6 +110,7 @@ try {
     for (const f of ['ship', 'sea', 'fog:away', 'fog:axe']) G.S.w.flags[f] = undefined; G.S.w.taken['chest:sea-fog-last'] = undefined; Grip.off = false; G.run(2, 1 / 30); return o;
   });
   t.check('the last ship in the fog gives its axe once; the crews tie your ship and she is held; saves made in the middle of it are taken up on a floor; too slow loses nothing; and cut loose and away, it is over for good', crews.ask === 'Open the chest' && crews.calm && crews.axe === 1 && crews.first >= 9 && crews.men > 8 && crews.held && crews.saves.every(Boolean) && crews.three === 3 && crews.bound === 'bound' && crews.free && crews.loose && crews.away && crews.links === '' && !crews.again && crews.still === 1 && crews.shut && crews.needle === '', JSON.stringify(crews));
+  t.check('the fog’s links leave the thing in the ice out of the sea', crews.ice === false, String(crews.ice));
 
   /* and how they take you (Session 3904; world/foggrab.js): with empty hands, half a second's warning first; six presses a second are loose of one of them in one to two seconds, at thirty steps a second and at a hundred and forty four; struck as he
      reaches, he does not; let go at once when he is gone; not a press, and it is the rail, the water, no save made there, and drowned; the power throws you out of it, and all of them off; and one struck as he climbs falls back */
@@ -349,6 +350,14 @@ try {
     out.birds = [by(f.near + 14, 1), by(2, 1.5), by(f.near + 14, 60)].join(', '); out.floors = laid.length; G.noDraw = was; return out;
   });
   t.check('on the Coast no planted tree stands on a road, no paving is a ceiling where it is not laid, and a flock that sits goes up when it is come near and settles again', walk.road.length === 0 && walk.trees > 0 && walk.floors > 0 && walk.leap && walk.low.length === 0 && walk.birds === 'all sit, all up, all sit', JSON.stringify(walk));
+
+  /* the kit's `lay` builds a quarter all at once, for a house stand-in no piece has replaced (world/coast-grey.js). All are replaced today, so one is asked for here (Session 4125) */
+  const laid = await page.evaluate(async () => {
+    const { raiseGrey, GREY } = await import('/src/world/coast-grey.js'), { Zone } = await import('/src/world/collide.js'), zone = new Zone('check', () => 0);
+    try { raiseGrey(new THREE.Group(), zone, Object.keys(GREY).filter((id) => id !== 'hamlets')); } catch (e) { return String(e); }
+    return zone.n;
+  });
+  t.check('a house stand-in no piece has replaced is built by the Coast’s kit, and is solid', laid > 0, String(laid));
 
   /* a blow's step stops at a drop (BRINK, actors/player.js; Session 3507): on the watchtower's top a tap of attack and
      then of heavy leaves you on it, where it walked you off, eleven metres and 35 health; walking off still falls */

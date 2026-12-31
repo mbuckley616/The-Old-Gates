@@ -110,8 +110,31 @@ Done when: the table is in the entry, the card is written (one creature, one jum
 ## What the round is judged by
 The lead fills this in from each session's `Usage:` line, and puts it in the closing entry.
 
-| Piece | Calls | Average context | Most | Cost | Rules handed over | Sent back, and why |
+| Piece | Seat | Calls | Average context | Most | Cost | Sent back, and why |
 |---|---|---|---|---|---|---|
+| 3674, 3669, 3701, 3708: checked and landed | Opus | 41 | 156k | 194k | $3.10 | none |
+| 3695 who you can be: one check mended | Sonnet | 40 | 127k | 158k | $1.31 | none |
+| 3702 roofs: two reds, cause not known | Opus | 72 | 166k | 267k | $6.99 | none |
+| 3704 blows: measured, one number mended | Opus | 70 | 181k | 266k | $7.75 | once: two numbers worse than main |
+| **New pieces after it** | | | | | | |
+| 4116 Markmen as athletes | Opus | 132 | 190k | 266k | $13.99 | once: hips too wide |
+| 4117 three small faults | Sonnet | 137 | 177k | 266k | $6.60 | none; two questions to the lead |
+| 4118 the giant’s climb | Opus | 89 | 184k | 266k | $8.84 | none |
+| 4119 skaters are not grabbed | Sonnet | 76 | 192k | 246k | $3.01 | none |
+| 4120 the sword’s held attack | Opus | 74 | 178k | 267k | $6.87 | none |
+| 4121 the marks on the ice | Opus | 40 | 178k | 217k | $3.67 | none |
+| 4122 the guard check | Sonnet | 62 | 153k | 193k | $2.01 | none |
+| 4123 raids, in the cloud | Opus | 57 | 182k | 256k | $5.73 | none |
+| 4124 the launch, in the cloud | Opus | 38 | 167k | 254k | $4.94 | none |
+| 4125 two code faults | Sonnet | 28 | 142k | 171k | $1.16 | none |
+
+**What it came to (31 Dec 2026, Session 4128).** 956 calls, $75.97, 7.9 cents a call; Opus 10.1 ($61.88, 613 calls), Sonnet 4.1 ($14.09, 343 calls); the baseline's building sessions, 17. 3707 and 3677 were finished by older sessions and only reviewed here.
+- **Met:** no seat went past 300,000 tokens, every average is under 200,000, and none was sent back for a rule it had not been given.
+- **Not shown:** that a finished piece costs less. The meter went from 90 to 93 over all of it, moves in whole points, and is shared.
+- **Sonnet is cheap when the brief is one decided thing in one known place** ($1 to $3). Three faults in one brief, one of them a measurement, cost $6.60, as much as an Opus piece.
+- **The lead carried the most:** more than 300,000 tokens at times, which no seat did. A fresh lead for each round, from a short handover.
+- **One browser at a time on Michael’s machine was the slowest part:** 45% of the first eleven sessions’ working time went on runs or on waiting for one, and one session waited 68 minutes for a turn. Since 31 Dec Opus’s pieces run in the cloud (his word: "Yes, use the cloud"), each on a machine of its own, and `tools/usage.mjs` works there. Sonnet’s stay on his machine.
+- **Cards:** a seat writes its card in the pull request and does not wait for the merge; the lead posts them to the control room once the site is live. The lead forgot this for a day, and twelve went up late.
 
 - **It worked** if no session went past 300,000 tokens of context, the average is under 200,000, a call cost about 12 cents or less (the baseline's building sessions: 17; 26% less is 12), and nothing was sent back for a rule it had not been given.
 - **What it cannot show.** Finishing is lighter than building, so a low cost here is not yet a saving. After it, two new pieces from the backlog are built the same way and set beside the baseline. Then the Sonnet trial (`docs/team/sonnet.md`).

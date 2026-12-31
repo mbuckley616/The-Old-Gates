@@ -11,7 +11,7 @@ import { S, flag, setFlag } from '../game/state.js';
 import { Talk } from '../game/quests.js';
 import { addSpot, after, fadeTo } from '../game/play.js';
 import { afloat, launched, named, tagged, theShip, whole } from '../game/one-tag.js';
-import { BUNKS_EMPTY } from '../game/ship-words.js';
+import { BUNKS_EMPTY, HARBOUR } from '../game/ship-words.js';
 import { YARD, POST, Yard as Y, drop } from './coast-portclare-yard.js';
 import { SHIP, wide } from './ship.js';
 import { heightAt } from './land.js';
@@ -67,20 +67,24 @@ function run(dt) {
   if (G.zone === 'coast' && Math.abs(me.z - YARD.z) < 4.6 && me.x > x - L - 1 && me.x < x + L + 7 && me.y < st.y + 1.5 && !p.dead) me.z += (me.z >= YARD.z ? 1 : -1) * Math.min(7 * dt, 4.6 - Math.abs(me.z - YARD.z));
   if (t > T.dark && !st.told) { st.told = 1; if (G.zone === 'coast' && Math.hypot(me.x - 590, me.z - 800) < 170) fadeTo(1, 0.9); after(1.0, () => { end(); G.emit('note', 'They have brought ' + theShip() + ' round to the end of the arm. Her plank is out.'); fadeTo(0, 1.1); manned(); }); }
 }
-/* and she has nobody to sail her: the quest begins by itself, and Renaud, who has come down to the sand with the rest, says whom to ask first (Session 4055; one at a time since 4096) */
+/* what Renaud calls, in the one place for words, with what he is beside his name (Session 4124) */
+const calls = (k) => { if (BUNKS_EMPTY[k]) G.emit('note', HARBOUR + ': “' + BUNKS_EMPTY[k] + '”', 'said'); };
+/* and she has nobody to sail her: the quest begins by itself, and Renaud, who has come down to the sand with the rest, says where she lies and whom to ask first (Session 4055; one at a time since 4096) */
 function manned() {
-  if (!G.crew) return; const w = S.w, near = G.zone === 'coast' && Math.hypot(G.player.pos.x - 590, G.player.pos.z - 800) < 170, say_ = (k) => () => { if (S.w === w) G.emit('note', 'Renaud: “' + BUNKS_EMPTY[k] + '”', 'said'); };
-  after(3.4, () => { if (S.w === w) G.crew.begin(); }); if (near) ['all', G.crew.left()[0]].forEach((k, i) => after(5.2 + i * 4.6, say_(k)));
+  if (!G.crew) return; const w = S.w, near = G.zone === 'coast' && Math.hypot(G.player.pos.x - 590, G.player.pos.z - 800) < 170, say_ = (k) => () => { if (S.w === w) calls(k); };
+  after(3.4, () => { if (S.w === w) G.crew.begin(); }); if (near) [G.crew.left().includes('sera') ? 'berth' : 'alone', G.crew.left()[0]].forEach((k, i) => after(5.2 + i * 4.6, say_(k)));
 }
 /* she is taken off the sand and is the ship one sails */
 function end() { st.on = false; st.end = G.t; Y.launch = false; Y.off = false; Y.post = null; drop(); launched(); if (G.tagfolk) G.tagfolk.settle(); }
 
 /* asked every frame on the Coast, after the yard */
 export function launch(dt) {
-  if (!S.w || !G.started) return; if (st.w !== S.w) { st.w = S.w; if (st.on) { st.on = false; Y.launch = false; Y.off = false; drop(); } st.day = -1; } if (!st.spots) spots();
+  if (!S.w || !G.started) return; if (st.w !== S.w) { st.w = S.w; if (st.on) { st.on = false; Y.launch = false; Y.off = false; drop(); } st.day = st.came = -1; } if (!st.spots) spots();
   if (st.on) { if (!Y.ship) { end(); return; } run(dt); return; } if (afloat() && !flag('ship')) { launched(); return; } if (!ready() || !high() || Talk.id || G.zone !== 'coast') return;
   /* the blow: a heavy one, of anything, that lands where the post stands. (A shot of any kind counts as it is loosed at it, from as near) */
-  const p = G.player, a = p.act, f = foot(), dx = f.x - p.pos.x, dz = f.z - p.pos.z, r = Math.hypot(dx, dz); if (r < 9 && !st.hint) { st.hint = true; G.emit('note', 'High water. One heavy blow will do it.'); } else if (r > 30) st.hint = false;
+  const p = G.player, a = p.act, f = foot(), dx = f.x - p.pos.x, dz = f.z - p.pos.z, r = Math.hypot(dx, dz);
+  if (r < 24 && st.came !== S.w.day && G.control && !G.opening) { st.came = S.w.day; after(1.6, () => { if (!st.on && ready() && G.zone === 'coast') calls('comes'); }); }   /* once an evening: why there is a crowd */
+  if (r < 9 && !st.hint) { st.hint = true; G.emit('note', 'High water. One heavy blow will do it.'); } else if (r > 30) st.hint = false;
   if (!a || r > T.near || a.launch || p.dead) return; const d = a.def, from = d && (d.hit ? d.hit[0] : d.loose); if (!d || from === undefined || a.t < from || !(d.big || d.heavy || d.drawn || d === MOVES[p.hand.held])) return;
   if ((-Math.sin(p.yaw) * dx - Math.cos(p.yaw) * dz) / (r || 1) < 0.2 && r > 0.8) return; a.launch = true; Launch.strike();
 }

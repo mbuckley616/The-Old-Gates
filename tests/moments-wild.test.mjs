@@ -372,12 +372,20 @@ try {
      where the town's others are; one is marked at a time, on the compass, and the mark goes when you come to it; nobody is asked in a fight */
   const ways = await page.evaluate(async () => {
     const A = G.askway, p = G.player, S = G.S, { Talk } = await import('./src/game/quests.js'), was = G.noDraw, bad = [], out = {}; G.noDraw = true;
-    const tick = async (id) => { G.jump(id); G.run(10, 1 / 30); await new Promise((r) => setTimeout(r, 200)); G.run(40, 1 / 30); };
-    out.hail = []; const { HAIL } = await import('./src/game/welcome.js'), { actAs } = await import('./src/actors/faces-show.js');
+    const { Patrol } = await import('./src/world/patrol.js');
+    /* the soldiers, guards and watch who stand in the region you are in, the nearest first */
+    const standing = () => { const T = Object.values(A.TOWNS); return [...T.flatMap((t) => (t.men && t.region === G.region ? t.men() : [])), ...Patrol.posts.flatMap((o) => (o.zone === G.zone && o.men) || []), ...Object.values(Patrol.pairs).flat()].filter((m) => m.rig && m.rig.root.visible && (G.region === 'vale' /* the two on the road */ || T.some((t) => t.region === G.region && t.holds(m.st.x, m.st.z)))).sort((a, b) => Math.hypot(a.st.x - p.pos.x, a.st.z - p.pos.z) - Math.hypot(b.st.x - p.pos.x, b.st.z - p.pos.z)); };
+    /* wait for the guard and not for a time (Session 4122): the Mark's watch is raised when its files have come (world/mark-folk.js), which on a slow machine is after any fixed wait. No guard stands by the Hearthwick jump, which is here for its town's places */
+    const tick = async (id) => {
+      G.jump(id); G.run(10, 1 / 30); await new Promise((r) => setTimeout(r, 200));
+      if (id !== 'hearthwick') { const till = performance.now() + 60000; while (!standing().length && performance.now() < till) { await new Promise((r) => setTimeout(r, 100)); G.run(1, 1 / 30); } if (!standing().length) bad.push(id + ': no guard came'); }
+      G.run(40, 1 / 30);
+    };
+    out.hail = [];const { HAIL } = await import('./src/game/welcome.js'), { actAs } = await import('./src/actors/faces-show.js');
     for (const jump of ['patrol', 'hearthwick', 'thorngate', 'mark-guards', 'coast-guard', 'ask-guard']) {
       await tick(jump);
       /* a soldier, a guard or one of the watch there greets one of the Mark by what they are, the first time and no more (game/welcome.js; Session 4102) */
-      actAs('markwoman'); G.run(4, 1 / 30); const { Patrol } = await import('./src/world/patrol.js'), T = Object.values(A.TOWNS), men = [...T.flatMap((t) => (t.men && t.region === G.region ? t.men() : [])), ...Patrol.posts.flatMap((o) => (o.zone === G.zone && o.men) || []), ...Object.values(Patrol.pairs).flat()].filter((m) => m.rig && m.rig.root.visible && (G.region === 'vale' /* the two on the road */ || T.some((t) => t.region === G.region && t.holds(m.st.x, m.st.z)))).sort((a, b) => Math.hypot(a.st.x - p.pos.x, a.st.z - p.pos.z) - Math.hypot(b.st.x - p.pos.x, b.st.z - p.pos.z));
+      actAs('markwoman'); G.run(4, 1 / 30); const men = standing();
       if (men[0]) for (let i = 0; i < 12; i++) { const m = men[0].st; p.pos.set(m.x + Math.sin(i < 6 ? 0 : m.yaw) * -1.4, m.y, m.z - Math.cos(i < 6 ? 0 : m.yaw) * 1.4); G.run(1, 1 / 30); } const man = A.talkers(p)[0] || (G.prompt && men[0] && { npc: men[0] }); if (man) { const heard = () => { Talk.open(A.talkOf(man.npc), man.npc); const t = Talk.view.text; Talk.close(); return t; }, a = heard(), b = heard(); if (Talk.id === null && a === HAIL[G.region].mark.replace('{mark}', 'Markwoman') && b !== a && b.length > 5 && !out.hail.includes(G.region)) out.hail.push(G.region); }
       for (const t of Object.values(A.TOWNS)) if (t.region === G.region) for (const q of t.places) {
         const d = A.doorOf(q), v = d && { x: d.x, z: d.z }; if (!d) { bad.push(t.id + ':' + q.id + ' has no door'); continue; }

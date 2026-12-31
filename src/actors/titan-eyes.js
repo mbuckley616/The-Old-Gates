@@ -16,7 +16,7 @@ import { flag, setFlag } from '../game/state.js';
 const V3 = THREE.Vector3, W = Walk.W, _a = new V3(), _b = new V3(), _c = new V3(), _d = new V3(), _l = new V3(), _o = new V3(), _s = new V3(), _q = new V3(), UP = new V3(0, 1, 0), DOWN = new V3(0, -1, 0);
 export const TE = {
   x: 3.64, y: 70.5, z: 15.5, half: [2.1, 1.5] /* an eye, in a face's own frame */, stung: [3, 3, 2] /* blows a face takes before his hand comes */, near: 13 /* nearer than this one strikes with all one has */, shuts: { after: 4, secs: 2.6 } /* struck from afar */,
-  scoop: { every: 1, tell: 1.7, slide: 0.5, reach: 17, take: 5.6, lies: 3.2 }, look: 9, first: 15, warn: 1.3, lift: [1.5, 3.2, 21],
+  scoop: { waist: 5 /* so long standing on his waist or his knees, and it comes for you there: nothing else did, and a shake only dropped one from the waist to the knees, to wait again (74 seconds of it; Session 4118) */, every: 1, tell: 1.7, slide: 0.5, reach: 17, take: 5.6, lies: 3.2 }, look: 9, first: 15, warn: 1.3, lift: [1.5, 3.2, 21],
   smack: [{ tell: 1.85, lock: 0.8 /* how long before it falls it stops following: a roll, a leap, or a run along his arm */, fall: 0.2, self: 1, r: 4.8 }, { tell: 1.7, lock: 0.72, fall: 0.18, self: 1.45, r: 4.3, again: 1.15 }, { tell: 2.7, feel: 1.15, lock: 0.8, fall: 0.2, self: 1, r: 4.8 }], self: 370, hang: 7.5, nod: 0.5, idle: 12,
 };
 export function eyes(K) {
@@ -39,7 +39,7 @@ export function eyes(K) {
   const E = {
     TE, UPS, local, near, eyeAt, glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [0, 0, 0], lifts: 0, since: 0, dark: 0, light: null, sinceT: 0, hold: 0,
     begin() { Object.assign(this, { glow: null, open: [0, 0, 0], shut: [0, 0, 0], hurt: [0, 0, 0], stung: [0, 0, 0], far: [0, 0, 0], wide: [-99, -99, -99], lifts: 0, since: 0, dark: 0, sinceT: 0, hold: 0 }); this.build(); this.wipe(); },
-    end() { this.shade(0); this.glow = null; if (G.cam) G.cam.wide = 0; if (this.mesh) this.mesh.visible = false; if (this.chips) this.chips.visible = false; },
+    end() { LIT.uLead.value = 1; LIT.uOpen.value = 0; this.shade(0); this.glow = null; if (G.cam) G.cam.wide = 0; if (this.mesh) this.mesh.visible = false; if (this.chips) this.chips.visible = false; },
     /* can it be struck now */
     can: (e, i) => e.awake && !e.over && !e.out[i] && Him.awake[i] && E.shut[i] <= G.t && !e.brow[i] /* (his brow open, his eyes are shut: one thing at a time) */ && !(e.act && e.act.face === i && (e.act.name === 'smack' && e.act.t > 1.25 /* (the blow that is already on its way still tells) */ || e.act.name.startsWith('down') || e.act.name.startsWith('dark'))),
     /* the one thing that glows */
@@ -55,7 +55,7 @@ export function eyes(K) {
     },
     /* what he does next, if it is one of these */
     choose(f, e, P, n) {
-      const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { if (n !== 'head') return false; /* (one who hangs on an arm of his up here is shaken or slapped there, as anywhere on him) */ this.sinceT = 0; return e.slapped ? next(e, 'shrug', { face: i }) : this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
+      const i = e.face; if (n === 'head' || Grip.on && P.y > 60) { if (this.sinceT > TE.idle) { if (n !== 'head') return false; /* (one who hangs on an arm of his up here is shaken or slapped there, as anywhere on him) */ this.sinceT = 0; return e.slapped ? next(e, 'shrug', { face: i }) : this.smack(e, i, -1); } e.cool = 0.2; return true; } if (n === 'hips' && !W.on && e.sat > TE.scoop.waist) { const S = pair(i).sort((p, q) => HANDS[p].now.P.distanceToSquared(P) - HANDS[q].now.P.distanceToSquared(P)); if (S.length) { e.sat = 0; this.since = 0; return next(e, 'scoop', { k: S[0], face: i, first: !this.lifts, waist: true }); } } if (n) return false; const c = Walk.W.on ? _a.set(W.x, 0, W.z) : _a.set(0, 0, 0), l = Math.hypot(P.x - c.x, P.z - c.z), most = W.on ? W.two ? 92 : 86 : 100;
       if (this.lifts && this.since < TE.scoop.every || l > most || l < (W.on ? 24 : 38) || W.two && this.since < 2) { this.since++; return false; } if (W.on && Math.abs(angDelta(W.dir, Math.atan2(P.x - W.x, P.z - W.z))) > 1.1) return false;
       this.since = 0; const S = pair(i).sort((p, q) => HANDS[p].now.P.distanceToSquared(P) - HANDS[q].now.P.distanceToSquared(P)); return next(e, 'scoop', { k: S[0], face: i, first: !this.lifts });
     },
@@ -77,11 +77,11 @@ export function eyes(K) {
     /* an open hand, along the floor, to where you are */
     scoop(f, e, a, dt, at, P) {
       const T = TE.scoop, k = a.k, h = HANDS[k], cx = W.on ? W.x : 0, cz = W.on ? W.z : 0; W.still = true; if (at(0)) { own(k); h.lit = 0; h.weight = false; a.P = P.clone(); a.keep = -1; a.up = 1; hear('giant_lift', world(h.now.P, _a), 0.9, 0.4); hear('giant_hum', world(h.now.P, _a), 0.9, 0.6); }
-      const set = (back) => { const x = a.P.x - cx, z = a.P.z - cz, l = Math.hypot(x, z) || 1, m = clamp(l, 30, W.on ? W.two ? 82 : 74 : 86) - 1.6 - back; _d.set(x / l, 0, z / l); _a.set(cx + _d.x * m, 0, cz + _d.z * m); _a.y = (W.on ? Walk.floorAt(_a.x, _a.z) : a.g) + 1.3; };
+      const set = (back) => { const x = a.P.x - cx, z = a.P.z - cz, l = Math.hypot(x, z) || 1, m = clamp(l, a.waist ? 26 : 30, W.on ? W.two ? 82 : 74 : 86) - 1.6 - back; _d.set(x / l, 0, z / l); _a.set(cx + _d.x * m, 0, cz + _d.z * m); _a.y = (W.on ? Walk.floorAt(_a.x, _a.z) : a.g) + 1.3; };
       if (a.t < T.tell) { _b.subVectors(P, a.P).setY(0); const l = _b.length(); if (l > 1e-3) a.P.addScaledVector(_b, Math.min(l, 15 * dt) / l); a.g = floorOf(G.player); set(T.reach); if (at(0)) send(k, _a, _d, UP, T.tell * 0.85, { arc: 6, curl: 0.12 }); else { h.to.P.copy(_a); turned(_d, UP, h.to.q); } if (W.on) { if (!W.two) W.tilt = 0.5 + 0.3 * smooth(42, 70, Math.hypot(a.P.x - cx, a.P.z - cz)); } else leanTo(need(k, wristAt(k, _a, h.to.q, new V3())), 2.4); }
       if (at(T.tell)) { set(0); send(k, _a, _d, UP, T.slide, { curl: 0.12 }); if (!W.on) leanTo(need(k, wristAt(k, _a, h.to.q, new V3())), 4); hear('giant_drag', world(h.now.P, _a), 1.3, 0.6); G.cam.shake(0.25); }
       if (a.t > T.tell && a.t < T.tell + T.slide && G.fx && !G.noDraw) for (let j = 0; j < 4; j++) { world(h.now.P, _a); G.fx.soft.emit(_a.x + (Math.random() - 0.5) * 9, _a.y - 0.6, _a.z + (Math.random() - 0.5) * 9, 0, 1.5 + Math.random() * 2, 0, 1.3, 1, 0.34, 0.34, 0.35, 0.3, 0.4, 1.3, 1.4); }
-      if (at(T.tell + T.slide)) { inHand(k, P, _b); const d = Math.hypot(Math.max(0, Math.abs(_b.x) - 2.5), Math.max(0, Math.abs(_b.z - 2) - 3.5)), p = G.player; if (!p.dead && (d < (a.first ? 19 : TE.scoop.take) && (a.first || P.y < h.now.P.y + 5))) return next(e, 'caught', { k, face: a.face, up: 1, first: a.first }); h.lit = 1; h.weight = true; }
+      if (at(T.tell + T.slide)) { inHand(k, P, _b); const d = Math.hypot(Math.max(0, Math.abs(_b.x) - 2.5), Math.max(0, Math.abs(_b.z - 2) - 3.5)), p = G.player; if (!p.dead && (d < (a.first ? 19 : a.waist ? 10 : TE.scoop.take) && (a.first || P.y < h.now.P.y + 5))) return next(e, 'caught', { k, face: a.face, up: 1, first: a.first }); h.lit = 1; h.weight = true; }
       if (a.t > T.tell + T.slide) { if (mine(k)) a.on = (a.on || 0) + dt; if (a.on > 0.5) return next(e, 'caught', { k, face: a.face, up: 1 }); } if (a.t > T.tell + T.slide + T.lies) return done(f, e, k);
     },
     /* what is in his hand, lifted to his face. He looks at it. The eyes are before it */
@@ -179,8 +179,8 @@ export function eyes(K) {
   E.show = (dt, e) => {
     const a = e.act, sm = a && a.name === 'smack' && !e.over, v = E.H.uPalm.value; ARMS.forEach((A, k) => { const T = TE.smack[a && a.face >= 0 ? a.face : 0], L = sm ? a.n ? T.again : T.tell : 1, to = sm && a.k === k ? a.t < L + T.fall ? 0.22 + 1.25 * smooth(L * 0.25, L, a.t) ** 2 : 0 : 0, n = Him.no['ha' + A.n], x = damp(v[n], to, to > v[n] ? 12 : 3.5, dt); v[n] = v[Him.no['fi' + A.n]] = x < 0.004 ? 0 : x; });
     { const o = E.H.uHandAt.value; if (sm) { world(HANDS[a.k].now.P, _s); o.set(_s.x, _s.y, _s.z, v[Him.no['ha' + ARMS[a.k].n]] * 1.8); } else if (a && a.name === 'caught' && !e.over) { /* (and his own eyes light the face they are in) */ world(local(a.face, 0, TE.y - 1, TE.z + 7, _s), _s); if (o.w < 0.02) o.set(_s.x, _s.y, _s.z, 0.02); else { o.x = _s.x; o.y = _s.y; o.z = _s.z; } o.w = damp(o.w, 0.6 * E.open[a.face] ** 0.5, 3, dt); } else o.w = damp(o.w, 0, 4, dt); }
-    /* (the ways up him are out while one is before his face: one thing glows at a time, and it is the thing to hit) */ const there = !e.over && (sm || a && /^(caught|hang)$/.test(a.name)); E.H.uWays.value = damp(E.H.uWays.value, there ? 0 : 1, 3, dt); /* (and let through him as his hand closes on one: a finger that goes by took the eye with it, right up to one's back) */ const comes = !e.over && a && a.name === 'scoop' && a.t > TE.scoop.tell; Him.seen = there || !!comes;
-    E.H.uHole.value = damp(E.H.uHole.value, sm ? 2.7 : comes || a && /^(caught|hang)$/.test(a.name) ? 1.3 : 0, 6, dt);
+    /* (the ways up him are out while one is before his face: one thing glows at a time, and it is the thing to hit) */ const there = !e.over && (sm || a && /^(caught|hang)$/.test(a.name)); LIT.uLead.value = E.H.uWays.value = damp(E.H.uWays.value, there ? 0 : 1, 3, dt); /* (and let through him as his hand closes on one: a finger that goes by took the eye with it, right up to one's back) */ const comes = !e.over && a && a.name === 'scoop' && a.t > TE.scoop.tell; Him.seen = there || !!comes;
+    LIT.uOpen.value = E.H.uHole.value = damp(E.H.uHole.value, sm ? 2.7 : comes || a && /^(caught|hang)$/.test(a.name) ? 1.3 : 0, 6, dt);
   };
   const bits = []; let cracks = [];
   /* chips off him, at a place (his metres), out the way it looks */
