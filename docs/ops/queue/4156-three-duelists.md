@@ -1,7 +1,7 @@
 ---
 role: rules
 order: 25
-files: src/world/fieldkeep.js, src/world/duelcourt.js, src/world/deepwood.js
+files: src/world/fieldkeep.js, src/world/duelcourt.js, src/world/deepwood.js, src/game/jumps.js+
 from: his yes to the sword school, 31 Dec 2026, and his ask of 28 Dec (`docs/decisions.md`, "The bouts at the tiltyard")
 ---
 # Three Duelists at the ruined sword school
