@@ -29,7 +29,7 @@ sessions that built these are at the end of their context and are not woken. Sea
 | 19 | **The widow’s fire and the gargoyle.** The quest that gives the chase over Ironhaven’s roofs its reason, and puts the chase into the ordinary game | Play, from the approved page | `ironhaven-chase` | His B of 26 Dec: `docs/story/the-fire-on-the-tower.md`. Found by the audit (`audit-31-dec.md`): it stood on no list |
 | 20 | **An enemy at the end of its range goes home whole in about a second,** and a shot does not turn it round | Play | none yet | His A of 16 Dec (`leash-end`). Built only for one that cannot reach you: `actors/foes.js`, the `return` state set without `drawOff` |
 | 21 | **Enemies find their way round what stands before them,** everywhere | Systems | none yet | His A of 16 Dec (`lead-round`). Today only where a place names the way (`Zones[…].via`, `world/deckway.js`, `game/rimewall.js`) |
-| 22 | **The three Duelists at the sword court,** one at a time | Play | `duelcourt` | His note of 28 Dec. The court is built (4056) and empty; his card on it went up on 31 Dec, so wait for that |
+| 22 | **The three Duelists at the sword court,** one at a time | Play | `duelcourt` | His note of 28 Dec. The court is built (4056) and he passed it on 31 Dec: brief 4156 |
 
 ## Bigger, and decided
 - **The wide sea** (#3697 A): five waters, then eleven places in the order of `docs/regions/the-wide-sea.md`. One place a session, Places. The first two new pieces the pilot asks for could be these.

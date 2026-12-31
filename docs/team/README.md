@@ -1,6 +1,6 @@
 # The team
 
-**Approved by Michael on 31 December 2026** ("Approve this version"). **Nothing is switched on: that is his word, and he has not given it.** Until the producer is on, a chat does its work and says so at the top of the control room.
+**Approved by Michael on 31 December 2026** ("Approve this version"). **The producer is on from 1 January 2027, 10:05 pm his time, alone** ("I set up the producer alone for 1 January, 10 pm. The rest stay off"). **Every other role is off** until he says. Until the producer’s first run a chat does its work.
 
 | Role | What it does | Model, effort | Runs at most | Page |
 |---|---|---|---|---|
@@ -49,7 +49,7 @@ For the producer: `node tools/next.mjs producer`, then `docs/team/producer.md`. 
 
 | Role | Cron, UTC | His time (winter) | Needs besides Bash, Read, Write, Edit, Glob, Grep |
 |---|---|---|---|
-| producer | `0 4,13,18,23 * * *` | 7 am, noon, 5 pm, 10 pm | ArtifactData, Slack |
+| producer | `5 4,13,18,23 2-31 1 *` | 7:05 am, 12:05, 5:05 and 10:05 pm | ArtifactData, Slack |
 | places | `10 14,0 * * *` | 8:10 am, 6:10 pm | |
 | people | `40 14,0 * * *` | 8:40 am, 6:40 pm | |
 | rules | `10 15,1 * * *` | 9:10 am, 7:10 pm | |
@@ -59,7 +59,7 @@ For the producer: `node tools/next.mjs producer`, then `docs/team/producer.md`. 
 | writers | `40 19 * * 1,3,5` | 1:40 pm, Monday, Wednesday, Friday | Agent |
 | critic | `0 11 * * *` | 5 am | |
 
-Model and effort are set on the routine's own page. It must be allowed to push to branches that begin with `auto/`. **The four paused routines hold the old prompts: each gets the text above before it is ever switched on again,** and none is switched on beside the role that takes its place. In March the clocks change and the crons do not.
+The model is set when the routine is made; **effort only by hand, on the routine's own page.** Five minutes past the hour, because the week's usage resets on the hour and a run that starts before it fails at once. **The producer's dates (`2-31 1`) are how it was made to wait for the reset, and they end on 31 January:** once its first runs are good, give it `CRON_TZ=America/Chicago 5 7,12,17,22 * * *`, the same hours with no end, which also keeps his time when the clocks change. **The four paused routines hold the old prompts: each gets the text above before it is ever switched on again,** and none is switched on beside the role that takes its place. A cron with no `CRON_TZ` slips an hour in March.
 
 **The order I would take:** the producer first, alone, for a day; then the three designers; then the Sonnet three, whose first pieces are the trial; the writers and the critic when the desk is clear.
 
