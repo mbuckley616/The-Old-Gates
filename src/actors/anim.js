@@ -496,7 +496,7 @@ export class HumanAnim {
     else if (s.breath > 0 && mode === 'move' && !s.block && !passing) {
       const k = 1 - s.breath, q = s.stay && s.stay.key, w = (q ? 1 : smooth(0.12, 0.42, k)) * (1 - smooth(0.74, 0.98, k)) * (1 - (q ? 0.3 : 0.55) * run), full = smooth(0.2, 0.5, k) * (1 - smooth(0.52, 0.78, k)) * (1 - 0.5 * run);
       if (q) {
-        const o = q[2] > 1.35 && !staff ? smooth(0.32, 0.6, k) : 0; P.rw = Math.max(P.rw, w);
+        const o = q[2] > 1.45 ? smooth(0.32, 0.6, k) : 0; P.rw = Math.max(P.rw, w);
         P.rh.lerp(_fd.set(lerp(q[1], 0.4, o), lerp(q[2] - 0.05 * smooth(0.1, 0.6, k), 0.84, o), lerp(q[3], 0, o)), w); P.rd.lerp(_fd.set(lerp(q[4], 0.34, o), lerp(q[5], -0.52, o), lerp(q[6], -0.78, o)), w);
         P.twist = lerp(P.twist, q[7], w * (1 - o)); P.lean += q[8] * w; P.crouch += (q[9] + 0.05) * w;
         if (s.stay.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, s.stay.grip / P.rd.length()); }
