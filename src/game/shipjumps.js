@@ -44,7 +44,7 @@ Object.assign(START, {
 /* dressed for the thing in the ice (actors/icebound.js; Session 3840): `at`, how far on the fight is */
 const icefight = (at) => () => { for (const id of ['steel_sword', 'iron_shield', 'studded_coat', 'steel_greatsword', 'steel_axe', 'war_bow', 'steel_staff']) give(id, 1, true); give('arrow', 120, true); equip('steel_sword'); equip('iron_shield'); equip('studded_coat'); Object.assign(S.c.skills, { blade: [40, 0], blunt: [40, 0], bow: [40, 0], arcana: [40, 0], guard: [28, 0], acrobatics: [26, 0], athletics: [26, 0] }); S.c.level = 9; S.c.bonus.hp = 60; S.c.bonus.stam = 25; setFlag('icebound', at); };
 /* a traveller of level nine or so, for the fog (world/fogtie.js; Session 3851). `after`: with the chest behind them, and what was in it in their hand */
-const fogkit = (after) => () => { icefight(undefined)(); setFlag('icebound', undefined); if (after) { S.w.taken['chest:sea-fog-last'] = true; give('cast_off', 1, true); equip('cast_off'); } };
+const fogkit = (after) => () => { icefight(undefined)(); setFlag('icebound', false); if (after) { S.w.taken['chest:sea-fog-last'] = true; give('cast_off', 1, true); equip('cast_off'); } };
 const seaJumps = ({ seasoned }) => {
   const row = (kind, made, o) => { const q = START[kind], sea = !Array.isArray(q), [x, z, yaw] = sea ? [...(q.on || [0, 0]), q.yaw] : q, b = SHIP.helm[2] + 0.74, go = sea ? q.v * 1.5 : 0;
     return { zone: sea ? 'sea' : 'vale', far: true, at: [x + (b - go) * Math.sin(yaw), z + (b - go) * Math.cos(yaw), yaw] /* (at the wheel of a ship under way: where she will have carried him in a second and a half, when the `links` suite looks) */, y: SHIP.quarter + 0.02, ...o,

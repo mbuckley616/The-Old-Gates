@@ -95,6 +95,7 @@ import { lay } from './coast-kit.js';
      so that one steps up onto a flight from beside it (Session 3748). Lit windows,
      and the shutters that close at dusk, are drawn by the hour and cost nothing. Nothing outside this region may import this
      file (world/far.js) */
+import { drain } from '../core/util.js';
 import { quarterSteps, standing, watchQuarters } from './coast-kit-quarter.js';
 import { plan } from './coast-kit-house.js';
 
