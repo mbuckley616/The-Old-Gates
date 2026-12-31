@@ -1004,11 +1004,15 @@ const FM = curve([[0, 0, 0], [0.9, -0.03, 0.12], [0.98, -0.02, 0.11], [1.06, 0.0
 const FW = curve([[0, 0, 0], [0.9, 0.02, 0.12], [0.98, 0.03, 0.12], [1.06, 0.06, 0.08], [1.12, 0.09, 0.09], [1.2, 0.13, 0.1], [1.28, 0.18, 0.12], [1.36, 0.2, 0.12], [1.43, 0.2, 0.1], [1.48, 0.17, 0.07], [1.515, 0.08, 0.04], [1.55, 0, 0], [2.4, 0, 0]]);   /* a woman's */
 const LM = curve([[-0.1, 0.05, 0.03], [0.07, 0.05, 0.03], [0.14, 0.08, 0.08], [0.22, 0.2, 0.24], [0.33, 0.32, 0.36], [0.42, 0.25, 0.24], [0.5, 0.13, 0.13], [0.58, 0.18, 0.18], [0.7, 0.28, 0.3], [0.8, 0.24, 0.28], [0.88, 0.12, 0.2], [0.95, 0.05, 0.16], [2.4, 0.05, 0.16]]);
 const AM = curve([[0.8, 0.05], [0.9, 0.04], [0.98, 0.09], [1.06, 0.16], [1.11, 0.15], [1.165, 0.08], [1.21, 0.2], [1.28, 0.36], [1.34, 0.32], [1.41, 0.3], [1.46, 0.14], [1.5, 0.04], [2.4, 0]]);
+/* His hips (Session 4116; Michael on the sheet of it: "the Markmen get narrower hips"). A thick thigh on a wide seat made an hourglass of a narrow waist. From under the belt to above the knee he is brought in
+   again, at his sides and a little behind, so that he comes down from the shoulders in one line and stands on straight legs: [height, how much narrower, how much less deep]. A woman of the Mark by a third of it */
+const HIPM = curve([[0, 0, 0], [0.5, 0, 0], [0.58, 0.05, 0], [0.64, 0.1, 0], [0.7, 0.165, 0.02], [0.76, 0.235, 0.05], [0.85, 0.24, 0.07], [0.91, 0.19, 0.075], [0.96, 0.13, 0.07], [1.02, 0.05, 0.05], [1.07, 0, 0], [1.12, 0, 0], [2.4, 0, 0]]);
 export function massed(m, s) {
-  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1) * SHW, lx = 0.095, T = wo ? FW : FM, A = shareOf(m, /^(arm|fore|hand|fin|thumb)/), gown = s.skirt === 'long';
+  const q = s.mass, wo = s.woman ? 1 : 0, ax = 0.2 * s.shoulders * (s.span || 1) * SHW, lx = 0.095, T = wo ? FW : FM, hip = s.child ? 0 : Math.min(1, q / 0.5) * (wo ? 0.33 : 1), A = shareOf(m, /^(arm|fore|hand|fin|thumb)/), gown = s.skirt === 'long';
   return shifted(m, ([x, y, z], i) => {
     const a = A[i], sx = x < 0 ? -1 : 1, X = Math.abs(x), t = T(y); let bx = X * (1 + q * t[1]), bz = z * (1 + q * t[2]);
     if (y < 0.98) { const l = gown ? [0, 0.2, 0.2] : LM(y), f = sm(0.98, 0.86, y), o = lx * (1 + 0.2 * q); bx = lerp(bx, Math.max(Math.min(X, 0.004), o + (X - lx) * (1 + q * l[1])), f); bz = lerp(bz, z * (1 + q * l[2]), f); }   /* (a gown hangs by one measure from the hip to its hem) */
+    if (hip && y < 1.12) { const h = HIPM(gown ? Math.max(y, 0.88) : y); bx *= 1 - hip * h[1]; bz *= 1 - hip * h[2]; }
     if (a > 0) { const g = 1 + q * AM(y)[1], up = sm(1.36, 1.46, y); bx = lerp(bx, ax + (X - ax) * g, a * (1 - 0.4 * up)); bz = lerp(bz, z * g, a * (1 - 0.4 * up)); }
     return [sx * bx, y, bz];
   });
