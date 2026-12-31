@@ -311,6 +311,8 @@ export class Player extends Actor {
     else if (ends(d) && !this.further(d)) { share = 1; this.links = 0; }
     else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = this.further(d) || d.next; this.linkOf = this.hand; }
     this.rested = secs * share; this.owe = G.t + this.rested;
+    /* the last stroke is held through the breath it owes: the key it ends in, before the one that brings the weapon back to where it is carried (actors/anim.js; the look only; Session 4120) */
+    this.stay = a.stay = share === 1 && !d.shot ? { key: d.keys[d.keys.length - 2], grip: d.two ? d.grip || 0.16 : 0 } : null;
   }
   /* the blow that follows this one for a hand that has learnt a longer chain (LONGER, game/moves.js; Session 4077), or null */
   further(d) { const L = LONGER[this.hand.name]; return L && d.name === L.after && S3640.w?.flags.longer && S3640.c.skills[L.skill][0] >= L.at ? L.blow : null; }
@@ -321,12 +323,20 @@ export class Player extends Actor {
   get breath() { return this.links || this.mode !== 'move' || !(this.rested > 0.8 * (END[this.hand.name] ?? END.other)) ? 0 : clamp((this.owe - G.t) / this.rested, 0, 1); }
   // how much of a blow's step is taken: as much as brings its bearer to the weapon's distance from the foe, and no nearer
   skinOf(t) { return G.Skin.near(t, _a.set(this.pos.x, this.pos.y + 1.15, this.pos.z), this.yawTo(t), _b); }
-  stepK(t, def) {
+  stepK(t, def) { return clamp(this.roomTo(t) / def.lunge[2], 0.08, 1); }
+  /* and that in metres */
+  roomTo(t) {
     const near = this.hand.near || 1.05, d = this.dist(t) - girth(t);
     /* and where a great creature's skin, along the way of the blow, is well within its circle, as far as the skin (actors/drawnbody.js; Session 4082). Never less than the
        circle asks, or a paw held out stops it short; nor for a hand's breadth, or it goes in under what throws one off who stands too near */
-    if (G.Skin && !t.onSkin && G.Skin.of(t)) { const q = this.skinOf(t); if (q !== null && q - d > SKIN.past) return clamp((q + SKIN.into - near) / def.lunge[2], 0.08, 1); }
-    return clamp((d - near) / def.lunge[2], 0.08, 1);
+    if (G.Skin && !t.onSkin && G.Skin.of(t)) { const q = this.skinOf(t); if (q !== null && q - d > SKIN.past) return q + SKIN.into - near; }
+    return d - near;
+  }
+  /* the charge of a held blow (`rush`, game/moves.js; Session 4120): up to its pace as the weapon is back, and eased out of it before its end or before whoever it is aimed at. What it has
+     covered is counted (`a.run`), so that neither the frame's length nor how long the button is held can carry it past its end; an edge stops it as it stops a step (`brink`) */
+  rush(a, dt) {
+    const [far, pace] = a.def.rush, t = this.target || (a.aim && !a.aim.dead ? a.aim : a.aim = this.assist(this.yaw)), left = Math.max(0, Math.min(far - (a.run || 0), t ? this.roomTo(t) : far));
+    a.pace = Math.min(damp(a.pace || 0, Math.min(pace * (this.wet > 0.45 ? 0.5 : 1), left * 14), 24, dt), left / Math.max(dt, 1e-4)); a.run = (a.run || 0) + a.pace * dt; this.vel.x = this.fx * a.pace; this.vel.z = this.fz * a.pace;
   }
   /* how far a blow is bent down to what it is aimed at, 0 to 1, where that is hide lying low before one: a sword at the breast went over the wreck's crab and a dagger
      over that again (Session 4067). The body is drawn bending to it (actors/anim.js), and it is the drawn blade that strikes */
@@ -593,6 +603,7 @@ export class Player extends Actor {
         /* a blow in the air (AIR): it is held up until the ground is a blade's time off, and comes down as the feet do */
         if (d.air) { if (!a.down && (this.grounded || this.landsIn(d.lead))) a.down = true; a.rate = !a.down && a.t >= d.fall ? 0 : 1; /* and the leap's finds its mark as it flies, if it had none when it was begun */ if (d.air === 'leap' && !this.grounded && !(a.aim && !a.aim.dead)) a.aim = this.target || this.assist(this.yaw, AIR.leap.seek); }
         const vx = this.vel.x, vz = this.vel.z, t0 = a.t, alive = this.runMove(dt);
+        if (d.rush && !a.released && alive && a.held > 0) this.rush(a, dt);
         if (!a.paid && a.t >= Math.min(d.hit ? d.hit[1] : d.loose || 99, d.chain || 99)) this.owes(a);
         /* and a blow's own step never carries the feet off a height (BRINK; the critic, 23 and 24 Dec: a tap of attack and
            then of heavy on the watchtower's top walked a player off it, eleven metres and 37 health). The step is cut
@@ -697,7 +708,7 @@ export class Player extends Actor {
     s.tread = !swim && afloat && s.mode === 'move' && this.mode === 'move' && !this.act && !this.block && (!this.armed || !!G.waterfight) && !this.pose; if (s.tread) s.mode = 'swim';
     if (swim) { s.mode = 'swim'; this.strokeT = (this.strokeT || 0) + dt * (sprint ? 1.4 : 1); if (this.strokeT >= SWIM.stroke) { this.strokeT -= SWIM.stroke; say('step_water', this.pos, 0.5); } } else this.strokeT = SWIM.stroke * 0.6;
     s.strike = G.waterfight ? G.waterfight.pose(this, dt) : null; if (s.strike && this.mode === 'move' && s.mode === 'swim') { s.tread = true; }   /* (Session 3920) */
-    s.breath = this.breath; s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.easy = G.opening ? this.atEase || 0 : 0; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
+    s.breath = this.breath; s.stay = this.stay; s.u = this.u; s.armed = this.armed; s.block = this.block; s.action = this.act; s.fall = this.fallDir; s.easy = G.opening ? this.atEase || 0 : 0; s.gesture = man ? 'mantle' : this.pose || null /* `pose`: hands asked for by a scene (game/feast.js, Session 3431) */; s.reach = man ? this.man.y + (this.u < 0.78 ? this.man.rise || 0 : 0) - this.pos.y : 0; s.climb = (man ? this.man.way : this.mode === 'ride' ? this.hung : null) || null; s.climbOn = man && !!this.man.on; s.lip = man ? this.man.lip || null : null; s.deck = man ? this.boarding || this.deck || null : null; /* what is climbed, for the body to be laid on (actors/climb.js; Session 3905) */ s.sneak = this.sneak && this.mode !== 'mantle';
     /* the great jump's body (LEAP; how it looks is actors/anim.js's): how full a charge being gathered is, and how great a leap under way */
     s.gather = this.charge >= 0 && this.chargeT > LEAP.tap && this.mode !== 'mantle' ? 0.1 + 0.9 * this.charge / LEAP.most : 0; s.leap = this.leaping && !this.grounded && !this.stilled ? Math.max(this.leapK, 0.05) : 0;
     /* and the wind's run's (SWIFT): how much of it is under the feet */

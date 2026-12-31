@@ -464,7 +464,7 @@ export class HumanAnim {
     else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
     if (s.action) {
       const A = s.action;
-      sampleMove(A.keys, A.t, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;
+      sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean; P.crouch += this.out.crouch; snap = A.snap || 30;
       if (A.low) { const k = A.low * smooth(0.02, 0.14, A.t); P.rh.y -= 0.34 * k; P.rh.z -= 0.05 * k; P.rd.y -= 0.42 * k; P.lean += 0.3 * k; P.crouch += 0.14 * k; }   /* bent down to what lies low before it (`lowAt`, actors/player.js; Session 4067) */
       if (A.two && A.def && A.def.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, A.def.grip / P.rd.length()); }
       else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
@@ -489,12 +489,16 @@ export class HumanAnim {
     /* its blow turned: for as long as the answer may be taken the weapon is thrown up and wide of the body, the other
        arm out for its balance, and it is rocked back with its chest bared (Session 3203). The look only */
     else if (s.open && mode === 'move') { P.rw = 1; P.rh.set(0.68, 1.4, 0.14); P.rd.set(0.55, 0.75, 0.35); P.lw = 0.85; P.lh.set(-0.52, 0.98, 0.04); P.twist = -0.4; P.lean -= 0.22; P.crouch += 0.1; snap = 20; }
-    /* the breath after a chain (END, game/moves.js; Session 4077): `s.breath` is what is left of it, 1 to 0. The weapon is let down and back to the side, the chest fills and
-       the shoulders rise with it and drop, and it comes up to where it is carried a moment before the next blow may begin: so it can be seen when that is.
+    /* the breath after a chain (END, game/moves.js; Session 4077): `s.breath` is what is left of it, 1 to 0. The last stroke is held where it ended (`s.stay`; Session 4120), sinking a little, the chest
+       fills over it and drops, and the weapon comes up to where it is carried as the next blow may begin: so it can be seen when that is. One who casts lets the staff or the wand down.
        On the move there is less of it. The look only */
     else if (s.breath > 0 && mode === 'move' && !s.block && !passing) {
-      const k = 1 - s.breath, w = smooth(0.12, 0.42, k) * (1 - smooth(0.74, 0.98, k)) * (1 - 0.55 * run), full = smooth(0.2, 0.5, k) * (1 - smooth(0.52, 0.78, k)) * (1 - 0.5 * run);
-      if (staff || bow) { P.rh.y -= 0.05 * w; }
+      const k = 1 - s.breath, q = s.stay && s.stay.key, w = (q ? 1 : smooth(0.12, 0.42, k)) * (1 - smooth(0.74, 0.98, k)) * (1 - (q ? 0.3 : 0.55) * run), full = smooth(0.2, 0.5, k) * (1 - smooth(0.52, 0.78, k)) * (1 - 0.5 * run);
+      if (q) {
+        P.rw = Math.max(P.rw, w); P.rh.lerp(_fd.set(q[1], q[2] - 0.05 * smooth(0.1, 0.6, k), q[3]), w); P.rd.lerp(_fd.set(q[4], q[5], q[6]), w); P.twist = lerp(P.twist, q[7], w); P.lean += (q[8] - 0.07) * w; P.crouch += q[9] * w;
+        if (s.stay.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, s.stay.grip / P.rd.length()); }
+      }
+      else if (staff || bow) { P.rh.y -= 0.05 * w; }
       else if (great) { P.rh.lerp(_fd.set(0.24, 0.86, -0.24), w); P.rd.lerp(_fd.set(-0.16, -0.5, -0.85), w); P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, -0.2 / P.rd.length()); }
       else { P.rw = Math.max(P.rw, w); P.rh.lerp(_fd.set(0.4, 0.84, 0.0), w); P.rd.lerp(_fd.set(0.34, -0.52, -0.78), w); }
       P.lean += 0.07 * w - 0.17 * full; P.crouch += 0.05 * w * (1 - full); P.head += 0.1 * full - 0.12 * w * (1 - full); snap = Math.min(snap, 16);
