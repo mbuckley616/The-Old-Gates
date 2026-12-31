@@ -56,6 +56,35 @@
     },
     {
      "label": "I’ll mind my feet.",
+     "to": "mind",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "mind": {
+   "say": [
+    {
+     "when": "",
+     "text": "Mind your feet."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What is that out there?",
+     "to": "blade",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "What do you make here?",
+     "to": "work",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "That’s all.",
      "to": null,
      "when": "",
      "does": []
@@ -333,6 +362,12 @@
      "label": "Who’s in the ring?",
      "to": "who",
      "when": "once you know about the ring",
+     "does": []
+    },
+    {
+     "label": "What is that out there?",
+     "to": "blade",
+     "when": "",
      "does": []
     },
     {
