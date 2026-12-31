@@ -22,6 +22,12 @@ const NECK = 0.25;
    both. Nothing of yours lands on him, nor his on you */
 export const targets = (att) => (att.team === 'player' || att.team === 'ally' ? G.foes : !G.player ? [] : G.crown && G.crown.length ? [G.player, ...(G.ally ? [G.ally] : []), ...G.crown] /* and the Crown's soldiers afield (actors/crown.js; Session 3515) */ : G.ally ? [G.player, G.ally] : [G.player]);
 
+/* does the blade go into the skin of it: asked at five steps of the way, and where into `_p` */
+const INTO = 0, NEAR = 0.42, LATER = 0.06;   /* (INTO: nothing round the skin. With 0.15 m a blade's point counted in the air beside the Faolchú, who has 0.16 of his own) */
+function skinned(o, b0, t0, b1, t1) {
+  for (let s = 1; s <= 5; s++) for (let k = 0; k <= 7; k++) { _p.lerpVectors(b0, b1, s / 5); _q.lerpVectors(t0, t1, s / 5); _p.lerp(_q, k / 7); if (G.Skin.at(o, _p.x, _p.y, _p.z, INTO)) return true; } return false;
+}
+
 // called each frame of a move's hit window, after the bodies are posed
 export function sweep(att, a) {
   const d = a.def, list = targets(att);
@@ -43,17 +49,22 @@ export function sweep(att, a) {
   if (!a.has) { a.pb.copy(_b); a.pt.copy(_t); a.has = true; }
   for (const o of list) {
     if (o.dead || a.hit.has(o) || o.zone !== att.zone) continue;
-    if (o.swept) { if (o.swept(att, a.pb, a.pt, _b, _t, _p)) { a.hit.add(o); strike(att, o, d, a, _p.clone()); } continue; }   /* a body of many parts says itself what a blade touched (actors/colossus.js; Session 3593) */
+    const skin = G.Skin && G.Skin.of(o) ? G.Skin : null;   /* one whose body is asked as it is drawn (actors/drawnbody.js; Session 4082) */
+    if (o.swept) { if (o.swept(att, a.pb, a.pt, _b, _t, _p)) { a.hit.add(o); strike(att, o, d, a, _p.clone()); } else if (skin) {
+        /* what of it has no name: told a moment after, for the blade may yet come to what has one in the same swing */
+        let g = a.graze; if ((!g || g.o !== o) && skinned(o, a.pb, a.pt, _b, _t)) g = a.graze = { o, p: _p.clone(), t: a.t };
+        if (g && g.o === o && (a.t - g.t > LATER || a.t + (G.dt || 0) * (a.rate || 1) >= d.hit[1])) { if (o.grazed) o.grazed(g.p); a.graze = null; a.hit.add(o); strike(att, o, d, a, g.p); }
+      } continue; }   /* a body of many parts says itself what a blade touched (actors/colossus.js; Session 3593) */
     const rr = o.radius + 0.2 + (d.fat || 0), y0 = o.pos.y - 0.25, y1 = o.pos.y + Math.max(o.height, 1.5) + 0.25;
     /* a beast is longer than it is wide. Its body is counted as a circle about its middle, and its head stands out a
        third of a metre before that circle: a blow seen to pass through a wolf's head counted for nothing (his note of
        9 Dec on the axe and the mace). So the head counts as well, at the height the head is, and no higher */
     const nose = o.nose ? o.nose * o.scale + 0.05 - NECK : 0, yn = o.pos.y + o.height, ox = nose ? o.fx : 0, oz = nose ? o.fz : 0;
-    let hit = false;
+    let hit = !!skin && skinned(o, a.pb, a.pt, _b, _t);
     for (let s = 1; s <= 3 && !hit; s++) for (let k = 0; k <= 5; k++) {
       const u = s / 3, w = k / 5;
       _p.lerpVectors(a.pb, _b, u); _q.lerpVectors(a.pt, _t, u); _p.lerp(_q, w);
-      if (_p.y < y0 || _p.y > y1) continue;
+      if (_p.y < y0 || _p.y > y1 || (skin && !skin.at(o, _p.x, _p.y, _p.z, NEAR) && !(o.also && o.also(_p.x, _p.y, _p.z, 0.15)))) continue;   /* (its circle still counts, but no further off its skin than this) */
       const dx = _p.x - o.pos.x, dz = _p.z - o.pos.z;
       if (dx * dx + dz * dz <= rr * rr || (o.also && o.also(_p.x, _p.y, _p.z, 0.15)) /* a part the hand has chosen, that stands out from it (actors/lockon.js; Session 3857) */) { hit = true; break; }
       if (nose && _p.y <= yn) { const al = clamp(dx * ox + dz * oz, 0, nose), ex = dx - ox * al, ez = dz - oz * al; if (ex * ex + ez * ez <= NECK * NECK) { hit = true; break; } }

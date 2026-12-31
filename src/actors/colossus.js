@@ -523,6 +523,7 @@ export function attachColossus(f, T, o) {
   f.centre = (out) => (bared(f) ? out.copy(f.anim.core) : f.anim.bare > 0.4 ? out.copy(f.rig.by['knee' + (f.act && f.act.side < 0 ? 'L' : 'R')].pos) : out.setFromMatrixPosition(f.anim.F.m.chest));
   /* a point, and a blade: whether they touch it, and what (game/shots.js, fx/fx.js, game/play.js; game/combat.js). A blade
      swung with the light in its reach goes for the light, whatever stone it goes by on the way */
+  f.grazed = (p) => { f.co.part = 'stone'; f.co.partT = G.t; f.co.hx = p.x; f.co.hy = p.y; f.co.hz = p.z; };
   f.within = (x, y, z, pad = 0) => { const p = touch(f, x, y, z, pad); if (p) { f.co.part = p; f.co.partT = G.t; f.co.hx = x; f.co.hy = y; f.co.hz = z; } return !!p; };
   f.swept = (att, b0, t0, b1, t1, out) => {
     let best = null; const c = f.anim.core, lit = bared(f) && Math.hypot(c.x - att.pos.x, c.z - att.pos.z) < 2.6 && Math.abs(c.y - att.pos.y - 1.1) < 1.7;
