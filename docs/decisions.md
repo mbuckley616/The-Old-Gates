@@ -6,6 +6,12 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 
 ## Answered
 
+### The new pieces he has tried, and two sheets (31 Dec 2026, 06:00 to 15:20 UTC; taps and notes on the control room, and in chat; recorded by the lead, Session 4129)
+- **The Markmen as athletes** (4116) and **the marks on the ice** (4121), each on a sheet: land both, the Markmen only, or the ice guide only. **Michael** (in chat): "Land both".
+- **The cliff stair stands off the walkway** (4117, `cliffstair-gap`; 06:04): passed, with a note. **Michael:** "Not exactly what I had in mind. Now the player has to walk through the supporting beams. I imagined the stair would stay as it was before, but we would extend the platform to have more space to walk on." To Session 4130.
+- **The launch** (4124, `coast-launch`; 14:06): not right. **Michael:** "Don’t like this. The quest step should be to talk to Renaud, who offers these as dialogs in his conversation with you. Because I don’t see the setup prior to this step in the quest, it’s not clear how you get to this point, but I don’t see why we’d have random callouts when we can just serve this through our regular dialog mechanism / chatting with this NPC." To Session 4131.
+- **Passed, no note:** 4077's fourth blow, 4078's great weapons, 4082's reach, 4085's roofs, 4090's trade, 4102's peoples, 4119's skating.
+
 ### The sprint and the wider sea (30 Dec 2026, 20:19 and 20:20 UTC; taps on the control room, no notes)
 - **The sprint, made again** (4094, `run-sprint`, `run-wind`). Asked which he likes best, driving, light or heavy; the card said that the game uses "driving" unless he picks another. **Michael:** passed, no style named. Driving stays.
 - **The islands are twice as far apart** (4097, `sea-middle`, `sea-leave`). Asked whether it feels like a real journey or just long. **Michael:** passed.
