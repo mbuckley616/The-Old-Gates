@@ -23,7 +23,7 @@ export const CLIFFSTAIR = {
   id: 'cliffstair', reach: 3,
   x0: 834, x1: 850, g0: 820.4, g1: 836.4, turn: 2.4, gap: [825.2, 827.6],
   foot: [833.0, -406.6], lip: [819.2, -433.4],
-  splay: 1,   /* the fifth flight's foot is set this far out from the rock (its head stays): laid by the rock, it came down across the gallery and its rail knocked whoever landed the jump there back off (Session 4117; his note) */
+  deep: 2.65,   /* how far out the gallery's planks reach from the rock edge: the fifth flight's rail stands a metre out from the rock at its foot, and this leaves about a metre and a half to walk beside it (Session 4130; his note) */
   wide: 1.1, run: 16, rise: 0.2,
   hut: { x: 830, z: -447.6, hx: 1.9, hz: 1.6, wall: 0.55, h: 2.3 },
   beacon: [843, -434.5], hoist: [815.6, -432.2],
@@ -50,13 +50,13 @@ export function stairPlan() {
      the rock where it is, on the inner track at the foot and the outer at the head, so that two flights meet a landing side
      by side; the flight is the straight line that gives every tread at least that. `dir` its way in plan, `v` across it,
      away from the rock; `yaw` what turns a tread to it; each tread's `x`, `z` the inner edge at its middle */
-  const flight = (k, xa, s, ya, from, to, out = 0) => {
+  const flight = (k, xa, s, ya, from, to) => {
     const need = []; for (let i = 0; i < n; i++) { const x = xa + s * (i + 0.5) * run, y = ya + (i + 1) * rise; need.push(edgeZ(x, y) + 0.05 + 1.2 * (i + 0.5) / n); }
     /* and it leaves its landing from the inner track and comes to the next on the outer, wherever the rock pushes those out */
     /* (its slant is its own treads', so that pushing it out at a landing does not turn it, and so push the next one further) */
-    const d = (i) => (i + 0.5) * run, lay_b = (need[n - 1] - need[0]) / (d(n - 1) - d(0)), b = lay_b - out / P.run;
+    const d = (i) => (i + 0.5) * run, b = (need[n - 1] - need[0]) / (d(n - 1) - d(0));
     if (from) need[0] = Math.max(need[0], from.z + 0.05); if (to && to.k !== 7) need[n - 1] = Math.max(need[n - 1], to.z + 1.25);
-    let a = -1e9; for (let i = 0; i < n; i++) a = Math.max(a, need[i] - lay_b * d(i)); a += out;
+    let a = -1e9; for (let i = 0; i < n; i++) a = Math.max(a, need[i] - b * d(i));
     const T = []; for (let i = 0; i < n; i++) T.push({ x: xa + s * d(i), y: ya + (i + 1) * rise, z: a + b * d(i) });
     const l = Math.hypot(1, b), dir = [s / l, b / l], v = s > 0 ? [-b / l, 1 / l] : [b / l, 1 / l];
     const f = { k, xa, xb: xa + s * P.run, s, ya, yb: ya + h, T, W, dir, v, yaw: Math.atan2(-dir[1], dir[0]), step: run * l }; flights.push(f); return f;
@@ -70,19 +70,22 @@ export function stairPlan() {
   const g = { y: L4.y, xa: P.g0, xb: P.x0 - P.turn, z: -1e9 }; for (let x = g.xa; x <= g.xb; x += 0.8) g.z = Math.max(g.z, edgeZ(x, g.y)); g.z += 0.05;
   /* laid again until it settles: a flight that leaves a landing may be pushed out by the rock further than the landing is, and the one
      that arrives must then come to it further out again, beside it */
-  const lay = (out) => { flights.length = 0; flight(1, P.x0, 1, y0, null, L1); flight(2, P.x1, -1, L1.y, L1, L2); flight(3, P.x0, 1, L2.y, L2, L3); flight(4, P.x1, -1, L3.y, L3, L4); flight(5, P.g0, 1, L5.y, L5, L6, out); flight(6, P.g1, -1, L6.y, L6, L7); };
+  const lay = () => { flights.length = 0; flight(1, P.x0, 1, y0, null, L1); flight(2, P.x1, -1, L1.y, L1, L2); flight(3, P.x0, 1, L2.y, L2, L3); flight(4, P.x1, -1, L3.y, L3, L4); flight(5, P.g0, 1, L5.y, L5, L6); flight(6, P.g1, -1, L6.y, L6, L7); };
   for (let pass = 0, was = ''; pass < 24; pass++) {
     lay(); const F = flights, now = landings.map((L) => L.z.toFixed(3)).join() + g.z.toFixed(3); if (now === was) break; was = now;   /* until nothing moves: each landing waits on the flight above it */
     for (const [L, D] of [[L1, F[1]], [L2, F[2]], [L3, F[3]], [L5, F[4]], [L6, F[5]]]) L.z = Math.max(L.z, D.T[0].z - 0.05);
     L4.z = Math.max(L4.z, g.z - 0.05); L5.z = Math.max(L5.z, g.z - 0.05); g.z = Math.max(g.z, L4.z + 0.05, L5.z + 0.05);
   }
-  lay(P.splay);   /* the fifth flight's foot is moved out only now, so that no landing is drawn out after it */
+  lay();
   /* each landing reaches out to the inner edges of what arrives and leaves, and as far south as the one that arrives needs */
   const F = flights, ends = [[F[0], F[1]], [F[1], F[2]], [F[2], F[3]], [F[3], g], [g, F[4]], [F[4], F[5]], [F[5], null]];
   landings.forEach((L, i) => {
     const [A, D] = ends[i], za = A.T ? A.T[n - 1].z : A.z, zd = D ? (D.T ? D.T[0].z : D.z) : za;
     L.z = Math.max(L.z, Math.min(za, zd)); L.d = Math.max(2.3, Math.max(za, zd) + W - L.z + 0.05);
   });
+  /* the landings at the gallery's two ends reach a little further out than its planks (Session 4130): the way past the fifth flight's rail is open from one to the other, and the
+     end of a landing's rail stands clear of one walking the gallery's edge, whom it turned off the planks */
+  for (const L of [L4, L5]) L.d = Math.max(L.d, g.z + P.deep + 0.45 - L.z);
   /* the top landing runs on north over the lip's rounded rock to where the ledge's grass is as high as it */
   { const L = landings[6], zb = L.z + L.d; let m = 1e9; for (let x = L.xa; x <= L.xb + 0.01; x += 0.6) m = Math.min(m, faceZ(x, top - 0.15)); L.z = Math.min(L.z, m - 0.3); L.d = zb - L.z; }
   PLAN = { y0, top, h, n, rise, run, flights, landings, gallery: g };
@@ -144,7 +147,8 @@ export function buildCliffStair(scene) {
       const t = T[i];
       if (!bare(i) && !gone(i)) { const [x, z] = Q(t, W / 2); wood(R() < 0.25 ? GREYW : WOOD); bx(x, t.y - 0.04, z, hs - 0.02, 0.04, W / 2 - 0.02, f.yaw + R.range(-0.02, 0.02)); }
       else if (!bare(i) && R() < 0.5) { const [x, z] = Q(t, W * 0.3, -0.05); wood(GREYW); bx(x, t.y - 0.06, z, (hs - 0.02) * 0.9, 0.03, W * 0.28, f.yaw + R.range(-0.3, 0.3)); }   /* a tread split, half of it hanging */
-      if (i % 6 === 2) { const [x, z] = Q(t, W - 0.08); strut(x, t.y - 0.18, z, R.range(1.8, 2.6)); }
+      /* (where the fifth flight hangs low over the gallery its struts go from the inner stringer, by the rock, so none stands in the way there; Session 4130) */
+      if (i % 6 === 2) { const [x, z] = Q(t, f.k === 5 && t.y - S.gallery.y < 2.5 ? 0.1 : W - 0.08); strut(x, t.y - 0.18, z, R.range(1.8, 2.6)); }
       if (i % 4 === 0) { const [x, z] = Q(t, 0.1); M.ink(R.pick(IRON), SURF.plain, 0.05); beam(M, [x, t.y - 0.16, z], [x, t.y - 0.2, faceFrom(x, t.y - 0.2, z) - 0.3], 0.06, 4); }   /* an iron pin under the inner stringer */
     }
     /* the stringers, from the first tread's back to the last one's front; the outer one broken off over the bare stretch */
@@ -190,11 +194,11 @@ export function buildCliffStair(scene) {
   /* ---- the gallery: planks laid across two joists on iron pins, level along the face from the fourth landing to the foot
      of the fifth flight; over `gap` the planks are gone and the joists broken off short, one end of each hanging */
   {
-    const G = S.gallery, zf = G.z, d = 1.2, zb = zf + d, [ga, gb] = P.gap;
+    const G = S.gallery, zf = G.z, d = P.deep, zb = zf + d, [ga, gb] = P.gap;
     for (let x = G.xa + 0.15; x < G.xb - 0.1; x += 0.3) { if (x > ga && x < gb) continue; wood(R() < 0.3 ? GREYW : WOOD); bx(x, G.y - 0.04, zf + d / 2, 0.135, 0.04, d / 2 - (R() < 0.1 ? 0.25 : 0), R.range(-0.03, 0.03)); }
     for (const z of [zf + 0.12, zb - 0.12]) { wood(DARKW); beam(M, [G.xa, G.y - 0.15, z], [ga + 0.3, G.y - 0.15, z], 0.17); beam(M, [gb - 0.25, G.y - 0.15, z], [G.xb, G.y - 0.15, z], 0.17); }
     { wood(DARKW); beam(M, [ga + 0.3, G.y - 0.15, zb - 0.12], [ga + 0.9, G.y - 1.3, zb - 0.02], 0.17); M.ink(R.pick(IRON), SURF.plain, 0.05); beam(M, [gb - 0.4, G.y - 0.18, zf - 0.2], [gb - 0.4, G.y - 0.2, zf + 0.25], 0.06); }
-    for (let x = G.xa + 0.6; x < G.xb; x += 1.6) { if (x > ga - 0.3 && x < gb + 0.3) continue; M.ink(R.pick(IRON), SURF.plain, 0.05); beam(M, [x, G.y - 0.18, faceFrom(x, G.y - 0.2, zf) - 0.3], [x, G.y - 0.18, zb], 0.07, 4); strut(x, G.y - 0.25, zb - 0.1, 1.8, 0.11); }
+    for (let x = G.xa + 0.6; x < G.xb; x += 1.6) { if (x > ga - 0.3 && x < gb + 0.3) continue; M.ink(R.pick(IRON), SURF.plain, 0.05); beam(M, [x, G.y - 0.18, faceFrom(x, G.y - 0.2, zf) - 0.3], [x, G.y - 0.18, zb], 0.07, 4); strut(x, G.y - 0.25, zb - 0.1, 2.4, 0.11); }
     /* a rope rail, pinned to the rock at shoulder height, sagging; broken over the gap */
     M.ink(0x7d7058, SURF.plain, 0.05);
     for (const [a, b] of [[G.xa, ga], [gb, G.xb]]) { const k = 6; for (let q = 0; q < k; q++) { const x0 = a + (b - a) * q / k, x1 = a + (b - a) * (q + 1) / k, s0 = Math.sin(Math.PI * q / k) * 0.25, s1 = Math.sin(Math.PI * (q + 1) / k) * 0.25; beam(M, [x0, G.y + 1.25 - s0, zf - 0.05], [x1, G.y + 1.25 - s1, zf - 0.05], 0.035, 3); } }
