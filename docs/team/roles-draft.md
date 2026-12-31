@@ -4,16 +4,20 @@
 said: he is unsure what roles there are; a chat kept running for ever does not feel right (31 Dec); and eight sessions at once is the ceiling (30 Dec).
 
 ## Seven roles and him
-| Role | What it does | Model | When (US Central) | Today |
+| Role | What it does | Model and effort | When (US Central) | Today |
 |---|---|---|---|---|
 | **Michael** | Decides what the game is. Plays, judges cards, picks between options | | | |
-| **Producer** *(new)* | Reads his desk, files his words, turns them into briefs in one queue, checks finished work against what he asked, posts the cards, keeps the control room true | Opus | 7 am, noon, 5 pm, 10 pm; ends at once if nothing is new | this chat is standing in |
-| **Places builder** | Land, towns, buildings, rooms, light, weather | Opus | three runs a day | paused |
-| **People builder** *(new as a routine)* | People, creatures, clothes, weapons, and how they move and sound | Opus | three runs a day | sessions started by hand |
-| **Rules builder** *(the systems builder, renamed)* | Fights, powers, quests from approved words, the save, menus, speed | Opus | three runs a day | paused |
-| **Finisher** | Small jobs with nothing left to decide: known faults, dressing a room from a plan, failing tests | Sonnet | three runs a day, as the trial | sessions started by hand |
-| **Critic** | Plays the game as a stranger would and says what is wrong | Opus | once a day | paused |
-| **Writers' room** | Ruth, Edmund, Rosa, Derek and Nina argue one story question and bring him one choice | Opus | Monday, Wednesday, Friday | paused |
+| **Producer** *(new)* | Reads his desk, files his words, turns them into briefs in one queue, checks finished work against what he asked, posts the cards, keeps the control room true | Opus 5.6, high | 7 am, noon, 5 pm, 10 pm; ends at once if nothing is new | this chat is standing in |
+| **Places builder** | Land, towns, buildings, rooms, light, weather | Opus 5.6, extra high | three runs a day | paused |
+| **People builder** *(new as a routine)* | People, creatures, clothes, weapons, and how they move and sound | Opus 5.6, extra high | three runs a day | sessions started by hand |
+| **Rules builder** *(the systems builder, renamed)* | Fights, powers, quests from approved words, the save, menus, speed | Opus 5.6, extra high | three runs a day | paused |
+| **Finisher** | Small jobs with nothing left to decide: known faults, dressing a room from a plan, failing tests | Sonnet 5.6, medium | three runs a day, as the trial | sessions started by hand |
+| **Critic** | Plays the game as a stranger would and says what is wrong | Opus 5.6, high | once a day | paused |
+| **Writers' room** | Ruth, Edmund, Rosa, Derek and Nina argue one story question and bring him one choice | Opus 5.6, high | Monday, Wednesday, Friday | paused |
+
+**On effort.** The thirteen sessions of the pilot and after it that ran on his computer, Opus and Sonnet alike, ran at extra high; the briefs never set it. The three builders keep it, because it is what made the work he
+passed. The producer, the critic and the writers read and judge more than they build. The finisher's jobs come already decided, so it begins at medium and goes up to high if its work is sent back. The places builder's
+routine, as paused, is on Opus 5.5 with no effort written down.
 
 Gone: "the lead" (the producer has its work), the separate seats for rules and for fights (one builder), the two building seats and the checks seat (one finisher).
 
