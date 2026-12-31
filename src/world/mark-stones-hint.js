@@ -31,7 +31,7 @@ export class Lit {
   call(on, d, dt, idle = 0) { this.to(on ? 1.0 + 0.7 * Math.max(0, 1 - d / 16) + Math.min(1, Math.max(0, idle - 12) / 6) * (0.5 + 0.5 * Math.sin(G.t * 4.2)) : 0, dt); }
 }
 
-/* The marks of the crack (Session 4121). Michael, 30 Dec 2026: "It looks like someone in-game painted the ground there, which seems odd. It should be more like a glowing visual that's clearly a UI indicator, not part of the
+/* The marks of the crack (Session 4121). Michael, 29 Dec 2026: "It looks like someone in-game painted the ground there, which seems odd. It should be more like a glowing visual that's clearly a UI indicator, not part of the
    world." So there is no writing in it, no groove under it and no weather on it: it hangs a hand over the ice, no mist dims it, and it is of a kind with the ring a great spell is aimed by (`Looks.spot`, fx/schoolfx.js): a bright
    hoop, dashes turning inside it. What that ring has not is a wall of light standing on the hoop, so that from ten metres it is more than a thread; and between two hoops there is a lane, two thin lines with chevrons running in it, away from the end one is nearer to, which is
    the way the blow goes. Light added to white snow is not seen, so each stroke is laid over what is under it and then shines, and none is ever drawn thinner than a pixel and a half.
