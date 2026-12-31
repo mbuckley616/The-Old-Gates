@@ -859,7 +859,7 @@ export function shape(spec, Q) {
     W.arm(S, sx, arm); M.tag = 'body';
     if (s.pauldron !== undefined && !s.mantle) {
       /* a cap of hide over the point of the shoulder, and a second plate under it */
-      const pc = C(s.pauldron), cen = [sx * (ax - 0.012), 1.462, 0], pw2 = { ['cap' + S]: 1 }, np = Math.max(far ? 6 : 8, seg - 2);
+      const pc = C(s.pauldron), cen = [sx * (ax - 0.012), 1.462, 0], pw2 = s.cloak ? { ['arm' + S]: 0.5, chest: 0.5 } /* (under a cloak nobody sees it, and it goes with the cloak) */ : { ['cap' + S]: 1 }, np = Math.max(far ? 6 : 8, seg - 2);
       const plate = (r, a0, a1, drop, tint) => M.grid(np, 6, (i, j) => {
         const a = (i / np) * Math.PI * 2, b = lerp(a0, a1, Math.min(j, 4) / 4) * Math.PI / 180, rr = j === 5 ? 0.9 : 1;
         const ox = r[0] * k * Math.sin(b) * Math.cos(a) * rr;
@@ -944,7 +944,7 @@ export function shape(spec, Q) {
   /* what hangs from the belt: the coat's skirt, a long skirt, an apron (actors/figure-wear.js) */
   M.tag = 'body'; const at = [M.pos.length, 0, Infinity]; W.skirts(); at[1] = M.pos.length; if (W.apronAt) at[2] = W.apronAt; M.tag = null;
   /* the belt, on the hips and lower before than behind, with its buckle */
-  const out = wo && s.skirt === 'tunic' ? 0.008 : 0;   /* (a woman's waist goes in and a tunic's skirt does not, and hid her belt; Session 4102) */
+  const out = wo && s.skirt === 'tunic' ? 0.008 + 0.016 * (s.mass || 0) : 0;   /* (a woman's waist goes in and a tunic's skirt does not, and hid her belt; Session 4102) */
   if (lin && !bathe) { if (!s.float) B.waist(); }
   else if (!s.float && bathe) {
     /* a cord drawn through a hem */
@@ -982,7 +982,7 @@ export function shape(spec, Q) {
   M.tag = 'body'; W.body(); M.tag = null;
   if (s.fire) { const ex = HQ[0] + (EYE.x - HP[0]) * HS, ey = HQ[1] + (EYE.y - HP[1]) * HS; burnt(M, s, KIT, at, [ex, ey]); }
   if (BL) BL.done();
-  settle(); if (!far && M.lies.some((x) => x)) lay(M, bust(spec), M.lies);
+  settle(); if (s.cloak && !far) stowed(M, s); if (!far && M.lies.some((x) => x)) lay(M, bust(spec), M.lies);
   return { M, s, defs, ax };
 }
 /* the trunk, the neck and the sleeves of a look and nothing more of it, finished: what a garment lies on (figure-lay.js; Session 4139). The last few are kept, for a crowd's clothes ask in runs */
@@ -990,6 +990,17 @@ const BUST = { ...LEVELS.B, id: 'bust', folds: 0, bust: true }, BUSTS = new Map(
 function bust(spec) {
   const key = OF.map((k) => spec[k]).join() + (spec.armour !== undefined) + (spec.sleeve === spec.tunic); let S = BUSTS.get(key); if (S) return S;
   const l = { ...spec }; for (const k of OFF) delete l[k]; S = shape(l, BUST); if (BUSTS.size > 7) BUSTS.delete(BUSTS.keys().next().value); BUSTS.set(key, S); return S;
+}
+/* What is under a cloak (Session 4139). The piece of a cloak that lies on the shoulders (`yokeShape`, cloaks.js) is one shape for everybody and goes with the arm by a rule of its own, and the coat under it by another: the
+   coat came out at the clasp, and all along the shoulder when a blow was struck. So what the cloak hides is drawn in a finger's breadth, and goes with the arm as the cloak above it does (`armW`, there) */
+function stowed(M, s) {
+  const g = M.geometry(), N = g.attributes.normal.array, P = M.pos, H = shareOf(M, /^(head|jaw|lid|eye|brow|corn|lip|under|neck|fore|hand|fin|thumb|hips|thigh|shin|foot)/), arms = { 1: M.idx.armR, [-1]: M.idx.armL }, chest = M.idx.chest; g.dispose();
+  for (let i = 0, k = 0; i < P.length; i += 3, k++) {
+    const y = P[i + 1], x = Math.abs(P[i]), over = sm(0.06, 0.2, x), u = (1 - H[k]) * sm(lerp(1.42, 1.35, over), lerp(1.46, 1.43, over), y) * sm(1.56, 1.525, y); if (u < 0.01) continue;
+    const d = -0.014 * u; P[i] += N[i] * d; P[i + 1] += N[i + 1] * d; P[i + 2] += N[i + 2] * d;
+    const t = clamp01((x - 0.14) / 0.12), a = 0.75 * t * t * (3 - 2 * t), arm = arms[P[i] < 0 ? -1 : 1]; let was = 0, all = 0; for (let q = 0; q < 4; q++) { const w = M.sw[k * 4 + q]; all += w; if (M.si[k * 4 + q] === arm) was += w; }
+    const now = lerp(was, a, u); M.si.splice(k * 4, 4, chest, arm, 0, 0); M.sw.splice(k * 4, 4, 1 - now, now, 0, 0);
+  }
 }
 /* and what is made apart from the body (a `Builder`: a fur, a collar, a guard's plate) laid on it in the same way, once it has been moved. Only what goes with the trunk and the upper arms: a hat, a beard and an apron's skirt are not asked */
 function laidOver(m, s) {

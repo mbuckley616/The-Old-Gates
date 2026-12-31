@@ -64,7 +64,7 @@ function near(P, a, b, c, p, o) {
   }
   o[0] = 1 - v - w; o[1] = v; o[2] = w; return Math.hypot(apx - abx * v - acx * w, apy - aby * v - acy * w, apz - abz * v - acz * w);
 }
-const _o = [0, 0, 0];
+const _o = [0, 0, 0], KA = 0.8;   /* (how much of what would go with the arm goes with the shoulder's bone instead) */
 function onto(S, p) {
   const { P, N, T, round, out } = S; let i0 = -1, i1 = -1, d0 = 1e9, d1 = 1e9;
   for (const i of out) { const x = P[i * 3] - p[0], y = P[i * 3 + 1] - p[1], z = P[i * 3 + 2] - p[2], d = x * x + y * y + z * z; if (d < d0) { i1 = i0; d1 = d0; i0 = i; d0 = d; } else if (d < d1) { i1 = i; d1 = d; } }
@@ -87,7 +87,7 @@ function met(P, F, box, q, n, lo, hi, o) {
   return best;
 }
 /* the garment `m` (a Mesh or a Builder) laid on the bust `S`. `off[i]` is how far corner i is to stand clear, or 0 for one that is no part of it; `give`, how far more it may be let out where an arm that moves would come through it */
-export function lay(m, S, off, give = 0.012) {
+export function lay(m, S, off, give = 0.018) {
   const P = m.pos, n = P.length / 3, F = [], on = []; for (let i = 0; i < n; i++) if (off[i] > 0) on.push(i); if (!on.length) return m;
   for (let t = 0; t < m.ind.length; t += 3) { const a = m.ind[t], b = m.ind[t + 1], c = m.ind[t + 2]; if (off[a] > 0 && off[b] > 0 && off[c] > 0) F.push([a, b, c]); }
   /* corners made twice (a hem and its lining, the first column and the last) go together, or a seam opens */
@@ -111,12 +111,12 @@ export function lay(m, S, off, give = 0.012) {
   for (const i of on) {
     const r = onto(S, [P[i * 3], P[i * 3 + 1], P[i * 3 + 2]]); if (!r || r.d > 0.06) continue; const w = new Map(); r.t.forEach((c, k) => { for (let q = 0; q < 4; q++) { const s = S.sw[c * 4 + q] * r.s[k]; if (s > 0) w.set(S.si[c * 4 + q], (w.get(S.si[c * 4 + q]) || 0) + s); } });
     /* between the chest and the arm it goes with the shoulder's own bone, which turns whole: a cloth shared between two that part by a right angle sinks */
-    for (const [arm, cap, chest] of S.caps) { const a = w.get(arm) || 0, c = w.get(chest) || 0, b = Math.min(a, c); if (b > 0) { w.set(cap, 2 * b); w.set(arm, a - b); w.set(chest, c - b); } }
+    for (const [arm, cap, chest] of S.caps) { const a = w.get(arm) || 0, c = w.get(chest) || 0, b = Math.min(a, c); const g = KA * (a - b); if (a > 0) { w.set(cap, 2 * b + g); w.set(arm, a - b - g); w.set(chest, c - b); } }
     const e = [...w].sort((a, b) => b[1] - a[1]).slice(0, 4), s = e.reduce((a, b) => a + b[1], 0) || 1; for (let q = 0; q < 4; q++) { m.si[i * 4 + q] = q < e.length ? e[q][0] : 0; m.sw[i * 4 + q] = q < e.length ? e[q][1] / s : 0; }
   }
   /* tried on: the same, with the arms held in each of four ways; and what that let out is shared with the cloth beside it, or it stands in points */
   for (let i = 0; i < P.length; i++) first[i] = P[i]; const Q = new Float32Array(P.length), SP = new Float32Array(S.P.length), SN = new Float32Array(S.P.length), how = [], hs = [], all = S.bare;
-  for (const d of TRY) {
+  for (const d of TRY.concat(TRY)) {
     moved(P, m.si, m.sw, on, S, d, Q, how); moved(S.P, S.si, S.sw, all, S, d, SP, hs);
     for (const i of all) { const M = hs[i], x = S.N[i * 3], y = S.N[i * 3 + 1], z = S.N[i * 3 + 2], X = M[0] * x + M[1] * y + M[2] * z, Y = M[3] * x + M[4] * y + M[5] * z, Z = M[6] * x + M[7] * y + M[8] * z, l = Math.hypot(X, Y, Z), k = l > 0.45 ? 1 / l : 0; SN[i * 3] = X * k; SN[i * 3 + 1] = Y * k; SN[i * 3 + 2] = Z * k; }   /* (where two turns undo each other the body folds in, and says nothing) */
     cover(all, Q, SP, SN, how, 0.4, give);
