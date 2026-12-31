@@ -104,9 +104,9 @@ export const MORE = [
    between two blows, each times so much. Harder, so that the fight stays yours (Michael, 29 Dec 2026: "Probably help too much. Either that or the raiders need to be tougher"; Session 4123, whose
    entry has what was measured). With nobody beside you, at the quay, and for Mildred when she comes back, they are as they were */
 export const STRENGTH = {
-  weak: [[1.1, 1.2, 1], [1.2, 1.4, 1]],
-  fair: [[1.25, 1.4, 1], [1.5, 1.8, 0.9]],
-  deadly: [[1.4, 1.6, 0.9], [1.8, 2.2, 0.8]],
+  weak: [[0.8, 0.8, 1.1], [0.8, 0.85, 1.1]],
+  fair: [[0.95, 1.05, 1], [1, 1.15, 1]],
+  deadly: [[1.15, 1.35, 0.95], [1.25, 1.45, 0.9]],
 };
 export const strengthOf = (cap, more = 0) => (more && cap && STRENGTH[cap.kind] ? STRENGTH[cap.kind][Math.min(more, 2) - 1] : null);
 const harder = (row, k) => (k ? { ...row, hp: Math.round(row.hp * k[0]), power: row.power * k[1], gap: row.gap.map((g) => g * k[2]) } : row);

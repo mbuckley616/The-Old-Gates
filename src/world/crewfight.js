@@ -34,8 +34,8 @@ import { damp, dampAngle, lerp, rng, smooth } from '../core/util.js';
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), D = SHIP.waist, FO = SHIP.fore;
 /* metres, seconds and shares; first guesses, measured (docs/devlog/4068.md). `yours`: how much further off a raider counts who is on you already; `shared`: the same of one the other has;
    `captain`: of theirs; `lead`: how much further off you may be than one of them and still be whom a raider goes for; `grudge`: how long he goes for whoever struck him last;
-   `spare`: under this much of his health he is left to you */
-export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, keep: 2.5, lead: 12, grudge: 0.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
+   `spare`: under this much of his health he is left to you; `light`: at sea their blows are worth so much of what they are at the quay, so that most of the work is yours (Session 4123) */
+export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, light: 0.4, keep: 2.5, lead: 12, grudge: 0.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
 /* `post`: where each waits between two waves, [toward the raider's side, along her] */
 export const WHO = {
   sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 10, voice: ['woman', 1.06], post: [1.75, -5.0] },
@@ -51,7 +51,7 @@ const ROW = { ...KINDS.soldier, shield: false, posture: 90, armor: 0.12, fight: 
 
 class Hand extends Ally {
   constructor(id, R, w, yaw, scale) {
-    const o = WHO[id], k = o.k ? { ...ROW, ...o.k } : ROW; super({ id: `crew:${id}:fight`, who: 'crown', kind: 'soldier', own: k, hand: o, look: LOOKS[o.look], zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale, hp: o.hp, power: o.power });
+    const o = WHO[id], k = o.k ? { ...ROW, ...o.k } : ROW; super({ id: `crew:${id}:fight`, who: 'crown', kind: 'soldier', own: k, hand: o, look: LOOKS[o.look], zone: G.sail.zone, x: w.x, y: w.y, z: w.z, yaw, scale, hp: o.hp, power: o.power * (R.strong ? BESIDE.light : 1) });
     Object.assign(this, { who1: id, raid: R, downK: 0, sat: false, hurtOnce: false, fresh: false, leash: 1e9, sight: 40, afield: true, woke: true, name: '', lowT: 0, owe: 0 }); this.deck = this.homeDeck = G.sail.ship.deck; this.deckK = 1;
   }
   /* one who is aboard your ship, on his feet and still in it; the nearest, by a measure in which one who is on you, or whom the other of them has, is further off */
