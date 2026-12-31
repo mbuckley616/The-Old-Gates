@@ -32,11 +32,11 @@ export const MILDRED = {
     wait: { tell: [['', 'Her feet are bare. Sera is wearing two pairs of boots.']], say: [['', 'Your guard took my boots so I wouldn’t run off. I like her. I hear there’s an empty bunk.']], opts: [['You tried to steal my ship.', 'steal'], ['What can you do?', 'can'], ['Say sorry to Wilf.', 'sorry'], BYE] },
     ask: { say: [['', 'That was good soup. Have you decided about the bunk?']], opts: [['The bunk is yours.', 'sure', 'She lies at Portclare'], ['I’ll decide at Portclare.', null, 'She is somewhere else'], ['What can you do?', 'can'], ['Say sorry to Wilf.', 'sorry'], BYE] },
     steal: { say: [['', 'I did, and I nearly had her. Take it as a compliment. I’ve seen a hundred ships and I only ever tried to steal one.']], opts: [['What can you do?', 'can'], BYE] },
-    can: { say: [['', 'I can handle sails in any weather. The raiders out there all know me, so they’ll shout hello before they attack you, and you’ll have time to get ready. And I sing. You don’t get to choose about the singing.']], opts: [BYE] },
+    can: { say: [['', 'I can handle sails in any weather. If raiders come, I’ll tell you what kind they are and who leads them, and you’ll have time to get ready. And I sing. You don’t get to choose about the singing.']], opts: [BYE] },
     sorry: { tell: [['', 'She thinks about it, honestly, as if it had never come up.']], say: [['', 'You’re right. I took everything he had. I’ll tell him. I wouldn’t have thought of it by myself, and you should know that before you choose.']], opts: [BYE] },
     sure: { say: [['', 'Me? And what about him?']], opts: [['Wilf goes ashore. My mind is made up.', 'yours'], ['Let me think again.', null]] },
     yours: { say: [['', 'Ha! You won’t be sorry! Well, you will, about the third verse. Tell Wilf I owe him a cart.']], opts: [BYE] },
-    day: { say: [['', 'I’ve written a song about you. It’s nine verses long, and you’re in two of them.'], ['The second time', 'If raiders come, let me do the shouting. They’ll still attack us. But they’ll say hello first, because it’s me.'], ['After that', 'Good wind today. Don’t waste it on talking to me.']], opts: [['Sing me one.', 'song'], ['Who are the other seven about?', 'seven', 'The first time only'], BYE] },
+    day: { say: [['', 'I’ve written a song about you. It’s nine verses long, and you’re in two of them.'], ['The second time', 'If raiders come, I’ll call out what kind they are. Some are weak, some are a fair fight, and some are very dangerous.'], ['After that', 'Good wind today. Don’t waste it on talking to me.']], opts: [['Sing me one.', 'song'], ['Who are the other seven about?', 'seven', 'The first time only'], BYE] },
     seven: { say: [['', 'Me. I’m in all nine.']], opts: [BYE] },
     song: { tell: [['', 'She sings it very loudly, leaning back on the rope.']], say: [['', '“Oh, I went to steal a ship one night, with all my merry crew. The captain hit me on the head, and now I live here too!”']], opts: [['It’s very good.', 'good'], ['Is there more?', 'more'], BYE] },
     good: { say: [['', 'It’s all true, as well. That’s rare in a song.']], opts: [BYE] },
@@ -97,16 +97,15 @@ export const AFTER = [
   { id: 'w-watch', needs: ['sera', 'wilf'], say: [['wilf', 'How do you do it? Climb up there and just look down?'], ['sera', 'I don’t look down.'], ['wilf', 'That’s all? That’s the secret?'], ['sera', 'That’s all.']], opts: [['Try it tomorrow.', 'wilf', 'I will. If I scream, it’s only a noise. Ignore it.'], ['I look down.', 'sera', 'Then don’t help him.']] },
   { id: 'w-price', needs: ['idir', 'wilf'], say: [['wilf', 'What did you pay for these limes?'], ['idir', 'Four gold.'], ['wilf', 'Four! For a dozen?'], ['idir', 'For the first one. Then I felt I had to buy the rest.']], opts: [['Take Wilf with you next time.', 'wilf', 'I’d love to. I haven’t argued about fruit in weeks.'], ['They’re good limes.', 'idir', 'For four gold each, they should sing.']] },
 ];
-/* raiders at sea who see Mildred on your deck: a shout, and hers back. They attack all the same */
-export const HAILS = [   /* [a raider, to her], [she, to them], [she, to you] (Session 4068) */
-  ['Is that Mildred? Hello, Mildred!', 'Hello, boys!', 'Captain, those are raiders, and they’re going to attack us. Get ready!'],
-  ['Mildred! You owe me a boat!', 'Come over here and get it, then!', 'Captain, those raiders are coming for our ship. Get your sword!'],
-  ['Sorry about this, Mildred! Nothing personal!', 'You always say that, boys!', 'Captain, those raiders will be on our deck in a minute. Get ready!'],
-];
-/* and again as they haul themselves in: `side` is where they come over */
-export const NEAR = ['Here we come, Mildred!', 'I can see that, boys!', (side) => `Captain, the raiders will climb over on the ${side}. I’m with you!`];
-/* the one captain whose people call to nobody (world/raidcaptains.js, `quiet`) */
-export const UNHAILED = 'Captain, nobody on that black ship will say hello to me. I know their captain. She doesn’t want gold. She kills people.';
+/* what Mildred calls to you when a raider comes for you at sea, and the whole of it: what kind they are, and who most likely leads them (Michael, 29 Dec 2026; Session 4123). By the captain's
+   name in world/raidcaptains.js, whose `kind` is what the first half says. The raiders say nothing to her, nor she to them */
+export const CALLS = {
+  new: 'Captain, raiders! They’re a weak crew. I think the new captain leads them.',
+  old: 'Captain, raiders! They’re a weak crew. I think the old captain leads them.',
+  trade: 'Captain, raiders! It’ll be a fair fight. I think the big captain with the axe leads them.',
+  greedy: 'Captain, raiders! It’ll be a fair fight. I think the greedy captain leads them.',
+  quiet: 'Captain, raiders! They’re very dangerous. I think the quiet captain leads them.',
+};
 /* the crew in a fight on your deck (world/crewfight.js): `won`, once the raiders have given up; `sore`, the same, for one who was knocked down in it */
 export const FOUGHT = {
   sera: { won: 'The raiders have given up, Captain. The last time I had to fight for a place, we lost the village. We didn’t lose the ship.', sore: 'I’m all right, Captain. One of the raiders knocked me down. I’ll be sore tomorrow, and so will he.', quay: 'I’ll watch the others, Captain. Go and hear what their captain has to say.', down: 'I’m all right! Keep fighting!' },

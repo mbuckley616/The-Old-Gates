@@ -36,7 +36,7 @@ import { SEA } from './sea.js';
 import { mine, planks } from './fogcrew.js';
 import { places, taken } from './boarding.js';
 import { Yield } from '../game/raidyield.js';   /* what happens when they beat you (Session 3972) */
-import { CREW, HANDS, MORE, SHOT, crossTo, enlist, shoot, toAxe, vanish } from './raidcrew.js';
+import { CREW, HANDS, MORE, SHOT, crossTo, enlist, shoot, strengthOf, toAxe, vanish } from './raidcrew.js';
 import { CAPTAINS, captainOf } from './raidcaptains.js';
 import { feel } from '../actors/mood.js';
 import { angDelta, clamp, damp, lerp, rng, sat, smooth } from '../core/util.js';
@@ -83,7 +83,7 @@ export const Raid = {
   /* a raider that is out made this one. `phase`: where the link begins */
   /* `cap`: whose ship she is, where a link says so; otherwise it is rolled (world/raidcaptains.js) */
   begin(q, phase = 'hunt', cap = null) {
-    this.end(); if (!this.root) this.make(); const y = SeaShips.you(), [lx] = this.rel(q, y); q.raid = this; Object.assign(this, { on: true, q, phase, t: 0, clock: 0, side: Math.sign(lx) || 1, men: [], downs: 0, irons: RAID.irons, hits: 0, best: 1e9, gained: 0, wait: 1.5, shotAt: 0, sentAt: 0, sent: 0, rv: [0, 0, 0], was: null, held: null, gone: new Set(), enlisted: null, crossed: 0, shots: 0, near: 0, cutting: null, throwing: null, tail: null, lee: 1, volley: 0, w: S.w, told: false, away: 0, dead: 0, opened: 0, refused: false, broken: false, gaveT: 0, hailed: phase !== 'hunt', ready: null, more: fighters(), crew: [...CREW, ...MORE.slice(0, 2 * fighters())], deaf: true, cap: CAPTAINS[cap] || captainOf(q), fell: false, R: rng('raid:' + S.w.day + ':' + (S.w.seed || 0)) });
+    this.end(); if (!this.root) this.make(); const y = SeaShips.you(), [lx] = this.rel(q, y); q.raid = this; Object.assign(this, { on: true, q, phase, t: 0, clock: 0, side: Math.sign(lx) || 1, men: [], downs: 0, irons: RAID.irons, hits: 0, best: 1e9, gained: 0, wait: 1.5, shotAt: 0, sentAt: 0, sent: 0, rv: [0, 0, 0], was: null, held: null, gone: new Set(), enlisted: null, crossed: 0, shots: 0, near: 0, cutting: null, throwing: null, tail: null, lee: 1, volley: 0, w: S.w, told: false, away: 0, dead: 0, opened: 0, refused: false, broken: false, gaveT: 0, hailed: phase !== 'hunt', ready: null, more: fighters(), crew: [...CREW, ...MORE.slice(0, 2 * fighters())], deaf: true, cap: CAPTAINS[cap] || captainOf(q), fell: false, R: rng('raid:' + S.w.day + ':' + (S.w.seed || 0)) }); this.strong = strengthOf(this.cap, this.more);
     q.state = 'hunt'; q.done = true; G.scene.add(this.root); this.chest.g.visible = false; if (phase !== 'hunt') { this.irons = RAID.irons - 1; this.told = true; }
   },
   make() {
@@ -267,7 +267,7 @@ export const Raid = {
     const more = at === M ? this.more || 0 : 0 /* one more for each of your crew who fights (world/crewfight.js; Session 4068) */, there = A.filter((f) => !f.quit && (f.on === at || (f.cross && f.cross.to === at))).length, left = A.filter((f) => f.on === from && !f.cross && !f.quit), late = this.t - this.sentAt;
     const over = this.over(at); if (!over) return; if (!left.length || !(late > RAID.wave || (there === 0 && late > 2.2 && this.t > RAID.first)) || (at === M && there >= RAID.most + more - 1)) return;
     /* the captain last: with the last of the men, or once five are down */
-    const men = left.filter((f) => !f.captain); if (A.length < this.men.length || this.crossed >= 2) men.sort((x, y) => !!y.row.great - !!x.row.great); /* (the one with the great axe is not of the first pair, and is of the second: last in the crew's row, he was met by nobody; Session 4078) */ const cap = left.find((f) => f.captain), room = RAID.most + more - there, n = Math.min(room, 2 + more), go = men.slice(0, n); if (cap && (more ? !men.length || this.downs >= 5 + 4 * more : men.length <= n || this.downs >= 5) && room > 1) { if (go.length >= room) go.pop(); go.push(cap); }
+    const men = left.filter((f) => !f.captain); if (A.length < this.men.length || this.crossed >= 2) men.sort((x, y) => !!y.row.great - !!x.row.great); /* (the one with the great axe is not of the first pair, and is of the second: last in the crew's row, he was met by nobody; Session 4078) */ const cap = left.find((f) => f.captain), room = RAID.most + more - there, n = Math.min(room, 2 + more), go = men.slice(0, n); if (cap && ((more ? !men.length : men.length <= n) || this.downs >= 5 + (this.strong ? 1 : 4) * more) /* (with your crew beside you it was thirteen of fifteen, and nobody was left to give up when he fell; Session 4123) */ && room > 1) { if (go.length >= room) go.pop(); go.push(cap); }
     /* they come over wide of one another and of you: the first of them where you are not, the last where they can */
     const busy = new Set(A.filter((f) => f.cross).map((f) => f.cross.z)), pz = at.deck.local(p.pos, _a).z, Z = over.filter((z) => ![...busy].some((b) => Math.abs(b - z) < 1.2)).sort((x, y) => Math.abs(y - pz) - Math.abs(x - pz)), took = []; for (const f of go) { const z = Z.find((v) => took.every((k) => Math.abs(k - v) > 2.6)) ?? Z.find((v) => took.every((k) => Math.abs(k - v) > 1.2)); if (z === undefined) break; took.push(z); crossTo(f, at, at === M ? this.side : -this.side, z); }
     this.sent++; this.sentAt = this.t; if (this.sent > 1 && !this.cap.silent) this.cry('seaship_roar', 'roar', 0.55);

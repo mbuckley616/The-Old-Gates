@@ -11,7 +11,8 @@
 //   the others                  Gervase is at his work below, and heard. Idir comes to the cabin's door once and throws a pot. Wilf is in his bunk, and says so
 //   when it is over             a word each, and back to their places on foot. They keep to your ship: nobody of hers goes over to the raider's deck with you
 //   yield, or fall              while you are on one knee they stand still. Say no, and they fight on. If you are in the water, or dead, they hold the deck until the raid ends
-// And before any of it, `hail`: raiders who know Mildred call to her, at a hundred and fifty metres and again as they come in. It never stops them: it is your half minute's warning.
+// And before any of it, `Hail`: Mildred calls to you, once, what kind of raiders they are and who most likely leads them (`kind`, world/raidcaptains.js). It is your half minute's warning. Nothing is said
+// between her and them (Michael, 29 Dec 2026: "Them calling out to her and her having a back and forth with them is too much"; Session 4123)
 import { G, say } from '../game/ctx.js';
 import { feel } from '../actors/mood.js';
 import { Foe, KINDS } from '../actors/foes.js';
@@ -23,7 +24,7 @@ import { HumanAnim } from '../actors/anim.js';
 import { heldItem } from '../actors/rig.js';
 import { FAR } from '../core/seashipsounds.js';
 import { Shouts, shout } from '../ui/shout.js';
-import { FOUGHT, HAILS, NEAR, UNHAILED } from '../game/crew-raid-words.js';
+import { CALLS, FOUGHT } from '../game/crew-raid-words.js';
 import { hers } from '../game/crew.js';
 import { S } from '../game/state.js';
 import { SHIP } from './ship.js';
@@ -98,10 +99,11 @@ class Hand extends Ally {
 const NAME = { sera: 'Sera', mildred: 'Mildred', idir: 'Idir', wilf: 'Wilf' };
 
 /* ---- how each stands while she comes on */
-const CALL = (P, t) => { const k = smooth(-0.4, 0.4, Math.sin(t * 6)); P.rw = 1; P.rh.set(0.34 + 0.1 * k, 1.86, -0.1); P.rd.set(0, 1, -0.1); P.lw = 1; P.lh.set(-0.1, 1.56, -0.24); P.lean = 0.1; P.head = 0.06; };
+/* (an arm out at them, and the other hand to her mouth: it is you she calls to) */
+const CALL = (P) => { P.rw = 1; P.rh.set(0.2, 1.42, -0.6); P.rd.set(0, 0.05, -1); P.lw = 1; P.lh.set(-0.1, 1.56, -0.24); P.lean = 0.06; P.head = 0.04; };
 const HOLD = (P) => { P.rw = 1; P.rh.set(0.26, 1.02, -0.4); P.rd.set(0, 0, -1); P.lw = 1; P.lh.set(-0.26, 1.02, -0.4); P.lean = 0.12; };
 const LOW = (P) => { P.crouch = 0.75; P.lean = 0.42; P.head = -0.3; P.lw = 1; P.lh.set(-0.2, 0.78, -0.42); P.rw = 1; P.rh.set(0.3, 0.6, -0.1); P.rd.set(0, -0.3, -0.9); };
-const near = (P, t) => (Hail.calls > 0 ? CALL(P, t) : LOWERED() ? LOW(P) : HOLD(P)), bow = (P) => (LOWERED() ? LOW(P) : HOLD(P));
+const near = (P) => (Hail.calls > 0 ? CALL(P) : LOWERED() ? LOW(P) : HOLD(P)), bow = (P) => (LOWERED() ? LOW(P) : HOLD(P));
 const LOWERED = () => { const R = G.raid; return !!R && (R.phase === 'shoot' || R.phase === 'close' || R.phase === 'throw' || R.phase === 'fly'); };
 const at = (x, y, z, yaw, does, o) => ({ ship: true, x, y, z, yaw, does, turns: false, pace: 1.9, ...o });
 const RAIL = { 1: at(2.45, D, -4.6, -Math.PI / 2, near), '-1': at(-2.45, D, -4.6, Math.PI / 2, near) }, BOW = { 1: at(1.2, FO, -10.4, -0.9, bow), '-1': at(-1.2, FO, -10.4, 0.9, bow) };
@@ -132,26 +134,19 @@ const Pot = {
   inHand(f, m) { f.anim.hand(1, _a); f.anim.hand(-1, _b); if (m.parent !== G.scene) G.scene.add(m); m.visible = f.rig.root.visible; m.position.lerpVectors(_a, _b, 0.5); m.rotation.set(0, f.yaw, 0); },
 };
 
-/* ---- what is called over the water */
+/* ---- what Mildred calls to you as they come on: one line, a raid; none for a captain she has no words for (herself, when she comes back) */
 const Hail = {
-  q: null, i: 0, st: 0, t: 0, calls: 0, near: null, man: null,
+  q: null, st: 0, calls: 0,
   get busy() { return this.st > 0 || Shouts.on; },
-  wave(R, secs) { const L = R.men.filter((f) => !f.dead && !f.gone && !f.cross), f = L.find((o) => !o.captain && !o.iron && !o.bow) || L[0]; if (!f) return; this.man = f; this.held = f.hands; f.hands = CALL; this.waveT = secs; feel(f, 'pleased', secs); },
   tick(dt, R) {
-    this.calls = Math.max(0, this.calls - dt); if (this.man && (this.waveT -= dt) <= 0) { if (this.man.hands === CALL) this.man.hands = this.held; this.man = null; }
-    if (!R || !R.on || !R.q || !hers('mildred') || (G.hull && G.hull.sink.down)) { this.st = 0; if (R) R.hush = false; return; } const m = G.crewmates && G.crewmates.F.mildred, C = R.cap || {};
+    this.calls = Math.max(0, this.calls - dt); if (!R || !R.on || !R.q || !hers('mildred') || (G.hull && G.hull.sink.down)) { this.st = 0; if (R) R.hush = false; return; }
     if (this.q !== R.q) {
-      if ((R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) { this.q = R.q; this.st = 1; this.t = 0; this.i = (this.i + 1) % HAILS.length; const w = HAILS[this.i];
-        if (C.silent) { this.calls = 0; say('seaship_hail2', m && m.pos, 0.6); shout('Mildred', 'you', UNHAILED, 7); if (m) feel(m, 'wary', 7); this.st = 3; }
-        else { R.cry('seaship_hail2', 'roar', 1); shout('A raider', 'Mildred', w[0]); shout('Mildred', 'the raiders', w[1], 3); shout('Mildred', 'you', w[2], 5); this.wave(R, 4); } }
-    } else if (this.st === 1 && Shouts.now.includes(HAILS[this.i][1])) { this.st = 2; this.calls = 3; this.voice(m); if (m) feel(m, 'pleased', 3); }
-    else if (this.st === 2 && Shouts.now.includes(HAILS[this.i][2])) { this.st = 3; this.voice(m, 1.1); if (m) feel(m, 'wary', 4); }
-    else if (this.st === 3 && !Shouts.on) this.st = 0;
-    /* and as they haul themselves in, near enough to be seen at it */
-    if (this.near !== R.q && R.phase === 'hook' && R.t > 2.4 && !C.silent && !R.cutting) { this.near = R.q; this.wave(R, 4); R.cry('seaship_hail2', 'roar', 0.8); shout('A raider', 'Mildred', NEAR[0], 2.4); shout('Mildred', 'the raiders', NEAR[1], 2.2); shout('Mildred', 'you', NEAR[2](R.side > 0 ? 'right' : 'left'), 3.2); this.calls = 5; }
+      const w = CALLS[(R.cap || {}).id]; if (w && (R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) {
+        const m = G.crewmates && G.crewmates.F.mildred; this.q = R.q; this.st = 1; this.calls = 3.5; shout('Mildred', 'you', w, 7); if (m) { feel(m, 'wary', 7); if (G.sound) G.sound.play('seaship_hail2', { at: m.pos, vol: 0.8, pitch: 1.2, carry: FAR.hail }); }
+      }
+    } else if (this.st && !Shouts.on) this.st = 0;
     R.hush = this.st > 0;
   },
-  voice(m, k = 1.25) { if (G.sound && m) G.sound.play('seaship_hail2', { at: m.pos, vol: 0.8, pitch: k, carry: FAR.hail }); },
 };
 
 /* whom a raider goes for. It is your ship, and you are who they came for: by so many metres sooner than one of the crew who is as near (`lead`); but one who has struck him has him for a while */

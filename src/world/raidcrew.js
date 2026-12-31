@@ -100,11 +100,21 @@ export const CREW = [
 export const MORE = [
   { look: 'reaver2', at: [0.5, 5.2], hands: 'fist' }, { look: 'reaver4', at: [0.5, -5.0], hands: 'fist' }, { look: 'reaver3', at: [-0.5, 2.6], hands: 'fist' }, { look: 'reaver1', at: [0.45, -7.9], hands: 'fist' },
 ];
+/* how hard a crew is where some of yours fight beside you, by who leads them (`kind`, world/raidcaptains.js), with one of yours and with both: their health, the weight of their blows, and the time
+   between two blows, each times so much. Harder, so that the fight stays yours (Michael, 29 Dec 2026: "Probably help too much. Either that or the raiders need to be tougher"; Session 4123, whose
+   entry has what was measured). With nobody beside you, at the quay, and for Mildred when she comes back, they are as they were */
+export const STRENGTH = {
+  weak: [[1.1, 1.2, 1], [1.2, 1.4, 1]],
+  fair: [[1.25, 1.4, 1], [1.5, 1.8, 0.9]],
+  deadly: [[1.4, 1.6, 0.9], [1.8, 2.2, 0.8]],
+};
+export const strengthOf = (cap, more = 0) => (more && cap && STRENGTH[cap.kind] ? STRENGTH[cap.kind][Math.min(more, 2) - 1] : null);
+const harder = (row, k) => (k ? { ...row, hp: Math.round(row.hp * k[0]), power: row.power * k[1], gap: row.gap.map((g) => g * k[2]) } : row);
 /* one whom no blow kills: she has had enough, and is on her own planks again if she was in the sea */
 function spared(f) { const R = f.raid; f.dead = false; f.hp = 1; if (crossing(f) || f.wet > 0.6) { const D = R.hers.deck, y = D.body.groundAt(f.spot[0], f.spot[1], R.hers.floor(f.spot[1]) + 0.3); f.cross = null; f.mode = 'move'; D.world(f.spot[0], y, f.spot[1], f.pos); f.vel.set(0, 0, 0); f.wet = 0; f.deck = D; f.deckK = 1; f.on = R.hers; f.grounded = true; } if (R.phase === 'lashed') R.give(); }
 export function enlist(R, i, side) {
   const C = R.cap, q = (R.crew || CREW)[i] /* (another boat's: world/quayraid.js; Session 3999) */, o = q.captain ? { ...q, look: C.look } : q, b = R.q.b, H = b.H, e = -side, z = o.at ? o.at[1] : o.rail, x = o.at ? o.at[0] : e * (H.half(z / H.L) - 0.66), y = b.deck.body.groundAt(x, z, H.deckAt(z / H.L) + 0.3), v = b.deck.world(x, y, z, new V3());
-  const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : o.great ? BIG : REAVER, great: !!o.great, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, ...(R.grade ? { grade: R.grade } : {}), zone: b.deck.zone, x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
+  const [f] = G.muster([{ id: 'raid:' + i, kind: 'bandit', own: harder(o.captain ? { ...CAPTAIN, ...C.fight, name: C.name } : o.great ? BIG : REAVER, R.strong), great: !!o.great, cap: o.captain ? C.id : null, look: o.look, bow: o.bow, ...(R.grade ? { grade: R.grade } : {}), zone: b.deck.zone, x: v.x, y: v.y, z: v.z, yaw: b.deck.yaw + (o.face || 0) }]); if (!f) return null;
   Object.assign(f, { raid: R, on: R.hers, spot: [x, z], face: o.face, hands: HANDS[o.hands] || (o.captain && C.hands) || null, captain: !!o.captain, iron: !!o.iron, homeDeck: b.deck, deck: b.deck, deckK: 1, ai: 'fight', woke: true, aiT: 1 }); return f;
 }
 /* the bow is dropped and an axe is in the hand */
