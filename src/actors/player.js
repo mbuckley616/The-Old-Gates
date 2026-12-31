@@ -312,7 +312,7 @@ export class Player extends Actor {
     else { this.links = Math.min(this.links + 1, END.cut.length - 1); share = END.cut[this.links]; this.link = this.further(d) || d.next; this.linkOf = this.hand; }
     this.rested = secs * share; this.owe = G.t + this.rested;
     /* the last stroke is held through the breath it owes: the key it ends in, before the one that brings the weapon back to where it is carried (actors/anim.js; the look only; Session 4120) */
-    this.stay = a.stay = share === 1 && !d.shot ? { key: d.keys[d.keys.length - 2], grip: d.two ? d.grip || 0.16 : 0 } : null;
+    this.stay = a.stay = share === 1 ? { key: d.keys[d.keys.length - 2], grip: d.two ? d.grip || 0.16 : 0 } : null;
   }
   /* the blow that follows this one for a hand that has learnt a longer chain (LONGER, game/moves.js; Session 4077), or null */
   further(d) { const L = LONGER[this.hand.name]; return L && d.name === L.after && S3640.w?.flags.longer && S3640.c.skills[L.skill][0] >= L.at ? L.blow : null; }
