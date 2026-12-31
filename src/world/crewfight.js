@@ -100,7 +100,7 @@ const NAME = { sera: 'Sera', mildred: 'Mildred', idir: 'Idir', wilf: 'Wilf' };
 
 /* ---- how each stands while she comes on */
 /* (an arm out at them, and the other hand to her mouth: it is you she calls to) */
-const CALL = (P) => { P.rw = 1; P.rh.set(0.2, 1.42, -0.6); P.rd.set(0, 0.05, -1); P.lw = 1; P.lh.set(-0.1, 1.56, -0.24); P.lean = 0.06; P.head = 0.04; };
+const CALL = (P) => { P.rw = 1; P.rh.set(0.2, 1.42, -0.6); P.rd.set(0, 1, -0.1); P.lw = 1; P.lh.set(-0.1, 1.56, -0.24); P.lean = 0.06; P.head = 0.04; };
 const HOLD = (P) => { P.rw = 1; P.rh.set(0.26, 1.02, -0.4); P.rd.set(0, 0, -1); P.lw = 1; P.lh.set(-0.26, 1.02, -0.4); P.lean = 0.12; };
 const LOW = (P) => { P.crouch = 0.75; P.lean = 0.42; P.head = -0.3; P.lw = 1; P.lh.set(-0.2, 0.78, -0.42); P.rw = 1; P.rh.set(0.3, 0.6, -0.1); P.rd.set(0, -0.3, -0.9); };
 const near = (P) => (Hail.calls > 0 ? CALL(P) : LOWERED() ? LOW(P) : HOLD(P)), bow = (P) => (LOWERED() ? LOW(P) : HOLD(P));
