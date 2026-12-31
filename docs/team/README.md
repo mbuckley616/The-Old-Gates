@@ -52,6 +52,7 @@ session.
 | Checks | Sonnet | reds, audits, measures, mends whose cause is known |
 
 **What the lead does**
+- **Reads Michael's desk first, at the start of every turn** (Session 4133): the cards he has answered (`looks` with `status` seen, and the note even on a yes), his notes and his changes to the talk. Files his words, gives each to a piece, and looks for what he has said of the same thing before. While the routines are off nobody else does it. Whoever pauses a routine first writes down what stops with it, and who does that now.
 - **Reads the meter before a round** (`docs/ops/usage-baseline.md`, "The rule for a round"), and starts what fits it.
 - **Writes a brief before it starts a session**, in under a page: the one thing, why, its files, what is decided and what is open, *Done when*, the seat. It looks up what the helper would have to look for, once, and writes down the answer: the backlog's words, the module, the entry.
 - **One session, one task.** New work is a new session. It sends a session back only what that session just built, within the hour.
