@@ -269,7 +269,7 @@ try {
       /* and the same one, you standing */
       for (let i = 0; i < 120 && !held(had); i++) step(0, b); out.stood = held(had); }
     for (const [k, low] of [['arms', false], ['legs', true]]) out[k] = [12, 0].map((pace) => { const b = set(), had = D().had; if (!p.icy) return 'dry'; b.st = 'grab'; b.sT = 0; b.low_ = low; b.rest = 0; b.y = low ? p.pos.y - 1.5 : (p.waterY || 0) - 1.35; step(pace, null); b.x = b.foe.pos.x = p.pos.x; b.z = b.foe.pos.z = p.pos.z; b.st = 'grab'; b.sT = 0; b.y = low ? p.pos.y - 1.5 : (p.waterY || 0) - 1.35; step(pace, null); return held(had) ? b.st : 'free'; }).join();
-    G.hold('sprint', false); G.hold('forward', false); G.noDraw = was; G.hud.drawMini = mini; return out;
+    G.hold('sprint', false); G.hold('forward', false); G.jump('hamlet'); p.armed = false; p.combatT = -99; /* (nothing left drawn or held for whoever comes after) */ G.run(20, 1 / 30); G.noDraw = was; G.hud.drawMini = mini; return out;
   });
   t.check('the drowned town, the bell rung: one who skates is taken hold of by none of them, neither one at their side nor one already falling on them, round them or at their legs; standing there, they are had',
     spared.ice && spared.past && spared.stood && spared.arms === 'free,hold' && spared.legs === 'free,clutch', JSON.stringify(spared));
