@@ -36,6 +36,8 @@ Form and rules: `docs/ops/queue/README.md`. You alone write it. Keep **two or th
 - What waits on him, each thing once. No more than three new looks a run: hold the rest, the best first.
 - `node tools/control-room/sync.mjs` for the build, the jump-ins and the stages; `meta/state` with one true line; `meta/queue` with what is next, who has it and which of his words it came from; each role's row under *Team* (`lastRun`, from its last pull request). `talk.mjs` when talk has changed.
 - A card he has answered is set to `done` once his words are on main, with `outcome` saying in a few words what became of them.
+- **An idea of his** (`notes/<id>`) is never left at "taken up": `became` says what came of it, in a sentence he can check (the page shows `became`, and not `outcome`), and is brought up to date when something lands. Once all of it is built and he has passed it, set it to `done`, and it leaves the page (his word, 1 January 2027).
+- **A card's link into the act** (`?jump=act-…`) ends in `&fresh=1`. Without it the link opens his own last save there, which may be somewhere else entirely.
 - Something of his that has waited three days, or a role that has landed nothing in two with work in its queue, is a card with a fix to choose. Reds and budgets stay off his desk.
 - Never write over his `verdict` or `answer`. Every write to a document that exists carries its version.
 
