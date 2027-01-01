@@ -33,9 +33,9 @@ const curve = (a, u) => { let i = 0; while (i < AT.length - 2 && AT[i + 1] < u) 
 export class Stride {
   constructor() { this.k = 0; this.full = 0; this.vx = this.vz = 0; this.df = this.ds = 0; this.stop = 0; this.was = false; this.W = WAYS.driving; this.T = 0.6; this.duty = 0.24; this.land = 0.22; this.foot = [0, 1].map(() => ({ from: new V3(), an: new V3(), left: 0, k: 0, pf: 0 })); }
   step(A, dt, s, v, vf, mode) {
-    const sc = A.scale, a = s.action, c = a && a.def && a.def.rush ? a : null, rush = !!c && c.held > 0 && !c.released, blow = !!a && !rush; this.rush = rush; this.ran = !!c && (this.ran || (rush && v > FROM[0])); this.last = this.ran && blow;
+    const sc = A.scale, a = s.action, c = a && a.def && a.def.rush ? a : null, rush = !!c && c.held > 0 && !c.released, blow = !!a && !rush; this.rush = rush; this.ran = c ? this.ran || (rush && v > FROM[0]) : !a && this.ran && v < 0.3 && A.feet.some((f) => f.ak > 0.002); this.last = this.ran && blow;
     const W = (this.W = WAYS[RUN.way] || WAYS.driving), on = mode === 'move' && !s.skate && !s.rest && !s.sneak && !A.float && !blow /* a blow has the whole body, and lands as it was made to */, wind = s.swift || 0, off = blow ? 30 : 10;
-    if (rush && !this.off && this.k < 0.3 && v > 1) { this.off = true; this.sets(A, s); } if (!rush) this.off = false;
+    if (!(rush || this.last) || v < 0.3) this.off = false; else if (!this.off) { this.off = true; if (this.k < 0.3) this.sets(A, s); }
     if (!this.was) { this.was = true; this.vx = s.vx; this.vz = s.vz; }
     /* what the speed was: followed quickly enough that a start is over in three steps, and a turn in two */
     this.vx = damp(this.vx, s.vx, 5.5, dt); this.vz = damp(this.vz, s.vz, 5.5, dt);
@@ -52,7 +52,7 @@ export class Stride {
     this.duty = clamp(lerp(0.88, 0.8, F) * (1 + 0.18 * wind) / (Math.max(v, 2.5) * this.T), 0.13, 0.42);
     this.lean = (lerp(0.13, 0.2, F) + 0.1 * wind) * W.lean + 0.052 * this.df * (this.df > 0 ? 1 : 0.75); this.bank = clamp(this.ds * 0.058, -0.42, 0.42);
     if (blow && this.k < 0.02 && Math.abs(this.ds) + Math.abs(this.df) < 0.3) return this.last ? this : null;   /* what was left of the run is out of him: the blow is struck by the body it was made for */
-    return this.k > 0 || Math.abs(this.bank) > 0.002 || Math.abs(this.df) > 0.02 ? this : null;
+    return this.k > 0 || this.ran || Math.abs(this.bank) > 0.002 || Math.abs(this.df) > 0.02 ? this : null;
   }
   /* a charge (`rush`, actors/player.js; Session 4167) is at its pace in a tenth of a second, from wherever the blow's own small step had the feet: the one that is in the air, or behind, goes first, and the other pushes off */
   sets(A, s) {
@@ -76,8 +76,10 @@ export class Stride {
     const e = 1 - smooth(0, 0.34, u); if (e > 0) _v.lerp(R.an.set(s.x + R.from.x, s.y + R.from.y, s.z + R.from.z), e);
     /* and down to its mark, drawn back as it comes, so that it is not thrown out before him */
     const h = smooth(0.7, 1, u); if (h > 0) { this.mark(s, sd, sc, left * 0.4, R.an); R.an.y = zone.groundAt(R.an.x, R.an.z, s.y + 0.6) + (ANKLE + 0.02 * F) * sc; _v.lerp(R.an, h); }
-    const g = zone.groundAt(_v.x, _v.z, s.y + 0.6); if (_v.y < g + (ANKLE + 0.02) * sc) _v.y = g + (ANKLE + 0.02) * sc;
-    R.an.copy(_v); R.pf = lerp(lerp(f.fromPitch || 0, b * 0.92 - 0.12, smooth(0, 0.3, u)), this.down(0), smooth(0.78, 1, u)); return R;
+    R.pf = lerp(lerp(f.fromPitch || 0, b * 0.92 - 0.12, smooth(0, 0.3, u)), this.down(0), smooth(0.78, 1, u));
+    /* over the ground; and in a charge, which is lower at its two ends, its toe as well */
+    const g = zone.groundAt(_v.x, _v.z, s.y + 0.6), q = this.rush || this.last ? Math.max(0, -R.pf) : 0, lo = Math.max(ANKLE + 0.02, q < 2 ? TOE * Math.sin(q) + ANKLE * Math.cos(q) : 0) * sc; if (_v.y < g + lo) _v.y = g + lo;
+    R.an.copy(_v); return R;
   }
   /* a foot in the air is eased round the leg that is down, when a hard turn has laid its way through it: `off`, how far to its own side it is held, comes and goes and is never a jump */
   clear(A, i, s, sc, dt) {

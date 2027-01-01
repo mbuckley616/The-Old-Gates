@@ -464,7 +464,7 @@ export class HumanAnim {
     else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
     if (s.action) {
       const A = s.action;
-      sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; const ch = RN && RN.rush ? rk : 0 /* a charge runs as he runs (actors/stride.js; Session 4167) */; P.lean += this.out.lean + (A.pace || 0) * 0.022 * (1 - ch) /* into the charge (`rush`, actors/player.js) */; P.crouch += this.out.crouch * (1 - 0.8 * ch); snap = A.snap || 30;
+      sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; const ch = RN && RN.rush ? rk : 0 /* a charge runs as he runs (actors/stride.js; Session 4167) */; P.lean += this.out.lean + (A.pace || 0) * 0.022 * (1 - ch) /* into the charge (`rush`, actors/player.js) */; P.crouch += this.out.crouch * (1 - ch); P.rh.y += (this.out.crouch + 0.05) * ch /* (he runs at his height, and the weapon is held where it was before his shoulder) */; snap = A.snap || 30;
       if (A.low) { const k = A.low * smooth(0.02, 0.14, A.t); P.rh.y -= 0.34 * k; P.rh.z -= 0.05 * k; P.rd.y -= 0.42 * k; P.lean += 0.3 * k; P.crouch += 0.14 * k; }   /* bent down to what lies low before it (`lowAt`, actors/player.js; Session 4067) */
       if (A.two && A.def && A.def.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, A.def.grip / P.rd.length()); }
       else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
@@ -650,7 +650,7 @@ export class HumanAnim {
     // ---- feet
     /* in the wind's run (`s.swift`; SWIFT, actors/player.js) the stride is quicker and the foot is down for less of it:
        at eighteen metres a second a sprint's stride left each foot a metre ahead of the body and a metre behind */
-    const wr = s.swift || 0, rf = RN && RN.last ? 1 : rk /* the last step of a charge is the run's, with the blow's body over it */, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rf), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rf), moving = (v > 0.3 || (rk > 0.3 && RN.idle < 0.1)) && mode !== 'dead', gait = this.fw < 0.99;
+    const wr = s.swift || 0, rf = RN && (RN.rush || RN.last) ? 1 : rk /* the last step of a charge is the run's, with the blow's body over it */, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rf), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rf), moving = (v > 0.3 || (rk > 0.3 && RN.idle < 0.1)) && mode !== 'dead', gait = this.fw < 0.99;
     if (moving && mode === 'move') this.phase = (this.phase + dt / T) % 1;
     let reach = 1e9;
     /* a scene that says where each foot stands ({ at, yaw, lift, pitch }, in the world), for as long as it holds the body by its pose (world/coast-fountain-turn.js; Session 3828) */
@@ -672,15 +672,15 @@ export class HumanAnim {
           f.pitch = -smooth(0.55, 1, p / duty) * 0.55 * sat(v / 2.5);
         }
       } else if (f.sw >= 0) {
-        if (f.rn) { f.rn = false; f.from.copy(f.pos); f.fromYaw = f.yaw; f.sw = 0; } if (RN) RN.halt(this, i, s, sc, _p.set(hx, 0, hz)); else _p.set(hx, 0, hz); const hx1 = _p.x, hz1 = _p.z;
-        f.ak = damp(f.ak, 0, 11, dt); f.sw += dt / 0.2; const u = Math.min(f.sw, 1), e = u * u * (3 - 2 * u);
+        if (f.rn) { f.rn = false; f.from.copy(f.pos); f.fromYaw = f.yaw; f.sw = 0; const o = this.feet[1 - i]; f.here = !!(RN && RN.ran) && o.sw >= 0 && !o.here && (f.pos.x - o.pos.x) * sy + (f.pos.z - o.pos.z) * cy < 0; /* (both in the air as a charge's blow falls: the one before him comes down where it is) */ } if (RN) RN.halt(this, i, s, sc, _p.set(hx, 0, hz)); else _p.set(hx, 0, hz); const hx1 = f.here ? f.from.x : _p.x, hz1 = f.here ? f.from.z : _p.z;
+        f.ak = damp(f.ak, 0, 11, dt); f.sw += dt / (f.here ? 0.1 : 0.2); const u = Math.min(f.sw, 1), e = u * u * (3 - 2 * u); if (RN && RN.ran) f.ak = Math.min(f.ak, 1 - u); /* (what is left of the run is out of it before it is down) */
         f.pos.x = lerp(f.from.x, hx1, e); f.pos.z = lerp(f.from.z, hz1, e); f.pos.y = zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5) + Math.sin(Math.PI * u) * 0.06 * sc;
         f.yaw = lerpAng(f.fromYaw, s.yaw, e); f.pitch = f.ak > 0.002 ? damp(f.pitch, 0, 16, dt) : 0;
-        if (u >= 1) { f.sw = -1; if (this.onStep && mode === 'move') this.onStep(i, f.pos, 0.5); }
+        if (u >= 1) { f.sw = -1; f.here = false; if (this.onStep && mode === 'move') this.onStep(i, f.pos, 0.5); }
       } else {
-        f.rn = false; f.ak = damp(f.ak, 0, 14, dt); if (RN) RN.halt(this, i, s, sc, _p.set(hx, 0, hz)); else _p.set(hx, 0, hz); const dx = f.pos.x - _p.x, dz = f.pos.z - _p.z, lim = (s.action ? 0.34 : 0.17) * sc;
+        f.rn = false; const set = RN && RN.ran && f.ak > 0.002 && f.pitch < -0.02; /* (a charge's last foot goes down on its heel about its toe, where it stands) */ if (!set) f.ak = damp(f.ak, 0, 14, dt); if (RN) RN.halt(this, i, s, sc, _p.set(hx, 0, hz)); else _p.set(hx, 0, hz); const dx = f.pos.x - _p.x, dz = f.pos.z - _p.z, lim = (s.action ? 0.34 : 0.17) * sc;
         if ((dx * dx + dz * dz > lim * lim || Math.abs(angDelta(f.yaw, s.yaw)) > 0.7) && this.feet[1 - i].sw < 0 && mode !== 'dead') { f.from.copy(f.pos); f.fromYaw = f.yaw; f.sw = 0; }
-        f.pos.y = damp(f.pos.y, zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5), 25, dt); f.pitch = damp(f.pitch, 0, 12, dt);
+        f.pos.y = damp(f.pos.y, zone.groundAt(f.pos.x, f.pos.z, s.y + 0.5), 25, dt); f.pitch = damp(f.pitch, 0, 12, dt); if (set) RN.ankle(f, sc, f.an);
       }
       if (f.sw < 0 || f.lift < 0.04 * sc) {
         const hxj = s.x + cy * 0.095 * sc * f.side, hzj = s.z - sy * 0.095 * sc * f.side, h2 = (lerp(f.pos.x, f.an.x, f.ak) - hxj) ** 2 + (lerp(f.pos.z, f.an.z, f.ak) - hzj) ** 2, L = (THIGH + SHIN) * 0.985 * sc;
@@ -823,13 +823,13 @@ export class HumanAnim {
   }
   /* one foot of a run, `p` of the way through its own round (actors/stride.js; Session 4094). In the air its ankle is where the leg's joints put it; down, it does not move until it leaves */
   _runFoot(RN, i, f, p, duty, T, s, zone, v, dt) {
-    const sc = this.scale, q = RN.foot[i]; f.ak = f.rn || f.sw < 0 ? Math.max(RN.k, f.ak) : RN.k;
-    let up = p >= duty; if (!up && f.rn && f.sw >= 0 && p > duty * 0.6) up = true;   /* (it was let go of early, and its round has not come about yet) */
+    const sc = this.scale, q = RN.foot[i], ch = RN.rush || RN.last, was = f.ak; f.ak = ch ? 1 : f.rn || f.sw < 0 ? Math.max(RN.k, f.ak) : RN.k;   /* (in a charge, and for its last step, the feet are the run's from the first) */
+    let up = p >= duty; if (!up && f.rn && f.sw >= 0 && (p > duty * 0.6 || (ch && q.left < duty && p >= q.left))) up = true;   /* (it was let go of early, and its round has not come about yet) */
     if (!up && f.sw < 0) { const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), x = f.pos.x - s.x, z = f.pos.z - s.z, lat = (x * cy - z * sy) * f.side; if (p > duty * 0.25 && (lat < -0.09 * sc || x * x + z * z > (0.8 * sc) ** 2)) up = true; }   /* turned off it, or left behind: it does not stay to be crossed */
     if (up && !f.rn && f.sw < 0 && p > 0.78) up = false;   /* too late in its round to be swung in what is left of it: it goes with the next */
     if (up) {
       const p0 = f.rn ? q.left : (q.left = p); const u = sat((p - p0) / (1 - p0));
-      if (!f.rn) { f.rn = true; if (f.sw >= 0 || f.ak < 0.5) q.from.copy(f.pos).setY(f.pos.y + ANKLE * sc); else q.from.copy(f.an); q.from.x -= s.x; q.from.y -= s.y; q.from.z -= s.z; f.fromPitch = f.pitch; f.fromYaw = f.yaw; }
+      if (!f.rn) { f.rn = true; if (ch) q.from.copy(f.pos).setY(f.pos.y + ANKLE * sc).lerp(f.an, was); else if (f.sw >= 0 || f.ak < 0.5) q.from.copy(f.pos).setY(f.pos.y + ANKLE * sc); else q.from.copy(f.an); q.from.x -= s.x; q.from.y -= s.y; q.from.z -= s.z; f.fromPitch = f.pitch; f.fromYaw = f.yaw; }
       RN.swing(this, i, f, u, s, zone, (1 - p) * T); RN.clear(this, i, s, sc, dt); f.sw = u; f.an.copy(q.an); f.pos.set(q.an.x, zone.groundAt(q.an.x, q.an.z, s.y + 0.5), q.an.z); f.lift = Math.max(0.05 * sc, q.an.y - ANKLE * sc - f.pos.y); f.pos.y += f.lift;
       f.yaw = lerpAng(f.fromYaw, s.yaw, smooth(0, 0.6, u)); f.pitch = q.pf; return true;
     }
