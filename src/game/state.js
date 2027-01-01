@@ -362,6 +362,7 @@ const fresh = (make = {}) => {
       moves: [], moveOn: {}, casts: {} /* what each great gate gave to cast, by its school, and how: 'mend' or 'take' (game/gatecast.js; Session 3912) */, waits: {} /* and the seconds until each may be cast again, by the spell (Session 3933) */,
       /* the place you asked the way to, until you come to it: { town, place } (world/ways.js), or null (game/askway.js; Session 3787) */
       asked: null,
+      picked: {} /* the answers you have picked before, by whose talk it was: { '<talk>': { '<short number>': 1 } } (`setPicked`, below; game/quests.js, `Talk`; Session 4165) */,
       lockKnown: 0,   /* (`knowLock`, below; Session 3857) */
       fought: {},   /* the kinds you have fought, which the loading page's lines wait for (`meet`, below; ui/loading.js; Session 3961) */
       /* the horse you own, by its key in `HORSES` (game/horses.js; Session 3578), or null: yours for good. Where it stands is the world's (`horse`, below) */
@@ -448,6 +449,8 @@ export function setFoot(id) { const b = S.c.been || (S.c.been = ['vale']); if (!
 /* what a place has had of a thing it wants, and since which day (game/wares.js; Session 3937) */
 export function soldWare(key, day, n) { (S.w.trade || (S.w.trade = {}))[key] = [day, n]; }
 export function chartMark(id, k, x, z) { (S.w.chart || (S.w.chart = {}))[id] = [k, Math.round(x), Math.round(z)]; G.emit('chart', id, k); }
+/* an answer picked in a talk, so that it stands plain among those not picked yet (game/quests.js, `Talk`; Session 4165) */
+export function setPicked(talk, k) { const p = S.c.picked || (S.c.picked = {}); (p[talk] || (p[talk] = {}))[k] = 1; }
 export function setFlag(k, v = true) { if (S.w.flags[k] !== v) { S.w.flags[k] = v; G.emit('flag', k, v); } }
 /* one of the three powers, learnt: 'swift', 'leap' or 'glide' (kept on the character as `S.c.<power>`; Session 3421, the
    old road's milestone, the first stone that teaches) */

@@ -26,7 +26,7 @@ export const Godric = sitter('godric', { words: GODRIC, when: {
   'You told Wat to keep them: once': () => town() === 'keep' && !sat('godric:kept'),
   'You said sell, and the quiet rider has come: once': () => town() === 'sell' && !!rider() && !sat('godric:ridersold'),
   'You have seen Ashenmoor burned': () => burnt() && (town() !== 'sell' || !rider() || !!sat('godric:ridersold')) /* (what is said once goes first: the page's section 13) */,
-  'you have not asked': () => !sat('godric:boots'),
+  'you have not asked': () => true /* a question stays (Session 4165) */,
   'Oda has spoken of her loft': () => !!sat('oda:horses') || (!!sat('oda:heard') && town() === 'sell'),
 }, does: { first: met, sold: once('sold'), kept: once('kept'), ridersold: once('ridersold'), blankets: met, boots: () => sit('godric:boots') } });
 

@@ -67,7 +67,7 @@ export const Wat = sitter('wat', { words: WAT, when: {
   'you said sell, and have not asked': LATER.falls,
   'you have the torn tag from behind the falls': LATER.falls,
   /* one condition of the page's, of three different answers: which, by where it leads (`south` and `gate` are the rider's) */
-  'you have not asked': (to) => (to === 'trunk' ? LATER.trunk() : !sat('wat:' + to)),
+  'you have not asked': (to) => (to === 'trunk' ? LATER.trunk() : true) /* a question stays (Session 4165) */,
   'the horses are still here': () => town() !== 'sell',
   'you said sell': () => said() === 'sell',
 }, does: {

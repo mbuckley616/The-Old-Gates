@@ -193,4 +193,4 @@ export const Yield = {
   /* the raid is over, however it was */
   end() { const p = G.player; if (this.on && p) { p.rapt = false; if (G.dark()) fadeTo(0, 0.6); } if (p && p.knelt === KNEEL) p.knelt = null; this.over(); this.begs = this.heard = this.talks = false; this.asked = null; },
 };
-Object.assign(TALK, raidTalk({ price: (key) => (key === Yield.key && Yield.asked) || price(key), begs: () => Yield.begs, back: () => Yield.back(), act: (k) => Yield.act(k) }));
+const TERMS_TALK = raidTalk({ price: (key) => (key === Yield.key && Yield.asked) || price(key), begs: () => Yield.begs, back: () => Yield.back(), act: (k) => Yield.act(k) }); for (const k in TERMS_TALK) TALK[k] = Object.assign(TERMS_TALK[k], { ends: true });   /* his last word is the last: a threat is not a chat (Talk, game/quests.js; Session 4165) */

@@ -41,7 +41,7 @@ export function sitter(id, { words, when, does = {}, picks = {} }) {
   for (const n in N) {
     /* the words are chosen before the node does what it does, and stay as they were chosen: a thing given in a node does not change its own line */
     let say = '', tell = '';
-    nodes[n] = [() => say, N[n].opts.map((o, i) => [o[0], o[1], () => asks(o[2], o[1]) /* (what the answer leads to: one condition, "you have not asked", is shared by several; Session 3901) */, picks[n + ': ' + i] || null]),
+    nodes[n] = [() => say, N[n].opts.map((o, i) => [o[0], o[1], o[2] ? () => asks(o[2], o[1]) : null /* (what the answer leads to: one condition, "you have not asked", is shared by several; Session 3901) */, picks[n + ': ' + i] || null]),
       () => { say = last(N[n].say); tell = (N[n].tell || []).filter(([w]) => asks(w)).map((r) => r[1]).join(' '); const wait = does[n] ? does[n]() : 0; return typeof wait === 'number' ? wait : 0; }, () => tell];
   }
   /* a start is `asks`ed from the last to the first: "the later in its list does" */
