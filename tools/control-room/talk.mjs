@@ -377,7 +377,8 @@ for (const u of unknown) console.error('not put into words: ' + u);
 const out = process.argv.indexOf('--dir');
 /* and which lines bring the list back: those that lead nowhere on, once a question has been on offer before them (`offered`, src/game/quests.js; Session 4165). Not where a price is paid, nor where his last word is the last (`ends`) */
 for (const d of Object.values(docs)) {
-  if (d.kind !== 'game' || !d.nodes) continue; const N = d.nodes, ends = /raid-talk|toll-talk|varek-/.test(d.src || ''), after = new Set(), todo = Object.keys(N).filter((n) => (N[n].opts || []).some((o) => o.to && String(o.label).includes('?')));
+  if (d.kind !== 'game' || !d.nodes || !Object.values(d.nodes).some((n) => (n.opts || []).some((o) => o.to))) continue;   /* (what is only called out has no list) */
+  const N = d.nodes, ends = /raid-talk|toll-talk|varek-/.test(d.src || ''), after = new Set(), todo = Object.keys(N).filter((n) => (N[n].opts || []).some((o) => o.to && String(o.label).includes('?')));
   while (todo.length) for (const o of N[todo.pop()].opts || []) if (o.to && N[o.to] && !after.has(o.to)) { after.add(o.to); todo.push(o.to); }
   for (const n in N) if (!(N[n].opts || []).some((o) => o.to)) N[n].back = !ends && after.has(n) && !(N[n].does || []).some((w) => /^You pay/.test(w));
 }
