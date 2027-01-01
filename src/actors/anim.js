@@ -464,7 +464,7 @@ export class HumanAnim {
     else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
     if (s.action) {
       const A = s.action;
-      sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; P.lean += this.out.lean + (A.pace || 0) * 0.022 /* into the charge (`rush`, actors/player.js) */; P.crouch += this.out.crouch; snap = A.snap || 30;
+      sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; const ch = RN && RN.rush ? rk : 0 /* a charge runs as he runs (actors/stride.js; Session 4167) */; P.lean += this.out.lean + (A.pace || 0) * 0.022 * (1 - ch) /* into the charge (`rush`, actors/player.js) */; P.crouch += this.out.crouch * (1 - 0.8 * ch); snap = A.snap || 30;
       if (A.low) { const k = A.low * smooth(0.02, 0.14, A.t); P.rh.y -= 0.34 * k; P.rh.z -= 0.05 * k; P.rd.y -= 0.42 * k; P.lean += 0.3 * k; P.crouch += 0.14 * k; }   /* bent down to what lies low before it (`lowAt`, actors/player.js; Session 4067) */
       if (A.two && A.def && A.def.grip) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, A.def.grip / P.rd.length()); }
       else if (A.two) { P.lw = 1; P.lh.copy(P.rh).addScaledVector(P.rd, 0.16); P.lh.y -= 0.03; }
@@ -650,7 +650,7 @@ export class HumanAnim {
     // ---- feet
     /* in the wind's run (`s.swift`; SWIFT, actors/player.js) the stride is quicker and the foot is down for less of it:
        at eighteen metres a second a sprint's stride left each foot a metre ahead of the body and a metre behind */
-    const wr = s.swift || 0, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rk), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rk), moving = (v > 0.3 || (rk > 0.3 && RN.idle < 0.1)) && mode !== 'dead', gait = this.fw < 0.99;
+    const wr = s.swift || 0, rf = RN && RN.last ? 1 : rk /* the last step of a charge is the run's, with the blow's body over it */, T = lerp(clamp(0.92 - 0.047 * v, 0.5, 0.95) * (1 - 0.36 * wr), RN ? RN.T : 0, rf), duty = lerp(clamp(0.66 - 0.085 * v, 0.24, 0.6) * (1 - 0.33 * wr), RN ? RN.duty : 0, rf), moving = (v > 0.3 || (rk > 0.3 && RN.idle < 0.1)) && mode !== 'dead', gait = this.fw < 0.99;
     if (moving && mode === 'move') this.phase = (this.phase + dt / T) % 1;
     let reach = 1e9;
     /* a scene that says where each foot stands ({ at, yaw, lift, pitch }, in the world), for as long as it holds the body by its pose (world/coast-fountain-turn.js; Session 3828) */
@@ -659,7 +659,7 @@ export class HumanAnim {
       const f = this.feet[i], hw = 0.1 * sc * f.side * (1 + C.spread), hx = s.x + cy * hw, hz = s.z - sy * hw;
       if (soles) { const q = soles[i]; f.pos.set(q.at.x, zone.groundAt(q.at.x, q.at.z, s.y + 0.5) + q.lift, q.at.z); f.yaw = q.yaw; f.pitch = q.pitch; f.lift = q.lift; f.sw = -1; } else if (moving && mode === 'move') {
         const p = (this.phase + i * 0.5) % 1;
-        const ran = (rk > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v, dt); if (!ran && (f.rn || f.ak)) { f.rn = false; f.ak = f.ak < 0.002 ? 0 : damp(f.ak, 0, 14, dt); }   /* (a run cut short, by a blow: the foot goes over to its own step) */
+        const ran = (rf > 0.02 || (RN && f.rn)) && this._runFoot(RN, i, f, p, duty, T, s, zone, v, dt); if (!ran && (f.rn || f.ak)) { f.rn = false; f.ak = f.ak < 0.002 ? 0 : damp(f.ak, 0, 14, dt); }   /* (a run cut short, by a blow: the foot goes over to its own step) */
         if (ran) { /* (that is all of it) */ } else if (p >= duty) {
           const u = (p - duty) / (1 - duty), e = u * u * (3 - 2 * u), ahead = (1 - u) * (1 - duty) * T + duty * T * 0.42;
           if (f.sw < 0) { f.from.copy(f.pos); f.fromYaw = f.yaw; }
@@ -688,7 +688,7 @@ export class HumanAnim {
       }
     }
     // ---- hips and spine
-    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = lerp(Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8), RN ? 0.032 * RN.W.bob : 0, rk), tn = rk ? RN.turn(ph) : null, pel = tn ? lerp(stride, tn.hips, rk) : stride, tru = tn ? lerp(-stride * 0.8, (tn.back - tn.hips) / 2, rk) : -stride * 0.8;
+    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = lerp(Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8), RN ? 0.032 * RN.W.bob : 0, rk), tn = rk ? RN.turn(ph) : null, pel = tn ? lerp(stride, tn.hips, rk) : stride, tru = tn ? lerp(-stride * 0.8, (tn.back * (s.action ? 0.4 : 1) - tn.hips) / 2, rk) : -stride * 0.8;
     let hy = hipsY - C.crouch - bobA * Math.cos(TAU * 2 * (this.phase - duty / 2)) + breath * 0.3;
     if ((mode === 'move' || mode === 'stagger') && !this.float) hy = Math.max(Math.min(hy, reach), hy - 0.17);
     /* standing easy (`s.easy`: one who is looked at and has nothing to do, on the glass; Session 4102): the weight on the right leg, the other knee let go, and the shoulders leaning back over it */
