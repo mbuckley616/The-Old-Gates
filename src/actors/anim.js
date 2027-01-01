@@ -688,7 +688,7 @@ export class HumanAnim {
       }
     }
     // ---- hips and spine
-    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = lerp(Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8), RN ? 0.032 * RN.W.bob : 0, rk), tn = rk ? RN.turn(ph) : null, pel = tn ? lerp(stride, tn.hips, rk) : stride, tru = tn ? lerp(-stride * 0.8, (tn.back * (s.action ? 0.4 : 1) - tn.hips) / 2, rk) : -stride * 0.8;
+    const stride = -Math.sin(ph) * (0.1 + 0.07 * run) * sat(v / 1.5) * (1 - this.gl), bobA = lerp(Math.min(0.012 + 0.009 * v, 0.055) * sat(v / 0.8), RN ? 0.032 * RN.W.bob : 0, rk), tn = rk ? RN.turn(ph) : null, pel = tn ? lerp(stride, tn.hips, rk) : stride, tru = tn ? lerp(-stride * 0.8, (tn.back * (RN.rush || RN.last ? 0.4 : 1) - tn.hips) / 2, rk) : -stride * 0.8;
     let hy = hipsY - C.crouch - bobA * Math.cos(TAU * 2 * (this.phase - duty / 2)) + breath * 0.3;
     if ((mode === 'move' || mode === 'stagger') && !this.float) hy = Math.max(Math.min(hy, reach), hy - 0.17);
     /* standing easy (`s.easy`: one who is looked at and has nothing to do, on the glass; Session 4102): the weight on the right leg, the other knee let go, and the shoulders leaning back over it */
@@ -826,6 +826,7 @@ export class HumanAnim {
     const sc = this.scale, q = RN.foot[i], ch = RN.rush || RN.last, was = f.ak; f.ak = ch ? 1 : f.rn || f.sw < 0 ? Math.max(RN.k, f.ak) : RN.k;   /* (in a charge, and for its last step, the feet are the run's from the first) */
     let up = p >= duty; if (!up && f.rn && f.sw >= 0 && (p > duty * 0.6 || (ch && q.left < duty && p >= q.left))) up = true;   /* (it was let go of early, and its round has not come about yet) */
     if (!up && f.sw < 0) { const cy = Math.cos(s.yaw), sy = Math.sin(s.yaw), x = f.pos.x - s.x, z = f.pos.z - s.z, lat = (x * cy - z * sy) * f.side; if (p > duty * 0.25 && (lat < -0.09 * sc || x * x + z * z > (0.8 * sc) ** 2)) up = true; }   /* turned off it, or left behind: it does not stay to be crossed */
+    if (ch && !up && f.sw < 0 && p < duty * 0.6) { RN.ankle(f, sc, _t); const y = s.y + (this.hy - 0.04) * sc - _t.y; if ((_t.x - s.x) ** 2 + (_t.z - s.z) ** 2 + y * y > ((THIGH + SHIN) * sc) ** 2) up = true; }   /* (and a blow's step may have left it further off than the leg is long) */
     if (up && !f.rn && f.sw < 0 && p > 0.78) up = false;   /* too late in its round to be swung in what is left of it: it goes with the next */
     if (up) {
       const p0 = f.rn ? q.left : (q.left = p); const u = sat((p - p0) / (1 - p0));
