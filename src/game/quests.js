@@ -254,8 +254,8 @@ export const Talk = {
     this.go(t.root()); if (npc) S.c.met[id] = true;
     G.emit('talkOpen', this);
   },
-  /* a conversation that is not in the table: a tree handed in whole (a writers' draft on a jump-in: story/draft.js; Session 3431). Nothing of it is saved */
-  play(t, npc) { this.id = t.id || 'draft'; this.t = t; this.npc = npc || null; this.fresh({}); this.go(t.root()); G.emit('talkOpen', this); },
+  /* a conversation that is not in the table: a tree handed in whole (a writers' draft on a jump-in: story/draft.js; Session 3431). Nothing of a scene (`still`) is saved; what you have picked at the crew's table is */
+  play(t, npc) { this.id = t.id || 'draft'; this.t = t; this.npc = npc || null; this.fresh(t.still ? {} : null); this.go(t.root()); G.emit('talkOpen', this); },
   fresh(loose) { this.way = []; this.spent = new Set(); this.over = false; this.said = null; this.loose = loose; },
   go(nid) {
     const n = this.t.nodes[nid]; if (!n) return this.close(); this.nid = nid;   /* (which node this is: actors/mood-wire.js, for the speaker's face) */
