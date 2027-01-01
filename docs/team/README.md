@@ -1,6 +1,6 @@
 # The team
 
-**Approved by Michael on 31 December 2026** ("Approve this version"). **The producer is on from 1 January 2027, 10:05 pm his time, alone** ("I set up the producer alone for 1 January, 10 pm. The rest stay off"). **Every other role is off** until he says. Until the producer’s first run a chat does its work.
+**Approved by Michael on 31 December 2026** ("Approve this version"). **The producer is on from 1 January 2027, 10:05 pm his time, alone** ("I set up the producer alone for 1 January, 10 pm. The rest stay off"). **The places, people and rules designers are on from the same night**, 10:10 to 10:30 pm ("Yeah switch those 3 designer roles on please!", 1 January). **Every other role is off** until he says. Until the producer’s first run a chat does its work.
 
 | Role | What it does | Model, effort | Runs at most | Page |
 |---|---|---|---|---|
@@ -50,9 +50,9 @@ For the producer: `node tools/next.mjs producer`, then `docs/team/producer.md`. 
 | Role | Cron, UTC | His time (winter) | Needs besides Bash, Read, Write, Edit, Glob, Grep |
 |---|---|---|---|
 | producer | `5 4,13,18,23 2-31 1 *` | 7:05 am, 12:05, 5:05 and 10:05 pm | ArtifactData, Slack |
-| places | `10 14,0 * * *` | 8:10 am, 6:10 pm | |
-| people | `40 14,0 * * *` | 8:40 am, 6:40 pm | |
-| rules | `10 15,1 * * *` | 9:10 am, 7:10 pm | |
+| places | `10 4,14 * * *` | 8:10 am, 10:10 pm | |
+| people | `20 4,14 * * *` | 8:20 am, 10:20 pm | |
+| rules | `30 4,14 * * *` | 8:30 am, 10:30 pm | |
 | finisher | `10 16,20,2 * * *` | 10:10 am, 2:10 pm, 8:10 pm | |
 | quests | `40 16,20,2 * * *` | 10:40 am, 2:40 pm, 8:40 pm | |
 | tester | `10 17,21,3 * * *` | 11:10 am, 3:10 pm, 9:10 pm | |
