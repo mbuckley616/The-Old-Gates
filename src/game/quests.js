@@ -217,7 +217,7 @@ export const TALK = T;
    Once you have answered somebody ("Yes."), what else might have been answered is gone by, and so is a question that led to what you have answered: they come back only where
    the talk comes round to that list by itself (`hub`), or the answer has a condition of its own that still holds. An answer that changed something (an errand taken, a thing
    handed over) is `spent` for this talk; one whose condition no longer holds is not offered, as ever.
-   A line that leads nowhere on ends the talk, as it is written, once a price is paid, and always where the tree says `ends: true` (the stranger at a gate, the toll, the raid) */
+   A line that leads nowhere on ends the talk, as it is written, once a price is paid or you have said farewell, and always where the tree says `ends: true` (the stranger at a gate, the toll, the raid) */
 const MOST = 9;   /* as many answers as there are number keys; the nearest first */
 const asks = (o) => o[0].includes('?'), key = (o) => o[0] + '|' + (typeof o[1] === 'string' ? o[1] : ''), moved = () => JSON.stringify([S.c.inv, S.c.gold, S.c.quests, S.w.sigil]);
 const may = (o) => !o[2] || o[2](), written = (t, nid) => { const n = t.nodes[nid]; return n && n[1] && n[1].length ? n[1] : [bye]; };
@@ -229,7 +229,7 @@ function hub({ t, way }, nid) {
 }
 /* what may be answered now: [the answer, the line of the way it belongs to] */
 function offered(T) {
-  const { t, way, spent } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.paid) return rows;
+  const { t, way, spent } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over) return rows;
   const on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1]));
   const back = (o) => on(o) && !asks(o) && !hub(T, o[1]) /* said already: it only leads to where you have been */, out = rows.filter(([o]) => o[1] && !done(o) && !back(o)), off = rows.filter(([o]) => !o[1] && !done(o)), dead = (T.dead = !out.length);
   if (dead ? t.ends : new Set(out.map(([o]) => o[1])).size > 3) return [...out, ...off, ...(dead && !off.length ? rows : [])];
@@ -248,7 +248,7 @@ const mark4 = (o) => { let h = 5381; for (const c of key(o)) h = ((h * 33) ^ c.c
 
 // the conversation in hand: the interface draws Talk.view and calls Talk.pick
 export const Talk = {
-  id: null, npc: null, view: null, way: [], spent: new Set(), paid: false, loose: null, said: null,
+  id: null, npc: null, view: null, way: [], spent: new Set(), over: false, loose: null, said: null,
   open(id, npc) {
     const t = (G.act && G.act.talk(id, npc)) /* the first act (game/act-one.js) */ || (G.sitters && G.sitters.talk(id)) /* the four by the old stones (game/sitters.js; Session 3830) */ || T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null; this.fresh(null);
     this.go(t.root()); if (npc) S.c.met[id] = true;
@@ -256,7 +256,7 @@ export const Talk = {
   },
   /* a conversation that is not in the table: a tree handed in whole (a writers' draft on a jump-in: story/draft.js; Session 3431). Nothing of it is saved */
   play(t, npc) { this.id = t.id || 'draft'; this.t = t; this.npc = npc || null; this.fresh({}); this.go(t.root()); G.emit('talkOpen', this); },
-  fresh(loose) { this.way = []; this.spent = new Set(); this.paid = false; this.said = null; this.loose = loose; },
+  fresh(loose) { this.way = []; this.spent = new Set(); this.over = false; this.said = null; this.loose = loose; },
   go(nid) {
     const n = this.t.nodes[nid]; if (!n) return this.close(); this.nid = nid;   /* (which node this is: actors/mood-wire.js, for the speaker's face) */
     const k = this.way.findIndex((e) => e.n === nid); if (k >= 0) this.way.length = k; this.way.push({ n: nid, said: false });
@@ -265,7 +265,7 @@ export const Talk = {
        seconds the telling is given before the words and the answers follow, while what it tells is shown in the
        world (`until`, on the game's clock; whoever shows it may move that). Session 3445; Michael, 23 Dec 2026:
        "it should be in the chat body, italicized, so it is clearly exposition" */
-    const gold = S.c.gold, w = n[2] ? n[2]() : 0; if (S.c.gold < gold) this.paid = true; if (this.said) this.said(nid);
+    const gold = S.c.gold, w = n[2] ? n[2]() : 0; if (S.c.gold < gold) this.over = true; if (this.said) this.said(nid);
     this.view = { name: this.npc ? this.npc.name : this.t.name || '', title: this.npc ? this.npc.title : this.t.title || '', text: told(typeof n[0] === 'function' ? n[0]() : n[0]), tell: (typeof n[3] === 'function' ? n[3]() : n[3]) || '', until: typeof w === 'number' && w > 0 ? G.t + w : 0, options: [], fresh: [] };
     this.list();
     G.emit('talk', this.view);
@@ -280,8 +280,8 @@ export const Talk = {
     const e = this.from[i], own = e === this.way[this.way.length - 1], was = moved(), gold = S.c.gold, way = this.way; if (o[1] || o[3]) { if (this.loose) this.loose[mark4(o)] = 1; else setPicked(this.id, mark4(o)); }
     /* asked from a list further back, the talk stays where it was; said there, it goes on from there */
     if (!own && this.dead) way.pop(); if (!asks(o)) { way.length = way.indexOf(e) + 1; e.said = true; e.by = key(o); e.waits = false; } else if (!own && way.length) way[way.length - 1].waits = true;   /* (`waits`: you asked something else there, and what it is waiting to hear is offered again) */
-    this.paid = false; if (o[3]) o[3]();
-    const nx = typeof o[1] === 'function' ? o[1]() : o[1]; if (S.c.gold < gold) this.paid = true;
+    this.over = o[0] === bye[0]; if (o[3]) o[3]();
+    const nx = typeof o[1] === 'function' ? o[1]() : o[1]; if (S.c.gold < gold) this.over = true;
     this.said = asks(o) ? null : (to) => { this.said = null; if (moved() !== was) this.spent.add(to).add(key(o)); };
     if (nx) this.go(nx); else this.close();
   },
