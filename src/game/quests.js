@@ -211,7 +211,7 @@ export const TALK = T;
    One rule for everybody, and no list of names. The talk keeps its `way`: the lines you have come through, and whether you went on from each by asking (a question mark in
    the answer) or by saying something (`said`). What is offered at a line is:
      what the line itself leads on to, first;
-     beside it, every QUESTION of the lists you came through (a line with more than three ways on of its own keeps to them: a smith's prices);
+     beside it, every QUESTION of the lists you came through (a line with more than three ways on of its own keeps to them: a smith's prices, a guard's list of places);
      where a line leads nowhere on, the list it was asked from as well, whole: what was asked with it, and the errand that is still to be taken;
      and how you leave, last.
    Once you have answered somebody ("Yes."), what else might have been answered is gone by, and so is a question that led to what you have answered: they come back only where
@@ -221,10 +221,10 @@ export const TALK = T;
 const MOST = 9;   /* as many answers as there are number keys; the nearest first */
 const asks = (o) => o[0].includes('?'), deed = (o) => !!o[3] && !asks(o), key = (o) => o[0] + '|' + (typeof o[1] === 'string' ? o[1] : ''), moved = () => JSON.stringify([S.c.inv, S.c.gold, S.c.quests, S.w.sigil]);
 const may = (o) => !o[2] || o[2](), written = (t, nid) => { const n = t.nodes[nid]; return n && n[1] && n[1].length ? n[1] : [bye]; };
-/* whether this line is a list of things to talk of: the talk comes round to it again by its own answers, from where it opened or from two lines or more */
+/* whether this line is a list of things to talk of: the talk comes round to it again by its own answers, from where it opened, or from two lines or more, or by a question (“Where else?”) */
 function hub({ t, way }, nid) {
   if (nid === 'hub') return true; const seen = new Set(), todo = [nid]; let back = way[0].n === nid ? 1 : 0;
-  while (todo.length) { const to = written(t, todo.pop()).map((o) => o[1]); if (to.includes(nid)) back++; for (const n of to) if (typeof n === 'string' && n !== nid && !seen.has(n)) { seen.add(n); todo.push(n); } }
+  while (todo.length) { const L = written(t, todo.pop()), to = L.map((o) => o[1]); if (to.includes(nid)) back += L.some((o) => o[1] === nid && asks(o)) ? 2 : 1; for (const n of to) if (typeof n === 'string' && n !== nid && !seen.has(n)) { seen.add(n); todo.push(n); } }
   return back > 1;
 }
 /* what may be answered now: [the answer, the line of the way it belongs to] */
@@ -232,7 +232,7 @@ function offered(T) {
   const { t, way, spent, chosen } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over || t.still) return rows;
   const on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1])) || (deed(o) && chosen.has(o[0]));
   const back = (o) => on(o) && (!asks(o) || on(o).said) && !hub(T, o[1]) /* it only leads to where you have been, and have answered */, out = rows.filter(([o]) => o[1] && !done(o) && !back(o)), off = rows.filter(([o]) => !o[1] && !done(o)), dead = (T.dead = !out.length), home = rows.some(([o]) => o[1] && back(o)) || (dead && (!t.ends || rows.some(([o]) => o[1] && done(o))));   /* `home`: the list comes back */
-  if (dead ? !home : new Set(out.map(([o]) => o[1])).size > 3) return [...out, ...off, ...(dead && !off.length ? rows : [])];
+  if (dead ? !home : new Set(out.map(([o]) => o[1])).size > 3 || out.length > 5) return [...out, ...off, ...(dead && !off.length ? rows : [])];
   let whole = home, past = false;   /* `whole`: until the nearest of two or more has; `past`: something has been answered since */
   for (let i = way.length - 2; i >= 0; i--) {
     const e = way[i], all = hub(T, e.n), its = written(t, e.n); if (e.said) past = true;
