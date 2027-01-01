@@ -375,5 +375,11 @@ for (const [src, set, first, WHO] of [
 docs['meta/talk'] = { at: now, build: K.build, people: order, lines, choices };
 for (const u of unknown) console.error('not put into words: ' + u);
 const out = process.argv.indexOf('--dir');
+/* and which lines bring the list back: those that lead nowhere on, once a question has been on offer before them (`offered`, src/game/quests.js; Session 4165). Not where a price is paid, nor where his last word is the last (`ends`) */
+for (const d of Object.values(docs)) {
+  if (d.kind !== 'game' || !d.nodes) continue; const N = d.nodes, ends = /raid-talk|toll-talk|varek-/.test(d.src || ''), after = new Set(), todo = Object.keys(N).filter((n) => (N[n].opts || []).some((o) => o.to && String(o.label).includes('?')));
+  while (todo.length) for (const o of N[todo.pop()].opts || []) if (o.to && N[o.to] && !after.has(o.to)) { after.add(o.to); todo.push(o.to); }
+  for (const n in N) if (!(N[n].opts || []).some((o) => o.to)) N[n].back = !ends && after.has(n) && !(N[n].does || []).some((w) => /^You pay/.test(w));
+}
 if (out > 0) { const dir = process.argv[out + 1]; fs.mkdirSync(dir, { recursive: true }); for (const [path, data] of Object.entries(docs)) fs.writeFileSync(`${dir}/${path.replace('/', '.')}.json`, JSON.stringify(data)); console.log(Object.keys(docs).length + ' documents in ' + dir); }
 else console.log(JSON.stringify(docs, null, 1));
