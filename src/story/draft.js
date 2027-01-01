@@ -106,7 +106,7 @@ export function treeOf(d, M, on = {}) {
       () => told(n, M),
     ];
   }
-  return { id: 'draft', name: '', title: '', root: () => (d.starts.find((s) => holds(s.when, M)) || d.starts[0]).to, nodes };
+  return { id: 'draft', name: '', title: '', still: true /* a scene, played as it is written: its lines move him about the table (Talk, game/quests.js; Session 4165) */, root: () => (d.starts.find((s) => holds(s.when, M)) || d.starts[0]).to, nodes };
 }
 
 /* what a node tells as it is come to (`tell`, rows as `say` has them), or nothing */

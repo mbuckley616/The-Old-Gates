@@ -217,7 +217,7 @@ export const TALK = T;
    Once you have answered somebody ("Yes."), what else might have been answered is gone by, and so is a question that led to what you have answered: they come back only where
    the talk comes round to that list by itself (`hub`), or the answer has a condition of its own that still holds. An answer that changed something (an errand taken, a thing
    handed over) is `spent` for this talk; one whose condition no longer holds is not offered, as ever.
-   A line that leads nowhere on ends the talk, as it is written, once a price is paid or you have said farewell, and always where the tree says `ends: true` (the stranger at a gate, the toll, the raid) */
+   A line that leads nowhere on ends the talk, as it is written, once a price is paid or you have said farewell, and always where the tree says `ends: true` (the stranger at a gate, the toll, the raid); `still: true` is a scene, and offers what is written and nothing beside (story/draft.js) */
 const MOST = 9;   /* as many answers as there are number keys; the nearest first */
 const asks = (o) => o[0].includes('?'), key = (o) => o[0] + '|' + (typeof o[1] === 'string' ? o[1] : ''), moved = () => JSON.stringify([S.c.inv, S.c.gold, S.c.quests, S.w.sigil]);
 const may = (o) => !o[2] || o[2](), written = (t, nid) => { const n = t.nodes[nid]; return n && n[1] && n[1].length ? n[1] : [bye]; };
@@ -229,7 +229,7 @@ function hub({ t, way }, nid) {
 }
 /* what may be answered now: [the answer, the line of the way it belongs to] */
 function offered(T) {
-  const { t, way, spent } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over) return rows;
+  const { t, way, spent } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over || t.still) return rows;
   const on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1]));
   const back = (o) => on(o) && !asks(o) && !hub(T, o[1]) /* said already: it only leads to where you have been */, out = rows.filter(([o]) => o[1] && !done(o) && !back(o)), off = rows.filter(([o]) => !o[1] && !done(o)), dead = (T.dead = !out.length);
   if (dead ? t.ends : new Set(out.map(([o]) => o[1])).size > 3) return [...out, ...off, ...(dead && !off.length ? rows : [])];
