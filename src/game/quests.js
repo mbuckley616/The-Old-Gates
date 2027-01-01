@@ -214,13 +214,12 @@ export const TALK = T;
      beside it, every QUESTION of the lists you came through (a line with more than three ways on of its own keeps to them: a smith's prices);
      where a line leads nowhere on, the list it was asked from as well, whole: what was asked with it, and the errand that is still to be taken;
      and how you leave, last.
-   Once you have answered somebody ("Yes."), what else might have been answered is gone by, and so is a question that led to what you have answered: a choice made is made, and a question that only
-   hands it to you again is gone with it. They come back only where
+   Once you have answered somebody ("Yes."), what else might have been answered is gone by, and so is a question that led to what you have answered: they come back only where
    the talk comes round to that list by itself (`hub`), or the answer has a condition of its own that still holds. An answer that changed something (an errand taken, a thing
-   handed over) is `spent` for this talk; one whose condition no longer holds is not offered, as ever.
+   handed over) is `spent` for this talk; of a choice that does something, whichever you took is `chosen`, and no other line hands it to you again (a name for the ship); one whose condition no longer holds is not offered, as ever.
    A line that leads nowhere on ends the talk, as it is written, once a price is paid or you have said farewell, and always where the tree says `ends: true` and the page goes nowhere on (the stranger at a gate, the toll, the raid: they have the last word, and no farewell is added to theirs); `still: true` is a scene, and offers what is written and nothing beside (story/draft.js) */
 const MOST = 9;   /* as many answers as there are number keys; the nearest first */
-const asks = (o) => o[0].includes('?'), key = (o) => o[0] + '|' + (typeof o[1] === 'string' ? o[1] : ''), moved = () => JSON.stringify([S.c.inv, S.c.gold, S.c.quests, S.w.sigil]);
+const asks = (o) => o[0].includes('?'), deed = (o) => !!o[3] && !asks(o), key = (o) => o[0] + '|' + (typeof o[1] === 'string' ? o[1] : ''), moved = () => JSON.stringify([S.c.inv, S.c.gold, S.c.quests, S.w.sigil]);
 const may = (o) => !o[2] || o[2](), written = (t, nid) => { const n = t.nodes[nid]; return n && n[1] && n[1].length ? n[1] : [bye]; };
 /* whether this line is a list of things to talk of: the talk comes round to it again by its own answers, from where it opened or from two lines or more */
 function hub({ t, way }, nid) {
@@ -230,15 +229,14 @@ function hub({ t, way }, nid) {
 }
 /* what may be answered now: [the answer, the line of the way it belongs to] */
 function offered(T) {
-  const { t, way, spent } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over || t.still) return rows;
-  const on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1]));
-  const back = (o) => on(o) && (!asks(o) || on(o).said) && !hub(T, o[1]) /* it only leads to where you have been, and have answered */, out = rows.filter(([o]) => o[1] && !done(o) && !back(o)), off = rows.filter(([o]) => !o[1] && !done(o)), dead = (T.dead = !out.length), home = rows.some(([o]) => o[1] && back(o)) || (dead && !t.ends);   /* `home`: the list comes back */
+  const { t, way, spent, chosen } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over || t.still) return rows;
+  const on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1])) || (deed(o) && chosen.has(o[0]));
+  const back = (o) => on(o) && (!asks(o) || on(o).said) && !hub(T, o[1]) /* it only leads to where you have been, and have answered */, out = rows.filter(([o]) => o[1] && !done(o) && !back(o)), off = rows.filter(([o]) => !o[1] && !done(o)), dead = (T.dead = !out.length), home = rows.some(([o]) => o[1] && back(o)) || (dead && (!t.ends || rows.some(([o]) => o[1] && done(o))));   /* `home`: the list comes back */
   if (dead ? !home : new Set(out.map(([o]) => o[1])).size > 3) return [...out, ...off, ...(dead && !off.length ? rows : [])];
   let whole = home, past = false;   /* `whole`: until the nearest of two or more has; `past`: something has been answered since */
   for (let i = way.length - 2; i >= 0; i--) {
     const e = way[i], all = hub(T, e.n), its = written(t, e.n); if (e.said) past = true;
-    const same = (o) => { const to = e.deed && asks(o) && typeof o[1] === 'string' ? written(t, o[1]).filter((q) => q[1] || q[3]) : []; return to.length > 0 && to.every((q) => its.some((p) => p[0] === q[0] && p[3])); }; /* you have chosen, and it only hands you the same choice again (a name for the ship: “What do you think?”) */
-    const list = its.filter((o) => (o[1] || o[3]) && !done(o) && may(o) && !same(o) && (all || e.by !== key(o)) && (dead ? !(on(o) && on(o).said) : o[1] !== here.n && !on(o)) && (asks(o) || (home && e.waits) || (whole && (all || !past || o[2]))));
+    const list = its.filter((o) => (o[1] || o[3]) && !done(o) && may(o) && (all || e.by !== key(o)) && (dead ? !(on(o) && on(o).said) : o[1] !== here.n && !on(o)) && (asks(o) || (home && e.waits) || (whole && (all || !past || o[2]))));
     for (const o of list) if (![...out, ...off].some(([p]) => p[0] === o[0] || (!dead && o[1] && p[1] === o[1])) && out.length + Math.max(1, off.length) < MOST) out.push([o, e]);
     if (new Set(list.map(key)).size > 1) whole = false;
   }
@@ -250,7 +248,7 @@ const mark4 = (o) => { let h = 5381; for (const c of key(o)) h = ((h * 33) ^ c.c
 
 // the conversation in hand: the interface draws Talk.view and calls Talk.pick
 export const Talk = {
-  id: null, npc: null, view: null, way: [], spent: new Set(), over: false, loose: null, said: null,
+  id: null, npc: null, view: null, way: [], spent: new Set(), chosen: new Set(), over: false, loose: null, said: null,
   open(id, npc) {
     const t = (G.act && G.act.talk(id, npc)) /* the first act (game/act-one.js) */ || (G.sitters && G.sitters.talk(id)) /* the four by the old stones (game/sitters.js; Session 3830) */ || T[id] || T.guard; this.id = id; this.t = t; this.npc = npc || null; this.fresh(null);
     this.go(t.root()); if (npc) S.c.met[id] = true;
@@ -258,7 +256,7 @@ export const Talk = {
   },
   /* a conversation that is not in the table: a tree handed in whole (a writers' draft on a jump-in: story/draft.js; Session 3431). Nothing of a scene (`still`) is saved; what you have picked at the crew's table is */
   play(t, npc) { this.id = t.id || 'draft'; this.t = t; this.npc = npc || null; this.fresh(t.still ? {} : null); this.go(t.root()); G.emit('talkOpen', this); },
-  fresh(loose) { this.way = []; this.spent = new Set(); this.over = false; this.said = null; this.loose = loose; },
+  fresh(loose) { this.way = []; this.spent = new Set(); this.chosen = new Set(); this.over = false; this.said = null; this.loose = loose; },
   go(nid) {
     const n = this.t.nodes[nid]; if (!n) return this.close(); this.nid = nid;   /* (which node this is: actors/mood-wire.js, for the speaker's face) */
     const k = this.way.findIndex((e) => e.n === nid); if (k >= 0) this.way.length = k; this.way.push({ n: nid, said: false });
@@ -281,7 +279,7 @@ export const Talk = {
     const o = this.id && this.opts[i]; if (!o || (this.view && this.view.until > G.t)) return; say('ui_tick');
     const e = this.from[i], own = e === this.way[this.way.length - 1], was = moved(), gold = S.c.gold, way = this.way; if (o[1] || o[3]) { if (this.loose) this.loose[mark4(o)] = 1; else setPicked(this.id, mark4(o)); }
     /* asked from a list further back, the talk stays where it was; said there, it goes on from there */
-    if (!own && this.dead) way.pop(); if (!asks(o)) { way.length = way.indexOf(e) + 1; e.said = true; e.by = key(o); e.deed = !!o[3]; e.waits = false; } else if (!own && way.length) way[way.length - 1].waits = true;   /* (`waits`: you asked something else there, and what it is waiting to hear is offered again) */
+    if (!own && this.dead) way.pop(); if (!asks(o)) { way.length = way.indexOf(e) + 1; e.said = true; e.by = key(o); e.waits = false; if (o[3] && !hub(this, e.n)) for (const q of written(this.t, e.n)) if (deed(q)) this.chosen.add(q[0]); } else if (!own && way.length) way[way.length - 1].waits = true;   /* (`waits`: you asked something else there, and what it is waiting to hear is offered again) */
     this.over = o[0] === bye[0]; if (o[3]) o[3]();
     const nx = typeof o[1] === 'function' ? o[1]() : o[1]; if (S.c.gold < gold) this.over = true;
     this.said = asks(o) ? null : (to) => { this.said = null; if (moved() !== was) this.spent.add(to).add(key(o)); };
