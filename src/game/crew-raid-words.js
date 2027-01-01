@@ -77,7 +77,7 @@ export const WILF = {
 };
 
 /* the supper before the choice: six at one table. `ask`: each of the answers may be given, one after another */
-export const FOUR = { id: 'six', ask: true, say: [
+export const FOUR = { id: 'six', say: [
   ['idir', 'Six at one table! My mother would cry. Eat, eat, before I do.'],
   ['wilf', 'This is wonderful. The last thing I ate was one of my own candles.'],
   ['mildred', 'He told me they were good ones, so I left him one.'],

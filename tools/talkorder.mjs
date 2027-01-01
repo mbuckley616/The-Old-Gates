@@ -7,6 +7,7 @@
 // A player may take a talk in any order there is, leave it, and come back. So over each line stands what is CERTAIN by then: what was said or picked on every way that
 // leads to it in this one talk, and the conditions that must hold. Whatever is not in that list may never have been heard. Read the line as one who knows only the list:
 // whose is *him*, what is *it*, who said there was a cloth? It judges nothing. How to mend: a condition first, then a name for a pronoun, and a new line last.
+// Under a line that leads nowhere on it says whether the list comes back (Session 4165); beside any other stand the questions of the lists before it, which are not printed.
 // The trees and their conditions in plain words are those of the Dialog tab; a new file of talk is added there (tools/control-room/talk.mjs).
 import fs from 'node:fs';
 import { execFileSync } from 'node:child_process';
@@ -36,5 +37,6 @@ for (const [path, t] of Object.entries(docs).sort((a, b) => (a[1].order || 0) - 
     for (const r of x.say) console.log(`   ${flat(r.text)}${r.when && r.when !== 'New' ? `  (${r.when})` : ''}`);
     if (x.does && x.does.length) console.log(`     does: ${x.does.join('; ')}`);
     for (const o of x.opts || []) console.log(`   > ${o.label} → ${o.to || 'ends'}${o.when ? `  (${o.when})` : ''}${o.does && o.does.length ? `  {${o.does.join('; ')}}` : ''}`);
+    if (x.back !== undefined) console.log(x.back ? '     (and the list it was asked from comes back)' : '     (and the talk ends)');
   }
 }

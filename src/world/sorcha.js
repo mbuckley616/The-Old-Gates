@@ -26,7 +26,7 @@ export const Sorcha = sitter('sorcha', { words: SORCHA, when: {
   'You said sell, and the quiet rider has come: once': () => town() === 'sell' && !!rider() && !sat('sorcha:ridersold'),
   'You said keep, and the quiet rider has come: once': () => town() === 'keep' && !!rider() && !sat('sorcha:riderkept'),
   'You left your name with her, and have been to Ironhaven since: once': owes,
-  'you have not asked': () => !sat('sorcha:nine') && !sat('sorcha:whose'),
+  'you have not asked': () => !sat('sorcha:whose') /* and until you know: a question stays (Session 4165) */,
   'you have the other half of nine, and have not given it to her': () => has('half_tag_nine') && !sat('sorcha:whose'),
   'you have not left your name': () => !sat('sorcha:left'),
   'you have not told Aoife': () => !sat('aoife:told'),

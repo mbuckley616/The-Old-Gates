@@ -80,6 +80,14 @@ try {
   });
   t.check('Bram talks and gives First Blood, and with it his forge hammer and why: one in the pack, its harm is weight, and what you held is still in your hand',
     talk.prompt === 'Talk to Bram' && talk.id === 'bram' && talk.quest && talk.quest.s === 10 && talk.hammer === 1 && talk.harm === 'weight' && talk.held === 'rusty_sword' && talk.why, JSON.stringify(talk));
+  /* what has been asked stays to be asked, plain among the bold; it is kept with the character; and a save from before it was kept opens a talk all the same (Michael, 1 Jan 2027; Session 4165) */
+  const stays = await page.evaluate(async () => {
+    const { Talk } = await import('/src/game/quests.js'), f = G.folk.find((x) => x.id === 'finn'), fresh = () => [...G.hud.tOpts.children].map((b) => +b.classList.contains('is-new')).join(''), o = {}; delete G.S.c.picked;
+    Talk.open('finn', f); const was = Talk.view.options.slice(0, 2), q = was.findIndex((x) => x.includes('?')); o.before = fresh(); Talk.pick(q); o.list = was.every((x) => Talk.view.options.includes(x)); o.after = fresh(); Talk.close();
+    G.S.c.picked = JSON.parse(JSON.stringify(G.S.c.picked)); Talk.open('finn', f); o.again = fresh(); Talk.close(); G.run(4, 1 / 30); return o;
+  });
+  t.check('a question asked of Finn is still on his list, plain where the other answer is bold, and plain again the next time you speak; the farewell is never bold',
+    stays.before === '110' && stays.list && stays.after.startsWith('10') && stays.again === '100', JSON.stringify(stays));
 
   // ---- the pad in talk and in the panels (his "as picked" of 10 Dec): its cross is the arrows, A is Enter, B is Esc
   const padp = await page.evaluate(async () => {

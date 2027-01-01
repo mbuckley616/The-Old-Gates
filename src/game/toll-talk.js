@@ -14,7 +14,7 @@ export function tollTalk(T) {
   const gold = ['Here is your gold. (1 gold)', 'pay', () => can(1), paid('paid')], poor = ['I have no gold.', 'poor', () => !can(1)], who = ['Who are you, exactly?', 'who'], no = ['I will not pay.', 'refuse'];
   const heap = () => !T.is('coins'), today = () => T.is('day') === S.w.day;
   const next = { paid: 'n_paid', kept: 'n_kept', partner: 'n_partner', friend: 'n_friend', thief: 'n_thief', caught: 'n_caught', refused: 'n_refused', owes: 'n_owes', drawn: 'n_drawn' };
-  return {
+  return { ends: true /* his last word is the last (Talk, game/quests.js; Session 4165) */,
     name: 'The Toll Officer', title: 'Of the Crown, he says',
     root: () => { const h = T.is('how'); if (!h) return T.is('met') ? 'still' : 'halt'; if (!today() && T.is('hello') !== S.w.day) return next[h] || 'again'; return h === 'refused' ? 'sulk' : h === 'paid' || h === 'owes' ? 'again' : 'quiet'; },
     nodes: {
