@@ -5,7 +5,7 @@
 // A node is [words, answers, what coming to it does, what is seen and not said]; an answer is [label, to, when, does].
 import { G, say } from './ctx.js';
 import { S, ITEMS, count, flag, give } from './state.js';
-import { stage, TALK, Talk } from './quests.js';
+import { stage, TALK } from './quests.js';
 import { thurstan } from './one-tag.js';   /* the ship he has found (Session 3931) */
 import { SPINE, Steps, acting, barred, has, saw, LIT, PAPER } from './act-one.js';
 import { UNDER } from './act-two.js'; import { BRYNN, CALDRIC, brynnRoot, next } from './act-two-talk.js';   /* and what comes after her order (Session 3930) */
