@@ -152,8 +152,10 @@
 .talk.tells .t-text{border-top:0;padding-top:6px}.talk.mute .t-text{min-height:0;padding-top:0}.talk.held .t-text,.talk.held .t-opts{display:none!important}.talk.held:not(.tells){opacity:0}
 .t-opts{margin-top:7px;display:flex;flex-direction:column;gap:1px;opacity:.35;transition:opacity .3s;flex:0 1000 auto;min-height:62px;overflow-y:auto;scrollbar-width:thin}.t-opts.show{opacity:1}.t-opts:has(>:only-child){min-height:31px;flex-shrink:0}
 .t-opts.two{display:grid;grid-auto-flow:column;grid-template-rows:repeat(var(--rows),auto);grid-template-columns:1fr 1fr;gap:1px 14px}   /* many short answers stand in two columns, read down the first and then the second */
-.t-opt{all:unset;cursor:pointer;flex:none;padding:3px 10px 4px;font:18px var(--fell);color:var(--ink-soft);border-left:2px solid transparent}
+.t-opt{all:unset;cursor:pointer;flex:none;padding:3px 10px 4px;font:18px var(--fell);color:var(--ink-small);border-left:2px solid transparent}
 .t-opt i{display:inline-block;width:22px;font:15px var(--display);color:var(--gilt)}
+/* an answer you have not picked yet is bold and in the full ink; one you have picked before, and one that only leaves, is plain and paler, and may be picked all the same (Michael, 1 Jan 2027; Session 4165). The one the light is on is red, with a bar, whichever it is */
+.t-opt.is-new{font-weight:700;color:#1c0e03}.t-opt:not(.is-new) i{opacity:.7}
 .t-opt:hover,.t-opt.is-on{color:var(--rubric);background:rgba(122,31,16,.08);border-left-color:var(--rubric)}
 .t-trade{all:unset;display:none;cursor:pointer;flex:none;margin-top:6px;padding:6px 10px 1px;border-top:1px solid rgba(122,78,30,.4);font:18px var(--fell);color:var(--ink-soft)}.talk.trades .t-trade{display:block}.talk.held .t-trade{display:none}
 .t-trade b{display:inline-block;min-width:18px;margin-right:9px;padding:0 4px;border:1px solid var(--gilt);border-radius:3px;font:600 12px var(--body);line-height:17px;text-align:center;color:var(--gilt)}.t-trade:hover{color:var(--rubric)}.t-trade.is-off{color:var(--ink-faint);cursor:default}.t-trade.is-off b{color:var(--ink-faint);border-color:var(--ink-faint)}

@@ -37,7 +37,7 @@ export const Dunstan = sitter('dunstan', { words: DUNSTAN, when: {
   'You are going home because of the smoke': homeward,
   'You had met him before, and have seen Ashenmoor burned: once': () => !!sat('dunstan:met') && burnt() && !told(),
   'Any time after that': () => burnt() && told(),
-  'you have not asked': () => !sat('dunstan:cloth'),
+  'you have not asked': () => true /* a question stays (Session 4165) */,
   /* what he has told you, whatever order you asked in: nothing he or you say leans on a thing not yet said (Michael, 29 Dec 2026; Session 4052) */
   'you have not said where you come from': () => !sat('dunstan:from'),
   'he has told you who Bram is': () => !!sat('dunstan:who'),

@@ -135,7 +135,7 @@ export const HUD = {
     /* what is told, in italics over what is said (Talk.go); a node that only tells has no room kept for words */
     this.tTell.textContent = view.tell || ''; this.talk.classList.toggle('tells', !!view.tell); this.talk.classList.toggle('mute', !this.full); this.talk.classList.toggle('held', view.until > G.t);
     this.tOpts.innerHTML = ''; this.nOpts = view.options.length; this.lit = G.Input.usedPad && this.nOpts > 1 ? 0 : -1; this.shownAt = G.frame;
-    view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); b.classList.toggle('is-on', i === this.lit); });
+    view.options.forEach((o, i) => { const b = el('button', 't-opt', this.tOpts, `<i>${i + 1}</i>${o}`); b.onclick = () => Talk.pick(i); b.onmouseenter = () => say('ui_tick', null, 0.3); b.classList.toggle('is-on', i === this.lit); b.classList.toggle('is-new', !!(view.fresh && view.fresh[i])) /* not picked yet (Session 4165) */; });
     /* six answers or more, all short, stand in two columns: the page keeps low, and the face over it (Session 3806) */
     const two = this.nOpts > 5 && view.options.every((o) => o.length < 30); this.tOpts.classList.toggle('two', two); this.rows = two ? Math.ceil(this.nOpts / 2) : 0; this.tOpts.style.setProperty('--rows', this.rows || 1); this.tOpts.scrollTop = 0; this.talk.classList.toggle('long', this.full.length + view.options.join('').length + (view.tell || '').length > 420);
     this.talk.classList.add('on'); this.tOpts.classList.remove('show');

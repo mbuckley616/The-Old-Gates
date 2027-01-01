@@ -50,7 +50,7 @@ export const Stranger = {
       'You have given back what you took: once': () => !first() && how() === 'mend', 'You have taken what you had mended: once': () => !first() && how() === 'take',
       'You let go of it before you took it': () => me.loosed === id, 'Your hands are empty': () => !S.c.equip.weapon, ...before(row.before || []),
     }, used = new Set([...row.words.starts.map((s) => s[0]), ...Object.values(row.words.nodes).flatMap((n) => [...(n.tell || []).map((r) => r[0]), ...n.say.map((r) => r[0]), ...n.opts.map((o) => o[2])])]);
-    const T = sitter('stranger-' + id, { words: row.words, when: Object.fromEntries(Object.entries(means).filter(([k]) => used.has(k))), does, picks }), root = T.root; T.root = () => me.at || root();
+    const T = sitter('stranger-' + id, { words: row.words, when: Object.fromEntries(Object.entries(means).filter(([k]) => used.has(k))), does, picks }), root = T.root; T.ends = true /* what he says last is the last (Talk, game/quests.js) */; T.root = () => me.at || root();
     this.gates[id] = row;
   },
   /* whether he has something to say at this gate, as things stand */
