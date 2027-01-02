@@ -7,6 +7,7 @@
 import { U, HEAD, FOG } from './shared.js';
 import { SHIP_HEAD, SHIP_U } from './gloom.js';
 import { SWELL, SWELL_U, LAMP_U, STILL, WAVES, MAW, MAW_U, MAW_GL } from '../world/swell.js';
+import { WATERS_GL, WATERS_U } from '../world/seawaters.js';   /* the five waters of the wide sea (Session 4173) */
 
 const VERT = /* glsl */`varying vec3 vW;
 #ifdef ROUGH
@@ -40,6 +41,7 @@ varying vec3 vW;
 #ifdef ROUGH
 ${SWELL}
 uniform vec4 uLamp; uniform float uLampK;
+${WATERS_GL}
 #endif
 ${SHIP_HEAD}
 #ifndef ROUGH
@@ -110,6 +112,11 @@ void main(){
       dn += (f / max(l, 1e-3)) * w * 0.9 * uRain * smoothstep(60.0, 20.0, dist);
     }
   }
+#ifdef ROUGH
+  /* which of the five waters this is, by its place in the world (world/seawaters.js; Session 4173): all nothing in the sea between them, which is as it was */
+  float wn = (texture2D(noiseTex, at * 0.00021).r - 0.5) * 0.9 + (texture2D(noiseTex, at * 0.0013).g - 0.5) * 0.3, wG = inGreen(at, wn), wB = inBlue(at, wn), wD = inDrum(at, wn), wH = inHush(at, wn), wF = inFloes(at, wn);
+  dn *= 1.0 - 0.82 * wH - 0.3 * wF;
+#endif
   vec3 N = normalize(vec3(dn.x, 2.2 + dist * 0.01, dn.y));
 #ifdef MAW
   { float s = 2.0 * uMawD * mt / (uMaw.z - uMaw.w) * step(uMaw.w, mr); N = normalize(vec3(N.x / N.y - mc.x / mr * s, 1.0, N.z / N.y - mc.y / mr * s)); }   /* and it lies on the slope of it */
@@ -142,6 +149,19 @@ void main(){
 #ifdef ROUGH
   /* thin at the top, a crest lets the light through, greener; a trough is darker */
   body = mix(body, vec3(0.045, 0.16, 0.15) * lit, clamp(high * 0.2 + face * 0.6, 0.0, 0.6) * uSwell.x) * (1.0 + clamp(high * 0.14, -0.35, 0.3));
+  float thinK = clamp(high * 0.16 + face * 0.7, 0.0, 1.0);
+  if (wB > 0.0) body = mix(body, mix(vec3(0.0035, 0.021, 0.088), vec3(0.012, 0.13, 0.25), thinK * 0.75) * lit * (1.0 + clamp(high * 0.1, -0.35, 0.3)), wB);
+  if (wD > 0.0) body = mix(body, mix(vec3(0.012, 0.023, 0.027), vec3(0.045, 0.1, 0.09), thinK * 0.8) * lit, wD);
+  if (wH > 0.0) body = mix(body, vec3(0.055, 0.066, 0.068) * lit, wH);
+  if (wF > 0.0) body = mix(body, vec3(0.008, 0.045, 0.06) * lit, wF);
+  float reef = 0.0;
+  if (wG > 0.0) {
+    /* down through clear water to the sand (twice, for the reef's heads stand up out of it), with the sun's net moving on it; and the green that so much water is */
+    vec3 dv = normalize(vW - cameraPosition), rf = refract(dv, normalize(vec3(N.x * 0.35, N.y, N.z * 0.35)), 0.75); float dn_ = max(-rf.y, 0.2), t = (vW.y - bedAt(at)) / dn_; t = (vW.y - bedAt(at + rf.xz * min(t, 26.0))) / dn_; vec2 b = at + rf.xz * min(t, 30.0); float deepness = vW.y - bedAt(b);
+    vec4 ink = bedInk(b, noiseTex); reef = ink.a; float fine_ = 1.0 - smoothstep(120.0, 600.0, dist); float net = pow(max(1.0 - abs(texture2D(noiseTex, b * 0.06 + uTime * vec2(0.009, 0.006)).r - texture2D(noiseTex, b * 0.052 - uTime * vec2(0.007, 0.01)).g) * 4.0, 0.0), 3.0);
+    vec3 thru = exp(-vec3(0.36, 0.034, 0.062) * (t * 0.75 + deepness * 0.5)), down = lit * (0.85 + 0.9 * net * fine_ * uSunDir.y);
+    vec3 g = ink.rgb * down * thru + vec3(0.006, 0.21, 0.185) * lit * (1.0 - exp(-0.085 * t)) ; body = mix(body, g, wG);
+  }
 #endif
   // under cloud the water loses its blue and goes the grey-green of the sky over it (render/weather.js)
   body = mix(body, vec3(dot(body, vec3(0.3, 0.55, 0.15))) * vec3(0.85, 1.0, 0.98), uCloud * 0.55) * (1.0 - uCloud * 0.3);
@@ -153,6 +173,11 @@ void main(){
 #else
   // the sky the open water gives back is a little greyed and dimmed: at full colour it was a sheet of bright blue (Session 3531)
   fres *= 0.8; sky = mix(vec3(dot(sky, vec3(0.3, 0.55, 0.15))), sky, 0.6) * vec3(0.8, 0.85, 0.84);
+#endif
+#ifdef ROUGH
+  sky = mix(sky, mix(uHorizon, uZenith, 0.3), 0.8 * wH); fres *= 1.0 + 0.25 * wH;   /* (in the Hush it is a sheet of the sky itself) */
+  if (uNorth > 0.0) sky += uNorth * vec3(0.03, 0.3, 0.16) * smoothstep(0.02, 0.3, R.y) * (0.5 + texture2D(noiseTex, R.xz * 0.35 + uTime * 0.004).r);
+  sky += uFlash * vec3(0.5, 0.56, 0.7);
 #endif
   vec3 col = mix(body, sky, fres);
   col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 * (uMurk.w > 0.0 ? smoothstep(0.8, 1.05, length((cameraPosition - vec3(uMurk.x, 0.0, uMurk.y)) / vec3(uMurk.z, uMurkB.x, uMurk.z))) : 1.0);   /* (no sun on it to an eye in the fog that stays: Session 3817) */
@@ -172,7 +197,9 @@ void main(){
     float big = texture2D(noiseTex, run * vec2(0.008, 0.016) + uTime * vec2(0.0, -0.008)).r, mid = texture2D(noiseTex, run * vec2(0.022, 0.11) + uTime * vec2(0.004, -0.05)).g, fine = texture2D(noiseTex, at * 0.37 + uTime * vec2(0.03, 0.02)).b;
     float s = top + (big - 0.5) * 0.7 + (mid - 0.5) * 1.1, from = mix(1.2, 0.84, uSwell.y), near = 1.0 - smoothstep(60.0, 420.0, dist);
     float lip = smoothstep(from, from + 0.3, s) * mix(0.75, smoothstep(0.25, 0.6, fine + 0.25 * mid), near), lace = smoothstep(from - 0.45, from + 0.2, s) * smoothstep(0.5, 0.72, fine) * near * 0.45;
-    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15 * smoothstep(0.32, 0.75, lee) /* none where it is calm: in the fog that stays (Session 3817) */);
+    foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15 * smoothstep(0.32, 0.75, lee) /* none where it is calm: in the fog that stays (Session 3817) */ * (1.0 - wH) * (1.0 - 0.9 * wF) * (1.0 - 0.8 * wG) * (1.0 - 0.45 * wB) * (1.0 + 0.5 * wD));
+    /* and where a reef's head comes near the top, a little surf that comes and goes with the swell */
+    if (wG > 0.0) { float hd = headsAt(at), ring = smoothstep(0.75, 0.97, hd + (fine - 0.5) * 0.3) * smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(uTime * 0.55 + big * 9.0 + high * 1.6)); foam = max(foam, wG * ring * smoothstep(0.42, 0.66, fine * 0.55 + mid * 0.5) * 0.9); }
   }
 #endif
 #ifdef MAW
@@ -191,6 +218,23 @@ void main(){
   }
 #endif
   float alpha = clamp(0.3 + depth * 1.1 + fres + foam * 0.5, 0.0, 1.0);
+#ifdef ROUGH
+  if (wF > 0.0) {
+    /* the Floes: great plates with black leads between them, and small broken ones in the leads. They draw apart before the ship and lie open behind her, and about one who swims */
+    vec3 sl_ = (uShipInv * vec4(vW, 1.0)).xyz; float off = uShipK > 0.0 ? length(vec2(max(abs(sl_.x) - 3.6, 0.0), max(abs(sl_.z) - 13.0, 0.0))) : 1e3, aft = uShipK > 0.0 && sl_.z > 0.0 ? max(abs(sl_.x) - 3.6 - 0.035 * sl_.z, 0.0) + max(sl_.z - 60.0, 0.0) * 0.16 : 1e3; off = min(off, aft); off = min(off, (distance(xz, uPlayer.xz) + max(uPlayer.y - 1.2, 0.0) * 40.0) * 1.4);
+    vec2 ip = at + 9.0 * (texture2D(noiseTex, at * 0.011).rg - 0.5) + 2.2 * (texture2D(noiseTex, at * 0.06).gb - 0.5); float px = max(length(fwidth(at)), 0.01), lead = abs(texture2D(noiseTex, at * 0.00085 + 0.4).r - 0.5), open = smoothstep(0.05, 0.015, lead) * 0.8;
+    vec2 A = plate(ip / 64.0), B = plate(ip / 9.5 + 7.0), C = plate(ip / 19.0 + 3.0); float far1 = 1.0 - smoothstep(6.0, 40.0, px), far2 = 1.0 - smoothstep(1.0, 7.0, px), by = smoothstep(20.0, 95.0, off);
+    float ca = mix(0.95, 0.045, smoothstep(0.1, 0.75, wF)) + open + 0.5 * (1.0 - by), cb = mix(1.0, 0.2, smoothstep(0.0, 0.6, wF)) + 0.35 * open + 0.8 * (1.0 - smoothstep(1.5, 26.0, off)), cc = mix(1.0, 0.14, smoothstep(0.05, 0.7, wF)) + 0.5 * open + 0.7 * (1.0 - smoothstep(8.0, 50.0, off));
+    float a1 = smoothstep(ca, ca + 0.03 + px * 0.03, A.x), b1 = smoothstep(cb, cb + 0.1 + px * 0.2, B.x) * step(0.22, B.y), c1 = smoothstep(cc, cc + 0.06 + px * 0.1, C.x);
+    float ice = max(a1, max(c1, b1)); ice = mix(clamp(smoothstep(0.05, 0.8, wF) * (1.0 - 0.9 * open), 0.0, 1.0), ice, max(far1, 0.15)) ;
+    float rim = (1.0 - smoothstep(ca, ca + 0.11, A.x)) * a1 + (1.0 - a1) * max((1.0 - smoothstep(cc, cc + 0.2, C.x)) * c1, 0.0), sunk_ = max(smoothstep(ca - 0.05, ca, A.x), smoothstep(cb - 0.16, cb, B.x)) * (1.0 - ice) * far2;
+    vec3 tx = texture2D(noiseTex, at * 0.021).rgb, ty = texture2D(noiseTex, at * 0.13).rgb; float ridge = smoothstep(0.06, 0.0, abs(tx.g - 0.5 + 0.12 * (ty.r - 0.5))) * far2, drift = (tx.r - 0.5) * 0.9 + (ty.b - 0.5) * 0.35;
+    vec2 gs = vec2(texture2D(noiseTex, at * 0.021 + 0.004).r - tx.r, texture2D(noiseTex, at * 0.13 + 0.02).b - ty.b); vec3 iN = normalize(vec3(-gs.x * 5.0 - gs.y * 1.1, 1.0, gs.x * 3.0 + gs.y * 1.3));
+    float sunOn = max(dot(iN, uSunDir), 0.0) * 1.15 + 0.16 * max(uSunDir.y, 0.0); vec3 snow = mix(vec3(0.84, 0.89, 0.95), vec3(0.62, 0.78, 0.88), clamp(0.5 - drift + 0.3 * (B.y - 0.5), 0.0, 1.0) * 0.6); snow = mix(snow, vec3(0.3, 0.6, 0.7), 0.55 * rim); snow *= mix(0.92 + 0.14 * A.y, 0.84, (1.0 - a1) * 0.6);
+    vec3 iL = snow * (uSkyColor * (1.02 - 0.3 * ridge) + uSunColor * (0.3 * sunOn) + uNorth * vec3(0.02, 0.2, 0.11)); iL += uSunColor * vec3(1.0, 0.95, 0.9) * 0.5 * pow(max(dot(reflect(-V, iN), uSunDir), 0.0), 24.0) * 0.12;
+    col = mix(col, col * 0.5 + vec3(0.02, 0.17, 0.2) * lit, sunk_ * 0.75 * wF); col = mix(col, iL, ice); alpha = max(alpha, ice);
+  }
+#endif
 #ifdef ROUGH
   /* over the drowned town it is clear (Session 3818): what lies under it is drawn by its own stuff, already as deep water shows it (world/seatown-live.js), and here is only what the top gives back of the sky */
   float clear = (1.0 - smoothstep(CLEAR, DEEP, distance(xz, uStill))) * step(dist, 1500.0) * smoothstep(0.018, 0.05, V.y);
@@ -226,7 +270,7 @@ export class Water {
     for (let i = 0; i < A; i++) I.push(0, 1 + (i + 1) % A, 1 + i);
     for (let j = 1; j < n; j++) for (let i = 0; i < A; i++) { const a = 1 + (j - 1) * A, b = a + A, k = (i + 1) % A, odd = !(j & 1); /* (the ring within begins half a step round, or this one does) */ if (odd) I.push(a + i, a + k, b + k, a + i, b + k, b + i); else I.push(a + i, a + k, b + i, a + k, b + k, b + i); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('cell', new THREE.Float32BufferAttribute(C, 1)); g.setIndex(I);
-    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U }, defines: { ROUGH: 1, CLEAR: STILL.clear.toFixed(1), DEEP: STILL.deep.toFixed(1) }, transparent: true, depthWrite: false });
+    const m = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: { ...this.u, ...SWELL_U, ...LAMP_U, ...WATERS_U }, defines: { ROUGH: 1, CLEAR: STILL.clear.toFixed(1), DEEP: STILL.deep.toFixed(1) }, transparent: true, depthWrite: false });
     this.sea = { g, m, flat: this.mesh.geometry }; const o = new THREE.Mesh(g, m); for (const _ of post.warm(o, camera, scene));
   }
   /* the sheet is that one, or the flat one every other place has */
