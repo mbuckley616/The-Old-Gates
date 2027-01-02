@@ -6,6 +6,7 @@
 import { G, say } from './ctx.js';
 import { S, ITEMS, count, flag, give } from './state.js';
 import { stage, TALK, Talk } from './quests.js';
+import { HOUSES } from '../world/layout.js';
 import { thurstan } from './one-tag.js';   /* the ship he has found (Session 3931) */
 import { SPINE, Steps, acting, barred, has, saw, LIT, PAPER } from './act-one.js';
 import { ANY, BRYNN_FIRE, ELSE, HAIL, NELL, NELL_TALK, brynnOpens, nellSpeaks } from './widow.js';   /* the fire on the tower: an errand of hers that is no order (Session 4168) */
@@ -31,7 +32,8 @@ const leaf = (text, on) => [text, [bye], on], back = (text, opts) => [text, opts
 const healed = () => { const p = G.player; p.hp = p.hpMax; if (G.fx) G.fx.heal(p); say('heal'); };
 const inHand = () => { const it = ITEMS[S.c.equip.weapon], h = it && it.hand; return h === 'bow' || h === 'staff' || h === 'wand' ? h : 'sword'; }, WORDS = ['none', 'one', 'two', 'three', 'four'], heard = (k) => { S.c.met[k] = true; };
 /* two things Bram is seen to do have a second version where he sits of an evening (the Hammer and Sheaf; actors/folk-day.js). What he asks about is what was laid on you */
-const atInn = () => !!(Talk.npc && Talk.npc.zone === 'inn'), WORKS = { sword: 1, bow: 1, staff: 1, wand: 1 };
+/* a house is walked into where it stands, so “in the inn” is his place falling inside its walls */
+const atInn = () => { const p = Talk.npc && Talk.npc.pos, h = HOUSES.find((q) => q.id === 'inn'); if (!p) return false; const dx = p.x - h.x, dz = p.z - h.z, c = Math.cos(h.yaw), n = Math.sin(h.yaw); return Math.abs(dx * c - dz * n) < h.w / 2 && Math.abs(dx * n + dz * c) < h.d / 2; }, WORKS = { sword: 1, bow: 1, staff: 1, wand: 1 };
 /* she has asked you about her ring and you have not told her of it: what she wanted can be asked again */
 const unasked = () => at('ring') > 0 && !S.c.met.ring_told && !S.w.sigil;
 const BRAM = {
