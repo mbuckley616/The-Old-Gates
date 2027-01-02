@@ -33,7 +33,7 @@ for (const s of STANDS) road({ id: 'stand:' + s.id, region: 'vale', at: [s.x, s.
   return { foes: () => s.who.map(([kind, , , more], n) => ({ id: 'rs:stand:' + s.id + ':' + n, kind, x: at[n][0], z: at[n][1], yaw: yaw[n], strays: 4, ...(kind === 'bandit' ? {} : { sight: EYES }), ...more })) };
 } });
 
-road({ id: 'spade', region: 'vale', far: 200, at: [SPADE.x, SPADE.z], build(K) {
+road({ id: 'spade', region: 'vale', at: [SPADE.x, SPADE.z], build(K) {
   const [x, z] = open(K, SPADE.x, SPADE.z, 1.6), M = K.M(51), R = rng('rs:spade'), EARTH = [0x3f3122, 0x4a3a28, 0x362a1d];
   const pit = (m, deep) => { for (let u = -0.8; u <= 0.81; u += 0.2) for (let v = -0.4; v <= 0.41; v += 0.2) m.at(x + u, K.y(x + u, z + v) + 0.05, z + v).ink(deep ? 0x0e0b08 : R.pick(EARTH), SURF.plain, 0.1).box(0, 0, 0, 0.11, 0.05, 0.11, 0, 1); };
   /* the turf cut and laid in a row, as one does who means to put it back; the earth in a heap on the other side */
@@ -45,7 +45,7 @@ road({ id: 'spade', region: 'vale', far: 200, at: [SPADE.x, SPADE.z], build(K) {
   const spade = K.live(S, x + 0.5, K.y(x + 0.5, z) - 0.04, z + 0.05, 0.5); spade.rotation.x = 0.16; pit(D, true); const deep = K.still(D, 'spade:deep');
   const show = () => { deep.visible = K.is(); deep.position.y = 0.02; deep.updateMatrix(); if (K.is()) { spade.position.set(x + 0.9, K.y(x + 0.9, z - 0.5) + 0.05, z - 0.5); spade.rotation.x = 1.5; } else { spade.position.set(x + 0.5, K.y(x + 0.5, z) - 0.04, z + 0.05); spade.rotation.x = 0.16; } };
   K.spot({ id: 'dig', x, z, r: 2.1, label: 'Dig', when: () => !K.is(), act() { K.set(); show(); const y = K.y(x, z); K.burst(x, y + 0.2, z, [0.16, 0.12, 0.08], 22, 2, 0.09); K.say('step_dirt', x, y, z, 1); K.say('step_dirt', x, y, z, 0.8); const t = toward(x, z, G.player.pos.x, G.player.pos.z); K.pay(x - Math.sin(t) * 0.3, y + 0.3, z - Math.cos(t) * 0.3, 0, { yaw: t }); } });
-  let cut = 0; return { at: [x, z], sync: show, tick(dt) { if ((cut -= dt) <= 0) { cut = 3; mown(x, z); } } };
+  mown(x, z); return { at: [x, z], sync: show };
 } });
 
 road({ id: 'hat', region: 'vale', at: [HAT.x, HAT.z], build(K) {

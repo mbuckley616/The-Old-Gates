@@ -39,9 +39,12 @@ export function walkAt(w, n, hour, dl = 2400, out = {}) {
 }
 const hour = () => (G.sky ? G.sky.hour : S.w.hour || 0), _o = {};
 
-/* the grass kept short about a place, as it is where hares graze (render/life.js writes the same channel of the same sheet): nothing low can be seen in it otherwise. A region come back to has
-   its grass grown again (world/land.js, `use`), so it is asked for anew now and then and written only where it is long */
-export function mown(x, z, r = 4.5) {
+/* the grass kept short about a place, as it is where hares graze (render/life.js writes the same channel of the same sheet): nothing low can be seen in it otherwise. Asked for once, as the thing is built; a region come
+   back to has its grass grown again (world/land.js, `use`), and then all of it is cut again at once, so that the land is the same land whenever it is looked at */
+const LAWNS = [];
+export function mown(x, z, r = 4.5) { LAWNS.push([x, z, r]); cut(x, z, r); }
+G.on('region', (id) => { if (id === 'vale') for (const l of LAWNS) cut(...l); });
+function cut(x, z, r) {
   const M = Land.maskB, n = Land.MASKB_N, c = Land.SIZE / n, h = Land.SIZE / 2; if (!M || !U.maskB.value) return; let wrote = false;
   for (let j = Math.floor((z - r + h) / c); j <= Math.ceil((z + r + h) / c); j++) for (let i = Math.floor((x - r + h) / c); i <= Math.ceil((x + r + h) / c); i++) { if (i < 0 || j < 0 || i >= n || j >= n || Math.hypot((i + 0.5) * c - h - x, (j + 0.5) * c - h - z) > r) continue; const k = (j * n + i) * 4 + 3; if (M[k] > 0) { M[k] = 0; wrote = true; } }
   if (wrote) U.maskB.value.needsUpdate = true;
@@ -65,8 +68,8 @@ function walk(w) {
     /* its hole: off the road to one side, where the grass is open, and the way from it to the road */
     let best = null; for (let i = 0; i < 120 && !best; i++) { const s = (i % 2 ? 1 : -1) * (w.side || 1), d = R.range(...WALK.off), l = R.range(-4, 8), x = q.x + q.rx * s * d + q.ux * l, z = q.z + q.rz * s * d + q.uz * l, y = K.y(x, z); if (y < 0.8 || !K.clear(x, z, i < 80 ? 3.8 : 1.9) /* out from under the trees, where there is such a place */ || Math.abs(K.y(x + 1.5, z) - K.y(x - 1.5, z)) > 0.9 || Math.abs(K.y(x, z + 1.5) - K.y(x, z - 1.5)) > 0.9) continue; let ok = true; for (let k = 0.1; k < 1; k += 0.1) if (!K.clear(x + (q.x - x) * k, z + (q.z - z) * k, 0.7)) ok = false; if (ok) best = { x, z }; }
     w.grave = best || { x: q.x + q.rx * 9, z: q.z + q.rz * 9 }; w.reach = Math.hypot(w.grave.x - q.x, w.grave.z - q.z);
-    const M = K.M(41); dug(K, M, w.grave.x, w.grave.z, Math.atan2(-q.uz, q.ux), rng('rs:dug:' + w.id)); K.still(M);
-    const have = new Map(); let census = 0, cut = 0;
+    const M = K.M(41); dug(K, M, w.grave.x, w.grave.z, Math.atan2(-q.uz, q.ux), rng('rs:dug:' + w.id)); K.still(M); mown(w.grave.x, w.grave.z);
+    const have = new Map(); let census = 0;
     const here = (n) => G.foes.find((f) => f.id === pre + n), down = (n) => flag(pre + n) === nightOf(S.w.day || 1, hour());
     /* who is due: up at this hour and not put down tonight; and there already, or able to come without being seen to. As everybody in the land is made again (a save opened, a rest, a death) it may
        stand anywhere that is not close by; at any other time it is made out of sight, or in its hole in the first moments of its hour */
@@ -84,7 +87,7 @@ function walk(w) {
     return {
       w, foes, mine,
       tick(dt) {
-        const h = hour(), on = isUp(w, h); if ((cut -= dt) <= 0) { cut = 3; if (near(w.grave.x, w.grave.z) < 200) mown(w.grave.x, w.grave.z); }
+        const h = hour(), on = isUp(w, h);
         if ((census -= dt) <= 0) { census = 0.3; if (on) for (let n = 0; n < w.n; n++) if (!here(n) && due(n)) { spawnFoes(true); break; } }
         const seen = new Set();
         for (const f of mine()) {
