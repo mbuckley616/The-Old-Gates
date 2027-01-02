@@ -124,7 +124,7 @@ const HEARD = {
 const _p = { x: 0, y: 0, z: 0 }, zero = () => Object.fromEntries(IDS.map((id) => [id, 0]));
 
 export const Waters = {
-  w: zero(), low: 0, calm: 1, force: null, strikes: [], next: 4, flash: 0, rolls: [], off: false,
+  w: zero(), low: 0, calm: 1, force: null, still: 0, next: 4, flash: 0, rolls: [], off: false,
   build(root) { for (const id in HEARD) HEARD[id].forEach((q) => { q.at = q[1] + Math.random() * (q[2] - q[1]); }); this.root = root; root.add(this.airs = airs(), this.floor = floor()); for (const o of [this.airs, this.floor]) { o.visible = true; for (const _ of G.post.warm(o, G.camera, G.scene)); o.visible = false; if (o.parent !== root) root.add(o); } },
   /* the ground at a place in the world (world/sea.js, `rough`) */
   bed: (x, z) => shoalBed(x, z, BED),
@@ -139,7 +139,7 @@ export const Waters = {
   },
   /* once a step, after the ship has moved (`Seas.update`): `dt` seconds */
   step(dt, origin) {
-    this.origin = origin; const on = this.weigh(), w = this.w, [X, Z] = on ? this.at() : [0, 0];
+    this.origin = origin; const on = this.weigh(); if (!on && this.still) G.still = this.still = 0; const w = this.w, [X, Z] = on ? this.at() : [0, 0];
     let near = 1; if (on) for (const q of KEEPS) near = Math.min(near, smooth(KEEP[0], KEEP[1], Math.hypot(X - q.x, Z - q.z)));
     WAVES.forEach((v, i) => { let m = 1; for (const id of IDS) m += w[id] * (WAVE[id][i] - 1); v.a = OWN[i] * (m > 1 ? lerp(1, m, near) : m); });
     if (w.floes > 0 && G.sail) brash(G.sail.x + origin[0], G.sail.z + origin[1]); this.storm(dt, on, X, Z); if (on && dt > 0) this.hear(dt); this.draw(on, X, Z);
@@ -153,13 +153,13 @@ export const Waters = {
     }
     for (const q of this.rolls) q.t += dt; this.rolls = this.rolls.filter((q) => q.t < q.wait + 8);
     let v = 0; for (const q of this.rolls) { const t = q.t - q.wait; if (t < 0) continue; if (!q.said) { q.said = true; if (q.d < 1400) { _p.x = G.player.pos.x + q.x / q.d * 30; _p.y = 20; _p.z = G.player.pos.z + q.z / q.d * 30; G.sound?.play('ship_rock', { at: _p, vol: 1.1 * (1 - q.d / 1900), pitch: 0.3, carry: [60, 240] }); } } v = Math.max(v, q.vol * smooth(0, 0.25 + q.d / 4000, t) * Math.pow(Math.max(0, 1 - t / 8), 1.6) * (0.6 + 0.4 * Math.sin(t * 5.3 + q.d) * Math.sin(t * 2.1))); }
-    if (v > 0.004 && on) G.sound?.hold('lv_rumble', v, 0.15);   /* thunder, out of what the game has: a great low roll that is let up and dies away, as late as it is far */
+    if (v > 0.004 && on) G.sound?.hold('lv_rumble', v * (1 - 0.8 * this.w.hush) * (1 - this.w.floes), 0.15);   /* thunder, out of what the game has: a great low roll that is let up and dies away, as late as it is far */
   },
   /* lightning, this far from the player. What is drawn of it is where it is; the sound comes as long after as it is far off, as it does */
   strike(x, z) { const d = Math.hypot(x, z) || 1; UNI.uBolt.value.set(x / d, z / d, 0, d > 4000 ? 0.9 : 1.1); if (Math.random() < 0.7) UNI.uStroke.value.set(x / d, z / d, clamp(1000 / d, 0.07, 1.3), 1); this.flash = clamp(900 / d, 0, 1) * this.w.drum; this.rolls.push({ x, z, d, t: 0, wait: d / 340, vol: 0.85 / (1 + d / 1900) }); if (this.rolls.length > 6) this.rolls.shift(); },
   hear(dt) { for (const id in HEARD) { const k = this.w[id]; if (k < 0.15) continue; for (const q of HEARD[id]) if ((q.at -= dt) <= 0) { q.at = q[1] + Math.random() * (q[2] - q[1]); const a = Math.random() * Math.PI * 2, r = q[5] + Math.random() * (q[6] - q[5]), p = G.player.pos; _p.x = p.x + Math.cos(a) * r; _p.y = p.y + q[7] * (0.6 + 0.8 * Math.random()); _p.z = p.z + Math.sin(a) * r; if (q[0] === 'gull' && U.uNight.value > 0.6) continue; G.sound?.play(q[0], { at: _p, vol: q[3] * smooth(0.1, 0.7, k), pitch: q[4] * (0.92 + Math.random() * 0.16), carry: [70, 260] }); } } },
   /* what the sea's beds are told (`SEA.heard`, game/play.js, asked just before they are mixed): far surf on the reefs, the roar of the Drum; and in the Hush and among ice the wind goes down */
-  heard() { const w = this.w; G.airless = Math.max(G.airless || 0, 0.92 * w.hush * this.calm, 0.55 * w.floes, 0.45 * w.green); return { river: 0, falls: clamp(0.16 * w.green + 0.42 * w.drum + 0.1 * w.blue, 0, 1) }; },
+  heard() { const w = this.w; G.airless = Math.max(G.airless || 0, 0.92 * w.hush * this.calm, 0.55 * w.floes, 0.45 * w.green); G.still = this.still = Math.min(1, w.green + w.blue + w.drum + w.hush + w.floes) /* (no bird of the woods sings out here: the sea has gulls) */; return { river: 0, falls: clamp(0.16 * w.green + 0.42 * w.drum + 0.1 * w.blue, 0, 1) }; },
   draw(on, X, Z) {
     if (!this.airs) return; const q = WATERS.drum, far = on ? offEdge('drum', X, Z) : 1e9; let a = (X - q.x) / q.rx, b = (Z - q.z) / q.rz; const l = Math.hypot(a, b) || 1; if (l < 1.05) { a *= 1.05 / l; b *= 1.05 / l; } UNI.uFrom.value.set(a, b);
     UNI.uWall.value = on ? smooth(10500, 7600, far) * (1 - smooth(0.25, 0.95, this.w.drum)) : 0; const n = on ? this.w.floes * smooth(0.55, 0.95, U.uNight.value) * (1 - 0.9 * (G.weather ? G.weather.now.cloud : 0)) : 0; WATERS_U.uNorth.value = n; WATERS_U.uFlash.value = on ? this.flash * 0.5 : 0;
