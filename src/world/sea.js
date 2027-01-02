@@ -28,12 +28,13 @@ import { buildPerch } from './seaperch.js'; import { Perch } from './seaperch-li
 import { Waters, buildBergs } from './seawaters-live.js';   /* the five waters of the wide sea (Session 4173) */
 import { WhaleRoad } from './seawhales.js';   /* (Session 4187) */
 import { Squall } from './seasquall.js';   /* weather one can see coming (Session 4188) */
+import { Garden } from './seagarden.js';   /* the sea that lights where it is touched (Session 4190) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 
 export const SEA = {
   id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, get names() { return Fog.pinned ? [[0, 0, 150, 'The Fog That Stays']] : Light.pinned ? [[0, 0, 62, Light.lit ? 'The Lighthouse' : 'The Dark Lighthouse']] : Ice.pinned ? [[0, 0, 100, 'The Blue Ice']] : Perch.pinned ? [[0, 0, 60, 'The Ship on the Rock']] : Rings.pinned ? [[0, 0, 260, 'The Five Rings']] : Town.pinned ? [[16.8, 22.4, 95, 'The Drowned Town']] : []; }, foes: [], packs: [], haze: 0.96,
   swell: (x, z, y) => Town.level(x, z, y) ?? Swell.at(x, z) /* how high the water stands (world/swell.js; Session 3805) */,
-  waters: Waters /* the sky over each of the five waters (render/sky.js; Session 4173) */, heard: () => Waters.heard() /* and what its beds are told (game/play.js) */,
+  waters: { sun: (d) => Waters.sun(d), paint: (sky, k, e) => { const own = Waters.paint(sky, k, e); Garden.paint(k, own); return own; } } /* the sky over each of the five waters (render/sky.js; Session 4173), and what the night garden throws up from below (Session 4190) */, heard: () => Waters.heard() /* and what its beds are told (game/play.js) */,
   raw: () => BED, forest: () => 0, paint() {}, flora: { town: () => 1e9, scree: () => 0, autumn: () => 0, swept: () => true },
 };
 /* the ground under a place in the world: the lighthouse's own rock, or the rough islands' */
@@ -112,7 +113,7 @@ export const Seas = {
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
-    buildBergs(thing); Waters.build(root);   /* (Session 4173) */ Squall.build(root);   /* (Session 4188) */ WhaleRoad.build(root);   /* the whales' road (world/seawhales.js; Session 4187) */
+    buildBergs(thing); Waters.build(root);   /* (Session 4173) */ Squall.build(root);   /* (Session 4188) */ WhaleRoad.build(root);   /* the whales' road (world/seawhales.js; Session 4187) */ Garden.build(root);   /* (Session 4190; after the whales, whose body it borrows) */
   },
   /* the sea seen from the sea, or from a region whose shore a ship lies off (`region`, whose own square is then left out). Nobody sailing: nothing */
   show(zone) {
@@ -127,7 +128,7 @@ export const Seas = {
     Fog.settle(); Island.settle();
   },
   update(t) {
-    const since = this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1); Waters.step(since, SEA.origin); Squall.step(since, SEA.origin) /* after the waters, whose waves it stirs (Session 4188) */; this.at0 = t;   /* (Session 4173) */
+    const since = this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1); Waters.step(since, SEA.origin); Squall.step(since, SEA.origin) /* after the waters, whose waves it stirs (Session 4188) */; Garden.step(since, SEA.origin);   /* and it lays them down (Session 4190) */ this.at0 = t;   /* (Session 4173) */
     WhaleRoad.step(since, SEA.origin);   /* (Session 4187) */
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {

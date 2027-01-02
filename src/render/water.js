@@ -37,7 +37,7 @@ const FRAG = /* glsl */`
 ${HEAD}
 ${FOG}
 uniform sampler2D heightTex; uniform sampler2D noiseTex; uniform vec3 uZenith; uniform vec3 uHorizon; uniform vec3 uAway; uniform float uBank; uniform float uNight; uniform vec2 uSea;
-varying vec3 vW;
+uniform float uGleam; varying vec3 vW;
 #ifdef ROUGH
 ${SWELL}
 uniform vec4 uLamp; uniform float uLampK;
@@ -181,7 +181,7 @@ void main(){
   sky += uFlash * vec3(0.5, 0.56, 0.7);
 #endif
   vec3 col = mix(body, sky, fres);
-  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 * (uMurk.w > 0.0 ? smoothstep(0.8, 1.05, length((cameraPosition - vec3(uMurk.x, 0.0, uMurk.y)) / vec3(uMurk.z, uMurkB.x, uMurk.z))) : 1.0);   /* (no sun on it to an eye in the fog that stays: Session 3817) */
+  col += uSunColor * pow(max(dot(R, uSunDir), 0.0), 180.0) * 1.6 * uGleam * (uMurk.w > 0.0 ? smoothstep(0.8, 1.05, length((cameraPosition - vec3(uMurk.x, 0.0, uMurk.y)) / vec3(uMurk.z, uMurkB.x, uMurk.z))) : 1.0);   /* (no sun on it to an eye in the fog that stays: Session 3817) */
 #ifdef RIVER
   float fn = mix(texture2D(noiseTex, (xz - o0) * 0.31).a, texture2D(noiseTex, (xz - o1 + 17.0) * 0.31).a, wb);
 #else
@@ -247,7 +247,7 @@ void main(){
 
 export class Water {
   constructor(scene, sky) {
-    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank, uSea: { value: new THREE.Vector2() }, ...MAW_U };
+    const u = { uZenith: sky.mat.uniforms.uZenith, uHorizon: sky.mat.uniforms.uHorizon, uAway: sky.mat.uniforms.uAway, uBank: sky.mat.uniforms.uBank, uSea: { value: new THREE.Vector2() }, uGleam: { value: 1 } /* how much of the sun or the moon is seen in it: all, but where the sea has its own light (world/seagarden.js; Session 4190) */, ...MAW_U };
     for (const k in U) u[k] = U[k]; u.uShipInv = SHIP_U.uShipInv; u.uShipK = SHIP_U.uShipK;
     this.mat = new THREE.ShaderMaterial({ vertexShader: VERT, fragmentShader: FRAG, uniforms: u, transparent: true, depthWrite: false });
     const g = new THREE.PlaneGeometry(16000, 16000, 1, 1); g.rotateX(-Math.PI / 2);
