@@ -78,14 +78,14 @@ const _P = new Float32Array(NODES * 3), _W = new Float32Array(NODES), _H = new F
 const SEG = Array.from({ length: NODES }, (_, i) => { const g = girth(i * STEP); return [g.w, g.top, g.bot]; });
 class Whale {
   constructor(k) {
-    Object.assign(this, k); this.R = rng(k.id + ':ways'); this.N = new Float64Array(NODES * 3); this.P = new Float32Array(NODES * 3); this.Q = new Float32Array(NODES * 4); this.W = new Float32Array(NODES); this.rolls = new Float32Array(NODES);
-    this.step = STEP * this.size; this.far = 1e9; this.o = { size: this.size, pale: this.pale, scars: this.scars, seed: this.seed, fins: [-0.25, 0.35, -0.25, 0.35], fluke: 0, look: [0, 0], lid: 0.12 }; this.lidTo = 0.12; this.lean = 0; this.shy = 0; this.rise = 0; this.fold = [0, 0];
+    Object.assign(this, k); this.R = rng(k.id + ':ways'); this.N = new Float64Array(NODES * 3); this.P = new Float32Array(NODES * 3); this.Q = new Float32Array(NODES * 4); this.W = new Float32Array(NODES); this.rolls = new Float32Array(NODES); this.low = new Float32Array(NODES);
+    this.step = STEP * this.size; this.far = 1e9; this.o = { size: this.size, pale: this.pale, scars: this.scars, seed: this.seed, fins: [-0.25, 0.35, -0.25, 0.35], fluke: 0, look: [0, 0], lid: 0.12 }; this.lidTo = 0.12; this.lean = 0; this.shy = 0; this.rise = 0; this.fold = [0, 0]; this.ring = 62;
     this.ph = this.R() * TAU; this.put(0, 0, 0, -6);
   }
   /* set down, straight, heading `yaw`, somewhere in the round of its breathing */
   put(x, z, yaw, y) {
     Object.assign(this, { x, z, y, yaw, v: PACE.own, vy: 0, pitch: 0, roll: 0, rollTo: 0, spin: 0, tail: 0, turn: 0 }); const s = this.step;
-    for (let i = 0; i < NODES; i++) { this.N[i * 3] = x + Math.sin(yaw) * s * i; this.N[i * 3 + 1] = y; this.N[i * 3 + 2] = z + Math.cos(yaw) * s * i; } this.rolls.fill(0);
+    for (let i = 0; i < NODES; i++) { this.N[i * 3] = x + Math.sin(yaw) * s * i; this.N[i * 3 + 1] = y; this.N[i * 3 + 2] = z + Math.cos(yaw) * s * i; } this.rolls.fill(0); this.low.fill(-1); this.laid = true;
     const r = this.R(); this.cy = r < 0.6 ? 'up' : 'down'; this.blows = 1 + Math.floor(this.R() * 4); this.t = this.R() * (this.cy === 'up' ? 9 : 25); this.long = this.cy === 'up' ? this.R.range(9, 13) : this.R.range(25, 50); this.deep = this.R.range(8, 15); this.blew = false; this.fresh = true;
   }
   /* how deep its middle wants to be, and the blow at the top of it */
@@ -121,17 +121,17 @@ class Whale {
     const roll = this.rollTo + this.lean + clamp(this.turn * 1.6, -0.35, 0.35); this.roll = damp(this.roll, roll, 1.1, dt); let was = this.roll + this.spin; for (let i = 0; i < NODES; i++) { this.rolls[i] = was = i ? damp(this.rolls[i], was, 3.2, dt) : was; }
   }
   /* where each part of it is drawn: the beat laid over the path, the tail lifted, and no part over its lid */
-  lay(o, lidAt) {
+  lay(o, lidAt, dt = 0) {
     const N = this.N, P = this.P, s = this.step, z = this.size, W = this.W; let px = 0, py = 0, pz = 0;
     for (let i = 0; i < NODES; i++) { _W[i] = W[i] = Swell.at(N[i * 3] - o[0], N[i * 3 + 2] - o[1]); }
     for (let i = 0; i < NODES; i++) { let h = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(NODES - 1, i + 3); j++) { h += _W[j]; n++; } _H[i] = h / n * lerp(1, 0.3, sat(-N[i * 3 + 1] / 16)); }
     for (let i = 0; i < NODES; i++) {
       const k = i * 3, u = i / (NODES - 1), l = u * 26.6, e = Math.pow(u, 2.3), lift = this.up * smooth(0.3, 0.68, u); let x = N[k], z_ = N[k + 2], y = N[k + 1] + _H[i] + e * 1.55 * z * this.beat * Math.sin(this.ph - l * 0.13) + 0.1 * z * this.beat * Math.sin(this.ph + 0.9) * (1 - u); if (lift > 0) y = lerp(y, Math.max(y, _H[i] + (u - 0.74) * 21 * z), lift);   /* (the stock stood up out of the water, as far as the chain lets it) */
       if (i) { let dx = x - px, dy = y - py, dz = z_ - pz; const q = s / (Math.hypot(dx, dy, dz) || 1); x = px + dx * q; y = py + dy * q; z_ = pz + dz * q; }
-      if (lidAt) y = Math.min(y, lidAt(x, z_, z, y - _W[i]) + _W[i]);
+      const want = lidAt ? Math.max(0, y - lidAt(x, z_, z, y - _W[i]) - _W[i]) : 0, L = this.low; L[i] = dt && L[i] >= 0 ? Math.max(want, L[i] - 3 * dt) : want; y -= L[i]; if (dt && !this.laid) y = clamp(y, P[k + 1] - 11 * dt, P[k + 1] + 11 * dt);   /* (a back goes down under one at a pace a body can, never in one step) */
       P[k] = x - o[0]; P[k + 1] = y; P[k + 2] = z_ - o[1]; px = x; py = y; pz = z_;
     }
-    turns(P, this.rolls, this.Q, this.yaw);
+    this.laid = false; turns(P, this.rolls, this.Q, this.yaw);
   }
   /* how far a place (loaded) is off its skin, where on it that is (`out`), and the way out of it (`nor`) */
   skin(p, out, nor) {
@@ -268,7 +268,7 @@ export const WhaleRoad = {
     if (sw) this.W = { x: X, z: Z, over: py + 0.15 };
     const lid = (x, z, s, y) => this.lid(x, z, s, y), H = this.H;
     for (const w of this.all) { const q = w.friend; const own = this.W; if (q || (w.of && w.of.friend)) this.W = null; /* (the one beside you keeps off by its side: a lid would have it bow under you) */
-      w.lay(o, (H && Math.hypot(w.x - H.x, w.z - H.z) < 90) || (this.W && Math.hypot(w.x - X, w.z - Z) < 45) ? lid : null); this.W = own; }
+      w.lay(o, (H && Math.hypot(w.x - H.x, w.z - H.z) < 90) || (this.W && Math.hypot(w.x - X, w.z - Z) < 45) ? lid : null, dt); this.W = own; }
     if (sw) this.keepOff(dt);
     this.look(dt, X, Z, sw);
   },
@@ -276,8 +276,8 @@ export const WhaleRoad = {
   gap(w, x, z) { let b = 1e9; const q = this.q || (this.q = [0, 0]); for (let i = 0; i < NODES; i += 2) { const dx = w.N[i * 3] - x, dz = w.N[i * 3 + 2] - z, d = Math.hypot(dx, dz); if (d < b) { b = d; q[0] = w.N[i * 3]; q[1] = w.N[i * 3 + 2]; } } return b; },
   /* what one does for no reason: over on its side with a long fin in the air; a calf right round */
   antic(w, dt) {
-    w.idle = (w.idle ?? w.R.range(5, 40)) - dt; if (w.play) { w.play.t += dt; const u = w.play.t / w.play.long; if (u >= 1) { w.play = null; w.rollTo = 0; w.spin = 0; w.rolls.fill(0); } else if (w.play.round) w.spin = w.play.s * TAU * smooth(0, 1, u); else w.rollTo = w.play.s * 1.15 * smooth(0, 0.25, u) * (1 - smooth(0.72, 1, u)); }
-    else if (w.idle <= 0) { w.idle = w.R.range(25, 70); if (w.cy === 'up' && !w.friend && !this.fled && w.shy < 0.1) { const r = w.of ? w.R() < 0.5 : w.R() < 0.12; w.play = { t: 0, s: w.R() < 0.5 ? 1 : -1, round: r, long: r ? w.R.range(7, 11) * Math.sqrt(w.size) * 1.3 : w.R.range(7, 11) }; } }
+    w.idle = (w.idle ?? w.R.range(5, 40)) - dt; const H = this.H, by = H && Math.hypot(w.x - H.x, w.z - H.z) < 36; if (w.play && by && !w.play.round) w.play.t = Math.max(w.play.t, 0.72 * w.play.long);   /* (never with a fin up beside a ship) */ if (w.play) { w.play.t += dt; const u = w.play.t / w.play.long; if (u >= 1) { w.play = null; w.rollTo = 0; w.spin = 0; w.rolls.fill(0); } else if (w.play.round) w.spin = w.play.s * TAU * smooth(0, 1, u); else w.rollTo = w.play.s * 1.15 * smooth(0, 0.25, u) * (1 - smooth(0.72, 1, u)); }
+    else if (w.idle <= 0) { w.idle = w.R.range(25, 70); if (w.cy === 'up' && !w.friend && !this.fled && !by && w.shy < 0.1) { const r = w.of ? w.R() < 0.5 : w.R() < 0.12; w.play = { t: 0, s: w.R() < 0.5 ? 1 : -1, round: r, long: r ? w.R.range(7, 11) * Math.sqrt(w.size) * 1.3 : w.R.range(7, 11) }; } }
     w.rise = damp(w.rise, Touch.w === w ? 1 : 0, 0.8, dt);   /* (it comes up under the hand) */ w.leanTo = w.leanTo || 0; w.lean = damp(w.lean, w.friend ? w.leanTo * w.friend.side : 0, 0.9, dt);
   },
   /* the eye, its lids, and how the fins are carried */
@@ -313,16 +313,18 @@ export const WhaleRoad = {
   },
   /* one who swims into a side is set off it, along the flat where they are on the top of the water; and what is by them to be touched */
   keepOff(dt) {
-    const p = G.player, q = p.pos; this.near = null; let b = 1.35;
+    const p = G.player, q = p.pos, x0 = q.x, y0 = q.y, z0 = q.z; this.near = null; let b = 1.35;
     for (let n = 0; n < 2; n++) for (const w of this.all) {
       if (Math.abs(w.P[18] - q.x) > 34 || Math.abs(w.P[20] - q.z) > 34) continue; const top = p.mode !== 'dive';
       for (const [y, room] of ROOM) {
         const d = w.skin(_n.set(q.x, q.y + y, q.z), _c2, _n2); if (!n && y === 0.9 && d < b && !this.fled) { b = d; this.near = w; this.spot.x = q.x; this.spot.z = q.z; this.spot.y = q.y; if (!Touch.w) Touch.at.copy(_c2); }
         const in_ = room - d; if (in_ <= 0) continue; const top_ = q.y + 1 > w.P[1] + 2.1 * w.size + 1.2; if (top_) continue;   /* (over it in the air: on his way down) */
-        if (top) { const l = Math.hypot(_n2.x, _n2.z); if (l > 0.12) { q.x += _n2.x / l * in_; q.z += _n2.z / l * in_; } else { const s = (q.x - w.P[12]) * Math.cos(w.yaw) - (q.z - w.P[14]) * Math.sin(w.yaw) >= 0 ? 1 : -1; q.x += Math.cos(w.yaw) * s * Math.min(in_, 3 * dt); q.z -= Math.sin(w.yaw) * s * Math.min(in_, 3 * dt); } } else q.addScaledVector(_n2, in_);
+        const most = 8 * dt; if (!w.friend) w.shift(-_n2.x * Math.min(in_, 1.5 * dt), 0, -_n2.z * Math.min(in_, 1.5 * dt));   /* (it gives way as well, or he is held between two) */
+        if (top) { let l = Math.hypot(_n2.x, _n2.z); const m = Math.min(in_ / Math.max(l, 0.3), most); if (l < 0.12) { const s = (q.x - w.P[12]) * Math.cos(w.yaw) - (q.z - w.P[14]) * Math.sin(w.yaw) >= 0 ? 1 : -1; _n2.set(Math.cos(w.yaw) * s, 0, -Math.sin(w.yaw) * s); } else _n2.set(_n2.x / l, 0, _n2.z / l); q.x += _n2.x * m; q.z += _n2.z * m; } else q.addScaledVector(_n2, Math.min(in_, most));
         const v = p.vel.x * _n2.x + p.vel.z * _n2.z; if (v < 0) { p.vel.x -= _n2.x * v; p.vel.z -= _n2.z * v; }
       }
     }
+    const l = Math.hypot(q.x - x0, q.y - y0, q.z - z0), k = 9 * dt / l; if (k < 1) q.set(x0 + (q.x - x0) * k, y0 + (q.y - y0) * k, z0 + (q.z - z0) * k);   /* (quicker than one can swim, and never in one step) */
   },
   /* the others, one after another, from near to far: a breath, and a call */
   answer(w) { const L = this.all.filter((u) => u !== w && u.cy === 'up').sort((a, b) => Math.hypot(a.x - w.x, a.z - w.z) - Math.hypot(b.x - w.x, b.z - w.z)).slice(0, 7); L.forEach((u, i) => this.later.push([this.t + 0.8 + i * 1.3 + rnd(0.3), u])); }, later: [],
@@ -390,7 +392,7 @@ const row = (id, o) => {
       Sail.sync(); WhaleRoad.origin = [q.x, q.z];
       if (id === 'road') { Sail.take(); const a = onRoad(BY.road.s + 800), c = Math.cos(a.yaw) * 130, n = Math.sin(a.yaw) * 130; WhaleRoad.set(a.x + c, a.z - n, a.yaw); /* (a little to the right of her masts; and the first of them blow as you look) */ WhaleRoad.all.forEach((w, i) => { if (i % 3) return; w.cy = 'up'; w.blew = false; w.long = 10; w.t = 3.2 - i * 0.16; w.blows = 3; w.y = -2.5 * w.size; }); G.cam.yaw = G.player.yaw; G.cam.pitch = 0.1; return; }
       const X = q.x + at[0], Z = q.z + at[1], W = WhaleRoad, c = Math.cos(yaw), n = Math.sin(yaw); W.set(q.x, q.z, yaw, 1); W.still = W.swim = 20; W.mill = true; W.mx = X; W.mz = Z;
-      const L = W.all.filter((w) => !w.of), w = W.all[0]; L.forEach((u, i) => { if (u === w) return; let a = i * 2.39996; const r = u.ring = (i < 7 ? 40 : i < 14 ? 62 : 86) + (u.seed - 0.5) * 7; for (let n = 0; n < 20 && Math.hypot(X + Math.cos(a) * r - q.x, Z + Math.sin(a) * r - q.z) < 34; n++) a += 0.16;   /* (none of them lies across the ship) */ u.put(X + Math.cos(a) * r, Z + Math.sin(a) * r, Math.atan2(Math.sin(a), -Math.cos(a)), -u.R.range(2, 6)); }); W.hand = 1;
+      const L = W.all.filter((w) => !w.of), w = W.all[0]; L.forEach((u, i) => { if (u === w) return; let a = i * 2.39996; const r = u.ring = (i < 7 ? 40 : i < 14 ? 62 : 86) + (u.seed - 0.5) * 7; for (let n = 0; n < 20 && Math.hypot(X + Math.cos(a) * r - q.x, Z + Math.sin(a) * r - q.z) < 34; n++) a += 0.16;   /* (none of them lies across the ship) */ u.put(X + Math.cos(a) * r, Z + Math.sin(a) * r, Math.atan2(Math.sin(a), -Math.cos(a)), -u.R.range(2, 6)); }); w.ring = 40; W.hand = 1;
       const g = 2.55 * w.size + 1.9, x = 0; w.put(X - n * 6.9 * w.size + c * (g + x), Z - c * 6.9 * w.size - n * (g + x), yaw, -1.3 * w.size); w.v = 0.1; w.friend = { k: 'lie', t: 0, lost: 0, yaw, side: -1 }; w.cy = 'up'; w.t = 3; w.long = 12; w.blew = false; w.blows = 9; W.pal = w; for (const u of W.all) if (u.of) { const [cx, cz] = W.beside(u); u.put(cx, cz, u.of.yaw, u.of.y); }
       G.cam.yaw = yaw - Math.PI / 2 - 0.35; G.cam.pitch = 0.16;
     } };
