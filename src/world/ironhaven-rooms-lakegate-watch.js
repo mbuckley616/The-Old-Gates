@@ -103,7 +103,7 @@ export function lookout(P, T) {
     f(150, () => { N.ink(0xb39a6c, SURF.cloth, 0.04); K.Q([-0.42, 1.2, 0.03], [0.42, 1.2, 0.03], [0.4, 2.4, 0.03], [-0.4, 2.4, 0.03], [0, 0, 1]); N.ink(0x4a6a78, SURF.plain, 0.05); K.Q([-0.36, 1.3, 0.035], [0.34, 1.34, 0.035], [0.3, 1.9, 0.035], [-0.3, 1.95, 0.035], [0, 0, 1]); N.ink(0x3a2a1c, SURF.plain, 0); J.b(-0.012, 0.012, 1.3, 1.96, 0.034, 0.038); J.b(-0.3, 0.3, 1.95, 1.99, 0.034, 0.038); J.ink(W.oak); for (const y of [1.18, 2.4]) J.beam([-0.47, y, 0.04], [0.47, y, 0.04], 0.04, 0.04); });
     for (const b of [15, 45, 315, 345].map((q) => Math.round(q / 10) * 10)) f(b, () => { if (b % 20) return; J.shield(0, 2.35, 0.03, 0.34, b > 200 ? W.blue : W.crimson, b > 200 ? 0 : 1); }); f(190, () => J.banner(0, 3.85, 0.06, 0.42, 2.0, W.crimson)); f(120, () => J.coil(0, 1.5, 0.02, 0.24, true));
     for (const [b, r, s] of [[128, 4.5, 0.3], [70, 4.62, 0.27]]) { const [x, z] = at(ET, r, b); J.at(x, L, z, b * D2R); J.ink(W.board2, SURF.wood, 0.12).b(-s * 1.4, s * 1.4, 0, s * 1.5, -s, s); J.ink(W.oak2, SURF.wood, 0.06); for (const e of [-0.9, 0.9]) J.b(e * s - 0.04, e * s + 0.04, 0, s * 1.5 + 0.015, -s - 0.02, s + 0.02); J.top(-s * 1.4, s * 1.4, s * 1.5, -s, s); } }
-  P.hang(ET.x - 0.3, L + 3.6, ET.z - 0.6, 3.2, 2.0, { reach: 10 }); J.at(0, 0, 0);
+  P.hang(ET.x - 0.3, L + 3.6, ET.z - 0.6, 4.2, 2.0, { reach: 10 }); J.at(0, 0, 0);
   const see = outlook(ET, L), cb = 90, [cx, cz] = at(ET, 4.45, cb);
   return { chests: [{ id: 'iron-lakegate', x: cx, z: cz, yaw: cb * D2R, tier: 3, reach: 2 }], meshes: () => [see.mesh], tick() { see.tick(); } };
 }
