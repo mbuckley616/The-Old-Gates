@@ -79,12 +79,27 @@ function shine(C) {
   const r = C && C.live && C.runner, on = !!r && C.phase !== 'lost'; if (!on) { if (spark) spark.visible = false; return; } if (!spark) { spark = glow(5, 2.8, 0.9); spark.name = 'widow:lantern'; G.scene.add(spark); }
   spark.visible = true; r.lamp.getWorldPosition(spark.position); spark.scale.setScalar(clamp(G.camera.position.distanceTo(spark.position) * 0.06, 0.9, 5)); spark.material.opacity = 0.75;
 }
+/* more of her wood, stacked where the parapet is broken off beside the head of the stair: two metres and a half with a drop of eight under them, and every
+   fighter who went off that roof went by there (Session 4203). As high as the parapet, and solid while it stands; the stair itself is open beside it. The
+   parapet's own ring of stone holds one who comes down on the top of it (world/ironhaven-wall.js) */
+const STACK = { x: -5.86, z: -1.02, yaw: 1.37, half: 1.2, deep: 0.36, high: 1 };
+let bar = null;
+function stack() {
+  const n = 10, rows = 5, r = STACK.half / n, geo = new THREE.CylinderGeometry(r * 0.98, r * 0.98, STACK.deep * 2, 7), list = [], o = new THREE.Object3D();
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) list.push([(i + 0.5 + (j & 1) * 0.5) * 2 * r - STACK.half, r + j * (STACK.high - 2 * r) / (rows - 1), ((i * 7 + j * 5) % 5 - 2) * 0.022, i * 1.7 + j]);
+  const m = new THREE.InstancedMesh(geo, [lambert({ color: 0x3a2b20 }), lambert({ color: 0x8a6c4a }), lambert({ color: 0x8a6c4a })], list.length); m.name = 'widow:stack'; m.castShadow = m.receiveShadow = true;
+  list.forEach(([x, y, z, a], i) => { o.position.set(x, y, z); o.rotation.set(PI / 2, a, 0, 'XYZ'); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.position.set(STACK.x, 0, STACK.z); m.rotation.y = STACK.yaw; return m;
+}
+function shut(on) {
+  if (on && !bar) bar = Zones[ZONE].box(T.x + STACK.x, T.z + STACK.z, STACK.half, STACK.deep, STACK.yaw, T.y - 0.2, T.y + STACK.high); if (bar) bar.dead = !on;
+}
 /* logs stood up over the watch's basket, flames twice the height of theirs, and a light that is seen from the other side of the city */
 function burn(on) {
-  if (!on) { if (fire) { drop(fire.root); for (const f of fire.rows) { const i = G.fx.fires.indexOf(f); if (i >= 0) G.fx.fires.splice(i, 1); } fire = null; } return; } if (fire || !G.fx) return;
+  if (!on) { if (fire) { shut(false); drop(fire.root); for (const f of fire.rows) { const i = G.fx.fires.indexOf(f); if (i >= 0) G.fx.fires.splice(i, 1); } fire = null; } return; } if (fire || !G.fx) return;
   const root = new THREE.Group(), bark = lambert({ color: 0x2c2018 }); root.name = 'widow:fire'; root.position.set(T.x, T.y, T.z);
   for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.7, 6), bark), a = i * 2.4; l.position.set(Math.cos(a) * 0.34, 2.75 + (i % 3) * 0.1, Math.sin(a) * 0.34); l.rotation.set(Math.sin(a) * -0.42, a, Math.cos(a) * 0.42); l.castShadow = true; root.add(l); }
   for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 1.1, 6), bark); l.rotation.z = PI / 2; l.rotation.y = 0.5; l.position.set(2.9 + (i % 2) * 0.05, 0.11 + Math.floor(i / 3) * 0.2, 2.3 + (i % 3) * 0.23); l.castShadow = true; root.add(l); }   /* the pile she feeds it from */
+  root.add(stack()); shut(true);
   /* (a flame is drawn to ninety metres; beyond that the fire is these two, a bright heart and the light in the air about it) */
   const halo = glow(2.4, 1.05, 0.3), heart = glow(6, 3.6, 1.4); halo.position.y = heart.position.y = 4.1; root.add(halo, heart); G.scene.add(root);
   const rows = [{ x: T.x, y: T.y + 2.9, z: T.z, r: 1.7, reach: 40, zone: ZONE }, { x: T.x, y: T.y + 3.9, z: T.z, r: 1.15, reach: 40, zone: ZONE }]; G.fx.fires.push(...rows); for (const q of rows) q.full = q.r; fire = { root, rows, halo, heart };
