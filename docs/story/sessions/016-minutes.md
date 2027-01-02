@@ -245,3 +245,53 @@ Edmund’s “Nothing for you” is a scolding. If you get nothing, the button s
 - **My pick for Michael:** both, the forge first, because it gives the first gate somebody to go in for, and the isle gives the story its first dead man with a name.
 - **The strongest thing against my own pick:** the isle waits for the warm coast’s turn, so “both” really means the forge and a promise.
 
+### Derek, and the bill
+**(a) The nine, where it isn’t settled**
+- **2.** Rosa’s horseshoe, not the lantern: you follow a noise. Hang it by the wall, because the armour leaps 24 metres up that chimney.
+- **3.** The heat is **six**, the gap between his sword lit (27) and cold (21).
+  - *His sword:* stays at 27 and never runs down.
+  - *Any other sword, bow or staff:* six more on every blow, arrow or bolt, for good. The best bought blade becomes 27, level with his and no better. Six is a third of a 17 bow and little on what comes later.
+  - It sits in one weapon. To move it, mend, then take again.
+  - Drop the twenty magicka and the three levels.
+  - Don’t shrink the grey to the meadow: it’s one number for the whole land. The code already has a fainter step, 1 against a great gate’s 3. Use 1, and the village’s lines can stay. Somebody must look at it first.
+- **4.** Child out. Rosa’s “Was it an anvil?” first, then Edmund’s hands at the sword. One scene.
+- **5.** I lose. No lantern.
+- **8.** Rosa’s Col: silent, walking round the table. Edmund’s neighbour can’t ask you to fetch hers, because that’s a quest we haven’t got. Instead, somebody has left a cup on the landing. No second house.
+- **9.** The game names what’s in your hand.
+  - *Forge, mend:* The forge lights. Dunstan can work here, and warm anything gone cold.
+  - *Forge, take:* Your bow hits harder from now on. The forge stays dark.
+  - *Isle, mend:* All four lie down and rest. Bet puts one cup away.
+  - *Isle, “Finish it”:* Col goes home to Bet. The other three keep walking.
+
+Also: Dunstan keeps his shop by day and works the forge from dusk, which nobody has written. His tongs stay on his wall.
+
+**(b) The bill** (guesses, from searching the code)
+
+**THE FORGE: 5**
+- Rooms, fight, ring, short way down: ready
+- The ring’s two gifts and two lines: changed, 1
+- Fire, anvil, and the warming moved from the door to the fire: changed, ½
+- Smoke, seen from Hearthwick: new, ½
+- String, horseshoe, note, the tug at dusk: new, 1
+- Dunstan’s evenings, in the grass and then below, with his lines: new, 1½
+- Edna’s line, the fainter grey: changed, ½
+
+*Half (2½):* the ring, fire, smoke, Edna’s line, and Dunstan asking his question by day at his own anvil. No string, no evenings.
+
+**THE ISLE: 6½**
+- Isle, stones, shut door, landing: ready
+- The four: changed, 1. Today three walk, one stands still, and all four fight. They need a line, a back of it for Col, and manners.
+- The door, one room, ring, chest: new, 2
+- Bet’s house, window, cups: new, 1
+- Bet, before and after: new, 1
+- Col at home: new, 1
+- The choice, and the cup on the landing: new, ½
+
+*Half (3½):* no room and no house. The ring is under the door’s lip. Bet sits on the bank with two cups, and Col ends up beside her. You lose the lit window.
+
+**AS IT IS: ½.** One line on screen when the door warms your sword. It doesn’t mend “why go in?”, because you win that sword at the bottom. I said in round one that it did. I was wrong. And still nobody remembers you went.
+
+**(c)**
+- **My pick for Michael:** the forge alone, because five pieces answer everything he asked, and the isle is a good quest that should be asked about by itself when the warm coast’s turn comes.
+- **The strongest thing against my own pick:** without the isle, nobody meets a dead man who stayed before Varek argues for it, and a round door on the map still opens on nothing.
+
