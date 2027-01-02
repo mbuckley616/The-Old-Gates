@@ -1,0 +1,258 @@
+{
+ "name": "Brother Oswin, before the fire",
+ "title": "Draft, 1 Jan. The village priest. You can now ask what he believes. He has written eleven books and wants one person to read one.",
+ "kind": "draft",
+ "order": 203,
+ "build": "",
+ "at": "2027-01-02T01:00:00.000Z",
+ "src": "docs/story/talk/draft-act-oswin.json",
+ "starts": [
+  {
+   "when": "Any time",
+   "to": "hub"
+  }
+ ],
+ "nodes": {
+  "hub": {
+   "say": [
+    {
+     "when": "As it is today · you took what was in the ring",
+     "text": "I heard it. I was at the altar and I heard it, like a page being torn out of a bound book.\n\nI am not angry with you. I am writing it down."
+    },
+    {
+     "when": "As it is today · you mended the ring",
+     "text": "The marks are at peace this morning; I felt it before I was told. I have written your name in the day-book, if you will forgive the liberty."
+    },
+    {
+     "when": "As it is today",
+     "text": "Peace on you, traveller. The oratory is open to any who come down off that hill. Few do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who do you pray to?",
+     "to": "gods",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What does your church believe?",
+     "to": "believe",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How did you come to be a priest?",
+     "to": "how",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Do you watch the north door, Brother?",
+     "to": "record",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "A blessing, Brother.",
+     "to": "bless",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "gods": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Six of them. The Sea, the Sky, the Stone, the Beasts, the Hearth and the Weaver. Each has a shrine in the oratory.\n\nYou’ve met most of them already. You woke on stone, you walked down under the sky, and you’ll be glad of a hearth tonight. We say thank you for that. It’s most of what we do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who is the Weaver?",
+     "to": "weaver",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is that all six shrines?",
+     "to": "seventh",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "weaver": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The one who holds the rest together. It’s the hardest to explain to children. I tell them to look at their sleeve.\n\nOver the sea, in Aurenne, they have a great church for the Weaver alone. Here we say good morning to all six."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "seventh": {
+   "say": [
+    {
+     "when": "New",
+     "text": "There’s a seventh, and it’s empty. It was made for a god called the Guest. The great church in Aurenne says there’s no such god, and that whoever carved it made a mistake.\n\nI dust it all the same. It seems rude not to."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "believe": {
+   "say": [
+    {
+     "when": "New",
+     "text": "That the world was made, and made with care, so we should take care of it. Mend what’s broken. Bury people properly, and say their names. And open the door to whoever knocks.\n\nThere are longer answers, and I’ve read them. That last one is the only one I’ve never had to think about."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "how": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I went to the capital at seventeen to be a soldier. Then I met some. I came home and asked the old priest here to teach me something else, and he handed me a broom."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "record": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "I’ve written about it for eleven years. Not as a mage — I’ve no gift for it — as a clerk. Someone ought to write down what a thing looked like before it changed.\n\nThat’s eleven books, and nobody has ever asked to read one. Would you? Take the eleventh. I have it by heart."
+    }
+   ],
+   "does": [
+    "He gives you his day-book, volume eleven"
+   ],
+   "opts": [
+    {
+     "label": "I’ll read it.",
+     "to": "read",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What changed?",
+     "to": "changed",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "read": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Will you? Truly?\n\nThen tell me if the writing’s hard to follow. I’ve never had anyone to ask."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "changed": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The marks inside the north door. A line is longer than it was. A ring is closed that used to be open. It was this spring, and I don’t know who did it.\n\nIt’s all in the book, and I put it better there."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll read it.",
+     "to": "read",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "bless": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Go carefully, and come back the way you went. That is all any blessing has ever meant."
+    }
+   ],
+   "does": [
+    "Your stamina is full again"
+   ],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}

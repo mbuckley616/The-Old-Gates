@@ -574,7 +574,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone changed my ring?\n\nIt’s at the bottom of the small gate, and your road north goes right past the door, in the Deepwood. If the marks are still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Ironhaven needs to know which. Don’t walk past it. Please."
+     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone changed my ring?\n\nIt’s at the bottom of the small gate, in the Deepwood. Corwin will send you north, and the road goes right past the door. If the marks are still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Don’t walk past it. Please."
     }
    ],
    "does": [
@@ -691,7 +691,7 @@
     }
    ],
    "does": [
-    "80 gold, two yarrow and an Ash Charm"
+    "80 gold, two yarrow and her Rowan Charm"
    ],
    "opts": [
     {
