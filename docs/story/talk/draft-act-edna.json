@@ -1,0 +1,844 @@
+{
+ "name": "Edna, before the fire",
+ "title": "Draft, 1 Jan. She saw the old writing thirty years ago and told nobody. She wants someone to go and look again. Nothing here needs a chair or a window now.",
+ "kind": "draft",
+ "order": 202,
+ "build": "",
+ "at": "2027-01-02T01:00:00.000Z",
+ "src": "docs/story/talk/draft-act-edna.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "look"
+  },
+  {
+   "when": "You have not finished with Bram",
+   "to": "early"
+  },
+  {
+   "when": "Bram is done and she has looked at you",
+   "to": "send"
+  },
+  {
+   "when": "You have not been down yet",
+   "to": "wait"
+  },
+  {
+   "when": "You have been down, and the gate is burning",
+   "to": "back"
+  },
+  {
+   "when": "She has written it, and has not asked you about her ring",
+   "to": "ring"
+  },
+  {
+   "when": "You have been to the ring of marks in the small gate, and have not told her",
+   "to": "ringback"
+  },
+  {
+   "when": "She has asked about her ring: any other time",
+   "to": "after"
+  },
+  {
+   "when": "Corwin has given you the road",
+   "to": "parting"
+  }
+ ],
+ "nodes": {
+  "look": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She puts two fingers under your jaw, and counts."
+    }
+   ],
+   "say": [
+    {
+     "when": "Changed",
+     "text": "So you’re the one from the hill. Hold still. Look up. Now at me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Well?",
+     "to": "oil",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "oil": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "You’re alive. I’ll look again tomorrow and see if you still are.\n\nThere’s oil in your hair. Somebody laid you out, and did it properly. It wasn’t me, and in this village it’s always me.\n\nWhat do you remember?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "A stone, and getting up off it.",
+     "to": "nothing",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Somebody asked me my name.",
+     "to": "name",
+     "when": "you heard the voice on the glass",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nothing": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Then leave it be. It may come back, and you may wish it hadn’t."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What now?",
+     "to": "early",
+     "when": "you have not finished with Bram",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What now?",
+     "to": "send",
+     "when": "Bram is done",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "name": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Did you give it?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Yes.",
+     "to": "given",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It was a dream.",
+     "to": "given",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "given": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "I see.\n\nDon’t tell Finn that one. He’s nine. He’ll want it to be a ghost, and he’ll want to go up there."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What now?",
+     "to": "early",
+     "when": "you have not finished with Bram",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What now?",
+     "to": "send",
+     "when": "Bram is done",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "early": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "See to Bram first, the smith. He’s been robbed, and he hates asking anybody for anything. Then come back to me, because I need somebody too."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "heal": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Hold still. It’s moonwort and it stings; that’s how you know it’s working."
+    }
+   ],
+   "does": [
+    "You are healed"
+   ],
+   "opts": [
+    {
+     "label": "Thank you.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "send": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "I can’t tell you how you came to be on that hill. But you’re the third strange thing we’ve had this season. The wheat by the crypt is coming up grey. And Tom’s sheep won’t go near the old ring fort, west of here, in the wood under the scarp.\n\nThere’s a stair in the middle of it, going down. I want to know what’s at the bottom, and my knees won’t do a stair. I’ll give you eighty gold to go and look."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Look for what?",
+     "to": "what",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why does it matter to you?",
+     "to": "you",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "what": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "If I tell you what I’m afraid of, you’ll see it whether it’s there or not. Just go down, and then tell me what you saw."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "you": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She looks at her hands."
+    }
+   ],
+   "say": [
+    {
+     "when": "Changed",
+     "text": "It’s Tom’s grazing. I’m asking for Tom.\n\nAnd I went down a stair like that when I was young, and I never told anyone what was at the bottom. I’d like to find out I was worrying about nothing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "go": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Thank you. Take this torch, it’ll be black as a boot down there. Look at everything and touch nothing. Then come straight back to me."
+    }
+   ],
+   "does": [
+    "She gives you a torch"
+   ],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wait": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "In the trees, under the west scarp. You’d have mud to the knee if you’d been."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "back": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "The great gate’s burning. There’s nobody here who hasn’t seen it. Tell me what was down there."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "The dead, on their knees. All of them facing the gate.",
+     "to": "kneel",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You knew.",
+     "to": "knew",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "knew": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "I was afraid of it. That isn’t knowing. What was down there?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "The dead, on their knees. All of them facing the gate.",
+     "to": "kneel",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "kneel": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She puts out a hand for something to lean on, and it is your arm."
+    }
+   ],
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "And in the floor. Was there anything in the floor?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Marks. Not letters. The cuts were still white.",
+     "to": "show",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "show": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She takes a folded paper out of her apron and opens it. It is black with charcoal, and worn through at the folds."
+    }
+   ],
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Like this?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Like that.",
+     "to": "confess",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What is that?",
+     "to": "confess",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "confess": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the old gates in this country, because I was young and nothing had ever hurt me. Nobody stood guard on them then. In the deep of the small one, in the Deepwood, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why now?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You could have told Bram.",
+     "to": "told",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "told": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Bram would have gone up there with a hammer. And then I’d have been washing Bram."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why now?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "why": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Because that gate is burning, and everybody I know lives under it. I kept quiet, and it did no good at all.\n\nYou’ve seen them with your own eyes. All I have is a drawing. Wait while I write."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You wait.)",
+     "to": "account",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "account": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She takes paper from the same pocket and writes on her knee, for a long time, and crosses nothing out."
+    }
+   ],
+   "say": [
+    {
+     "when": "Changed",
+     "text": "There. Four pages. The rubbing stays with me. And there’s your eighty gold.\n\nThis goes to Corwin, at the east edge by the fields. He’ll tell you he’s only a merchant. He isn’t. He knows everyone from here to Ironhaven, and he’ll know who ought to read this. Tell him exactly what you saw down there."
+    }
+   ],
+   "does": [
+    "She gives you Edna’s Account, 80 gold and two yarrow"
+   ],
+   "opts": [
+    {
+     "label": "I’ll take it to him.",
+     "to": "ring",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ring": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone been at the marks I drew?\n\nThey’re at the bottom of the small gate, in the Deepwood. Give Corwin the letter, and he’ll send you north. The road goes right past the door. If they’re still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Please go there before you go on to Ironhaven."
+    }
+   ],
+   "does": [
+    "A second errand begins: her ring, in the small gate"
+   ],
+   "opts": [
+    {
+     "label": "I’ll go there first.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "And if they have been changed?",
+     "to": "arent",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is it dangerous?",
+     "to": "keeper",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "thanks": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Thank you. I’ve wanted to ask somebody that for a long time, and you’re the first I thought would really go."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "arent": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Then I kept quiet too long, and I’ll have to live with it. But whoever reads my letter will have been warned, and that’s more than I ever did for anyone."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go there first.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "keeper": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Yes. There’s a keeper in front of the ring. Fire, standing up by itself. I got past it by being twenty-two, and I smelled of burnt hair for a month. Go in rested, and go in armed."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go there first.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "small": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The marks I drew, in the floor at the bottom. I need to know if anyone’s cut them again since. If they have, it isn’t only our gate that’s in trouble.\n\nIt’s in the Deepwood, right beside the road north."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Is it dangerous?",
+     "to": "keeper",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll go there first.",
+     "to": "thanks",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ringback": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ve been down there. I can always tell.\n\nWell? Had anyone been at the marks I drew?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Yes. Somebody had cut them again. I put them back.",
+     "to": "mended",
+     "when": "you mended the ring",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Yes. Somebody had cut them again. I took what was in them.",
+     "to": "taken",
+     "when": "you took what was in the ring",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "mended": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Then it isn’t only our gate. Somebody’s going round all of them.\n\nAnd you mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind. Take this, and this."
+    }
+   ],
+   "does": [
+    "80 gold, two yarrow and her Rowan Charm"
+   ],
+   "opts": [
+    {
+     "label": "Something noticed me down there, Edna.",
+     "to": "noticed",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "taken": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Then it isn’t only our gate. Somebody’s going round all of them.\n\nAnd you took from it. So that’s what happened to the sky. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how.\n\nHere. Take what you’re owed."
+    }
+   ],
+   "does": [
+    "80 gold and two yarrow"
+   ],
+   "opts": [
+    {
+     "label": "Something noticed me down there, Edna.",
+     "to": "noticed",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "noticed": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Something did. I felt it in my teeth from here."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Thirty years. I keep saying it. Go on — Corwin’s waiting, and I’ve a hip to rest."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What was it you wanted from the small gate?",
+     "to": "small",
+     "when": "she has asked you about her ring, and you have not told her of it",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "parting": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Tomorrow, I said. Look up. Now at me.\n\nStill alive. Go on, then."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What was it you wanted from the small gate?",
+     "to": "small",
+     "when": "she has asked you about her ring, and you have not told her of it",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m hurt. Can you help?",
+     "to": "heal",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
