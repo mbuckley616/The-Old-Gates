@@ -42,8 +42,11 @@ export function millPaint(g, { X, Z, stroke, disc }, P = MILL) {
   disc(P.x, P.z, 19, '#300000', 5);
   { const [x, z] = millRound(P.cap.a, P.cap.d, P); disc(x, z, 6, '#300000', 3); }
   const Q = (a, r) => { const [x, z] = millRound(a, r, P); return { x, z }; };
-  const track = [Q(0, 3.2), Q(4, 12), Q(14, 30), { x: -72, z: 292 }, { x: -50, z: 296 }];
-  stroke(track, 3.0, '#500000', 1.6); stroke(track.slice(0, 3), 1.6, '#700000', 0.8);
+  /* in by the gate in the pasture's south wall as far as Q(14, 30); the way to the road turns off short of the gate and passes
+     outside the wall, 2.4 m from it, and under its corner (Session 4207; it ran along the inside). `S`: a place in the pasture's frame */
+  const F = Land.FIELDS.find((f) => f.kind === 'pasture'), S = (lx, out) => ({ x: F.x + lx * Math.cos(F.rot) + (F.hz + out) * Math.sin(F.rot), z: F.z - lx * Math.sin(F.rot) + (F.hz + out) * Math.cos(F.rot) });
+  const gate = [Q(0, 3.2), Q(4, 12), Q(14, 30)], track = [Q(0, 3.2), Q(4, 12), S(16, 2.6), S(28, 2.4), S(F.hx + 2, 2.4), { x: -72, z: 292 }, { x: -50, z: 296 }];
+  stroke(track, 3.0, '#500000', 1.6); stroke(gate, 3.0, '#500000', 1.6); stroke(gate, 1.6, '#700000', 0.8);
   disc(P.x, P.z, 3.0, '#00ff00', 0.6);
 }
 

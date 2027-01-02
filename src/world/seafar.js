@@ -1,6 +1,6 @@
 /* global THREE */
 // What there is to look at a long way off on the empty legs of the sea (Session 3874). An empty sea is the rule, and seven minutes of it wants one thing or two on the
-// skyline: gulls working over a shoal, a whale that breathes and goes down, the grey foot of a rain that passes by, a spar off some wreck, and by night a field of water
+// skyline: gulls working over a shoal, a whale that breathes and goes down, a spar off some wreck, and by night a field of water
 // that glows by itself. They are drawn and nothing else: none is solid, heard, met, named or saved, and there is never more than one of a kind.
 //   Where they are is read off the day and the hour (`sights`): stations along the ways one sails, each with a chance of holding something for three hours. One that is in
 // sight as its hours end stays until it is out of it, so that nothing goes while it is looked at.
@@ -16,7 +16,7 @@ import { clamp, damp, rng, smooth } from '../core/util.js';
 /* how far apart the stations are and how likely each is to hold something; `off`: how far to one side of the way, from and to; `far`: how far off it is still drawn; `day`, `night`: its share of each */
 export const FAR = { every: 620, chance: 0.32, hours: 3 };
 export const KINDS = {
-  birds: { off: [120, 340], far: 1500, day: 3, night: 0 }, whale: { off: [170, 420], far: 1100, day: 2, night: 1.2 }, rain: { off: [2300, 3600], far: 6200, day: 1.6, night: 0 },
+  birds: { off: [120, 340], far: 1500, day: 3, night: 0 }, whale: { off: [170, 420], far: 1100, day: 2, night: 1.2 }, none: { off: [0, 0], far: 0, day: 1.6, night: 0 } /* a station that holds nothing by day: the share the far curtain of rain had until the squall took its place (world/squall.js), kept so that the others are where they were */,
   spar: { off: [30, 80], far: 520, day: 1.4, night: 0.8 }, glow: { off: [60, 260], far: 1500, day: 0, night: 3 },
 };
 const ID = Object.keys(KINDS);
@@ -25,8 +25,8 @@ export function sights(day, hour, seed = 0) {
   const slot = Math.floor(hour / FAR.hours), mid = (slot + 0.5) * FAR.hours, dark = mid > 20 || mid < 5, out = [];
   WAYS.forEach((w, n) => { let at = 0; const P = w.pts; for (let i = 1; i < P.length; i++) {
     const [ax, az] = P[i - 1], dx = P[i][0] - ax, dz = P[i][1] - az, l = Math.hypot(dx, dz); for (; at < l; at += FAR.every) {
-      const R = rng(`sea:far:${seed}:${day}:${slot}:${n}:${i}:${Math.round(at)}`); if (R() > FAR.chance) continue; let sum = 0; for (const k of ID) sum += KINDS[k][dark ? 'night' : 'day']; let u = R() * sum, kind = null; for (const k of ID) { const s = KINDS[k][dark ? 'night' : 'day']; if (s && (u -= s) <= 0) { kind = k; break; } } if (!kind) continue;
-      const [a, b] = KINDS[kind].off, side = R() < 0.5 ? -1 : 1, o = side * R.range(a, b), s = at + R.range(-200, 200), x = ax + dx / l * s - dz / l * o, z = az + dz / l * s + dx / l * o; if (kind !== 'rain' && (outOf(x, z) < 160 || KEEP.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 60))) continue; out.push({ kind, x, z, r: R() });
+      const R = rng(`sea:far:${seed}:${day}:${slot}:${n}:${i}:${Math.round(at)}`); if (R() > FAR.chance) continue; let sum = 0; for (const k of ID) sum += KINDS[k][dark ? 'night' : 'day']; let u = R() * sum, kind = null; for (const k of ID) { const s = KINDS[k][dark ? 'night' : 'day']; if (s && (u -= s) <= 0) { kind = k; break; } } if (!kind || kind === 'none') continue;
+      const [a, b] = KINDS[kind].off, side = R() < 0.5 ? -1 : 1, o = side * R.range(a, b), s = at + R.range(-200, 200), x = ax + dx / l * s - dz / l * o, z = az + dz / l * s + dx / l * o; if ((outOf(x, z) < 160 || KEEP.some((q) => Math.hypot(x - q.x, z - q.z) < q.r + 60))) continue; out.push({ kind, x, z, r: R() });
     } at -= l; } }); return out;
 }
 
@@ -44,16 +44,6 @@ void main(){ float w = (0.16 + 0.12 * aBird.w) * (aBird.w > 0.5 ? 1.0 : -1.0), a
   vUp = abs(position.x); vec4 W = modelMatrix * vec4(v, 1.0); vW = W.xyz; gl_Position = projectionMatrix * viewMatrix * W; }`, /* glsl */`${HEAD}
 ${FOG}
 uniform float uK; varying float vUp; varying vec3 vW; void main(){ vec3 c = mix(vec3(0.5), vec3(0.1, 0.11, 0.13), smoothstep(0.2, 0.7, vUp)) * (uSkyColor * 0.9 + uSunColor * 0.22); gl_FragColor = vec4(applyFog(c, vW), uK); }`)); m.renderOrder = 4; return m;
-}
-function rain() {
-  /* a curtain of rain under its own cloud, a mile and a half across: one sheet, turned to the eye */
-  const g = new THREE.PlaneGeometry(2600, 900); g.translate(0, 435, 0); const m = new THREE.Mesh(g, shader('varying vec2 vQ; varying vec3 vW; void main(){ vQ = uv; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }', /* glsl */`${HEAD}
-${FOG}
-uniform sampler2D noiseTex; uniform float uK; varying vec2 vQ; varying vec3 vW;
-void main(){ float x = vQ.x * 2.0 - 1.0, y = vQ.y, s = x + (y - 0.4) * 0.22; float big = texture2D(noiseTex, vec2(s * 0.31 + uTime * 0.0012, 0.37)).r, thin = texture2D(noiseTex, vec2(s * 1.7 + 0.2, y * 0.05 + uTime * 0.012)).g, cl = texture2D(noiseTex, vec2(x * 0.42 - uTime * 0.0015, y * 0.55)).r;
-  float fall = smoothstep(0.92, 0.3, abs(s) + (big - 0.5) * 0.7) * (0.62 + 0.5 * thin) * smoothstep(0.8, 0.55, y); float cloud = smoothstep(0.42, 0.6, y + (cl - 0.5) * 0.3) * smoothstep(1.0, 0.74, y + (cl - 0.5) * 0.4) * smoothstep(1.0, 0.6, abs(x) + (cl - 0.5) * 0.6);
-  float a = max(fall * 0.8, cloud * 0.92) * uK; if (a < 0.004) discard; vec3 c = mix(uFogColor * 0.5, uSkyColor * 0.36 + 0.02, 0.45) * mix(1.0, 0.8, cloud); gl_FragColor = vec4(mix(c, uFogColor, 0.05), a); }`));
-  m.renderOrder = 2; return m;
 }
 function whale() {
   /* her back, and what she breathes out */
@@ -76,7 +66,7 @@ varying vec2 vQ, vP; varying float vH, vD; void main(){ vec4 w = modelMatrix * v
 void main(){ float a = texture2D(noiseTex, vP * 0.0042 + uTime * 0.0011).r, b = texture2D(noiseTex, vP * vec2(0.021, 0.017) - uTime * vec2(0.006, 0.004)).g, c = texture2D(noiseTex, vP * 0.093 + uTime * vec2(0.021, -0.013)).r; float in_ = smoothstep(1.0, 0.25, length(vQ) + (a - 0.5) * 1.1); in_ *= smoothstep(1.0, 0.75, length(vQ)); float veins = smoothstep(0.5, 0.78, b * 0.6 + c * 0.45) * 0.55 + 0.05 + 0.4 * smoothstep(0.3, 1.4, vH); float k = in_ * veins * uK * smoothstep(0.35, 0.9, uNight) * (1.0 - 0.5 * smoothstep(500.0, 1500.0, vD)); gl_FragColor = vec4(vec3(0.04, 0.27, 0.3) * k, 0.0); }`, { ...SWELL_U }, { blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor, blendEquation: THREE.AddEquation }));
   m.renderOrder = 6 /* after the sea, which is 5 and would lie over it */; return m;
 }
-const MAKE = { birds, rain, whale, spar, glow };
+const MAKE = { birds, whale, spar, glow };
 
 export const FarSights = {
   off: false, root: null, key: '', list: [], on: {},
@@ -86,15 +76,14 @@ export const FarSights = {
     const here = !this.off && G.zone === 'sea', e = G.player.pos, o = SEA.origin; if (!this.root) { if (!here) return; this.root = new THREE.Group(); this.root.name = 'sea:far'; G.scene.add(this.root); } this.root.visible = here; if (!here) return;
     for (const k of ID) {
       const K = KINDS[k]; let q = this.on[k]; const d2 = (s) => Math.hypot(s.x - o[0] - e.x, s.z - o[1] - e.z); if (q && q.s && q.k <= 0 && d2(q.s) > K.far) { q.s = null; q.o.visible = false; }
-      if (!q || !q.s) { let s = null, b = K.far * 0.97; for (const c of this.list) if (c.kind === k) { const d = d2(c); if (d < b && !(k === 'rain' && d < 1500)) { b = d; s = c; } } if (!s) continue; if (!q) { q = this.on[k] = { o: MAKE[k](), k: 0, s: null, t: 0, dx: 0, dz: 0 }; q.o.name = 'sea:far:' + k; q.o.frustumCulled = false; this.root.add(q.o); } q.s = s; q.k = 0; q.t = s.r * 30; q.dx = q.dz = 0; q.o.visible = true; }
+      if (!q || !q.s) { let s = null, b = K.far * 0.97; for (const c of this.list) if (c.kind === k) { const d = d2(c); if (d < b) { b = d; s = c; } } if (!s) continue; if (!q) { q = this.on[k] = { o: MAKE[k](), k: 0, s: null, t: 0, dx: 0, dz: 0 }; q.o.name = 'sea:far:' + k; q.o.frustumCulled = false; this.root.add(q.o); } q.s = s; q.k = 0; q.t = s.r * 30; q.dx = q.dz = 0; q.o.visible = true; }
       this.move(k, q, dt, q.s.x - o[0] + q.dx, q.s.z - o[1] + q.dz, d2(q.s), K);
     }
   },
   move(k, q, dt, x, z, d, K) {
     /* it comes up out of the distance and goes back into it; the fog that stays has nothing in it to see */
-    const w = G.weather && G.weather.now, dim = (1 - (G.fogK || 0)) * (1 - 0.8 * (w ? w.mist : 0)) * (k === 'rain' || k === 'birds' ? 1 - (w ? Math.min(1, w.rain * 2.5) : 0) : 1) /* (in the rain itself no other is seen, and the gulls are ashore) */, to = smooth(K.far, K.far * 0.8, d) * dim * (k === 'rain' ? smooth(1100, 1700, d) * (1 - U.uNight.value) : 1); q.k = Math.abs(to - q.k) < 0.004 ? to : damp(q.k, to, 0.5, dt); q.t += dt; const m = q.o; m.visible = q.k > 0.003;
+    const w = G.weather && G.weather.now, dim = (1 - (G.fogK || 0)) * (1 - 0.8 * (w ? w.mist : 0)) * (k === 'birds' ? 1 - (w ? Math.min(1, w.rain * 2.5) : 0) : 1) /* (in the rain the gulls are ashore) */, to = smooth(K.far, K.far * 0.8, d) * dim; q.k = Math.abs(to - q.k) < 0.004 ? to : damp(q.k, to, 0.5, dt); q.t += dt; const m = q.o; m.visible = q.k > 0.003;
     if (!m.visible) return; if (m.material && m.material.uniforms) m.material.uniforms.uK.value = q.k; m.position.set(x, 0, z);
-    if (k === 'rain') m.rotation.y = Math.atan2(G.camera.position.x - x, G.camera.position.z - z);
     if (k === 'birds') m.position.y = Math.max(0, Swell.at(x, z));
     if (k === 'whale') {
       /* three breaths and a long time down; and down she stays while anybody is near */
