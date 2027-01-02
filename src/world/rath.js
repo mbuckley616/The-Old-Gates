@@ -233,7 +233,7 @@ export function buildRath(scene, P = P0) {
   wall(head, door[0], head, door[1], -1, 0, F - 0.01, { solid: F - W.rise - 0.05 });
   stone((W.x + lid) / 2, over + 0.24, W.z, W.under / 2 + 0.03, 0.24, W.hw + 0.5, 0, 0x6a645a); wall(lid, door[0], lid, door[1], 1, 0, F + 0.05, { bot: over + 0.46, solid: F - 0.2 });
   Z.box((W.x + lid) / 2, W.z, W.under / 2, W.hw + 0.5, 0, over, TOP);
-  for (let x = lid - 0.1; x < head + 0.1; x += 0.52) for (const s of [-1, 1]) stone(x + 0.25, F + 0.04, W.z + s * (W.hw + 0.25), 0.25, 0.07, 0.24, R.range(-0.1, 0.1));
+  for (let x = lid - 0.1; x < head + 0.3; x += 0.52) for (const s of [-1, 1]) stone(x + 0.25, F + 0.04, W.z + s * (W.hw + 0.25), 0.25, 0.07, 0.24, R.range(-0.1, 0.1));
   for (const z of [-0.95, -0.3, 0.35, 1.0]) stone(lid - 0.28, F + 0.04, W.z + z, 0.22, 0.07, 0.31, R.range(-0.1, 0.1));
   /* the gallery's walls, upright; then three courses of corbels; then the capstones across */
   wall(G0.w, G0.n, G0.w, G0.s, 1, 0, UP); wall(G0.w, G0.n, G0.e, G0.n, 0, 1, UP); wall(G0.w, G0.s, G0.to, G0.s, 0, -1, UP);
