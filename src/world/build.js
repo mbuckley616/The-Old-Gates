@@ -896,7 +896,8 @@ function* innRoomSteps(M, c) {
   yield; for (let i = 1; i < n; i++) { const x = x0 + (i + 0.5) * tread, yT = F + (i + 1) * rise, yR = F + 1.05 + (x - x0 - 0.06) / (x1 - x0 - 0.06) * (U - 0.1 - F); M.box(x, (yT + yR) / 2, wz, 0.016, (yR - yT) / 2, 0.016); }
   Z.floor(...P((x0 + x1) / 2, zc), (x1 - x0) / 2, (iz - wz) / 2, h.yaw, (lx) => gy + F + rise * Math.min(n, Math.max(1, Math.floor((lx + (x1 - x0) / 2) / tread) + 1)));
   // upstairs: the floor round the well, a rail along it, the wall of the rooms with their three doors shut, a lantern
-  const pz = iz - 2.0, yR = top + iR * (1 - pz / iz);
+  /* the rooms' wall stands 2.25 out from the back wall, so that 1.15 is clear between a door's frame and the well's rail (Session 4147) */
+  const pz = iz - 2.25, yR = top + iR * (1 - pz / iz);
   yield; for (const [a, b, p, q] of [[-ix, ix, -iz, wz], [-ix, x0, wz, iz], [x1, ix, wz, iz]]) { const m = P((a + b) / 2, (Math.max(p, pz) + q) / 2); Z.floor(m[0], m[1], (b - a) / 2, (q - Math.max(p, pz)) / 2, h.yaw, gy + U, true); B((a + b) / 2, (p + q) / 2, (b - a) / 2, (q - p) / 2, U - 0.4, U); }
   M.ink(oak, SURF.wood).box((x0 + x1) / 2, U + 0.95, wz, (x1 - x0) / 2, 0.035, 0.035).box(x0, U + 0.95, zc, 0.035, 0.035, (iz - wz) / 2);
   yield; for (let x = x0; x < x1 + 0.01; x += 0.165) M.box(x, U + 0.47, wz, 0.016, 0.47, 0.016);
@@ -1029,6 +1030,8 @@ function* houseSteps(M, h, R) {
   M.ink(C.timber, SURF.wood).box(dx - dw - 0.08, base + dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx + dw + 0.08, base + dh + 0.04, -d - 0.05, 0.08, dh + 0.04, 0.08).box(dx, base + dh * 2 + 0.12, -d - 0.05, dw + 0.2, 0.09, 0.09);
   if (!h.room) M.ink(C.iron).box(dx + dw * 0.7, base + dh, -d - 0.1, 0.03, 0.03, 0.02);
   M.ink(C.stone, SURF.stone).box(dx, base * 0.5 - 0.2, -d - 0.45, dw + 0.3, base * 0.5 + 0.2, 0.4);
+  /* it is stood on, as drawn; a house with a room lays its own floor over it (`roomSteps`; Session 4147) */
+  if (!h.room) { const q = loc(h, dx, -d - 0.45); Z.floor(q[0], q[1], dw + 0.3, 0.4, h.yaw, gy + base); }
   if (!barn) {
     if (!h.shut) { M.ink(0xffb060, SURF.ember, 0).box(dx + dw + 0.4, base + 1.85, -d - 0.16, 0.06, 0.08, 0.06, 0, 1); M.ink(C.iron).box(dx + dw + 0.4, base + 1.98, -d - 0.1, 0.02, 0.02, 0.1);
     const wl = loc(h, dx + dw + 0.4, -d - 0.16); out.lamps.push({ x: wl[0], y: gy + base + 1.85, z: wl[1] }); }   /* `shut`: nobody lives there yet, so no lamp by the door */
@@ -1095,6 +1098,10 @@ function* villageSteps(scene) {
   // the well
   let s = SITES.well, y = H(s.x, s.z);
   M.at(s.x, y, s.z).ink(C.stone, SURF.stone, 0.12).drum(0, -0.5, 0, 1.15, 1.1, 1.35, 12, false); M.ink(0x15181c).drum(0, 0.78, 0, 0.82, 0.82, 0.02, 12, true); M.ink(C.stoneD, SURF.stone).drum(0, 0.8, 0, 1.18, 1.12, 0.08, 12, false);
+  /* the rim's top and the shaft's lip down to the water: without them the grass inside was seen between the water and the wall (Session 4147). The seed is put back, so nothing raised after it is tinted otherwise */
+  { const was = M.seed, at = (i, r, y) => [Math.cos(i / 6 * Math.PI) * r, y, Math.sin(i / 6 * Math.PI) * r];
+    for (let i = 0; i < 12; i++) { M.quad(at(i, 1.12, 0.88), at(i, 0.82, 0.88), at(i + 1, 0.82, 0.88), at(i + 1, 1.12, 0.88)); M.quad(at(i, 0.82, 0.78), at(i + 1, 0.82, 0.78), at(i + 1, 0.82, 0.88), at(i, 0.82, 0.88), 0.7, 0.7, 1, 1); }
+    M.seed = was; }
   M.ink(C.woodD, SURF.wood).box(-1.05, 1.5, 0, 0.08, 1.5, 0.08).box(1.05, 1.5, 0, 0.08, 1.5, 0.08).log(0, 2.3, 0, 0.07, 1.1, 6); M.ink(C.thatch, SURF.thatch).roof(0, 2.85, 0, 1.5, 0.9, 0.7, 0, C.thatchEnd);
   M.ink(C.wood, SURF.wood).drum(0.2, 0.86, 0.3, 0.16, 0.19, 0.3, 8, false); Z.circle(s.x, s.z, 1.25);
   out.spots.push({ id: 'well', x: s.x, z: s.z, r: 2.4, label: 'Drink from the well', act: 'well' });
