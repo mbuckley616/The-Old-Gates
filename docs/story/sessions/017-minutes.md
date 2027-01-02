@@ -230,3 +230,27 @@ Each read all six, unsigned, with Derek’s bill, Nina’s reading and the nine 
 
 Mine is now the first. Its danger is “never depressing”: Tobin must be good company, and must never beg.
 
+### Rosa
+**1. Best rival: E.** “It wasn’t me. It was Oswin.” You say it to a person, and it costs you something you earned.
+
+**2. What’s wrong**
+- **A:** You get him back alone, with a pen. Wiping out a quarrel makes the gate that caused it free.
+- **B:** Best first minute. Then it’s tokens, and it takes Mildred, who has to be there to ask.
+- **C (mine):** The mother’s bed punishes a kindness and never tells you. The hand may be weeks coming.
+- **D (mine):** I said I’d fight for this. I was wrong. It’s a form about grief, filled in off the road. Save only “Anything bad?”
+- **E:** Cut the shameful deed. It’s only spite.
+- **F:** Everyone will love Tobin, me first. But both ways out leave somebody decent rubbed out.
+
+**3. The nine things**
+- **No. 2:** Put it aboard, since everybody sails. Before you leave harbour Mildred asks, “I keep budging up. Who for?” (Or Wilf, or Gervase; with no crew, Finn.) Tell her, and the hand comes the next time you go down. If nothing has floored you by the last gate, Varek will. Say “Nobody,” and you chose it.
+- **No. 3:** No. He can only patch. Tobin is sewn from what was cut: Oswin’s doors, Halfpay’s notches, Nadira’s notes. The gods’ question stays open.
+- **No. 4:** He remembers, so he’s the only person you can talk to about them. The book he knows by heart has three holes, made in a temper. No apology. When the hand comes, the name is back, and he didn’t write it.
+- **No. 7:** No. Losing a friend twice cheapens both, and players will ask why the dead one can’t be fetched. Let them come home late and muddy.
+
+**4. To Michael**
+- **C, mended: mine.** Supper, half a joke, Mildred’s two questions: “Who for?” and “Anything bad?” Tell her about the captain who cheated him, and Halfpay hauls you up with the punchline. Spare him that, and he’s forgotten the joke. Oswin and Nadira need unfinished lines of their own.
+- **E,** without the shame.
+- **F,** with Tobin patched.
+
+Tell the truth, give up the credit, or rub out a man.
+
