@@ -673,7 +673,7 @@ try {
     at(23); G.go(-30, 122, 0); spawnFoes(); const f = up('hill')[0], was_ = f.id; G.go(f.pos.x + 2, f.pos.z, 0); spawnFoes(); G.run(1, 1 / 30); out.clear = up().every((q) => q.dist(P) >= WALK.load - 1); G.go(-30, 122, 0); G.run(20, 1 / 30); const g = up('hill')[0]; out.back = !!g && g.id === was_;
     g.hp = 0; g.onDie(P, 1, 0); G.run(4, 1 / 30); spawnFoes(); out.down = !up('hill').length; G.S.w.day++; spawnFoes(); out.next = up('hill').length === 1;
     const w = WALKS.find((q) => q.id === 'hill'); at(w.up - 0.02); G.go(w.grave.x + 26, w.grave.z, 0); spawnFoes(); G.run(40, 1 / 30); out.before = up('hill').length; G.run(60, 1 / 30); const r = up('hill')[0]; out.rises = !!r && r.sink > 0.5 && Math.hypot(r.pos.x - w.grave.x, r.pos.z - w.grave.z) < 2; G.run(240, 1 / 30); out.stands = !!r && r.sink === 0;
-    at(WALK.down - 0.01); G.run(260, 1 / 30); out.gone = up().length; out.lamps = G.fx.lamps.filter((l) => l.size === 0.62).length;
+    at(WALK.down - 0.01); G.run(260, 1 / 30); out.gone = up().length; out.lamps = G.fx.lamps.filter((l) => l.walker).length;
     at(12); const H = G.roadside.things.hat.T, F = (k) => G.S.w.flags['rs:' + k]; G.go(H.x + 9, H.z, 0); for (let i = 0; i < 500 && H.n < 4; i++) { G.cam.yaw = Math.atan2(-(H.x - P.pos.x), -(H.z - P.pos.z)); G.hold('forward', true); G.run(1, 1 / 30); } G.hold('forward', false); out.hops = H.n; G.run(40, 1 / 30); G.go(H.x + 0.8, H.z, 0); G.run(12, 1 / 30); G.tap('interact'); G.run(20, 1 / 30); out.hat = F('hat') === true && !H.hat.visible;
     const [sx, sz] = G.roadside.things.spade.at; G.go(sx, sz + 1.2, 0); G.run(12, 1 / 30); G.tap('interact'); G.run(20, 1 / 30); out.dug = F('spade') === true; G.patrolOff = off; G.noDraw = was; return out;
   });

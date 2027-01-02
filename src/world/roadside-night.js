@@ -8,6 +8,8 @@
 // night ('rs:dead:<walk>:<n>'): that one is not up again before the next. Nobody is ever put standing where somebody could see it happen: one whose hour comes with the player inside `WALK.seen` metres climbs up
 // out of its hole, and one that is late waits until they are further off. One who opens a save made on the road at night has none of them within `WALK.load`.
 // They are the valley's weakest dead, and slower than a walk: whoever does not want them keeps to the grass. Every place, hour and number is a first guess.
+import * as Land from './land.js';
+import { U } from '../render/shared.js';
 import { G } from '../game/ctx.js';
 import { S, flag, setFlag } from '../game/state.js';
 import { SURF } from './kit.js';
@@ -17,7 +19,7 @@ import { rng, smooth } from '../core/util.js';
 import { spawnFoes } from '../actors/foes.js';
 import { near, road, stretch } from './roadside.js';
 
-export const WALK = { v: 0.62, gap: 3.2, up: 20.3, down: 5.0, rise: 5, deep: 1.95, seen: 122, near: 20, load: 50, houses: 105, rests: 85, hp: 34, power: 7, sight: 11, off: [8, 15], halo: [128, 96], lit: 1.15 };
+export const WALK = { v: 0.62, gap: 3.2, up: 20.3, down: 5.0, rise: 5, deep: 1.95, seen: 122, near: 20, load: 50, houses: 105, rests: 85, hp: 34, power: 7, sight: 11, off: [8, 15], halo: [128, 96], lit: 1.5 };
 /* the walks: the stretch of a road from the point of it nearest one place to the one nearest another, how many go on it, and when they come up */
 export const WALKS = [];
 
@@ -37,11 +39,18 @@ export function walkAt(w, n, hour, dl = 2400, out = {}) {
 }
 const hour = () => (G.sky ? G.sky.hour : S.w.hour || 0), _o = {};
 
+/* the grass kept short about a place, as it is where hares graze (render/life.js writes the same channel of the same sheet): nothing low can be seen in it otherwise. A region come back to has
+   its grass grown again (world/land.js, `use`), so it is asked for anew now and then and written only where it is long */
+export function mown(x, z, r = 4.5) {
+  const M = Land.maskB, n = Land.MASKB_N, c = Land.SIZE / n, h = Land.SIZE / 2; if (!M || !U.maskB.value) return; let wrote = false;
+  for (let j = Math.floor((z - r + h) / c); j <= Math.ceil((z + r + h) / c); j++) for (let i = Math.floor((x - r + h) / c); i <= Math.ceil((x + r + h) / c); i++) { if (i < 0 || j < 0 || i >= n || j >= n || Math.hypot((i + 0.5) * c - h - x, (j + 0.5) * c - h - z) > r) continue; const k = (j * n + i) * 4 + 3; if (M[k] > 0) { M[k] = 0; wrote = true; } }
+  if (wrote) U.maskB.value.needsUpdate = true;
+}
 /* broken earth by a road: a hole, black, its turf thrown back in clods, and something of theirs left at the lip. The land is not cut: nobody can fall in */
 function dug(K, M, x, z, yaw, R) {
   const c = Math.cos(yaw), s = Math.sin(yaw), at = (u, v) => [x + u * c + v * s, z - u * s + v * c], EARTH = [0x3f3122, 0x4a3a28, 0x362a1d], TURF = [0x4c5a2a, 0x56602f, 0x434f26];
-  for (let u = -0.9; u <= 0.91; u += 0.2) for (let v = -0.4; v <= 0.41; v += 0.2) { if ((u / 1.02) ** 2 + (v / 0.5) ** 2 > 1) continue; const [px, pz] = at(u, v); M.at(px, K.y(px, pz) + 0.035, pz, yaw).ink(0x0b0907, SURF.plain, 0.02).box(0, 0, 0, 0.115, 0.012, 0.115, 0, 1); }
-  for (let i = 0; i < 54; i++) { const a = R.range(0, 6.283), l = R.range(0.98, 1.5), [px, pz] = at(Math.cos(a) * 0.98 * l, Math.sin(a) * 0.52 * l + Math.sin(a) * 0.14), h = R.range(0.05, 0.16) * (1.7 - l); M.at(px, K.y(px, pz), pz, R.range(0, 3)).ink(R.pick(i % 4 ? EARTH : TURF), SURF.plain, 0.16).box(0, h * 0.6, 0, R.range(0.08, 0.2), h, R.range(0.07, 0.16), 0, 0.72); }
+  for (let u = -0.9; u <= 0.91; u += 0.2) for (let v = -0.4; v <= 0.41; v += 0.2) { if ((u / 1.02) ** 2 + (v / 0.5) ** 2 > 1) continue; const [px, pz] = at(u, v); M.at(px, K.y(px, pz) + 0.06, pz, yaw).ink(0x0b0907, SURF.plain, 0.02).box(0, 0, 0, 0.115, 0.06, 0.115, 0, 1); }
+  for (let i = 0; i < 54; i++) { const a = R.range(0, 6.283), l = R.range(0.98, 1.5), [px, pz] = at(Math.cos(a) * 0.98 * l, Math.sin(a) * 0.52 * l + Math.sin(a) * 0.14), h = R.range(0.1, 0.26) * (1.75 - l); M.at(px, K.y(px, pz), pz, R.range(0, 3)).ink(R.pick(i % 4 ? EARTH : TURF), SURF.plain, 0.16).box(0, h * 0.6, 0, R.range(0.08, 0.2), h, R.range(0.07, 0.16), 0, 0.72); }
   /* two flaps of the turf, pushed up from under and fallen back */
   for (const [u, v, t] of [[0.15, 0.95, 0.3], [-0.6, -0.9, 2.6]]) { const [px, pz] = at(u, v); M.at(px, K.y(px, pz), pz, yaw + t); M.m.multiply(new THREE.Matrix4().makeRotationX(0.5)); M.ink(EARTH[1], SURF.plain, 0.12).box(0, 0.1, 0, 0.46, 0.05, 0.3, 0, 0.94).ink(R.pick(TURF), SURF.plain, 0.14).box(0, 0.165, 0, 0.47, 0.025, 0.31, 0, 1); }
   /* a round shield gone to rust and rot, half in the earth */
@@ -54,10 +63,10 @@ function walk(w) {
   road({ id: 'dead:' + w.id, region: 'vale', at: mid, far: 4000, build(K) {
     w.L = stretch('vale', w.road, ...w.from, ...w.to); w.at0 = w.L.at(0); const R = rng('rs:dead:' + w.id), q = w.at0;
     /* its hole: off the road to one side, where the grass is open, and the way from it to the road */
-    let best = null; for (let i = 0; i < 60 && !best; i++) { const s = (i % 2 ? 1 : -1) * (w.side || 1), d = R.range(...WALK.off), l = R.range(-4, 8), x = q.x + q.rx * s * d + q.ux * l, z = q.z + q.rz * s * d + q.uz * l, y = K.y(x, z); if (y < 0.8 || !K.clear(x, z, 1.9) || Math.abs(K.y(x + 1.5, z) - K.y(x - 1.5, z)) > 0.9 || Math.abs(K.y(x, z + 1.5) - K.y(x, z - 1.5)) > 0.9) continue; let ok = true; for (let k = 0.1; k < 1; k += 0.1) if (!K.clear(x + (q.x - x) * k, z + (q.z - z) * k, 0.7)) ok = false; if (ok) best = { x, z }; }
+    let best = null; for (let i = 0; i < 120 && !best; i++) { const s = (i % 2 ? 1 : -1) * (w.side || 1), d = R.range(...WALK.off), l = R.range(-4, 8), x = q.x + q.rx * s * d + q.ux * l, z = q.z + q.rz * s * d + q.uz * l, y = K.y(x, z); if (y < 0.8 || !K.clear(x, z, i < 80 ? 3.8 : 1.9) /* out from under the trees, where there is such a place */ || Math.abs(K.y(x + 1.5, z) - K.y(x - 1.5, z)) > 0.9 || Math.abs(K.y(x, z + 1.5) - K.y(x, z - 1.5)) > 0.9) continue; let ok = true; for (let k = 0.1; k < 1; k += 0.1) if (!K.clear(x + (q.x - x) * k, z + (q.z - z) * k, 0.7)) ok = false; if (ok) best = { x, z }; }
     w.grave = best || { x: q.x + q.rx * 9, z: q.z + q.rz * 9 }; w.reach = Math.hypot(w.grave.x - q.x, w.grave.z - q.z);
     const M = K.M(41); dug(K, M, w.grave.x, w.grave.z, Math.atan2(-q.uz, q.ux), rng('rs:dug:' + w.id)); K.still(M);
-    const have = new Map(); let census = 0;
+    const have = new Map(); let census = 0, cut = 0;
     const here = (n) => G.foes.find((f) => f.id === pre + n), down = (n) => flag(pre + n) === nightOf(S.w.day || 1, hour());
     /* who is due: up at this hour and not put down tonight; and there already, or able to come without being seen to. As everybody in the land is made again (a save opened, a rest, a death) it may
        stand anywhere that is not close by; at any other time it is made out of sight, or in its hole in the first moments of its hour */
@@ -75,7 +84,7 @@ function walk(w) {
     return {
       w, foes, mine,
       tick(dt) {
-        const h = hour(), on = isUp(w, h);
+        const h = hour(), on = isUp(w, h); if ((cut -= dt) <= 0) { cut = 3; if (near(w.grave.x, w.grave.z) < 200) mown(w.grave.x, w.grave.z); }
         if ((census -= dt) <= 0) { census = 0.3; if (on) for (let n = 0; n < w.n; n++) if (!here(n) && due(n)) { spawnFoes(true); break; } }
         const seen = new Set();
         for (const f of mine()) {
@@ -87,9 +96,9 @@ function walk(w) {
           else if (r.under > 0) { r.under = Math.max(0, r.under - dt * WALK.deep / WALK.rise); if (r.under < 0.5) f.row.stands = true; if (!r.under) f.sight = WALK.sight; }
           f.sink = r.under; if (r.under > 0 && d < 60 && (r.dust -= dt) <= 0) { r.dust = 0.22; earth(f, 5); }
           if (f.ai === 'idle' && !r.under && d < 60 && (r.groan -= dt) <= 0) { r.groan = 15 + Math.random() * 22; K.say('undead_groan', f.pos.x, f.pos.y + 1.5, f.pos.z, 0.55); }
-          /* the light of it: where the eyes are, up by distance so that it is never seen to begin */
-          let l = have.get(f.id); if (!l) { l = { zone: 'vale', size: 0.62, lit: 0, x: 0, y: 0, z: 0 }; have.set(f.id, l); G.fx.lamps.push(l); } seen.add(f.id);
-          l.x = f.pos.x + f.fx * 0.14; l.z = f.pos.z + f.fz * 0.14; l.y = f.pos.y + 1.56 - r.under; l.lit = r.under > 1 ? 0 : WALK.lit * smooth(WALK.halo[0], WALK.halo[1], d) * (1 - r.under);
+          /* the light of it: where the eyes are, up by distance so that it is never seen to begin, and the larger the further off, so that it is a light to see at the far end of a road and no more than an ember close to */
+          let l = have.get(f.id); if (!l) { l = { walker: true, zone: 'vale', size: 0.6, lit: 0, x: 0, y: 0, z: 0 }; have.set(f.id, l); G.fx.lamps.push(l); } seen.add(f.id);
+          l.x = f.pos.x + f.fx * 0.14; l.z = f.pos.z + f.fz * 0.14; l.y = f.pos.y + 1.56 - r.under; l.size = 0.6 + 2.2 * smooth(18, 100, d); l.lit = r.under > 1 ? 0 : WALK.lit * smooth(WALK.halo[0], WALK.halo[1], d) * (1 - r.under);
         }
         for (const id of [...have.keys()]) if (!seen.has(id)) dim(id);
       },
