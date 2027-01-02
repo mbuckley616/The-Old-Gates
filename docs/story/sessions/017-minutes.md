@@ -288,3 +288,33 @@ Drop B and D. I withdraw E. If A wants its best line, “It wasn’t me. It was 
 
 Three versions came out of round one, and all three writers had them: F, with the third night gone and no man made by Varek; C, without the bed; A and D as one, with its price shown. B is out by everybody’s word, and its first minute is kept. E is out by its author’s.
 
+**The twelve questions** the chair asked are in the headings of the answers: 1 where it happens; 2 how they go; 3 struck out, or torn out; 4 what you may do; 5 why those three, and not you; 6 his case, in his words; 7 Tobin; 8 the end of the joke; 9 the sign that it can be mended; 10 what they remember; 11 if you refuse; 12 what would give it away. ONE is the man who was always there, TWO is half a joke, THREE is what was he like. Edmund answered first, Rosa had his answers, and Derek had both, with the code open for the bill.
+
+### Edmund
+1. Supper, for all three. Your ship is the only way home, and she makes no port until you go below. Whoever walks with you says, “Supper. She’ll steer herself an hour.”
+2. Yours goes last. Halfpay is talking. Varek writes, and draws a line. Halfpay’s shadow leaves the wall, his voice stops, his chair is empty, his spoon still rocking. Someone reaches across it for bread. Then Nadira: her pen stops scratching. Then yours, counting chairs: “Who laid all these? And why are you looking at me like—”
+3. Strike. I give up my stubs. He has struck your name many times, and here you are. So a line through a name is not the end of anybody, and a player may work that out.
+4. Nothing to pick until the first is gone. Then: “Put him back.” “What have you done?” Or hit him: your hand closes on nothing, and he holds out your weapon. He answers each, and the pen does not stop.
+5. “I’ve struck your name out so often, and here you still are. They won’t be.”
+6. Take away: be angry with whoever made this; one of them still watches. That the gods are entertained, and how he came by the power, can wait.
+   - Before: “If you made a mind, and locked it up, and it was clever enough to find the walls, would that be kind?” Then: “No. You’re not hearing me. I’ll show you.”
+   - After: “Be angry. But look where you’re pointing it. I’m a man with a pen. Somebody made a world where the pen works.”
+   - “I think they made all this and lost interest, as a painter does. All but one. The one scratched off the shrines. He’s still watching, and I mean to make him look at me.”
+   - You: “You’re insane.”
+   - “My friend, insanity is doing the same thing repeatedly and expecting different results. I’m the only one sane enough to see that this world is rife with it.”
+   - Going: “Eat something. You look tired.”
+7. Not that night. Tobin is at the first door you come to ashore, holding it open.
+   - “Mind the step. You always miss the step.”
+   - “I had a joke for this. It’s gone. It’ll come back.”
+   - “You’re quiet. I’ll talk, you hit things.”
+
+   He is happy and has done nothing; that is what makes it hard. He is asleep when you take the pen, his boots beside yours. Then one pair of boots, and loud people wanting breakfast.
+8. Halfpay’s stands: “Depends. Is it about the money?” Oswin’s is a grace: “For what we have, and for whoever isn’t—” “—here yet. Amen. Up you get.” Nadira is adding up: “Seven, and four, and carry the—” “—one. Get up.”
+9. Varek, shutting the book: “I can still read them. That’s the trouble with a pen.” In THREE, the page is blank, but your thumb can feel the writing.
+10. Nothing. Halfpay: “What? Is it my face?” Oswin: “You left the door open. Good.” Nadira: “I’ve lost a day. I don’t lose days.” For good: supper is always laid for one too many.
+11. Tobin stays to the end. The pen is offered once more at the last gate’s door. Refuse, and before the fight Varek says the three names aloud, because nobody else can. In TWO the hand still comes, without a word. In THREE you may write on that doorstep.
+12. Derek’s warning to two players, “Something is about to happen”: make it “Sit down to supper?” Tobin’s name or face anywhere earlier. A joke interrupted more than twice. And Varek’s earlier table must never hint he could strike anyone but you.
+
+- **My pick for Michael:** ONE, at supper, with Halfpay’s lost joke in Tobin’s mouth.
+- **The strongest thing against my own pick:** you end the evening having done to a harmless man the very thing you shouted at Varek for. If Michael winces, give him TWO.
+
