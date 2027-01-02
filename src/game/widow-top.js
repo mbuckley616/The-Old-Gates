@@ -28,7 +28,7 @@ const HOODED = { ...LOOKS[NELL], hood: 0x4c5670 };
 
 /* where she stands by it, where she gets down when it comes, the foot of the stair up to her, and how near is near */
 const BY = { x: 61.7, z: -82.2, yaw: 0.6 }, DOWN = { x: 66.6, z: -80.6 }, FOOT = { x: 47.4, y: 233, z: -85.6, yaw: -PI / 2 };
-const NEAR = 120, HIGH = T.y - 2.4;
+const NEAR = 120, HIGH = T.y - 2.4, BACK = 20;   /* (one who rolls off down the stair has this many seconds to climb back before it goes to its stone and mends) */
 /* the fight, held to one who has just come to the city: what it has, and how hard it strikes (measured: docs/devlog/4168.md) */
 export const HIT = { hp: 125, power: 11 };
 
@@ -64,15 +64,27 @@ function lean(on) {
   for (const x of [-0.27, 0.27]) g.add(box(pole, 0.08, 0.09, len, x, 0, 0)); for (let s = -len / 2 + 0.3; s < len / 2; s += 0.34) g.add(box(wood, 0.5, 0.05, 0.06, 0, 0.01, s));
   g.position.copy(a).add(b).multiplyScalar(0.5); g.up.set(0, 0, 1); g.lookAt(b); G.scene.add(g); ladder = g;
 }
+/* a light in the air: soft at its edge, and never lost in the haze */
+let soft = null;
+function glow(r, g, b) {
+  if (!soft) { const cv = document.createElement('canvas'); cv.width = cv.height = 64; const c = cv.getContext('2d'), q = c.createRadialGradient(32, 32, 0, 32, 32, 32); for (const [at, a] of [[0, 1], [0.15, 0.45], [0.4, 0.12], [0.7, 0.025], [1, 0]]) q.addColorStop(at, `rgba(255,255,255,${a})`); c.fillStyle = q; c.fillRect(0, 0, 64, 64); soft = new THREE.CanvasTexture(cv); }
+  return new THREE.Sprite(new THREE.SpriteMaterial({ map: soft, color: new THREE.Color(r, g, b), transparent: true, opacity: 0.3, depthWrite: false, blending: THREE.AdditiveBlending, fog: false }));
+}
+/* her lantern, for whoever looks up from the street */
+let spark = null;
+function shine(C) {
+  const r = C && C.live && C.runner, on = !!r && C.phase !== 'lost'; if (!on) { if (spark) spark.visible = false; return; } if (!spark) { spark = glow(5, 2.8, 0.9); spark.name = 'widow:lantern'; G.scene.add(spark); }
+  spark.visible = true; r.lamp.getWorldPosition(spark.position); spark.scale.setScalar(clamp(G.camera.position.distanceTo(spark.position) * 0.06, 0.9, 5)); spark.material.opacity = 0.75;
+}
 /* logs stood up over the watch's basket, flames twice the height of theirs, and a light that is seen from the other side of the city */
 function burn(on) {
   if (!on) { if (fire) { drop(fire.root); for (const f of fire.rows) { const i = G.fx.fires.indexOf(f); if (i >= 0) G.fx.fires.splice(i, 1); } fire = null; } return; } if (fire || !G.fx) return;
   const root = new THREE.Group(), bark = lambert({ color: 0x2c2018 }); root.name = 'widow:fire'; root.position.set(T.x, T.y, T.z);
   for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.7, 6), bark), a = i * 2.4; l.position.set(Math.cos(a) * 0.34, 2.75 + (i % 3) * 0.1, Math.sin(a) * 0.34); l.rotation.set(Math.sin(a) * -0.42, a, Math.cos(a) * 0.42); l.castShadow = true; root.add(l); }
   for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 1.1, 6), bark); l.rotation.z = PI / 2; l.rotation.y = 0.5; l.position.set(2.9 + (i % 2) * 0.05, 0.11 + Math.floor(i / 3) * 0.2, 2.3 + (i % 3) * 0.23); l.castShadow = true; root.add(l); }   /* the pile she feeds it from */
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.15, 'rgba(255,255,255,0.45)'); g.addColorStop(0.4, 'rgba(255,255,255,0.12)'); g.addColorStop(0.7, 'rgba(255,255,255,0.025)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
-  const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: new THREE.Color(2.2, 1.05, 0.32), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.position.y = 3.9; root.add(halo); G.scene.add(root);
-  const rows = [{ x: T.x, y: T.y + 2.9, z: T.z, r: 1.7, reach: 40, zone: ZONE }, { x: T.x, y: T.y + 3.9, z: T.z, r: 1.15, reach: 40, zone: ZONE }]; G.fx.fires.push(...rows); fire = { root, rows, halo };
+  /* (a flame is drawn to ninety metres; beyond that the fire is these two, a bright heart and the light in the air about it) */
+  const halo = glow(2.4, 1.05, 0.3), heart = glow(6, 3.6, 1.4); halo.position.y = heart.position.y = 4.1; root.add(halo, heart); G.scene.add(root);
+  const rows = [{ x: T.x, y: T.y + 2.9, z: T.z, r: 1.7, reach: 40, zone: ZONE }, { x: T.x, y: T.y + 3.9, z: T.z, r: 1.15, reach: 40, zone: ZONE }]; G.fx.fires.push(...rows); fire = { root, rows, halo, heart };
 }
 
 // ---------------------------------------------------------------- Nell
@@ -105,7 +117,7 @@ function court() {
   let b = null; for (let a = -2.2; a <= -0.9; a += 0.06) { const x = T.x + Math.cos(a) * 6, z = T.z + Math.sin(a) * 6, y = Zones[ZONE].groundAt(x, z, T.y + 4); if (!b || y > b.y + 0.05) b = { x, y, z, out: [-Math.cos(a) * 2, -Math.sin(a) * 2] }; }
   return (COURTS[THING] = { top: T.y, pillars: [], show() {}, mend() {}, seat: b, keep, low: () => T.y,
     gg: { ring: 7.5, alt: 5.2, arena: 9, leash: 40, push: 4, spent: 2, spent2: 1.6, circle: [2.6, 4.2], circle2: [1.8, 3] },
-    lost: (f, t) => !onTop(t.pos) && (t.pos.y < HIGH || off(t.pos, T) > 14), wakes: (f, t) => onTop(t.pos) });
+    lost: (f, t) => down > BACK || off(t.pos, T) > 38, wakes: (f, t) => onTop(t.pos) });
 }
 const SKY = { x: 14, y: 24, z: -50 };   /* where it is first heard, from the top: out over the roofs to the north */
 function come() {
@@ -137,7 +149,7 @@ function spotOnce() {
   } });
 }
 
-function clear() { if (mine()) mine().end(); night(false); lean(false); burn(false); nellAt(false); gone(); live = false; }
+function clear() { if (mine()) mine().end(); shine(null); night(false); lean(false); burn(false); nellAt(false); gone(); live = false; }
 export const Top = {
   /* the one who runs, while she runs: where the compass points */
   get chasing() { const C = mine(); return C && C.live && C.phase === 'run' ? C.runner.s : null; },
@@ -154,10 +166,11 @@ export const Top = {
     } else if (ladder) lean(false);
     /* the tower: in its hours, or for as long as you stay by it */
     live = q >= 20 && q < 50 ? (q === 40 || h || live) && dT < 400 : live && q >= 50 && dT < 60;
+    down = onTop(p.pos) ? 0 : down + dt;
     const fight = q === 30 && live, late = q >= 100 && dark() && !h && G.sky.hour < 21.5;   /* (and of an evening she brings the watch their bread) */
     burn((live || (q >= 100 && flag('tower_fire'))) && dark() && dT < 1400); nellAt((live && dT < NEAR * 2) || (late && dT < NEAR * 2), fight && !Talk.id);
     if (fight && !Talk.id && !p.dead && !there() && onTop(p.pos)) { gone(); come(); } else if (foe && (!fight || dT > NEAR) && !(foe.dead && dT < NEAR)) gone();
-    if (fire) { const d = G.camera.position.distanceTo(fire.root.position); fire.halo.scale.setScalar(Math.max(4, d * 0.07)); fire.halo.material.opacity = (d < 40 ? 0.2 : 0.5) + 0.05 * Math.sin(G.t * 7.1) * Math.sin(G.t * 2.3); }
+    shine(mine()); if (fire) { const d = G.camera.position.distanceTo(fire.root.position); const k = clamp((d - 30) / 50, 0, 1), w = Math.sin(G.t * 7.1) * Math.sin(G.t * 2.3); fire.halo.scale.setScalar(Math.max(4, d * 0.17)); fire.halo.material.opacity = 0.2 + 0.5 * k + 0.05 * w; fire.heart.scale.setScalar(Math.max(2.4, d * 0.034) * (1 + 0.08 * w)); fire.heart.visible = k > 0; fire.heart.material.opacity = 0.9 * k; }
     const ours = (C && C.live && (C.phase === 'wait' || C.phase === 'run' || C.phase === 'lost')) || (live && h && dT < NEAR * 1.5);
     if (ours) night(true); else if (moon && !(C && C.phase === 'idle' && G.control === false)) night(false);
   },
