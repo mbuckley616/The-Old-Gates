@@ -86,7 +86,7 @@ function bed(K, [x, z, yaw, w, d, what], seed) {
 }
 
 /* ---------------- the green's stones and the oak's seat ---------------- */
-const STONES = 34, OPEN = new Set([4, 10, 13, 14, 15, 24, 28, 29]);   /* the numbers no stone is set at, from the north round by the east */
+const STONES = 34, OPEN = new Set([4, 7, 10, 13, 14, 15, 24, 28, 29]);   /* the numbers no stone is set at, from the north round by the east */
 export const stoneAt = (i) => { const q = Land.ASHEN.green, a = Math.PI + (i + 0.3 * (roll(3, 3, i) - 0.5)) / STONES * 6.28319; return [q.x - Math.sin(a) * (q.r + 0.2), q.z + Math.cos(a) * (q.r + 0.2), a]; };
 function stones(K) {
   for (let i = 0; i < STONES; i++) {
@@ -166,9 +166,9 @@ export function* buildAshenGreen(group, zone) {
 export function sootGreen(on, burnt) {
   if (!mesh) return; const g = mesh.geometry;
   if (on && !black) {
-    clean = g.attributes.color; const P = g.attributes.position.array, S = g.attributes.aSurf.array, C = Float32Array.from(clean.array), by = HOUSES.filter((h) => burnt(h.id));
+    clean = g.attributes.color; const P = g.attributes.position.array, S = g.attributes.aSurf.array, C = Float32Array.from(clean.array), by = HOUSES.filter((h) => burnt(h.id)), oak = Land.ASHEN.oak;
     for (let i = 0; i < C.length / 3; i++) {
-      const x = P[i * 3], z = P[i * 3 + 2]; let d = 1e9; for (const h of by) d = Math.min(d, Math.hypot(x - h.x, z - h.z)); const r = roll(4194, Math.round(x * 0.7), Math.round(z * 0.7)), s = S[i * 2];
+      const x = P[i * 3], z = P[i * 3 + 2]; let d = 1e9; for (const h of by) d = Math.min(d, Math.hypot(x - h.x, z - h.z)); d = Math.min(d, Math.hypot(x - oak.x, z - oak.z) + 4) /* the oak burned too, and its seat with it */; const r = roll(4194, Math.round(x * 0.7), Math.round(z * 0.7)), s = S[i * 2];
       const k = smooth(27, 7, d + (r - 0.5) * 8), stone = s === SURF.carved || s === SURF.stone, q = 1 - (stone ? 0.72 : 0.94) * Math.max(k, stone ? 0.2 : 0.45); for (let c = 0; c < 3; c++) C[i * 3 + c] *= q * (c ? 1 : 1.04);
     }
     black = new THREE.BufferAttribute(C, 3);
