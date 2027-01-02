@@ -258,7 +258,7 @@ export const WhaleRoad = {
         const shy = this.fast > 0.3 && ahead && side < 95 ? 1 : 0; w.shy = damp(w.shy, shy, shy ? 1.5 : 0.25, dt); if (w.shy > 0.05) { w.aim = Math.min(w.aim, lerp(w.aim, -17, sat(w.shy * 1.4))); wx += H.c * s * 2.4 * w.shy; wz += -H.s * s * 2.4 * w.shy; }
       } else w.shy = damp(w.shy, 0, 0.5, dt);
       /* and not near one in the water, but the one that came */
-      if (sw && !f && !(w.of && w.of.friend)) { const k = 1 - smooth(12, 24, this.gap(w, X, Z)); if (k > 0) { const q = this.q, dx = q[0] - X, dz = q[1] - Z, l = Math.hypot(dx, dz) || 1; wx += dx / l * 2 * k; wz += dz / l * 2 * k; const sp = Math.hypot(wx, wz), m = lerp(4, 1.3, k); if (sp > m) { wx *= m / sp; wz *= m / sp; } w.shift(dx / l * 0.5 * k * dt, 0, dz / l * 0.5 * k * dt); } }
+      if (sw && !f) { const kid = w.of && w.of.friend, k = 1 - (kid ? smooth(4.5, 8, this.gap(w, X, Z)) : smooth(12, 24, this.gap(w, X, Z)));   /* (its calf may come nearer) */ if (k > 0) { const q = this.q, dx = q[0] - X, dz = q[1] - Z, l = Math.hypot(dx, dz) || 1; wx += dx / l * 2 * k; wz += dz / l * 2 * k; const sp = Math.hypot(wx, wz), m = lerp(4, 1.3, k); if (sp > m) { wx *= m / sp; wz *= m / sp; } w.shift(dx / l * 0.5 * k * dt, 0, dz / l * 0.5 * k * dt); } }
       /* nor through one another */
       for (const u of this.all) { if (u === w || w.of === u || u.of === w || Math.abs(u.y - w.y) > 5.5) continue; if (Math.abs(u.x - w.x) > 46 || Math.abs(u.z - w.z) > 46) continue; for (const j of [1, 5, 9]) { const dx = w.x - u.N[j * 3], dz = w.z - u.N[j * 3 + 2], l = Math.hypot(dx, dz) || 1, r = 6.5 * (w.size + u.size); if (l < r) { const q = (1 - l / r) * 2.4; wx += dx / l * q; wz += dz / l * q; if (f) continue; w.aim = Math.min(w.aim, w.i > u.i ? w.aim - 4 * (1 - l / r) : w.aim); } } }
       w.top = by > 0 ? lerp(PACE.most + 2, 1.5, by) : 0; if (this.fled && !this.ended) w.top = lerp(6.5, 3, by); w.hurry = this.H && w.shy > 0.3 ? 2.6 : 0;
@@ -267,7 +267,7 @@ export const WhaleRoad = {
     /* last: no height over its lid, no side in her way, no swimmer inside one */
     if (sw) this.W = { x: X, z: Z, over: py + 0.15 };
     const lid = (x, z, s, y) => this.lid(x, z, s, y), H = this.H;
-    for (const w of this.all) { const q = w.friend; const own = this.W; if (q || (w.of && w.of.friend)) this.W = null; /* (the one beside you keeps off by its side: a lid would have it bow under you) */
+    for (const w of this.all) { const q = w.friend; const own = this.W; if (q) this.W = null; /* (the one beside you keeps off by its side: a lid would have it bow under you) */
       w.lay(o, (H && Math.hypot(w.x - H.x, w.z - H.z) < 90) || (this.W && Math.hypot(w.x - X, w.z - Z) < 45) ? lid : null, dt); this.W = own; }
     if (sw) this.keepOff(dt);
     this.look(dt, X, Z, sw);
@@ -319,7 +319,7 @@ export const WhaleRoad = {
       for (const [y, room] of ROOM) {
         const d = w.skin(_n.set(q.x, q.y + y, q.z), _c2, _n2); if (!n && y === 0.9 && d < b && !this.fled) { b = d; this.near = w; this.spot.x = q.x; this.spot.z = q.z; this.spot.y = q.y; if (!Touch.w) Touch.at.copy(_c2); }
         const in_ = room - d; if (in_ <= 0) continue; const top_ = q.y + 1 > w.P[1] + 2.1 * w.size + 1.2; if (top_) continue;   /* (over it in the air: on his way down) */
-        const most = 8 * dt; if (!w.friend) w.shift(-_n2.x * Math.min(in_, 1.5 * dt), 0, -_n2.z * Math.min(in_, 1.5 * dt));   /* (it gives way as well, or he is held between two) */
+        const most = 8 * dt; if (!w.friend) w.shift(-_n2.x * Math.min(in_, 3 * dt), 0, -_n2.z * Math.min(in_, 3 * dt));   /* (it gives way as well, or he is held between two) */
         if (top) { let l = Math.hypot(_n2.x, _n2.z); const m = Math.min(in_ / Math.max(l, 0.3), most); if (l < 0.12) { const s = (q.x - w.P[12]) * Math.cos(w.yaw) - (q.z - w.P[14]) * Math.sin(w.yaw) >= 0 ? 1 : -1; _n2.set(Math.cos(w.yaw) * s, 0, -Math.sin(w.yaw) * s); } else _n2.set(_n2.x / l, 0, _n2.z / l); q.x += _n2.x * m; q.z += _n2.z * m; } else q.addScaledVector(_n2, Math.min(in_, most));
         const v = p.vel.x * _n2.x + p.vel.z * _n2.z; if (v < 0) { p.vel.x -= _n2.x * v; p.vel.z -= _n2.z * v; }
       }
