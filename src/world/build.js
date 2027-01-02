@@ -41,6 +41,7 @@ import { buildTiltyard } from './tiltyard.js';   /* the old tiltyard in the west
 import { buildCliffStair } from './cliffstair.js';   /* the cliff stair in the north-east wood (Session 3883), on a line of its own */
 import { buildKeepworks } from './keepworks.js';   /* the unfinished keep on the far west heights (Session 3889), on a line of its own */
 import { buildDovecote } from './dovecote.js';   /* the old dovecote under the west rock face (Session 4109), on a line of its own */
+import { buildAshenWalls } from './ashenmoor-walls.js';   /* the village's garden walls and gates (Session 4193), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -2142,6 +2143,7 @@ export function* valeSteps(scene, unseen) {
   yield; out.dovecote = buildDovecote(g); out.chests.push(out.dovecote.chest);   /* the old dovecote under the west rock face (world/dovecote.js; Session 4109): its chest on the keeper's floor at the top of the potence, after the cliff stair's, for the order of the chests before it */
   yield; dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   yield; out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
+  yield; out.walls = yield* buildAshenWalls(g, Z);   /* the walls, gates, fold and paddock of Ashenmoor (world/ashenmoor-walls.js; Session 4193) */
   yield; yield* topSteps(g, Z, TOPS);   /* and whatever of it is drawn and held nobody holds (world/tops.js; Session 4085): last of all */
   return out;
 }
