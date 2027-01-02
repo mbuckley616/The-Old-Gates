@@ -90,6 +90,8 @@ export function chooseSigil(how) {
 // ---- talk. A node is [text, options, onEnter]; an option is [label, next, condition, effect]. Text and next may be functions.
 const q = stage;
 const bye = ['Farewell.', null];
+/* a line said back to an errand taken: the answer that leads to it still counts as leading nowhere on, so the list it was asked from stays beside it (Session 4165's rule) */
+const reply = (words) => Object.assign([words, [bye]], { reply: true });
 const healed = () => { const p = G.player; p.hp = p.hpMax; G.fx?.heal(p); say('heal'); };
 const T = {};
 T.bram = { root: () => (!S.c.met.bram ? 'first' : q('first_blood') === 0 ? 'offer' : q('first_blood') === 10 ? 'wait' : q('first_blood') === 20 ? 'done' : 'after'), nodes: {
@@ -110,12 +112,12 @@ T.edna = { root: () => (q('strange_markings') === 0 ? 'early' : q('strange_marki
   heal: ['Hold still. It’s moonwort and it stings; that’s how you know it’s working.', [['Thank you.', null]], healed],
   confess: ['So you’re the one from the hill. Sit down. My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the doors in this country, because I was young and nothing had ever hurt me. In the deep of the north one, at the end of the nave, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?', [['Why now?', 'why']]],
   why: ['Because the sheep won’t graze the north pasture, and the dead walk by night, and it is getting worse faster. And because I am too old to go and look.\n\nSo you will go and look. The end of the nave. Tell me whether the marks are still as I drew them. Take the rubbing — I know it by heart.', [['I’ll go.', 'go', null, () => { give('rubbing'); setStage('strange_markings', 10); }]]],
-  go: ['Good. Then come back and tell me, whatever you find. Even if it’s nothing. I’d like it to be nothing.', [bye]],
+  go: reply('Good. Then come back and tell me, whatever you find. Even if it’s nothing. I’d like it to be nothing.'),
   wait: ['The end of the nave. There is a keeper before the ring; there always was. I got past it by being twenty-two. You’ll have to manage some other way.', [['I’m hurt. Can you help?', 'heal'], bye]],
   backSealed: ['You mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind. Take this, and this. And wait while I write.', [['It noticed me, Edna.', 'noticed']], () => { earn(80); give('yarrow', 2); give('ash_charm'); }],
   backTorn: ['The marks are changed. Don’t tell me they aren’t; I can see the sky from here.\n\nYou took from it. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how.\n\nSit. Take what you’re owed. And wait while I write, because this goes further than me now.', [['It noticed me, Edna.', 'noticed']], () => { earn(80); give('yarrow', 2); }],
   noticed: ['Something did. I felt it in my teeth from here.\n\nThere. Four pages, and the rubbing inside. This goes to Corwin, at the east edge by the fields. He is not what he sells himself as. He’ll know where it should go — and you’ll tell him exactly what you did in there, because he will know anyway.', [['I’ll take it to him.', 'pages', null, () => { give('edna_account'); take('rubbing'); setStage('strange_markings', 100); setStage('merchant_knows', 10); }]]],
-  pages: ['Straight there, mind. He’ll be charming about it. Let him, and then make sure he reads it.', [bye]],
+  pages: reply('Straight there, mind. He’ll be charming about it. Let him, and then make sure he reads it.'),
   after: [() => (flag('torn') ? 'It can be put back, you know. I’d not have thought so before you. Think on it.' : 'Thirty years. I keep saying it. Go on — Corwin’s waiting, and I’ve a hip to rest.'), [['I’m hurt. Can you help?', 'heal'], bye]],
 } };
 T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
@@ -126,14 +128,14 @@ T.corwin = { root: () => (!S.c.met.corwin ? 'first' : 'hub'), nodes: {
     ['About your strongbox.', 'boxBack', () => q('strongbox') === 20 && count('strongbox')],
     bye]],
   box: ['A strongbox of mine went astray off the east road, along with the lads carrying it. There’s an old watchtower out that way, and men in it who have mistaken themselves for a toll.\n\nBring the box back unopened and I’ll be generous. I am rarely generous. Ask anyone.', [['I’ll find it.', 'box_yes', null, () => setStage('strongbox', 10)], ['Not my trouble.', null]]],
-  box_yes: ['Good. It’s heavier than it looks. And if the men in the tower offer to sell it to you, don’t. I’ve paid for it once.', [bye]],
+  box_yes: reply('Good. It’s heavier than it looks. And if the men in the tower offer to sell it to you, don’t. I’ve paid for it once.'),
   boxBack: ['You have it. Do go on.', [['Here. Unopened.', 'boxGive'], ['What’s in it?', 'boxWhat'], ['[Lie] I couldn’t find it.', 'boxLie']]],
   boxWhat: ['Papers. The dull kind that get people killed. Which is why I’d rather have them than not.', [['Here. Unopened.', 'boxGive'], ['[Lie] On second thought — I never found it.', 'boxLie']]],
   boxGive: ['Unopened. How refreshing.\n\nThere’s your generosity, and a little more: I’ll remember it. I remember everything, but this I’ll remember kindly.', [bye], () => { take('strongbox'); earn(90); setFlag('corwin_trust'); gain('speech', 8); setStage('strongbox', 100); note('I gave Corwin his box, unopened. He paid well and said he would remember it kindly. I believe both halves of that.', 'strongbox'); }],
   boxLie: ['No? Pity.\n\nIt’s a heavy thing to carry about for no reason. I’d know. Good day to you.', [bye], () => { setFlag('corwin_lied'); setStage('strongbox', 100); note('I told Corwin I never found his box. He looked at my pack, and then at me, and wished me good day. I have it still. It can be forced, I think.', 'strongbox'); }],
   account: [() => 'Edna wrote it down. Thirty years late and four pages long; that’s Edna.\n\n' + (flag('torn') ? 'And you’ve been at the ring yourself — no, don’t; I can smell it on you like smoke. That will make you very interesting to one or two people, and I’d take care which of them finds you first.\n\n' : '') + 'There is a man in Ironhaven named Thurstan who keeps the Royal Herald’s rolls, and several other things. He will want this. He will want you.', [['What am I walking into?', 'aldred']]],
   aldred: ['You’ll want a name before you meet him, so here is one, and it’s the only thing I’ll give you free: Aldred.\n\nDon’t say it loudly. And don’t say it in there.', [['Who is Aldred?', 'who'], ['I’ll go north.', 'north', null, () => { setStage('merchant_knows', 20); Talk.atClose = () => G.emit('ending'); /* (the last page once he has had his word) */ }]]],
-  north: ['Give Thurstan my regards. He’ll tell you he’s never heard of me.', [bye]],
+  north: reply('Give Thurstan my regards. He’ll tell you he’s never heard of me.'),
   who: ['A man who went through a door two hundred and fifty years ago, and by every account I trust, has not finished coming back. Ask Thurstan. He’ll tell you the rest more carefully than I would.', [['I’ll go north.', 'north', null, () => { setStage('merchant_knows', 20); Talk.atClose = () => G.emit('ending'); /* (the last page once he has had his word) */ }]]],
 } };
 T.mira = { root: () => 'hub', nodes: {
@@ -141,7 +143,7 @@ T.mira = { root: () => 'hub', nodes: {
     ['Can you teach me anything?', 'ask', () => q('moonwort') === 0], ['I have your moonwort.', 'give', () => q('moonwort') > 0 && q('moonwort') < 100 && count('moonwort') >= 6], 
     ['What happened to the light?', 'light', () => flag('torn')], bye]],
   ask: ['Bring me six moonwort. It grows where the grass is long and the ground stays wet — the river meadows, mostly. Pale, low, a leaf like a half moon. Then I’ll show you what it’s for.', [['I’ll look for it.', 'moonwort_yes', null, () => setStage('moonwort', count('moonwort') >= 6 ? 20 : 10)]]],
-  moonwort_yes: ['Good. Pull it up whole, root and all. And bring your flask when you come back. I can do something about that flask.', [bye]],
+  moonwort_yes: reply('Good. Pull it up whole, root and all. And bring your flask when you come back. I can do something about that flask.'),
   give: ['Six. And you pulled them with the root, which most don’t.\n\nWatch. Spirits, not water. Steep, don’t boil. There — and give me that flask; it’s cut mean. I’ll make it hold a fourth.', [['Thank you.', null]], () => { take('moonwort', 6); give('yarrow', 2); give('bluecap', 2); setFlag('flask4'); recalc(); G.player.flasks = G.player.flaskMax; setStage('moonwort', 100); }],
   light: ['You tell me. I’m an apothecary; I notice things. The moonwort by the north pasture came up grey this morning, and you came out of the north door yesterday. I notice things.', [bye]],
 } };
@@ -194,13 +196,13 @@ T.goatherd = { name: 'Marren Hob', title: 'Goatherd', root: () => (liftJob() ===
   ask: ['You’re going up the old road. Everyone who comes through here with that look is. Then take the line with you. Somebody cut ours at the top, where I can’t get to. Tie it on at the top and bring the end down to the drum here. I’ll make it worth the climb.', [['I’ll take it up.', 'rope', null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Who cut it?', 'cut'], ['Not now.', null]]],
   before: ['Last one to rig it from the top was Aldred, if you believe my gran’s gran. Climbed up with the rope on his back and took nothing for it. That’s a story, mind. The rope’s real enough.', [['I’ll take it up.', 'rope', null, () => liftCarry()], ['Who cut it?', 'cut'], ['Not now.', null]]],
   cut: ['If I knew that I’d not be standing here.', [['I’ll take it up.', 'rope', null, () => liftCarry()], ['Who rigged it before?', 'before'], ['Not now.', null]]],
-  rope: ['Here’s the line, then. Tie it off before you look down. You’ll want to do it the other way round. Don’t.', [bye]],
+  rope: reply('Here’s the line, then. Tie it off before you look down. You’ll want to do it the other way round. Don’t.'),
   done: ['That’s my herd seen to before rent day. Here. And the basket’s yours to ride, whenever you like.', [bye], () => { liftPaid(); }],
 } };
 T.finn = { root: () => 'hub', nodes: { hub: [() => `${S.c.name.toUpperCase()}! Are you the one from the CRYPT? Did you see a ghost? Sera says there’s no ghosts, but Sera says there’s no everything.`, [['No ghosts. Just me.', 'me'], ['Seen anything strange yourself?', 'strange'], bye]],
   me: ['That’s what a ghost would say.', [bye]],
   strange: ['There’s a BOX behind the waterfall. Up past the north door, where the river comes off the cliff. I saw it shine. I’m not allowed up there. You’re allowed everywhere; you’ve got a SWORD.', [['Behind the waterfall. I’ll look.', 'waterfall', null, () => setFlag('finn_tip')]]],
-  waterfall: ['You have to tell me what’s in it! If it’s a sword, it’s MINE, because I saw it first. If it’s spiders, you can have it.', [bye]] } };
+  waterfall: reply('You have to tell me what’s in it! If it’s a sword, it’s MINE, because I saw it first. If it’s spiders, you can have it.') } };
 T.captain = { root: () => 'hub', nodes: { hub: [() => (flag('torn') ? 'I’ve sent to Ironhaven. They’ll want a name. I gave them a description. Stay where I can see you.' : flag('sealed') ? 'My watch slept last night. All of them, at once, and nothing came out. I don’t know what you did. I’ve put it in the report as “weather.”' : 'The Crown holds this door. Nobody goes in but by my leave, and I don’t give it — Bram sent you? Then go in. It’s your funeral and his conscience.'), [['What’s inside?', 'inside'], ['May I rest at your fire?', 'fire'], bye]],
   inside: ['A nave. Longer than any church you’ve stood in, and older than the word. The dead in it were our people once — the ones who went in and were never cleared out. We call them the uncleared. And at the far end, a keeper. We don’t go that far.', [bye]],
   fire: ['Sit. The Crown can spare a fire.', [], () => G.emit('rest', 'camp')] } };
@@ -261,8 +263,8 @@ function hub({ t, way }, nid) {
 /* what may be answered now: [the answer, the line of the way it belongs to] */
 function offered(T) {
   const { t, way, spent, chosen } = T, here = way[way.length - 1], rows = written(t, here.n).filter(may).map((o) => [o, here]); T.dead = false; if (T.over || t.still) return rows;
-  const on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1])) || (deed(o) && chosen.has(o[0]));
-  const back = (o) => on(o) && (!asks(o) || on(o).said) && !hub(T, o[1]) /* it only leads to where you have been, and have answered */, out = rows.filter(([o]) => o[1] && !done(o) && !back(o)), off = rows.filter(([o]) => !o[1] && !done(o)), dead = (T.dead = !out.length), home = rows.some(([o]) => o[1] && back(o)) || (dead && (!t.ends || rows.some(([o]) => o[1] && done(o))));   /* `home`: the list comes back */
+  const goes = (o) => o[1] && !(t.nodes[o[1]] || []).reply, on = (o) => way.find((e) => e !== here && e.n === o[1]), done = (o) => spent.has(key(o)) || (o[1] && spent.has(o[1])) || (deed(o) && chosen.has(o[0]));
+  const back = (o) => on(o) && (!asks(o) || on(o).said) && !hub(T, o[1]) /* it only leads to where you have been, and have answered */, out = rows.filter(([o]) => goes(o) && !done(o) && !back(o)), off = rows.filter(([o]) => !goes(o) && !done(o)), dead = (T.dead = !out.length), home = rows.some(([o]) => o[1] && back(o)) || (dead && (!t.ends || rows.some(([o]) => o[1] && done(o))));   /* `home`: the list comes back */
   if (dead ? !home : new Set(out.map(([o]) => o[1])).size > 3 || out.length > 5) return [...out, ...off, ...(dead && !off.length ? rows : [])];
   let whole = home, past = false;   /* `whole`: until the nearest of two or more has; `past`: something has been answered since */
   for (let i = way.length - 2; i >= 0; i--) {
