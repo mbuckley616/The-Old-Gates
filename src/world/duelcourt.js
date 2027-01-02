@@ -60,15 +60,15 @@ const rampY = (lz) => Math.max(0, Math.min(1, (C.ramp.foot - lz) / (C.ramp.foot 
      2  the master     bareheaded and grey, and a longsword: he reads you, feints, slips out of a blow and thrusts, and at half his health takes it in both hands
    His blows are the Duelist's own (actors/duelist.js), so each is told and timed as one already met; what differs is which of them a man uses. `sight` is short, so that the way
    up the rubble to the roof and the chest goes by behind them: it is stepping up to the round that begins it. The first two carry a small purse and a draught and no piece of gear, because
-   they are back after every rest and a Duelist on the road is not; the third pays as one on the road does. Every number is a first guess */
+   they are back after every rest and a Duelist on the road is not; the third pays as one on the road does, and is the only one who leaves a clasp (`noTrophy`; Session 4207). Every number is a first guess */
 const P2 = { within: 2.4, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 0.8, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2.4 };
 export const SCHOOL = {
   ring: [0, 1], rail: [null, [3, -12], [-5, -12]], way: [[1, -6.5]], look: [0, 15], band: 'duelcourt',
   beat: 3, pace: 2.2, sight: 8, call: 26, meet: 4, over: 45,
   men: [
-    { weapon: 'sword', shield: true, hp: 200, power: 19, posture: 80, scale: 1.08, lead: 1, habits: ['answers'], fights: { sight: 26, gold: [20, 30], loot: [['draught', 1]] },
+    { weapon: 'sword', shield: true, noTrophy: true, hp: 200, power: 19, posture: 80, scale: 1.08, lead: 1, habits: ['answers'], fights: { sight: 26, gold: [20, 30], loot: [['draught', 1]] },
       look: { helm: 'kettle', hood: 0x4a4030, tunic: 0x3a3022, surcoat: 0x5a4628, sleeve: 0x3a3022, skin: 0xc9a07a, hair: 0x4a3420, beard: false, bulk: 1.02 }, cloak: { color: 0x24502c, trim: 0x10200f, length: 1.0 } },
-    { weapon: 'greatsword', hp: 280, power: 25, posture: 110, scale: 1.2, lead: 1, habits: ['chops'], fights: { sight: 26, gold: [20, 30], loot: [['draught', 1]], parked: P2 }, way: [[1, -6.5]],
+    { weapon: 'greatsword', noTrophy: true, hp: 280, power: 25, posture: 110, scale: 1.2, lead: 1, habits: ['chops'], fights: { sight: 26, gold: [20, 30], loot: [['draught', 1]], parked: P2 }, way: [[1, -6.5]],
       look: { helm: 'nasal', hood: 0x3a2428, tunic: 0x30181c, surcoat: 0x5c1c28, sleeve: 0x30181c, skin: 0xb48c6c, hair: 0x1a1512, beard: true, bulk: 1.14, shoulders: 1.08 }, cloak: { color: 0x1c1c22, trim: 0x8a6c2e, length: 1.05 } },
     { weapon: 'longsword', hp: 310, power: 23, posture: 90, scale: 1.12, lead: -1, habits: ['feints', 'slips', 'answers', 'chains'], fights: { sight: 26, parked: P2 }, way: [[-5, -8.8], [-1, -6]],
       look: { helm: undefined, hood: undefined, tunic: 0x20201e, surcoat: 0x18181a, sleeve: 0x20201e, skin: 0xd2ae8c, hair: 0x8c8880, beard: true, bulk: 0.96 }, cloak: { color: 0x2c4a7a, trim: 0x0f1826, length: 1.22 } },
