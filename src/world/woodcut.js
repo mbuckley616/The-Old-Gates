@@ -71,7 +71,19 @@ export function buildWoodcut(scene, P = WOODCUT) {
     M.ink(end, SURF.wood, 0.06); for (const s of [-1, 1]) M.at(x, y, z, yaw).log(s * (hl + 0.012), 0, 0, r * 0.93, 0.014, 10);
   };
   /* a stump: a drum of bark with its sawn top, a little sunk where the ground falls away */
+  /* one that would fall in a field's wall, or inside it, is set straight out past the nearest side (Session 4207: two stood in the
+     wheat and a third in the stones). It is moved here and not rolled again, so that every other stump stands where it did */
+  const outOfField = (x, z, r) => {
+    for (const f of Land.FIELDS) {
+      const c = Math.cos(f.rot), s = Math.sin(f.rot), lx = (x - f.x) * c - (z - f.z) * s, lz = (x - f.x) * s + (z - f.z) * c, mx = f.hx + r + 0.5, mz = f.hz + r + 0.5;
+      if (Math.abs(lx) >= mx || Math.abs(lz) >= mz) continue;
+      const [nx, nz] = mx - Math.abs(lx) < mz - Math.abs(lz) ? [Math.sign(lx) * mx, lz] : [lx, Math.sign(lz) * mz];
+      return [f.x + nx * c + nz * s, f.z - nx * s + nz * c];
+    }
+    return [x, z];
+  };
   const stump = (x, z, r, h) => {
+    [x, z] = outOfField(x, z, r);
     const y = Math.min(H(x - r, z), H(x + r, z), H(x, z - r), H(x, z + r)) - 0.15, top = H(x, z) + h;
     M.ink(R.pick(BARK), SURF.wood, 0.1).at(x, y, z, R.range(0, 6)).drum(0, 0, 0, r * 1.12, r, top - y, 9, false, 0.85);
     M.ink(R.pick(GREYED), SURF.wood, 0.08).at(x, top, z, 0).drum(0, -0.02, 0, r * 0.97, r * 0.9, 0.03, 9, true, 1);
