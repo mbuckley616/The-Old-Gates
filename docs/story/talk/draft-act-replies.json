@@ -1,0 +1,211 @@
+{
+ "name": "Short replies, and the guards",
+ "title": "Draft, 1 Jan. What people say back when you take their errand (today they say nothing), and new lines for the guards and for Nessa.",
+ "kind": "draft",
+ "order": 204,
+ "build": "",
+ "at": "2027-01-02T01:00:00.000Z",
+ "src": "docs/story/talk/draft-act-replies.json",
+ "starts": [
+  {
+   "when": "Corwin: you said “I’ll find it.” (his lost strongbox)",
+   "to": "box"
+  },
+  {
+   "when": "Mira: you said “I’ll look for it.” (six moonwort)",
+   "to": "moonwort"
+  },
+  {
+   "when": "Marren, the goatherd: you said “I’ll take it up.” (the rope)",
+   "to": "rope"
+  },
+  {
+   "when": "Finn: you said “Behind the waterfall. I’ll look.”",
+   "to": "waterfall"
+  },
+  {
+   "when": "Edna, in the ordinary game: you said “I’ll go.” (the ring)",
+   "to": "ring"
+  },
+  {
+   "when": "Edna, in the ordinary game: you said “I’ll take it to him.” (her pages, to Corwin)",
+   "to": "pages"
+  },
+  {
+   "when": "Corwin, in the ordinary game: you said “I’ll go north.”",
+   "to": "north"
+  },
+  {
+   "when": "Any guard at the camp",
+   "to": "guard"
+  },
+  {
+   "when": "Nessa: you asked “What do people say?”",
+   "to": "nessa"
+  }
+ ],
+ "nodes": {
+  "box": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. It’s heavier than it looks. And if the men in the tower offer to sell it to you, don’t. I’ve paid for it once."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "moonwort": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. Pull it up whole, root and all. And bring your flask when you come back. I can do something about that flask."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "rope": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Here’s the line, then. Tie it off before you look down. You’ll want to do it the other way round. Don’t."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "waterfall": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You have to tell me what’s in it! If it’s a sword, it’s MINE, because I saw it first. If it’s spiders, you can have it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ring": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. Then come back and tell me, whatever you find. Even if it’s nothing. I’d like it to be nothing."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "pages": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Straight there, mind. He’ll be charming about it. Let him, and then make sure he reads it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "north": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Give Thurstan my regards. He’ll tell you he’s never heard of me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "guard": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Nobody goes in without Captain Ronan’s leave. If you want to go in, talk to him. I just stand here."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "nessa": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "That Tom’s wheat is coming up grey by the old crypt. That the captain up at the soldiers’ camp hasn’t slept since midsummer. That somebody walked down off the crypt hill — but you’d know about that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
