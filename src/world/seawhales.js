@@ -69,7 +69,7 @@ void main(){ float age = vH.x, x = vQ.x * 2.0 - 1.0, y = vQ.y; vec2 o = vec2(vH.
   float mid = 0.2 * pow(y, 0.9), w = 0.1 + 0.52 * pow(y, 0.75), d = min(abs(x - mid), abs(x + mid)) + (puff - 0.5) * (0.35 + 0.5 * y);
   float a = smoothstep(w, w * 0.15, d) * smoothstep(1.0, 0.55, y + (n - 0.5) * 0.5) * smoothstep(age * 1.15 - 0.3, age * 1.15 + 0.25, y + 0.12); a *= (0.5 + 0.9 * puff) * pow(max(1.0 - age, 0.0), 1.25) * vH.w; a *= smoothstep(1.0, 0.82, abs(x));
   if (a < 0.006) discard; vec3 V = normalize(vW - cameraPosition); float back = pow(max(dot(V, normalize(uSunDir)), 0.0), 6.0);
-  vec3 c = vec3(0.95) * (uSkyColor * 0.95 + uSunColor * (0.22 + 0.5 * back) + 0.03); gl_FragColor = vec4(applyFog(c, vW), min(a * 0.95, 0.93)); }` }));
+  vec3 c = vec3(0.95) * (uSkyColor * 0.95 + uSunColor * (0.22 + 0.5 * back) + 0.03); gl_FragColor = vec4(mix(applyFog(c, vW), c, 0.4), min(a * 0.95, 0.93)); }` }));
   m.name = 'sea:whales:breath'; m.frustumCulled = false; m.renderOrder = 6; return m;
 }
 
@@ -361,7 +361,7 @@ export const WhaleRoad = {
   clear(dt) { this.near = null; if (this.bodies.near.visible || this.bodies.far.visible || this.bodies.under.visible) this.bodies.show([], [], []); this.puffs(dt, false); },
   puffs(dt, wet) {
     const J = this.jets, g = this.breath.geometry, A = g.attributes.aAt, H = g.attributes.aHow, o = this.origin, cam = G.camera.position; for (const j of J) j.t += dt; while (J.length && J[0].t >= LIFE) J.shift(); let n = 0;
-    for (const j of J) { if (j.t >= LIFE) continue; const x = j.x - o[0], z = j.z - o[1], d = Math.hypot(x - cam.x, z - cam.z), k = 1 + 1.3 * smooth(250, 1600, d); A.setXYZW(n, x, Swell.at(x, z) + 0.15, z, 0); H.setXYZW(n, j.t / LIFE, j.size * k, j.seed, j.k * (d > 2400 ? 1 - smooth(2400, PACE.far, d) : 1)); n++; }
+    for (const j of J) { if (j.t >= LIFE) continue; const x = j.x - o[0], z = j.z - o[1], d = Math.hypot(x - cam.x, z - cam.z), far = smooth(200, 950, d), k = 1 + 3.1 * far;   /* (taller the further off, or nobody would ever see one) */ A.setXYZW(n, x, Swell.at(x, z) + 0.15, z, 0); H.setXYZW(n, j.t / LIFE, j.size * k, j.seed, j.k * (1 + 0.7 * far) * (d > 2400 ? 1 - smooth(2400, PACE.far, d) : 1)); n++; }
     g.instanceCount = n; this.breath.visible = n > 0 && !wet; A.needsUpdate = H.needsUpdate = true;
   },
   /* who stands in her bow calls them, in the words already written (game/crew-words.js), once for each time they are come on */
