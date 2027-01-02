@@ -5,7 +5,7 @@
    (`ironhaven-farms-kit.js`, which is frozen) and a gate of its own.
    - A WALL is a line of points, or a `ring`. Where a gate stands it is left out, and the dyke ends in a dressed stone on either side.
    - A GATE has a clear way `w` metres wide. Its leaf stands open, into the garden, so nobody has to open it; over 2.5 m it has two.
-     `hinge` -1: hung on its other side. `field`: a field's gate of five bars, and not a garden's of pales. `shut`: it is shut, and is climbed as the wall is.
+     `hinge` -1: hung on its other side, which is the one away from the door, or the leaf is in the way of who comes out. `field`: a field's gate of five bars, and not a garden's of pales. `shut`: it is shut, and is climbed as the wall is.
      `bare`: no leaf, only the way through.
    - SOLID as the farms' are: a dyke can be jumped, stood on and walked along; a leaf and a hurdle stop a body.
    All of it is one mesh, `ashenmoor:walls`. In the burned village it stands as it did, sooted (`sootWalls`; world/burned.js). */
