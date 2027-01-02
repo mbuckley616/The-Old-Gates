@@ -128,7 +128,7 @@ export const WorldMarks = {
     edge.draw(Q ? ring : null, dt);
     /* who has work for you */
     n = 0; if (Q) for (const m of offers(list)) {
-      const f = m.body, up = OVER.person * (f.scale || 1), x = f.pos.x, y = f.pos.y, z = f.pos.z; _v.set(x, y + up, z).project(cam); const r = this.news[n++], sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; let a = smooth(REACH, REACH - 7, m.far) * 0.92;
+      const f = m.body, up = OVER.person * (f.scale || 1), x = f.pos.x, y = f.pos.y, z = f.pos.z; _v.set(x, y + up, z).project(cam); const r = this.news[n++], sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; let a = smooth(REACH, REACH - 6, m.far) * 0.92;
       if (_v.z > 1 || sx < 0.015 || sx > 0.985 || sy < 0.02 || sy > 0.97) a = 0; if (sy < 0.09 && Math.abs(sx - 0.5) < 0.16) a *= 0.25; if (a && (this.hid(m.key, x, y + 1.6, z) || this.told.get(m.key).at < 0 /* (not looked for yet: nothing is shown before it is known to be in sight) */)) a = 0;
       r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : 0; r.id = m.key; set(r.e, 'opacity', r.a < 0.02 ? '0' : r.a.toFixed(2)); if (r.a < 0.02) continue;
       if (r.story !== m.story) { r.story = m.story; r.g.innerHTML = SEAL(m.story); r.e.classList.toggle('story', m.story); } const look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; r.px = sx * W; r.py = sy * H;

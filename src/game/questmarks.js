@@ -200,7 +200,7 @@ export function offerOf(f) {
 /* those within `REACH` metres, the nearest first, `MOST` at most, as rows like the others (`offer` in them, `words` whose it is). Who already has an errand's mark over
    them (`rows`) has no second. Each is asked again twice a second, one of them a frame, and the taking itself is seen at once. A goatherd on a cliff, and a notice board, are
    not of G.folk, and have none */
-export const REACH = 26; const MOST = 3, asked = new Map(), near = []; let scan = -9, zoneWas = '';
+export const REACH = 29; const MOST = 3, asked = new Map(), near = []; let scan = -9, zoneWas = '';
 export function offers(rows = none) {
   const p = G.player, out = []; if (!p || !S.c || !G.zone) return out;
   if (G.t - scan > 0.25 || G.t < scan || zoneWas !== G.zone) { scan = G.t; zoneWas = G.zone; near.length = 0; for (const f of G.folk || none) if (f.zone === zoneWas && !f.mute && f.pos && f.talkId && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < REACH + 2 && Math.abs(f.pos.y - p.pos.y) < 9) near.push(f); }
