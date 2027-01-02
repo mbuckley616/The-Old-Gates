@@ -119,14 +119,17 @@ export const hides = (covered) => { const UNDER = new WeakMap(); return (g) => {
 const under = hides((x, y) => x >= 0.115 && y >= 1.1 && y <= 1.52);
 /* put on her: `rig` is whatever body she is given */
 export const wear = (rig, look) => hang(rig, [[coat(look), null, 'coat:mildred']], under);
-/* the same for anything cut on these bones (the raider queen's mail and pelt: mildred-queen.js; Session 4141). `list`: [a shape, its material or her body's own, its name]; the first is what is handed back, and hides the rest with itself */
-export function hang(rig, list, under) {
+/* the same for anything cut on these bones (the raider queen's mail and pelt: mildred-queen.js; Session 4141). `list`: [a shape, its material or her body's own, its name]; the first is what is handed back, and hides the rest with itself. `near`: its sleeves go in with her arms, which are
+   two centimetres nearer her on the drawn body than on these bones (`inX`, people.js). The coat's never have, under its own fulness, and it is left as he has seen it */
+export function hang(rig, list, under, near) {
   const H = rig.mesh.skeleton, tail = new THREE.Bone(), hr = rig.rest.hips; tail.name = 'tail'; tail.position.set(TAIL[0] - hr.x, TAIL[1] - hr.y, TAIL[2] - hr.z); rig.bones.hips.add(tail);
   const inv = (b) => { const i = H.bones.indexOf(b); return H.boneInverses[i].clone(); }, bones = HUMAN_BONES.map((d) => rig.bones[d[0]]), sk = new THREE.Skeleton(bones.concat([tail]), bones.map(inv).concat([new THREE.Matrix4().makeTranslation(-TAIL[0], -TAIL[1], -TAIL[2])]));
+  const arms = near ? bones.map((b, i) => [sk.boneInverses[i], /R$/.test(b.name) ? -1 : 1, sk.boneInverses[i].elements[12], /^(arm|fore|hand)[RL]$/.test(b.name)]).filter((a) => a[3]) : []; let inX = 0;
   const worn = list.map(([geo, mat, name]) => { const q = new THREE.SkinnedMesh(geo, mat || rig.mesh.material); q.bind(sk, rig.mesh.bindMatrix); q.castShadow = q.receiveShadow = true; q.frustumCulled = false; q.name = name; return q; }), m = worn[0];
   /* it swings after her: worked out as the body is laid, once for each moment of the game's own clock */
   const s = { t: null, yaw: 0, x: 0, z: 0, wy: 0, wx: 0, wz: 0, ay: 0, ax: 0, az: 0, vx: 0, vz: 0 }, up = m.updateMatrixWorld.bind(m);
   m.updateMatrixWorld = (force) => {
+    const n_ = near && rig.person ? rig.person.inX || 0 : 0; if (n_ !== inX) { inX = n_; for (const [M, k, x] of arms) M.elements[12] = x + k * inX; }
     up(force); for (const o of rig.root.children) { if (!o.isSkinnedMesh) continue; if (worn.includes(o)) { o.visible = m.visible; continue; }   /* (each of the bodies she is given by how far off you are: actors/people.js) */
       const b = o.geometry, whole = WHOLE.get(b); if (m.visible && !whole && b.index && !b.groups.length) o.geometry = under(b); else if (!m.visible && whole) o.geometry = whole; }
     if (!m.visible || G.t === s.t) return; const e = rig.root.matrixWorld.elements, yaw = Math.atan2(e[8], e[0] === undefined ? 1 : e[10]), dt = s.t === null ? 0 : G.t - s.t; s.t = G.t;
