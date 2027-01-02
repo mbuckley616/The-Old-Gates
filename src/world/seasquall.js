@@ -79,13 +79,12 @@ const FRAG = MURK + /* glsl */`
 uniform sampler2D noiseTex; uniform float uTime, uSize, uK, uSeed, uIn; uniform int uSteps; uniform vec3 uMid, uHorizon, uCloudLit, uCloudDark, uSkyColor, uSunDir, uSunColor; uniform vec2 uGo; varying vec3 vP; varying vec2 vZ;
 const float R = ${f1(SQUALL.r)}, BASE = ${f1(SQUALL.base)}, TOP = ${f1(SQUALL.top)};
 /* billows, 0 to 1: one noise laid over three planes that stand aslant to one another, so that no side of it is drawn out in lines; the two finer are folded, round outward and creased inward, which is what makes heads of it and not smoke */
-float lumps(vec3 p){
-  vec2 a = vec2(p.x + p.z * 0.45, p.y * 1.1 - uTime * 1.5), b = vec2(p.z - p.x * 0.4, p.y * 1.1 + p.x * 0.2 - uTime * 1.5);
-  float l = textureLod(noiseTex, a * 0.0005 + uSeed, 0.0).r + textureLod(noiseTex, b * 0.00055 + uSeed * 3.1, 0.0).g, m = abs(textureLod(noiseTex, a * 0.0013 + uSeed * 5.3, 0.0).g - 0.5) + abs(textureLod(noiseTex, b * 0.0015 + 0.3, 0.0).r - 0.5), h = abs(textureLod(noiseTex, a.yx * 0.0031 + uSeed, 0.0).b - 0.5) + abs(textureLod(noiseTex, b * 0.0034 + 0.6, 0.0).r - 0.5);
-  return l * 0.3 + min(m * 2.0, 1.0) * 0.34 + min(h * 1.6, 1.0) * 0.1;
-}
-/* how deep in the cloud a place is: metres in from its skin, of a body broad at its foot that draws in and breaks up as it climbs */
-float skin(vec3 p, float n){ float h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), r = length(vec2(p.x / ${SQUALL.long.toFixed(2)}, p.z)) / uSize, w = R * (1.06 - 0.1 * smoothstep(0.0, 0.3, h) - 0.5 * h * h * h); return w - r + (n - 0.5) * mix(300.0, 900.0, smoothstep(0.0, 0.6, h)) - 700.0 * smoothstep(0.72, 1.05, h); }
+float broad(vec2 a, vec2 b){ return textureLod(noiseTex, a * 0.0005 + uSeed, 0.0).r + textureLod(noiseTex, b * 0.00055 + uSeed * 3.1, 0.0).g; }
+float heads(vec2 a, vec2 b){ return min((abs(textureLod(noiseTex, a * 0.0013 + uSeed * 5.3, 0.0).g - 0.5) + abs(textureLod(noiseTex, b * 0.0015 + 0.3, 0.0).r - 0.5)) * 2.0, 1.0); }
+float curls(vec2 a, vec2 b){ return min((abs(textureLod(noiseTex, a.yx * 0.0031 + uSeed, 0.0).b - 0.5) + abs(textureLod(noiseTex, b * 0.0034 + 0.6, 0.0).r - 0.5)) * 1.6, 1.0); }
+void planes(vec3 p, out vec2 a, out vec2 b){ a = vec2(p.x + p.z * 0.45, p.y * 1.1 - uTime * 1.5), b = vec2(p.z - p.x * 0.4, p.y * 1.1 + p.x * 0.2 - uTime * 1.5); }
+/* how deep in the cloud a place is: metres in from its skin (x, and y for each whole lump over a half), of a body broad at its foot that draws in and breaks up as it climbs */
+vec2 skin(vec3 p){ float h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), r = length(vec2(p.x / ${SQUALL.long.toFixed(2)}, p.z)) / uSize, w = R * (1.06 - 0.1 * smoothstep(0.0, 0.3, h) - 0.5 * h * h * h); return vec2(w - r - 700.0 * smoothstep(0.72, 1.05, h), mix(300.0, 900.0, smoothstep(0.0, 0.6, h))); }
 void main(){
   if (gl_FrontFacing) discard;
   vec3 eye = cameraPosition, dir = normalize(vP - eye), o = eye - uMid, q; vec2 g = uGo;
@@ -100,17 +99,28 @@ void main(){
   vec3 s = normalize(vec3(uSunDir.x * g.x + uSunDir.z * g.y, uSunDir.y + 0.25, uSunDir.z * g.x - uSunDir.x * g.y));
   vec3 under = uCloudDark * vec3(0.11, 0.125, 0.15), lit = uCloudLit * vec3(0.5, 0.52, 0.56) + uSunColor * 0.04, rainy = mix(uCloudDark * vec3(0.18, 0.205, 0.23), uHorizon * vec3(0.25, 0.27, 0.29), 0.45);
   for (int i = 0; i < 32; i++) {
-    if (i >= uSteps || a < 0.02) break;
+    if (i >= uSteps || a < 0.03) break;
     vec3 p = o + q * (t0 + (float(i) + j) * dt); vec3 c = vec3(0.0); float den = 0.0;
     if (p.y > BASE - 130.0) {
-      float k = lumps(p), in_ = skin(p, k), foot = smoothstep(BASE - 50.0, BASE + 40.0, p.y + (k - 0.5) * 260.0); den = smoothstep(0.0, 70.0, in_) * foot * 0.014;
-      if (den > 0.0) { float k2 = lumps(p + s * 120.0), in2 = skin(p + s * 120.0, k2), h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), li = clamp(0.42 - (in2 - in_) / 300.0, 0.0, 1.0); c = mix(under, lit, smoothstep(0.22, 0.95, h + 0.3 * (li - 0.5)) * (0.12 + 0.88 * li) + 0.07 * li * li); }
+      /* the broad noise first, and the finer only where they could still make cloud of it: most steps are in clear air, and this is the whole price of it */
+      vec2 pa, pb, sk = skin(p);
+      if (sk.x + 0.54 * sk.y > 0.0) {
+        planes(p, pa, pb); float k = broad(pa, pb) * 0.3;
+        if (sk.x + (k - 0.06) * sk.y > 0.0) {
+          k += heads(pa, pb) * 0.34 + curls(pa, pb) * 0.1;
+          float in_ = sk.x + (k - 0.5) * sk.y, foot = smoothstep(BASE - 50.0, BASE + 40.0, p.y + (k - 0.5) * 260.0); den = smoothstep(0.0, 70.0, in_) * foot * 0.014;
+          if (den > 0.0) { vec3 p2 = p + s * 120.0; vec2 s2 = skin(p2); planes(p2, pa, pb); float in2 = s2.x + (broad(pa, pb) * 0.3 + heads(pa, pb) * 0.34 + 0.04 - 0.5) * s2.y, h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), li = clamp(0.42 - (in2 - in_) / 300.0, 0.0, 1.0); c = mix(under, lit, smoothstep(0.22, 0.95, h + 0.3 * (li - 0.5)) * (0.12 + 0.88 * li) + 0.07 * li * li); }
+        }
+      }
     }
     if (p.y < BASE + 60.0) {
       /* the rain: it hangs in curtains, falls behind the cloud as it comes down, and thins toward its edge */
-      vec2 f = vec2(p.x + (BASE - p.y) * 0.3, p.z); float r = length(f / vec2(${SQUALL.long.toFixed(2)}, 1.0)) / uSize, cur = textureLod(noiseTex, f * 0.0011 + uSeed * 7.0, 0.0).g * 0.6 + textureLod(noiseTex, f * 0.0041 + vec2(uTime * 0.0006, uSeed), 0.0).r * 0.4;
-      float w = smoothstep(${f1(SQUALL.rain[1] + 40)}, ${f1(SQUALL.rain[0] - 60)}, r + (cur - 0.5) * 420.0) * smoothstep(BASE + 60.0, BASE - 60.0, p.y) * (0.3 + 2.0 * smoothstep(0.38, 0.62, cur)) * 0.0052;
-      if (w > 0.0) { c = (c * den + rainy * mix(0.62, 1.25, smoothstep(BASE, 0.0, p.y)) * mix(1.15, 0.8, smoothstep(0.4, 0.6, cur)) * w) / (den + w); den += w; }
+      vec2 f = vec2(p.x + (BASE - p.y) * 0.3, p.z); float r = length(f / vec2(${SQUALL.long.toFixed(2)}, 1.0)) / uSize;
+      if (r < ${f1(SQUALL.rain[1] + 250)}) {   /* past this not the thickest curtain of it falls */
+        float cur = textureLod(noiseTex, f * 0.0011 + uSeed * 7.0, 0.0).g * 0.6 + textureLod(noiseTex, f * 0.0041 + vec2(uTime * 0.0006, uSeed), 0.0).r * 0.4;
+        float w = smoothstep(${f1(SQUALL.rain[1] + 40)}, ${f1(SQUALL.rain[0] - 60)}, r + (cur - 0.5) * 420.0) * smoothstep(BASE + 60.0, BASE - 60.0, p.y) * (0.3 + 2.0 * smoothstep(0.38, 0.62, cur)) * 0.0052;
+        if (w > 0.0) { c = (c * den + rainy * mix(0.62, 1.25, smoothstep(BASE, 0.0, p.y)) * mix(1.15, 0.8, smoothstep(0.4, 0.6, cur)) * w) / (den + w); den += w; }
+      }
     }
     if (den <= 0.0) continue;
     float e = exp(-den * uK * dt); col += a * (1.0 - e) * c; a *= e;
@@ -162,7 +172,7 @@ export const Squall = {
     const m = this.mesh; if (!m) return; if (!q) { m.visible = false; return; }
     const x = q.x - o[0], z = q.z - o[1], e = G.camera.position, far = Math.hypot(e.x - x, e.z - z), v = q.k * smooth(SQUALL.sees[0], SQUALL.sees[1], far); m.visible = v > 0.004; if (!m.visible) return;
     const W = SQUALL.r * q.s.size * WIDE * 1.02; m.position.set(x, -4, z); m.scale.set(W, SQUALL.top + 520, W);
-    UNI.uMid.value.set(x, 0, z); UNI.uGo.value.set(Math.cos(q.s.yaw), Math.sin(q.s.yaw)); UNI.uSize.value = q.s.size; UNI.uK.value = v; UNI.uSeed.value = q.s.seed; UNI.uIn.value = this.rain; /* (fewer where the whole picture is of it, and the rain hides what that loses) */ UNI.uSteps.value = (G.quality === 0 ? 12 : G.quality === 1 ? 18 : 24) + (far > 1100 && G.quality ? 8 : 0);
+    UNI.uMid.value.set(x, 0, z); UNI.uGo.value.set(Math.cos(q.s.yaw), Math.sin(q.s.yaw)); UNI.uSize.value = q.s.size; UNI.uK.value = v; UNI.uSeed.value = q.s.seed; UNI.uIn.value = this.rain; /* (fewer where the whole picture is of it, and the rain hides what that loses) */ UNI.uSteps.value = (G.quality === 0 ? 10 : G.quality === 1 ? 14 : 18) + (!G.quality ? 0 : far > 2600 ? 14 : far > 1500 ? 6 : 0);
   },
 };
 
