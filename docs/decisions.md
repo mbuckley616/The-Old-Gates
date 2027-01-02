@@ -20,6 +20,8 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 - **The first hour's talk, written again** (writers-14, 04:31 UTC, 2 January). **Michael:** A, put them in; no note. Brief 4176.
 - **The seven captains: which would you cut?** (writers-16, 04:29 UTC). **Michael:** A, none: keep all seven; no note. It is built a captain at a time: 4182 (the hall, the boatman, Svala), 4183 (Eirik), the others after.
 - **The long walk between places** (card 3754, 04:23 UTC). **Michael:** C, both, the roads first; no note. Briefs 4180 and then 4181, which asks him who gives the horse.
+- **What does Brother Oswin say happens when you die?** (writers-15, 04:37 UTC). **Michael:** C, it was only lent: "I think I want to avoid saying anything that explicit up front, C sounds best to me." In his tree, and so in 4176. The canon has no line for it yet, and that text is Michael's own.
+- **You lose to the fifth captain. What then?** (writers-17, 04:38 UTC). **Michael:** A, from the first captain, and with a change to what was offered: "You should have to start fresh each time - no shortcuts. It should be a challenge to complete this." So nobody already beaten gives in at half a fight.
 
 ### Six places, passed (31 Dec 2026, 16:41 to 16:43 UTC; taps on the control room; recorded by a chat, Session 4155)
 - **"Looks right", each with no note:** the old stone quarry (3506, `quarry`; its card had never been shown to him till today), the stone columns redrawn (3660, `columns`), the sharp ground further out (3853, `hearthwick`), the island at sea (3926, `sea-island-ashore`), the island walkway made harder (4030, `crannog`), the ruined sword school (4056, `duelcourt`). The school's three Duelists are brief 4156.
