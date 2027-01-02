@@ -166,3 +166,128 @@ Before round one the chair laid ten things on the table that came out of the pit
 8. **What is in it for you?** Nobody has said what the merchant gives you. Michael asked of other finds whether they were “worth it”.
 9. **A player who sails on.** The sea is wide, and she was met by chance. What happens to her if you never come back? Nothing may be lost that a player did not know they were losing.
 10. **Somebody must be crewing the second ship.** Today only the nearer of two ships of one sort has people on her.
+
+## Round one
+Each read all six, Nina’s reading and the ten things, and not what the other two said of them.
+
+### Edmund
+**1. Best rival: F.** I would steal the winter boots. Her mother has them to hand, which means she knew before you told her. Nobody should remark on it.
+
+**2. What is wrong**
+- **A, mine.** Nina had the ghost by line one, and it is two long sails for two short sentences. The ghost may be guessed. The roof is the secret, and I buried it under crates.
+- **B, mine.** The puzzle as I wrote it does not work, and both answers end in the same paint.
+- **C.** Charming, and nothing turns on you. You are the post.
+- **D.** B again by daylight, solved before the merchant has finished speaking.
+- **E.** It explains its rules, then marks you on them. And no crossing enters the Long Blue.
+- **F.** When the cloud dies the aunt sails home and tells all. So why is the mother still searching clouds?
+
+**3. The ten things**
+- **1.** Keep B, drop D.
+- **2.** B no longer needs big waves. Any crossing will do, on a clear night.
+- **3.** B stands, on a plainer test: a lamp gets nearer. Chase this one as long as you like and it is no bigger. She has had everything up since dusk and not gained a yard. Look behind, steer for that light, and it grows. The low star must be made, and must hang in the same quarter every clear night from the first of the game. Somebody will see it from a hill at home, a week late.
+- **4.** A village with wrecked crates for doorsteps would roof a house with a ship. It needs the whole hull, and smoke coming out of it, or it vanishes beside the boat on trestles.
+- **5.** F’s girl goes to the shipwright. He has then earned a name.
+- **6.** Nineteen. Cut the aunt. The second ship is the mother’s own, and its old mate keeps to the clouds because he dare not go home without the girl. Then her mother is right to look there.
+- **7.** Nina’s mending of B is better than my ending. Say only “behind you”, and next clear night she is after the star again.
+- **8.** In B, she pays you not to mention it.
+- **9.** Silence is not a lie. In B the star goes out at daybreak and there is the sister, astern; they manage without you. In A she goes on circling: she is two generations late, and another month won’t hurt. In F only a spoken lie sends the mother into the clouds. Otherwise she asks again when you next meet.
+- **10.** B’s ships are far apart, so a crew on the nearer one serves.
+
+**4. To Michael**
+1. **B,** with the new test and Nina’s mending. A clear night, and a laugh.
+2. **F,** without the aunt. Foul weather at noon, and a decision.
+3. **A,** if the house may stand in Redmouth. Something odd, finished at home. If he wants Redmouth left alone, send C instead. I shan’t sulk.
+
+### Rosa
+**1. Best rival: F.** I’d steal the winter boots. They mean she’s known for weeks, and nobody has to say so.
+
+**2. What’s wrong**
+- **A.** A shiver with nobody in it. What does she *want?* What’s in the pink crates? Wedding plates, I say. “Gran was married off borrowed ones.”
+- **B.** A lovely joke, told by two sisters I couldn’t pick out in a pub.
+- **C (mine).** A quarter of an hour sitting down, and nothing you say matters. Keep the old woman for another day.
+- **D (mine).** Nina’s ahead of it from the first minute. I was so pleased with the speech I forgot to hide the sister.
+- **E.** Neither wants anything but to be right, and you’re asked to mark it.
+- **F.** One woman too many. And if you lie, a mother may think her girl has drowned: Nell’s tower again.
+
+**3. The ten things**
+- **1 and 3.** Make B and D one story. Never mind the swell: a ship’s lamp gets nearer as you sail at it, and a star doesn’t. Somebody must draw the star.
+- **4.** Build it. People with a wreck’s crates for doorsteps would live under a hull.
+- **5 and 6.** Cut the aunt. That leaves a mother, and her daughter of twenty-two, master of the second ship. She’s grown, so she can go, and you’re nobody’s kidnapper. Her mate takes the ship home. The shipwright at Redmouth has promised her a place. And her mother never thinks she’s drowned: “She’s not lost. She’s in one of those, *sulking.*”
+- **7.** In D: bring the sister over to say it herself, and next time there’s an orange patch in the blue and white. Tell on her, and the old oak gets painted blue and white all over, out of kindness, with the sister at the rail like a cat in a bonnet. Keep quiet, and nothing changes.
+- **8.** The girl pays her passage by mending your hull. Her mother gives you lemons, far too many.
+- **9.** Sailing off isn’t a lie, Derek. They’re both at the next black cloud, until you come.
+- **10.** D’s two ships are different sorts, so both have crews.
+
+**4. To Michael**
+1. **The laugh, at night (B and D).** She’s chasing a star and swears it’s her sister’s lamp. You try the small light behind her. It’s the wrong ship, shabby old oak, with the right sister on it. “I waved.”
+2. **The choice, by day (F, with two people).** The girl, the boots, and a lie you can see ten minutes off. I’d build this first.
+3. **The shiver (A, with the plates).** A ship with no wake, a roof you’ve walked past, and a wedding present, very late.
+
+### Derek
+**1. Best rival: B.** One want, one line, and the player solves it alone. I’d steal “Who else knows?” It hands you a secret to keep. That’s the decision, and B walks straight past it.
+
+**2. What is wrong**
+- **A:** No decision. And Michael knows Redmouth by heart, so to him the house is new, not “always there”.
+- **B:** Nothing you say matters, and the clue can’t be read at the distance pitched (b, below).
+- **C:** You sit, then report. It only works beside the Drum. A small find, not an errand.
+- **D:** Solved before she’s finished asking. Three choices, one patch.
+- **E, mine:** An escort, then a verdict with rules. The masts trick needs the Long Blue, where no crossing goes. Cut it.
+- **F, mine:** One woman too many, and five sessions was fat. “Sail off and it counts as the lie” punishes somebody for going to bed.
+
+**3. The ten things**
+- **1:** B stays, D goes.
+- **2:** B and F can happen on any crossing. C and E can’t.
+- **3:** Put the sister 800 metres astern. Her lamps stir and grow. The star does neither.
+- **4:** It stands out. They strip wrecks, so it belongs. He passed that shore, so he sees a picture first.
+- **5:** The girl works beside the shipwright and does the talking.
+- **6:** Nineteen, and she says so. The aunt is cut: both ships are the mother’s, and the girl has the second one’s wheel. Two women, one cloud.
+- **7:** F: tell or lie, and undo it any day. A: leave it alone. B gets three ends:
+  - “She’s behind you”: next clear night she’s after it again, until you tell her.
+  - “It’s a star”: she sells to you cheap, for silence.
+  - Tell the sister: gold star on the stern, and no more cheap prices.
+- **8:** B: cheap goods. F: the girl mends your hull free. A: one crate on the quay is yours.
+- **9:** Nothing runs out.
+  - F, girl not found: her mother asks again another day.
+  - F, found and not told: her mother searches clouds, and asks when you next meet.
+  - F, girl aboard: she waits till you tie up.
+  - B: daybreak mends it.
+  - A: she’s years late already.
+- **10:** F doesn’t need it. I counted wrong.
+
+**4. To Michael**
+1. ***The Steady Lamp:*** B with three ends. Night, funny. 3 sessions.
+2. ***Glass, Lemons, My Daughter:*** F with two women. Daylight, weather, a lie you can see coming. 4 sessions.
+3. ***She Got In:*** A as it stands. Strange, quiet, ends ashore. 4 sessions.
+
+“A laugh, a choice, a shiver. All three need one ship that’s kept, so the first built pays for it.”
+
+### The code, as Derek read it (read, not run; sizes are sums)
+**a. A low star: yes, every night** (`render/sky.js`). Stars there never move, and fade out below about eleven degrees. The moon moves and stays high. Clouds cover stars. New: one light with its own direction, set as the moon’s is. Offer B on clear nights only.
+
+**b. Lamps at two kilometres: yes** (`world/seaships.js`, `draw`). Amber glows, drawn out to 6,500 metres. `sealamps.js` only lights her planks, close to. Stars are small and white, so today nobody would confuse them: ours must be painted like a lamp. The biggest swell moves a lamp about three pixels at two kilometres, seven at 800 metres.
+
+**c. A kept ship: not today. 1 session.** `seaships-course.js` works everyone out from the clock, and `seaships.js` (`fill`) makes them again after skipped hours. It needs a saved row, `fill` reading it, the clock’s own traders kept off her, and a new state in `seaships-helm.js`: a stopped trader leaves after about two minutes, or once you are 750 metres off.
+
+**d. Under the squall: yes, with work.** `seasquall.js` gives the cloud’s place at any hour. It does 5 to 7 metres a second, she does 8.5 or better. It needs a new state in `seaships-helm.js`. Lamps by day: no. `seaships.js` and `sealamps.js` both tie them to night; a few lines. A cloud lives about fifteen minutes.
+
+**e. A passenger: half.** `takeAboard` works from any talk, and `setDown` fires by itself when you tie up at Redmouth (`game/crew.js`, `world/crew-aboard.js`). Missing: her body on the other ship, and the walk over (`actors/shipmate.js` knows your decks and a quay, not the plank at sea). After a reload with an empty ship, `crew-aboard.js` never makes her ashore: give her a body of her own there, like the shipwright’s (`hullyard.js`).
+
+**f. The house: probably room. 2 sessions.** `world/land.js` keeps trees off; the slope is not checked. The carrier is 27 metres by 10 and the cottages are 7 or 8, so use her bow end only. `hamlet.js` already lays a small boat keel up. All four cottages are shut shells, so a room inside is new. It loads with the first start of a game (`world/build.js`).
+
+**g. Two crews on two ships alike: no** (`seaships-crew.js`). One crew to a sort, and none drawn past 340 metres. Needed only when both are nearer than that: E, and B’s last picture. Half a session.
+
+**h. An oak carrier beside a painted ship: yes,** both drawn and both crewed today. One plank at a time (`seaships-trade.js`). Place them by hand: `seaships-course.js` keeps traders 4,400 metres apart.
+
+## Round two
+All three sent up the same three evenings: **a laugh, a choice and a shiver.** From here they are **X,** the steady lamp; **Y,** the cloud and the daughter; **Z,** the house with a ship for a roof. C and E are out, by their own writers. D goes, or goes into X.
+
+**The chair’s nine questions:**
+1. **X: one joke or two?** Rosa would put the sister on the wrong ship, a shabby oak one she bought without telling (D). Edmund and Derek would leave it a twin. An oak ship needs no second crew (half a session saved). Is the star enough by itself, or does the sold ship make two people out of two sisters?
+2. **X: what do you choose?** Derek has three ends, Nina one that bites. Say it so that she could follow it.
+3. **Y: whose ship is it, and why does the girl need yours?** She has a ship under her and could sail to Redmouth by herself. Why does she not?
+4. **Y: how old,** nineteen or twenty-two?
+5. **Y: the lie.** Rosa fears Nell’s tower: a mother who thinks her girl is drowned. What exactly does the mother believe, before you go and after you lie, so that it is funny or sore and never that? And can it be mended, any day, by one sentence?
+6. **Y: may you bring the girl to her mother instead?** What happens?
+7. **Z: one more strange ship.** There are eleven empty ones in the fog, one on a rock, one to come in the ice and an empty boat next door. What does this one have that they have not? And is it an errand, if you decide nothing?
+8. **Names,** for the mother and the girl of Y, and of their two ships: drafts, out of the warm island, easy to say at nine in the evening. Taken already: Idir, Nadira, Tid, Sera, Edna, Orla, Wen, Nell, Nessa, Mira, Hild, Oda, Aoife, Sorcha, Úna, Marren, Síle, Svala.
+9. **Which is the room’s pick?** One letter, and the strongest thing to be said against it.
