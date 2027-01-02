@@ -67,7 +67,7 @@ export const Captain = {
     if (w.on !== at && !this.asked) { /* to where you are, by the nearest place there is */ const L = R.over(at); w.knee = null; if (L && L.length) { const z = at.deck.local(p.pos, _a).z; w.hurry = true; crossTo(w, at, at === R.mine ? R.side : -R.side, L.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a))); } if (this.t < DOWN.gives) return; }
     w.job = 'beaten'; w.knee = this.knee; this.knee.k = Math.min(1, this.knee.k + dt / 0.45);
     const d = w.dist(p), busy = this.t < DOWN.hands ? p.mode !== 'move' || !!p.act : p.mode !== 'move' && p.mode !== 'attack';
-    if (this.t > DOWN.asks && d < (this.t > DOWN.call ? DOWN.far : DOWN.near) && !busy && p.grounded && !p.dead && !p.down && !p.rapt && !(p.wet > 0.5) && G.control && !G.paused && !G.talking && !Talk.id && !G.panelOpen && !G.cinematic) { this.asked = true; this.go('talk'); w.talkId = 'raid:down'; stopFor('raid:down', w); return; }
+    if (this.t > DOWN.asks && this.knee.k >= 1 && d < (this.t > DOWN.call ? DOWN.far : DOWN.near) && !busy && p.grounded && !p.dead && !p.down && !p.rapt && !(p.wet > 0.5) && G.control && !G.paused && !G.talking && !Talk.id && !G.panelOpen && !G.cinematic) { this.asked = true; this.go('talk'); w.talkId = 'raid:down'; stopFor('raid:down', w); return; }
     if (this.t > DOWN.gives) this.mercy();
   },
   mercy() {
@@ -78,7 +78,7 @@ export const Captain = {
   blow() {
     const R = this.R, w = this.w, p = G.player; if (p.dead) { this.on = false; return; }
     if (!this.a) {
-      const d = w.dist(p), near = d > 0.95 && d < 2 && Math.abs(w.pos.y - p.pos.y) < 0.5; p.vel.x = p.vel.z = 0;
+      const d = w.dist(p), near = d > 0.95 && d < 2.5 && Math.abs(w.pos.y - p.pos.y) < 0.5; p.vel.x = p.vel.z = 0;
       if (!near && !this.dark) { this.dark = true; fadeTo(1, 0.3); } if (this.dark === true) { if (!G.dark() && this.t < 2) return; this.place(); this.dark = 'over'; this.t = 0; fadeTo(0, 0.5); }
       p.yaw = p.yawTo(w); w.yaw = w.yawTo(p); p.armed = true; if (this.t < DOWN.blow + (this.dark ? 0.4 : 0)) return;
       const def = MOVES[p.hand.answer] || MOVES.riposte; this.a = p.startMove(def); p.mode = 'attack'; this.a.aim = w; this.a.aimYaw = p.yaw; this.a.lungeK = Math.min(1, Math.max(0.05, (w.dist(p) - 1.2) / ((def.lunge && def.lunge[2]) || 1.2))); return;

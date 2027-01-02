@@ -106,11 +106,11 @@ export function raidTalk(T) {
 /* A captain who is beaten, and asks (Session 4145; game/raid-captain.js is what happens). One talk for all five of them, so nothing in it is anybody's own, and nobody is called he or she. Every line a
    draft, his to change; the tree he reads is docs/story/talk/draft-raid-captain.json. `T.alone()`: nobody of the crew is left; `T.act(k)`: 'mercy' or 'death' */
 export function downTalk(T) {
-  const by = (crew, alone) => () => (T.alone() ? alone : crew), WHY = ['Why did you come after my ship?', 'why'], me = [['Go home, all of you.', 'mercy'], ['They can go. You can’t.', 'death']];
+  const by = (crew, alone) => () => (T.alone() ? alone : crew), WHY = ['Why did you come after my ship?', 'why'], me = [['Go home, all of you.', 'mercy', () => !T.alone()], ['They can go. You can’t.', 'death', () => !T.alone()], ['Go home.', 'mercy', () => T.alone()], ['I’ll make it quick.', 'death', () => T.alone()]];
   return { name: 'Raider Captain', title: '', root: () => (T.alone() ? 'alone' : 'crew'), nodes: {
     crew: ['That’s enough. You’ve won. My crew only came because I told them to. Let them go home.', [WHY, ['And what about you?', 'you'], ...me], null, 'The captain is down on one knee. On both ships, everybody has stopped to watch.'],
-    alone: ['That’s enough. You’ve won. There’s only me now. Let me go, or make it quick.', [WHY, ['Go home.', 'mercy'], ['I’ll make it quick.', 'death']], null, 'The captain is down on one knee, and looks round. Nobody else is left.'],
-    why: ['You were the only ship out here, and we thought we’d win. We usually do.', []],
+    alone: ['That’s enough. You’ve won. There’s only me now. Let me go, or make it quick.', [WHY, ...me], null, 'The captain is down on one knee, and looks round. Nobody else is left.'],
+    why: ['You were the only ship out here, and we thought we’d win. We usually do.', me],
     you: ['That’s for you to say. Let me go with them, or make it quick. They’ll put up no more fight, either way.', me],
     mercy: [by('Thank you. Up, all of you! We’re going home. What’s in our chest is yours.', 'Thank you. I’m going. What’s in the chest is yours.'), [['Go.', null, null, () => T.act('mercy')]]],
     death: [by('All right. Thank you for letting them go. One blow, please. I won’t move.', 'All right. One blow, please. I won’t move.'), [['(You strike, once.)', null, null, () => T.act('death')], ['No. Get up, and go home.', 'mercy']]],
