@@ -313,3 +313,72 @@ All three sent up the same three evenings: **a laugh, a choice and a shiver.** F
 **8.** The mother, Yamina. The girl, Kenza. The mother sails the *Patience.* The girl has been given the *Obedience.* Nobody should remark on it.
 
 **9.** X. Against it: Nina liked X best, but it was Y she would have thought about on the drive to work.
+
+### Rosa
+**1.** Agreed. “I offered her the paint” beats my whole sale. But let the sister want something: the cook’s on her ship. She’s been following all night with the supper going cold.
+
+**2.** Agreed. For Nina, in one breath: leave her chasing it, tell her and be paid to hush, or tell her sister and pay full price for the fun.
+
+**3.** Agreed, old mate and all. Kenza says it shorter: “Her ship, her men, her lemons. The bag’s mine.”
+
+**4.** Nineteen. At twenty-two she’d have gone. At nineteen she still asks.
+
+**5.** Agreed, with one hole to fill: why doesn’t her mother go into the cloud herself? “And have her think I was worried?” So she sends you. Lie, and she does go in, every black one. Meet her there, soaked: “Looking? No, no. We like the rain.” That’s hide and seek, not Nell. “She’s at Redmouth” mends it, any day.
+
+**6.** Agreed, but Kenza asks you to stand next to her. And her mother greets her with the very words she used on you. Not a word about where she’s been.
+
+**7.** Agreed, and it hurts. Send the roof, in his two lines. My wedding plates can wait.
+
+**8.** Yamina, Kenza and the *Patience,* agreed. Not the *Obedience:* that’s us nudging. Call the second ship the *Kenza* too. One name fewer, and the ship had it first.
+
+**9.** Y. Against it: it hangs on two voices. A shade too sweet or too hard, and the mother makes your mind up for you.
+
+**The third evening: *A Bit of Quiet.*** C’s old woman, moved from the storm to the Hush, and nobody’s mother now.
+- **You see** a painted ship on flat grey water, ringing her bell. The merchant has lost her partner. “Thirty years, and we’ve never run out of things to say.”
+- **You find her by ear.** Sail out of range of the bell and stop. Somebody’s playing a pipe, badly, as you do when you think you’re alone.
+- **The partner** is on a box. “*We,*” she says. “Sit down. Listen to that.” There’s nothing to hear. It’s lovely.
+- **You choose.** Say where she is, and you hear the merchant talking right across the Hush. Say “She’ll be back for supper”, and she is. Say she wanted quiet: “I’m quiet!” Next time she’s holding her breath, and lasts two questions.
+- **Cost:** two sessions, at a guess; Derek should check. The ships, hail, talk and pipe stand.
+- **Against it:** you only meet her on the way to the Mark.
+
+### The voices (Rosa)
+Your answers are in italics. All of it is draft.
+
+**Yamina, the mother.** Her kindness has always happened already, before you could say no. A wrapped parcel sits on the hatch from the first minute. Nobody mentions it.
+1. *(you step aboard)* “There you are. I’ve had a cup poured since we saw your sail.”
+2. *What have you lost?* “The *Kenza.* That cloud went over two of us and left one.”
+3. *What does she look like?* “Mine over again, with better paint. I gave her the good one.”
+4. *Who’s aboard?* “Glass, lemons and my daughter. And the men, of course.”
+5. *What’s your daughter like?* “No trouble at all. I ask what’s wrong, and she says nothing’s wrong.”
+6. *Is Kenza the ship, or the girl?* “The ship, first. Then I had the girl, and I still liked the name.”
+7. *How do you know she’s in there?* “She isn’t lost. She’s in there. At six it was the linen cupboard.”
+8. *Why not go in yourself?* “And have her think I was worried?”
+9. *What would I get?* “Two crates of lemons. They’ve gone across already.”
+10. *I can’t.* “Of course you can’t, you’re busy. Keep the lemons.”
+11. *I’ll look.* “Good. Don’t say I sent you. Say you were passing.”
+12. *I only came to trade.* “Glass this side, lemons that side. I’ve picked some out for you.”
+
+When you come back:
+
+13. *She’s off to Redmouth, to build ships.* “Redmouth.” *(a pause)* “In those shoes?”
+14. *(she hands you the parcel: winter boots)* “Give her these. They’ll fit. She’ll say they don’t.”
+15. *I only saw rain.* “Just rain? Well, thank you for getting wet. It’ll be the next one.”
+16. *I couldn’t find her.* “No, she’s good at it. Drink that while it’s hot.”
+
+If you bring Kenza back, Yamina says line 1 to her, word for word.
+
+**Kenza, the girl.** Quick, flat and practical. She says the true thing by accident, then looks at the rigging.
+1. *(you step on her deck, in the rain)* “You smell of lemons. She sent you. I’m nineteen, before you start.”
+2. *Why not sail to Redmouth yourself?* “Her ship, her men, her lemons. The bag’s mine.”
+3. *What’s at Redmouth?* “There’s a man there mends boats. He let me hold the other end of a plank.”
+4. *Have you told her?* “I did tell her. She said how lovely, and gave me a ship.”
+5. *What will she do?* “She won’t shout. She’ll have a cup poured, and I’ll drink it.”
+6. *Get your bag. I’ll take you.* “Now? Yes. No, now’s good. I’ve been packed since spring.”
+7. *Come and tell her yourself.* “Would you stand next to me? You needn’t say anything.”
+8. *I’m staying out of it.* “No, that’s fair. Mind the plank, it’s wet.”
+9. *What do I tell her?* “Say you saw rain. You did see rain.”
+10. *I’ll tell her the truth.* “Then tell her I’ve got my coat. She’ll ask.”
+
+She’s wrong about that. It’s the shoes.
+
+“**Whose is whose:** the cloud that left one, and the glass, lemons and daughter, are Derek’s. ‘In those shoes?’ and the boots already wrapped are Edmund’s, and her giving her age before you ask. I’ve only tidied.”
