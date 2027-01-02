@@ -11,7 +11,7 @@ const AT = {
 for (const id in AT) START['water-' + id] = { zone: 'sea', ...AT[id], v: 14, set: 2 };
 const row = (id, o) => {
   const q = AT[id], b = SHIP.helm[2] + 0.74, go = 14 * 1.5; return { zone: 'sea', far: true, at: [(b - go) * Math.sin(q.yaw), (b - go) * Math.cos(q.yaw), q.yaw], y: SHIP.quarter + 0.02, ...o,
-    setup() { S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 60; S.w.day = 1; setFlag('ship', 'water-' + id); setFlag('sea'); for (const k of ['redmouth', 'portclare', 'aurenne']) setFlag('sailed:' + k); },
+    setup() { S.c.swift = S.c.leap = S.c.glide = true; S.c.bonus.mp = 60; S.w.day = 1; setFlag('ship', 'water-' + id); setFlag('sea'); for (const k of ['redmouth', 'portclare', 'aurenne']) setFlag('sailed:' + k); G.Seas.build(); [G.Seas.region.origin[0], G.Seas.region.origin[1]] = [q.x, q.z]; },
     open() { Sail.sync(); Sail.take(); G.cam.yaw = G.player.yaw + (o.look || 0); G.cam.pitch = o.pitch ?? 0.14; } };
 };
 const OFF = ' Let go of the wheel with the use key to walk about her.';
