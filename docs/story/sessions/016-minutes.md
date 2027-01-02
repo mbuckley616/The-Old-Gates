@@ -1,0 +1,92 @@
+# Writers’ room, session 16: minutes — what the small gates are for
+
+2 Jan 2027. The board is [016-board.md](016-board.md). Five seats: Edmund, Rosa and Derek pitched, each without seeing the others; Nina came to it cold; Ruth chaired and cut.
+Each was a helper of its own with its page word for word, one after another. Everything below is as they wrote it, but for the letters. Nothing here is the story until Michael says so.
+
+# 1. The six blind pitches
+
+Each writer was asked for one in which there is only ever the one small gate (A, C, E), and one in which there are more (B, D, F).
+
+### A — The Fourth Place (Edmund; only the one)
+Dusk, the road north. Three of the dead cross in front of you without a look, and go in at a small dark door. You can walk on. Follow, and at the bottom is a cold forge, with four places in the wall for suits of armour. Three lie in heaps. The fourth gets up. Beat him and his helm is yours. Behind him, a ring in the floor: mend it, or take what it holds.
+
+Coming home from the city, you pass again. Mended: he stands at the roadside without a head, and nothing crosses. Taken: now six cross. Go back down, and the fourth place is filled: a suit like the one you beat him in. Empty. Your size.
+
+- **Why one is enough:** it stands on the road you walk home by. That road is kept or not kept for the rest of the game, and you can see which from the saddle of the hill.
+- **If you undo it:** mend it late, and your suit is gone from the wall and he is out on the road. Take it late, and the other way about. If you never go in at all, the three go on crossing.
+- **Edna’s lines:** all true as they are. “There is a keeper before the ring. There always was” needs no change, and reads differently the second time.
+- **New to build, about three pieces:** the dead who cross at dusk (one); him at the roadside (a half); his helm, to wear (a half); the game remembering what you had on, and standing it in the fourth place (one). The rooms, the fight and tonight’s rewards stay.
+- **Grew from:** `3437-gate2-outside.jpg`. The bare worn patch in the grass before the door. Somebody has been using it.
+
+### B — Please Leave This (Edmund; two, “and I would stop at two”)
+Under the small gate, where the floor has fallen in, a candle burns. Nobody is there. Scratched beside it: *Please leave this. I am coming back up.* Take it, and while you hold it the dead keep out of its light. Or leave it.
+
+Later, on the warm coast, one more gate: seven stones on an isle, a round door flat in the grass. Left: the door is open, and a woman in a cream hood sits on the step. She marks your map with what she never dared dig up. She came by the bridge, she says. It was whole last week. Taken: five of the dead walk round the stones by night. The last has a cream hood and an unlit candle.
+
+- **Why it is not the same evening again:** no boss and no fight you have to have. Ten minutes, one arched room under the river, and a ring cut fresh like the first. If you took the candle, the door opens for the five at dawn and you may follow them down. Mend the ring and whoever walks there lies down. It counts toward nothing.
+- **If you undo it:** put the candle back before you first see the isle, and she gets out.
+- **Edna’s lines:** all true as they are, and the isle proves her right that somebody is going round all of them. One line added, only after you come back and tell her: “There was a candle, in the hall. It was lit when I went down, too. I left it.”
+- **New to build, about five and a half pieces:** the candle and the scratched words, in rooms already built (one); the dead keeping out of its light, at the price of the hand that holds it (one); the room under the isle’s door (two); the woman, her talk and her marks on your map (one); the fifth walker (a half).
+- **Grew from:** OG-079, the woman in the cream hood with her satchel and candles; and `3706-places.jpg`, the broken bridge you have just crossed to reach her.
+
+### C — The Chimney in the Field (Rosa; only the one)
+In the clearing a tinker lies on her front in the grass, lowering a kettle down a hole on a string. “Who puts a chimney in a field?” Dorrie wants the hearth under it: she has a daughter’s wedding to pay for. You go in by the door. Deep down, in a cold forge, her kettle hangs in the daylight, and an empty suit of armour gets up behind it. Beat him, tug the string, and it tugs back. Then the ring in the floor. Mend it, and her fire lights; she hammers his plate into a breastplate for you, and stays. Take what it holds, and no fire will catch there. She packs her cart.
+
+- **What you come out with:** the breastplate if you mended; twenty more magicka, as today, if you took. The hammer brand either way.
+- **What you see later,** coming back up that road after Bram’s village has burned:
+  - *Mended:* smoke over the trees before you see the clearing. Three small roofs, two of Bram’s neighbours, a bed for you. “You’ve missed the wedding. There’s cake.”
+  - *Taken:* no smoke, dead grass, and the kettle still on its string. Put the power back and the fire will light, but you have to go and fetch her from the next town.
+  - *Never went in:* she is there, one kettle poorer, until the burn. After that, wheel ruts.
+- **Why only one:** it is the only one with a hearth. One gate that somebody lives on top of is worth three that nobody remembers.
+- **Edna’s lines:** all true as they are. If you ask Dorrie who has been down there: “I only got here yesterday.”
+- **New to build, about four pieces:** Dorrie and her talk, in three states (one); the kettle, the string, the fire, and smoke you can see from the road (one); the breastplate (a half to one); the clearing afterwards, with its roofs and a few lines for the neighbours (one to one and a half).
+- **The picture:** OG-065, the tinker in the middle, bent over something small and broken as if it might apologise.
+
+### D — Count the Cups (Rosa; two)
+Down in the small gate, past the armour that gets up, stands an old lantern. Light it, put your weapon away, and the dead let you walk by; it burns magicka. It was Edna’s. By a river on the warm coast an old woman, Bet, sits at dusk with five cups. Four drowned men walk round a stone door on the isle. “That’s my Col, at the back. He was always at the back.” Light the lantern and fall in behind him. At dawn the door opens for five. No fight: one arched room, one ring. Bet has asked you to leave it. “I know what’s right. I’m asking you anyway.” Mend it, take it, or walk out.
+
+- **What you come out with:** from the first gate, the lantern, to use on any of the walking dead and to show Edna. From the second, the same gifts as the first ring, whichever you choose.
+- **What you see later,** passing her hut another day. Count the cups:
+  - *Five:* you left it. They still walk.
+  - *One:* you mended it. Nobody is on the isle, and the second chair is empty.
+  - *Two:* you took it. Col is in the second chair at noon, dripping. He doesn’t drink. She has never looked happier, and the house next door is boarded up. Put it back and he goes, and she knows who did it.
+- **Where, and why it is not the same evening:** the isle of seven stones, before the harbour town. The first gate is a long way down and a fight. This one is a night’s walk in company, with your weapon away. Two small gates, not eight; a third only if he asks for one after playing this.
+- **If you skipped the first:** fall in without a light and the four stop, and look at you. Bet tells you which road has a door with a lantern in it.
+- **Edna’s lines:** all true as they are, and truer later: the isle’s marks are fresh too, and the four have only walked since spring. One line added, when you show her the lantern: “So that’s where I left it. I came up in the dark, you know. Keep it. I’d only look at it.”
+- **New to build, about five pieces:** the lantern, and the dead minding their manners (one); the room under the isle, and its door (two); Bet, her hut and the cups in three states (one); Col by daylight, the boarded house and Edna’s line (one).
+- **The picture:** `3706-places.jpg`, the seven stones with the shut door lying in the middle like a table nobody has laid.
+
+### E — The Cold Forge (Derek; only the one)
+You go down under the hill beside the road. Near the bottom is a smith’s forge, stone cold. An empty suit of armour gets up. You beat it. Behind it is a ring cut in the floor, warm under your hand.
+
+- **Mend the ring,** and its heat goes into the forge. It lights, and stays lit. You can work on any weapon there, free.
+- **Take the heat,** and it goes into the weapon in your hand. It glows from then on.
+
+Later the village burns. You come back up the road, and people you know are camped in the clearing. Mended: smoke from the hilltop, and supper on. Taken: no fire, and a child asks to warm her hands at your sword.
+
+**Where is the decision?** A fire for everybody, or a blade for you. You can still go down and swap it after you have met the child. That is the real choice, and you make it knowing what it costs.
+
+- **If you walked past the gate:** the camp is cold, and the forge is still down there to be lit. That is a second reason to go in.
+- **Much later:** on your last walk home, if the fire is lit, you hear an anvil before you see the hill. Bram’s tongs are hanging on the hook.
+- **Edna’s lines:** all true as they are, under either choice. One line added when she asks you to go: “There’s a forge down there as well, stone cold. Bram would give his teeth to see it, and I’ve never told him.”
+- **New to build, 3½ pieces:** the forge, lit or cold, with a bench that works, and the heat moving into a weapon (1); smoke over the meadow, seen from the road (½); the camp in the clearing, warm or cold, five or six lines (1); the forge as somebody’s smithy at the end, with the tongs (1). No new rooms and no new boss.
+- **Picture:** OG-037, the small camp at the foot of the gate. “I asked who was camping there and why.”
+
+### F — Supper for Two (Derek; two)
+At the bottom of the gate by the road, two small pictures are scratched in the wall: three rings, crossed out; seven stones like a stair, not crossed out. You copy them.
+
+Much later, on the warm coast, you see those stones on an isle in the river. An old man on the bank has supper for two. At dark four of the dead walk round the stones. One is his wife. Sword away, fall in behind, and a door in the ground opens. One room, one ring.
+
+- **Mend it:** the four go down and stay down.
+- **Take what it holds,** as he begs you to: she walks home with him.
+
+Later, through his window: one plate, or two, and the neighbours’ shutters nailed up.
+
+- **What you come out with:** from the first gate, the copied picture, to show people and to recognise a place by. From the isle, mended: her lamp, which lights when the dead are near; show it to him and he tells you her name. From the isle, taken: more magicka, as at the first.
+- **Where is the decision?** At the first gate you would take it for yourself. Here a kind man asks you to. You can go back and mend it afterwards, but then he knows it was you.
+- **Why it is not the same evening again:** ten minutes, and no boss. You get in by walking, not fighting. Fight the four and the door stays shut until tomorrow, and he won’t speak to you that night. What changes is one house, not the sky.
+- **How many:** two. A third on the cold island only if Michael likes both of these.
+- **Edna’s lines:** all true as they are. The marks on the isle are cut fresh too, so somebody is going round all of them. One line added if you show her the picture: “The rings are our gate. The stones I don’t know. And that wasn’t on the wall when I was there.”
+- **New to build, 4 pieces:** the scratched pictures, the copy, Edna’s line (½); the door in the ground, falling in behind the four, one room with its ring (2, the bottom of the range, because it is one room with no boss); the old man, and his house in the harbour town both ways (1); the lamp (½). The isle, the stones and the four dead are built already.
+- **Picture:** `3706-places.jpg`, the isle of seven stones with the harbour town across the water. “It is close enough that somebody could row over every night.”
+
