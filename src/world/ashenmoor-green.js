@@ -62,7 +62,7 @@ const HERBS = {
   lavender: [[0x4a5546, 0x4f4676, 0.22, 0.17], [0x4a5546, 0x594d80, 0.2, 0.18]],
   physic: [[0x394b22, 0x4c5e2c, 0.24, 0.17], [0x4c5a3e, 0x8a8062, 0.28, 0.15], [0x34441f, 0x63301f, 0.22, 0.17], [0x55604c, 0x6c7660, 0.18, 0.19]],
 };
-const cushions = (K, w, d, seed, kinds) => rows(K, w, d, 5, Math.round(w * 3.6), seed, (x, y, z, i, k, r) => { const [leaf, top, h0, q0] = kinds[i % kinds.length], M = K.M, s = 0.85 + 0.35 * r, h = h0 * s, q = q0 * s; M.ink(leaf, SURF.plain, 0.16); M.drum(x, y - 0.02, z, q * 0.72, q, h * 0.45, 6, false, 0.6).drum(x, y + h * 0.45 - 0.02, z, q, q * 0.42, h * 0.4, 6, true, 0.85); for (let j = 0; j < 7; j++) { const a = j * 0.8976 + r * 6, u = j ? q * 0.45 : 0; M.ink(top, SURF.plain, 0.16); blade(M, x + Math.cos(a) * u, y + h * 0.5, z + Math.sin(a) * u, a, 0.05, h * 0.62 + 0.05, 0.022); } });
+const cushions = (K, w, d, seed, kinds) => rows(K, w, d, 5, Math.round(w * 4.4), seed, (x, y, z, i, k, r) => { const [leaf, top, h0, q0] = kinds[i % kinds.length], M = K.M, s = 0.85 + 0.35 * r, h = h0 * s, q = q0 * s; M.ink(leaf, SURF.plain, 0.16); M.drum(x, y - 0.02, z, q * 0.72, q, h * 0.45, 6, false, 0.6).drum(x, y + h * 0.45 - 0.02, z, q, q * 0.42, h * 0.4, 6, true, 0.85); for (let j = 0; j < 7; j++) { const a = j * 0.8976 + r * 6, u = j ? q * 0.45 : 0; M.ink(top, SURF.plain, 0.16); blade(M, x + Math.cos(a) * u, y + h * 0.5, z + Math.sin(a) * u, a, 0.05, h * 0.62 + 0.05, 0.022); } });
 const GROW = {
   kale: (K, w, d, seed) => THINGS.kale(K, seed, w, d),
   turnips: (K, w, d, seed) => rows(K, w, d, 5, Math.round(w * 3.2), seed, (x, y, z, i, k, r) => { const M = K.M; M.ink(0x8a6a78, SURF.plain, 0.1); M.drum(x, y - 0.02, z, 0.075, 0.05, 0.09, 5, true); M.ink(k % 2 ? 0x56703a : 0x4b6434, SURF.plain, 0.16); for (let q = 0; q < 5; q++) blade(M, x, y + 0.05, z, q * 1.2566 + r * 6, 0.19, 0.17 + 0.07 * r, 0.06); }),
@@ -70,7 +70,7 @@ const GROW = {
   /* three poles tied at the head, and beans up them: two rows of these */
   beans: (K, w, d, seed) => { const M = K.M, n = Math.round(w * 0.95); for (const s of [-1, 1]) for (let k = 0; k < n; k++) { const x = -w + 2 * w * (k + 0.5) / n, z = s * d * 0.5, y = K.land(x, z), top = y + 1.75 + 0.12 * roll(seed, s + 2, k), t0 = roll(seed, s + 5, k) * 2;
     for (let q = 0; q < 3; q++) { const a = t0 + q * 2.0944, fx = x + Math.cos(a) * 0.34, fz = z + Math.sin(a) * 0.34; M.ink(0x6d5a3e, SURF.wood, 0.1); beam(M, [fx, y - 0.2, fz], [x - Math.cos(a) * 0.05, top + 0.12, z - Math.sin(a) * 0.05], 0.03, 0.03);
-      for (let j = 0; j < 9; j++) { const u = 0.04 + 0.1 * j, r = roll(seed, k * 31 + q * 7 + s, j), b = a + (j % 2 ? 1.1 : -1.1) + r; M.ink(j % 3 ? 0x56703a : 0x6a8244, SURF.plain, 0.16); blade(M, fx + (x - fx) * u, y + (top - y) * u, fz + (z - fz) * u, b, 0.2 + 0.08 * r, 0.06, 0.09); } }
+      for (let j = 0; j < 15; j++) { const u = 0.03 + 0.062 * j, r = roll(seed, k * 31 + q * 7 + s, j), b = a + (j % 2 ? 1.1 : -1.1) + r; M.ink(j % 3 ? 0x42592b : 0x566c36, SURF.plain, 0.16); blade(M, fx + (x - fx) * u, y + (top - y) * u, fz + (z - fz) * u, b, 0.24 + 0.1 * r, 0.05, 0.13); } }
     K.circle(x, z, 0.26, y - K.y - 0.2, y - K.y + 1.7); } },
 };
 for (const k in HERBS) GROW[k] = (K, w, d, seed) => cushions(K, w, d, seed, HERBS[k]);
@@ -145,7 +145,7 @@ const YARD = [   /* what, x, z, yaw, over the land, seed */
   ['wood', -16.5, 120.2, 0, 0, 11], ['wood', -16.5, 120.2, 0, 1, 12], ['wood', -13.5, 120.2, 0, 0, 13], ['wood', -13.5, 120.2, 0, 1, 14],
 ];
 const RICKS = [[-72, 236, 1.9, 3.6], [-76.5, 232, 1.6, 3.1], [6, 125, 2, 3.8], [0.5, 128, 1.7, 3.2], [-108.3, 168.3, 1.7, 3.1], [-56, 116, 1.9, 3.5]];
-const CARTS = [[-48.3, 193.5, 0.25, 'hay'], [-22.5, 117.5, 0.5, '']];
+const CARTS = [[-49.4, 193.7, 0.25, 'hay'], [-22.5, 117.5, 0.5, '']];
 /* for the check script: what stands where */
 export const PLAN = { GREAT, APPLES, YARD, RICKS, CARTS, OPEN, STONES };
 
