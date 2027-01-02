@@ -20,6 +20,7 @@ import { after, fadeTo } from './play.js';
 import { stopFor } from './waylay.js';
 import { quote, raidTalk } from './raid-talk.js';
 import { feel } from '../actors/mood.js';
+import { Captain } from './raid-captain.js';   /* and when it is their captain who is beaten, and you have refused them nothing (Session 4145) */
 import { lambert } from '../render/shared.js';
 import { Zones } from '../world/collide.js';
 import { SHIP } from '../world/ship.js';
@@ -177,20 +178,21 @@ export const Yield = {
   },
 
   /* ---------------- they are beaten, and you had said no (world/searaid.js, `give`) ---------------- */
-  turned() { this.R = G.raid; const was = this.key; this.who = this.speaker(); if (!this.who) { this.unask(); return; } this.asked = this.asked && was === this.key ? this.asked : price(this.key); this.begs = true; this.ended = ''; this.heard = false; this.t = 0; this.who.knee = BEG; },
+  turned() { this.R = G.raid; if (Captain.takes(this.R)) return; const was = this.key; this.who = this.speaker(); if (!this.who) { this.unask(); return; } this.asked = this.asked && was === this.key ? this.asked : price(this.key); this.begs = true; this.ended = ''; this.heard = false; this.t = 0; this.who.knee = BEG; },
   /* nobody asks any more: one of them was struck with his hands up */
-  unask() { if (this.who) this.who.knee = null; this.begs = false; this.heard = true; this.talks = false; },
+  unask() { Captain.broken(G.raid); if (this.who) this.who.knee = null; this.begs = false; this.heard = true; this.talks = false; },
   /* (he who wanted half offers a third, as anybody would) */
   back() { return Math.max(20, this.key === 'greedy' ? price('captain').coin : this.asked ? this.asked.coin : 0); },
   /* he waits where he is until he has been heard, or you have gone */
-  waits(f) { return this.begs && !this.heard && f === this.who && this.t < 40; },
+  waits(f) { return Captain.waits(f) || this.begs && !this.heard && f === this.who && this.t < 40; },
   hear() { if (this.heard || G.talking) return; stopFor(this.who.talkId, this.who); this.talks = true; },
   begging(dt) {
+    Captain.tick(dt);
     if (!this.begs || this.heard || !this.who) return; this.t += dt; const p = G.player, w = this.who; if (w.dead || w.gone) { this.heard = true; return; }
     if (this.talks) { if (G.talking) return; this.talks = false; this.heard = true; w.knee = null; if (this.ended === 'paid') earn(this.back()); return; }
     if (this.t > 1.5 && w.dist(p) < 5 && Math.abs(w.pos.y - p.pos.y) < 1.2 && !w.cross && p.mode === 'move' && p.grounded && !p.act && !p.down && !(p.wet > 0.5) && G.control && !G.paused && !Talk.id && !G.panelOpen) this.hear(); else if (this.t > 40) { this.heard = true; w.knee = null; }
   },
   /* the raid is over, however it was */
-  end() { const p = G.player; if (this.on && p) { p.rapt = false; if (G.dark()) fadeTo(0, 0.6); } if (p && p.knelt === KNEEL) p.knelt = null; this.over(); this.begs = this.heard = this.talks = false; this.asked = null; },
+  end() { Captain.end(); const p = G.player; if (this.on && p) { p.rapt = false; if (G.dark()) fadeTo(0, 0.6); } if (p && p.knelt === KNEEL) p.knelt = null; this.over(); this.begs = this.heard = this.talks = false; this.asked = null; },
 };
 const TERMS_TALK = raidTalk({ price: (key) => (key === Yield.key && Yield.asked) || price(key), begs: () => Yield.begs, back: () => Yield.back(), act: (k) => Yield.act(k) }); for (const k in TERMS_TALK) TALK[k] = Object.assign(TERMS_TALK[k], { ends: true });   /* his last word is the last: a threat is not a chat (Talk, game/quests.js; Session 4165) */
