@@ -6,6 +6,7 @@
 import { rng } from '../core/util.js';
 import { heldItem } from './rig.js';
 import { crownShield } from '../world/ironhaven-guards-kit.js';
+import { lambert, RIM } from '../render/shared.js';
 
 const CROWN = { sword: 'crownsword', longsword: 'crownlong' }, SOLDIER = { sword: 'ironsword', shield: 'ironshield' };
 const ROGUE = { sword: ['roguesword', 'roguefalchion', 'rogueknife'], axe: ['rogueaxe', 'roguewedge'], bow: ['roguebow', 'oldbow'], shield: ['rogueshield', 'roguemend'] };
@@ -23,5 +24,16 @@ export function armKind(o, w) {
   if (o.kind === 'soldier') return SOLDIER[w] || w;
   return w;
 }
-export const armOf = (o, w) => heldItem(armKind(o, w));
+/* An enemy's bow is no brighter at night than the hand on it (Session 4150; his note, "Bright White"). Its string was a
+   line no light touched, as bright at midnight as at noon; and a stave is so thin that the metal's rim of sky light was all
+   of it (the arrow's fault of Session 3186, mended the arrow's way). Your own bow is built by `heldItem` and is not touched */
+let _stave = null, _string = null;
+export function enemyBow(m) {
+  const u = m.userData; if (!u.bow) return m;
+  m.material = _stave || (_stave = lambert({ vertexColors: true }, { key: 'dull', fpars: '#define RIM_K 0.2', flight: RIM }));
+  u.string.material = _string || (_string = lambert({ color: 0x6e6656 }, { key: 'bowstring' }));
+  const g = u.string.geometry; g.setAttribute('normal', new THREE.Float32BufferAttribute([0, 1, 0, 0, 1, 0, 0, 1, 0], 3));
+  return m;
+}
+export const armOf = (o, w) => enemyBow(heldItem(armKind(o, w)));
 export const shieldOf = (o) => (o.who === 'crown' ? crownShield() : heldItem(armKind(o, 'shield')));

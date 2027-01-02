@@ -31,7 +31,7 @@ function build(K) {
   K.on(0, 0, 0); K.beam([-X, EAVE - 0.05, -3.1], [X, EAVE - 0.05, -3.1], 0.2, 0.2); K.hung([0.3, EAVE - 0.15, -3.1], [2.5, EAVE - 0.15, -3.1], 2.3, P.sail2, 6); K.ink(P.rope, SURF.thatch); K.side('e', X); K.pegs(0.9, 3.4, F + 1.9, 0.36, (i, x, y) => { if (i === 1 || i === 4) K.coil(x, y - 0.3, 0.08, 0.22, true); });
   /* the goods door's two leaves, folded back, and the tackle over it */
   for (const [x, a] of [[GATE[0] - 0.02, 1], [GATE[1] + 0.02, -1]]) { K.on(x, F, Z - 0.06, a > 0 ? Math.PI * 0.42 : -Math.PI * 0.42); K.planks(a > 0 ? 0 : -0.88, a > 0 ? 0.88 : 0, 0.02, 2.36, 0, P.blue, 0.18, 0.05); } K.on(0.8, F, Z); K.ink(P.grey2, SURF.wood, 0.05); K.b(-0.12, 0.12, 2.5, 2.7, -2.2, 0.3); K.M.ink(W.iron2, SURF.plain, 0.03).drum(0, 2.2, -0.9, 0.12, 0.12, 0.09, 10); K.on(0, 0, 0).strand([0.8, F + 2.5, Z - 0.9], [0.8, F + 0.5, Z - 0.9], 0.02); K.crate(2.2, 3.7, F, 0.34, 0.6, 0.15); K.crate(2.25, -3.8, F, 0.36, 0.62, -0.1);
-  K.lamp(-0.4, 2.5, 0.6, F - 3.1, 7); K.lamp(-0.6, F + 2.6, 0.4, 1.2, 8);
+  K.lamp(-0.4, 2.5, 0.6, F - 3.1, 7); K.lamp(-0.6, F + 2.6, 0.4, 1.6, 8);
   return { chests: [K.chest('sails', -2.1, -3.8, F, Math.PI, {})] };
 }
 /* the hauling spar: a stage at the sill, and planks along a spar held up by two stays */
