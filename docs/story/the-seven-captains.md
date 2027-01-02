@@ -15,9 +15,9 @@ In the keep’s hall seven people sit in seven chairs, and you stand in front of
 
 > **Eirik:** “The Crown sent you. To our gate.”
 > **Gunnar:** “Nobody goes up there unless the seven of us say so. All seven!”
-> **Inga:** “We don’t know you. So each of us will ask you for something. Do it, and you’ve got our word that you’re honest.”
+> **Inga:** “We don’t know you. So each of us will ask you for something, and see what you do. Then you’ll have our word, and you can come to the ring.”
 > **Osk:** “And then we fight you!”
-> **Inga:** “Honest won’t keep you alive in there. So yes. Then we fight you.”
+> **Inga:** “Us knowing you won’t keep you alive in there. So yes. Then we fight you.”
 
 **In what order.** Yours. Any captain will have you, by day in the hall or at their own fire. Two things are held back: Ketil asks only after your night at Inga’s, and Eirik asks last, because what he asks is done in front of everybody.
 
@@ -173,7 +173,7 @@ Everybody sitting gets up, and all seven come for you, to kill you. They follow 
 ## Questions for Michael
 **1. Which of these would you cut?** Whoever’s task goes gives you their word as soon as you ask, in one funny line.
 - **A. None: keep all seven.** The room’s pick.
-- **B. Osk’s sledge.** The newcomer’s weakest of what is left: “sweet lad, but it’s guarding a sledge from trolls”. It is also the only one that is mainly a fight.
+- **B. Osk’s sledge.** The newcomer’s weakest, twice: “it’s guarding a cart from trolls, and I’ve done that in a dozen games.” She would sooner lose the trolls than the lie. It is also the only one that is mainly a fight.
 - **C. Ketil’s sail.** The dearest to build. Inga’s night stays, but the two captains who want opposite things go with it.
 
 **2. You lose to the fifth captain. Tomorrow, where do you start?**
@@ -181,7 +181,8 @@ Everybody sitting gets up, and all seven come for you, to kill you. They follow 
 - **B. From the one who beat you.** The newcomer: “I already beat those four.” Derek is with her until the fights have been made gentler.
 
 ## The strongest objections
-- **Nina, who came to it cold:** “By the fourth I know the trick: tough person, hidden hurt, pick A or B.” What was done about it: Gunnar’s task became a supper with a joke in it, and Inga can now say no. What was not: five of the seven still turn on something sad that happened long ago.
+- **Nina, who came to it cold:** “By the fourth I know the trick: tough person, hidden hurt, pick A or B.” What was done about it: Gunnar’s task became a supper, which she read again and put second of the seven, and Inga can now say no. What was not: five of the seven still turn on something sad that happened long ago. “One of them could just be having a nice time.”
+- **Nina, last:** you can tell Hakon it was rats, and he still gives you his word. She would have him find out. The chair left it: the captains are seeing what you do, not marking it, and he stays wrong about his brother for good.
 - **Rosa:** too many graves in Hakon’s, and a thing behind a door that nobody explains. Edmund would fight for exactly that.
 - **Nina again:** helping everybody one by one before the big fight is a shape she has met in Mass Effect 2. The tasks themselves, she had not.
 

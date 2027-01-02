@@ -231,3 +231,129 @@ Start again from Osk. If you restart at the one who beat you, it's seven small f
 - Sleep once, walk in, go. No speeches the second time.
 - The whole ring should run about twelve minutes. If testers take longer, shorten the fights. Don't bend the rule.
 
+
+# 3. Derek's bill, and what the game says
+
+The chair merged the seven that Edmund and Derek had both ended on (Osk the sledge, Gunnar the house, Hakon the loaf, Inga and Ketil the boat, Svala the baths, Eirik the stair) into a page, and Derek read it against the code. He saw Alf under his first name, Edwin, which the canon has given to another man.
+
+Half-days are guesses. Distances are from the plan, at a 4.9 m/s jog.
+
+**1. First minutes**
+
+| | First minute | There now | New | Cost |
+|---|---|---|---|---|
+| **Osk** | At the landing. Take the rope, pull. He hits a rock. | Cove, crew, two trolls | Sledge and load, Osk walking with you | Middle, 6 |
+| **Gunnar** | On the stair. Ask the fisherman about his roof. | Docks, loom | Three people, much talk, supper | Middle, 5 |
+| **Hakon** | Mine yard, dusk. Crouch. Watch a door. | Yard, mine, shut hole, lamp | Store, Edwin's walk down, following unseen | Middle, 5 |
+| **Inga** | She shuts the shed door on you. The latch moves. | Sheds (outsides), empty-hand blows | Inside, cousins, disguise | Middle, 5 |
+| **Ketil** | Lift the blanket. Boat down the slip, or knock at Inga's. | Whirl and its pull | Small boat you sail, passengers, capsizing | Large, 8 |
+| **Svala** | Behind the screen. Clothes off. Look at the floor. | Baths, bathers | Linen on you, footprints, Offa, the grab | Small, 3 |
+| **Eirik** | Foot of the stair. Cloth in hand. First shout. | Stair, fires, noon crowd | Cloth, shouting, throwing, the widow | Middle, 5 |
+
+Captains you can talk to in the hall: 3. The ring: 8. **About 48 half-days.**
+
+**2. Walks**
+- **The strait first.** Mine, cove and landing are across 165 m of killing water. I found no ferry. Mend: a boatman, a fade. One half-day more. Do it whatever else is cut.
+- **Mine:** 650 m from the landing, over two minutes, then back to report. Mend: Hakon waits in the yard.
+- **Cove:** 1,100 m. Four minutes jogging, about nine pulling. The dull one. Mend: start where Osk dropped the first sledge, 300 m short. Fade home.
+- **Whirl:** 1,200 m by sea from the harbour. About four minutes in a small boat. Mend: start off the cliffs.
+
+**3. The ring**
+- **Length:** early sword fights with Gunnar ran 43 to 111 seconds. Call it 75 each: nine minutes, eleven with breathers. A staff took up to three minutes on Inga alone. Nobody has timed all seven.
+- **Careful, habits unknown:** Osk 6/10, Svala 5/10, Hakon 2/2, Gunnar 0/2, Ketil 1/2, Inga 1/3, Eirik 0/2. Multiply: **nought**. Give Gunnar his own test's 6/10 and leave Eirik out: still 3 in 100. Tiny samples, but it's a wall.
+- **Knows every habit:** wins all, with Gunnar at 6/10. About 60 in 100.
+- **For scale:** 90% a fight is 48% for the ring. 80% is 21%.
+- **Must change:** health and flask fill between fights. Each task teaches its captain's habit. Gunnar comes down. "Once a day" goes.
+- **Build:** the ring holds one captain; it needs seven. The gap must stay open. All seven hunting you is the dear part.
+- **Losing:** I said restart from Osk. With these numbers, restart from whoever beat you, until fights reach 90%.
+
+**4. The game says otherwise**
+- The house over the drop isn't empty. An old one-legged lookout lives there. Use another.
+- I found no alehouse in the city. It's in Port Blackhand. Use the inn.
+- I found no watch and no store at the mine. One captains' man, at the winch.
+- You can open the hole yourself. If you have, Hakon's scene breaks. It needs a second version.
+- Both trolls are north of the strait. The sledge goes south. Move or add some.
+- The captains exist only in the ring, one a day, nine to four. The seven in the hall chairs are ordinary folk, early afternoon only.
+- The city crowd has no lines and can't be hurt. "Strike" on the stair needs building.
+- I found no watch on the loch's stair.
+- I found no "born on the Mark" choice. Check it.
+
+**5. Verdict**
+- **Strongest:** Eirik. One street, one rule, and the whole city remembers.
+- **Weakest:** Gunnar. Three chats and a supper, and its house is taken.
+- **Cut one:** Gunnar. He gives his word for nothing: "You came! Good enough!" Talking Inga into the boat covers the talking one.
+
+*The chair, on one line of it:* the choice of a people is in the game (Session 4102; `src/game/welcome.js`), so a player can have been born on the Mark.
+
+# 4. Nina, cold
+
+She had the page as it stood after Derek's corrections, without the builder's half, and no lore. The house was still Gunnar's task when she read it.
+
+
+**(1) Said back.** Seven tough Vikings won't let me through a gate until I've helped each one with the thing they're ashamed of. Then I fight all seven in a row, and how I treated them comes into the ring with me.
+
+**(2) Where I got lost or stopped caring**
+- "The great gate of stone." What's behind it? Why do I want it? You never say.
+- "Do it, and you've got our word." "And then we fight you!" Why, if I've got your word? Osk shouting it is funny. It isn't a reason.
+- Gunnar: fisherman, raider, girl, quay, inn, loom. That's admin.
+- Hakon: "the hole they boarded up in one night, the one with the dead behind it." Read it twice. Then the brother landed, hard.
+- Ketil: what's the whirl, and why would sailing round it help him?
+- Stepping out: "Nobody dies in the ring", then all seven try to kill me because I took the gap you left open. Feels like a trick.
+- The end: breaker, adamant, shards. Gone. I'd skip it.
+
+**(3) Best to worst**
+1. Eirik: walk up, get hit, don't hit back. Never played that.
+2. Inga: "I never fold it." Got me.
+3. Hakon: the bread and the brother.
+4. Svala: one wet shoeprint. I get to be clever.
+5. Ketil: good because of Inga, weak alone.
+6. Osk: sweet lad, but it's guarding a sledge from trolls.
+7. Gunnar: funny man, errand job.
+
+**(4) One goes.** Gunnar's house. Swap it for the sleeping child under the flag, which says more with no talking. Don't just let it vanish: Gunnar's the funny one and the rest is heavy. Put his triple promise in as a supper joke. Skip the bear.
+
+**(5) Seen it before?** The shape, yes: Mass Effect 2, do everyone's personal mission and it pays off at the end. The ring is a boss rush. The stair, the baths and the folded blanket, no.
+
+**(6) Does it change?** No. The fifth is Ketil, so start me at Ketil. Firmer now, because you've got me waking up under Gunnar's cloak with Ketil saying he picked up my sword. That's lovely. Sending me back to Osk after that spoils it. Let the beaten ones be sitting there already, shouting tips. Keep "from Osk" for people who ran.
+
+**(7) Strongest thing against it.** I can't lose anybody's word. Lie to Inga, get Svala cut, draw on the stair: they all say yes anyway. So it's seven sad secrets, one after another, for three or four hours, for a gate nobody's explained, and by the fourth I know the trick: tough person, hidden hurt, pick A or B. Tell me in one line what's behind the gate and why I need it. Then let one of them be simply happy, or simply say no.
+
+## Her second read, with the flag in
+
+**Still loses me:** not much. I know why I'm there now, and "Honest won't keep you alive in there" fixes the fighting. "Mend it": mend what, how? Hakon's boards take one read now. Good.
+
+**Gunnar's new evening:** yes. Bluffing my way through supper is fun, getting bought back is funny, and then "Is it warm?" floored me. From last to second.
+
+**Ranked:** Eirik, Gunnar, Inga, Hakon, Svala, Ketil, Osk.
+
+**If one goes:** Osk's sledge. Keep Osk, he's the best company in the ring. But it's guarding a cart from trolls, and I've done that in a dozen games. I'd cut the trolls before the lie. Him facing that crew is the good bit.
+
+**Strongest objection now:** you say their word means I'm *honest*, then you only check once. Lie to Inga and she says no. Brilliant, finally somebody does. But tell Hakon it was rats, about his own brother, and he vouches for me. Cover for Osk, same. Draw on Eirik's stair, same. Either honesty matters or it doesn't. Let Hakon find out about the rats, and make me go back and say it.
+
+Smaller one: it's still seven sad secrets in a row. Gunnar helps for most of an evening, then he breaks your heart too. One of them could just be having a nice time.
+
+# 5. The cut (Ruth)
+
+**The seven on the page:** Osk the sledge (Rosa's), Gunnar the flag (Derek's, with a supper at the raiders' table after Rosa's), Hakon the loaf (Edmund's), Inga and Ketil the one boat (Rosa's), Svala the baths (Edmund's), Eirik the stair (Rosa's).
+
+- **Gunnar's house went out** after the vote that put it in. Edmund and Derek had both kept it; then Derek, costing it, called it the weakest, and Nina put it last of seven. All three writers had praised "Is it warm?", and Rosa would have stood in the door for it.
+  It was Hakon's in Derek's set; it is Gunnar's here, because a man who wants to be seen minds most about a bare pole, and because Hakon's own quiet evening was wanted. As a creep through a dark hall it would have been a second quiet one, so you sit down with the raiders and talk instead.
+  Nina read it cold and put it second. Its cost is the chair's guess.
+- **Hakon's loaf or no loaf.** Edmund and Derek for, Rosa against: a grave too many, and a mystery that cannot say what it is. Kept with Derek's mend: what you tell Hakon changes who carries the bread.
+- **Eirik: the stair, over the war stone.** Rosa gave up her stair for Edmund's stone, and Edmund gave up his stone for her stair. Derek and Nina settled it. It also explains, without saying so, the habit he already has in the ring: he waits for you to swing first.
+- **Inga can say no.** Nina: "I can't lose anybody's word." If you lie to her about the wet boat she takes her word back until you come and tell her. Nobody else can: everybody must be able to finish the main quest.
+- **The order in the ring** is Rosa's and Derek's, the same in both, the newest captain first. Edmund had Svala fifth.
+- **The choices coming into the ring** are Derek's, and what he would have fought for.
+- **The gap left open** is the chair's. Michael's rule is about leaving, and the ring as it is built will not let you.
+- **If you lose,** the room is two and two. Edmund, from the first, with half fights. Rosa, from the first, unless the ring runs past fifteen minutes. Derek, from the first, until he did the sum (3 in 100 for a careful player as the fights are now), and then from the one who beat you until they are gentler. Nina, from the
+  one who beat you. It changes how the ring is built, so it is the card's second question. The chair's pick is the first, for Michael's own words, "all in a row".
+
+- **What their word means.** Inga said at first that it means you are *honest*; Nina: then why does Hakon vouch for a liar? The line was changed, and not the tasks: they ask, and see what you do.
+
+**The strongest objection to the page** is Nina's: by the fourth you know the trick. Five of the seven still turn on an old sorrow. And Osk's is the one she would lose, on both reads the nearest to other games.
+
+**What was dropped:** Rosa's supper with Svala's mother (three evenings in one coat), Hakon's short weight (makes him a cheat), Edmund's whirl for Osk and his rescue at sea for Ketil (a third and a fourth boat), Derek's feast in the whale, his Crown ship, his tower fire, and his two miners at dawn.
+
+**To Michael:** one card with two questions. The page is [the-seven-captains.md](../the-seven-captains.md).
+
+**Next, if he says yes:** the talk of each captain, as trees for the Dialog tab.
