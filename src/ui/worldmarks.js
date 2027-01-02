@@ -6,6 +6,9 @@
 //   A MARK      a thin lozenge of old gold with what it is on cut in it: a head, an arch for a door, a star for a thing, a chevron for the way on. It hangs over the
 //               head, the lintel or the thing, breathes a little, and goes with whoever walks. The one you follow is bright and larger; the others small and dull.
 //               How far it is, in metres, from `FAR` on; what it is, in words, while you look at it. Behind a wall it is fainter, and never gone.
+//   OF THE MAIN QUEST, the lozenge stands in a second and both are lapis (`STORY`, game/questmarks.js): followed or not, and told by its shape as well as its colour.
+//   NEW WORK    a small round seal with a nail struck in it, old gold, over whoever has something to ask that you have not taken (`offers`, the same file; Session
+//               4144): from about 25 metres, never behind a wall, three at most, their name while you look at them. The main quest's own seal is double, and lapis.
 //   AN AREA     has no mark once you are in it, and nothing at any time says where in it: the finding is the quest. From outside the mark stands on the nearest of its
 //               edge, and as you come up to that the ground is lit softly along it (`edge`: one mesh, a stretch of the ring about you).
 //   A SIGN      a small pale arch over a door that can be gone in at, from `NEAR` metres, with what is behind it said from `CLOSE`. Never through a wall, and
@@ -14,13 +17,13 @@
 //   The settings are `quests` and `doors` (ui/panels.js), both on as they come. Off, the world is clean; the compass and the maps go on as they did.
 // It is drawn as the page's own elements, so night, haze and the bloom do nothing to it, and what is not in view costs a sum. First guesses, every number.
 import { G } from '../game/ctx.js';
-import { marks } from '../game/questmarks.js';
+import { marks, offers, REACH } from '../game/questmarks.js';
 import { heightAt } from '../world/land.js';
 import { Zones } from '../world/collide.js';
 import { clamp, smooth } from '../core/util.js';
 import { Anchors } from './anchors.js';
 
-const FAR = 14, NEAR = 14, CLOSE = 5.5, MOST = 6, SIGNS = 6, LOOKS = 0.09 /* faced: within this of the screen's middle across, of its width */, FAINT = 0.55;
+const FAR = 14, NEAR = 14, CLOSE = 5.5, MOST = 6, NEW = 3, SIGNS = 6, LOOKS = 0.09 /* faced: within this of the screen's middle across, of its width */, FAINT = 0.55;
 const OVER = { person: 2.32, door: 3.05, thing: 1.45, way: 3.2, area: 2.6 };
 /* drawn twice, dark under gold, so that it is read on snow and on the night alike */
 const CUT = {
@@ -28,7 +31,9 @@ const CUT = {
   way: '<path d="M-4.4 1.8L0 -3.2 4.4 1.8M-4.4 6L0 1 4.4 6"/>', area: '<circle cx="0" cy="0" r="4.4" stroke-dasharray="2.6 2"/>',
 };
 const FRAME = '<path d="M0 -17L10.5 0 0 17 -10.5 0Z"/>', two = (d) => `<g class="u">${d}</g><g class="o">${d}</g>`;
-const glyph = (on) => `<svg viewBox="-14 -20 28 48"><path class="f" d="M0 -17L10.5 0 0 17 -10.5 0Z"/>${two(FRAME + '<path d="M0 19.5V26"/>')}${two(CUT[on] || CUT.thing)}</svg>`;
+const TWICE = '<path d="M0 -23.5L14.6 0 0 23.5 -14.6 0Z"/>';   /* (the main quest's: a lozenge about the lozenge) */
+const glyph = (on, story) => `<svg viewBox="-14 -20 28 48"><path class="f" d="${story ? 'M0 -23.5L14.6 0 0 23.5 -14.6 0Z' : 'M0 -17L10.5 0 0 17 -10.5 0Z'}"/>${two(FRAME + (story ? TWICE : '<path d="M0 19.5V26"/>'))}${two(CUT[on] || CUT.thing)}</svg>`;
+const SEAL = (story) => `<svg viewBox="-14 -20 28 48"><circle class="f" cx="0" cy="2" r="${story ? 15 : 11}"/>${two('<circle cx="0" cy="2" r="11"/>' + (story ? '<circle cx="0" cy="2" r="15"/>' : ''))}<g class="u n"><path d="M0 -4V3.4M0 7.6V7.7"/></g><g class="o n"><path d="M0 -4V3.4M0 7.6V7.7"/></g></svg>`;
 const ARCH = `<svg viewBox="-9 -11 18 20"><path class="f" d="M-5.6 7V-1.4A5.6 5.6 0 0 1 5.6 -1.4V7Z"/>${two('<path d="M-5.6 7V-1.4A5.6 5.6 0 0 1 5.6 -1.4V7"/><path d="M-2.2 7V-0.4A2.2 2.2 0 0 1 2.2 -0.4V7"/>')}</svg>`;
 
 const _v = new THREE.Vector3(), _e = new THREE.Vector3(), el = (cls, inside) => { const e = document.createElement('div'); e.className = cls; e.innerHTML = inside; return e; };
@@ -91,10 +96,11 @@ const edge = {
 };
 
 export const WorldMarks = {
-  root: null, rows: [], signs: [], doors: [], told: new Map(), t: 0, turn: 0, k: 0,
+  root: null, rows: [], news: [], signs: [], doors: [], told: new Map(), t: 0, turn: 0, k: 0,
   make() {
     this.root = el('wmarks', ''); G.hud.root.prepend(this.root);
     for (let i = 0; i < MOST; i++) { const e = el('wmark', '<i></i><b></b><span></span>'); this.root.append(e); this.rows.push({ e, g: e.children[0], d: e.children[1], w: e.children[2], a: 0, on: '' }); }
+    for (let i = 0; i < NEW; i++) { const e = el('wmark new', '<i></i><span></span>'); this.root.append(e); this.news.push({ e, g: e.children[0], w: e.children[1], a: 0, id: '' }); }
     for (let i = 0; i < SIGNS; i++) { const e = el('wsign', `<i>${ARCH}</i><span></span>`); this.root.append(e); this.signs.push({ e, w: e.children[1], a: 0, id: '' }); }
   },
   /* whether anything is to be seen of either just now */
@@ -104,9 +110,9 @@ export const WorldMarks = {
   update(dt, list) {
     if (!this.root) { if (!G.started) return; this.make(); }
     const p = G.player, cam = G.camera, still = this.quiet(), Q = on('quests'), D = on('doors'); this.k = clamp(this.k + (still ? -dt / 0.25 : dt / 0.5), 0, 1); this.may = true; if (this.told.size > 60) this.told.clear();
-    if (!this.k) { set(this.root, 'opacity', '0'); edge.draw(null, dt); for (const r of this.rows) r.a = 0; for (const s of this.signs) s.a = 0; return; }
+    if (!this.k) { set(this.root, 'opacity', '0'); edge.draw(null, dt); for (const r of this.rows) r.a = 0; for (const r of this.news) r.a = 0; for (const s of this.signs) s.a = 0; return; }
     set(this.root, 'opacity', this.k.toFixed(2)); const W = innerWidth, H = innerHeight; let n = 0, ring = null, rd = 1e9; const at = [];
-    if (Q) for (const m of list || marks()) {
+    if (Q) for (const m of list = list || marks()) {
       if (n >= MOST) break; let x = m.x, z = m.z, y = m.y; const dx = p.pos.x - x, dz = p.pos.z - z, far = Math.hypot(dx, dz); let d = far, a = 1;
       if (m.on === 'area') { d = far - m.r; if (Math.abs(d) < rd) { rd = Math.abs(d); ring = m; } if (d < 3) continue; x += dx / far * m.r; z += dz / far * m.r; y = undefined; a = smooth(4, 14, d); }
       else if (at.some((q) => Math.hypot(q.x - x, q.z - z) < 1.5)) continue; else at.push({ x, z, door: m.on === 'door' });
@@ -114,12 +120,21 @@ export const WorldMarks = {
       _v.set(x, foot + up, z).project(cam); const r = this.rows[n++], sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5, seen = _v.z < 1 && sx > 0.015 && sx < 0.985 && sy > 0.02 && sy < 0.97; if (!seen) a = 0;
       if (sy < 0.09 && Math.abs(sx - 0.5) < 0.16) a *= 0.25;   /* (under the compass, which says the same) */
       if (a && this.hid(m.key, x, foot + (m.on === 'person' ? 1.6 : up) /* (their face, and not the roof they stand under) */, z)) a *= FAINT; r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : a; r.id = m.key; set(r.e, 'opacity', (r.a * (m.main ? 1 : 0.8)).toFixed(2)); if (!a && r.a < 0.02) continue;
-      if (r.on !== m.on) { r.on = m.on; r.g.innerHTML = glyph(m.on); } if (r.main !== m.main) { r.main = m.main; r.e.classList.toggle('main', m.main); }
+      if (r.on !== m.on || r.story !== !!m.story) { r.on = m.on; r.story = !!m.story; r.g.innerHTML = glyph(m.on, r.story); r.e.classList.toggle('story', r.story); } if (r.main !== m.main) { r.main = m.main; r.e.classList.toggle('main', m.main); }
       const size = (m.main ? 1 : 0.72) * (1 - 0.22 * smooth(8, 90, d)), look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; r.px = sx * W; r.py = sy * H; set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${size.toFixed(3)})`);
       txt(r.d, d > FAR ? Math.round(d > 100 ? Math.round(d / 10) * 10 : d) + ' m' : ''); txt(r.w, m.words); if (r.look !== look) { r.look = look; r.e.classList.toggle('look', look); }
     }
     for (; n < MOST; n++) { const r = this.rows[n]; r.a = 0; r.id = ''; set(r.e, 'opacity', '0'); }
     edge.draw(Q ? ring : null, dt);
+    /* who has work for you */
+    n = 0; if (Q) for (const m of offers(list)) {
+      const f = m.body, up = OVER.person * (f.scale || 1), x = f.pos.x, y = f.pos.y, z = f.pos.z; _v.set(x, y + up, z).project(cam); const r = this.news[n++], sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; let a = smooth(REACH, REACH - 6, m.far) * 0.92;
+      if (_v.z > 1 || sx < 0.015 || sx > 0.985 || sy < 0.02 || sy > 0.97) a = 0; if (sy < 0.09 && Math.abs(sx - 0.5) < 0.16) a *= 0.25; if (a && (this.hid(m.key, x, y + 1.6, z) || this.told.get(m.key).at < 0 /* (not looked for yet: nothing is shown before it is known to be in sight) */)) a = 0;
+      r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : 0; r.id = m.key; set(r.e, 'opacity', r.a < 0.02 ? '0' : r.a.toFixed(2)); if (r.a < 0.02) continue;
+      if (r.story !== m.story) { r.story = m.story; r.g.innerHTML = SEAL(m.story); r.e.classList.toggle('story', m.story); } const look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; r.px = sx * W; r.py = sy * H;
+      set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${(1.04 * (1 - 0.16 * smooth(6, REACH, m.far))).toFixed(3)})`); txt(r.w, m.words); if (r.look !== look) { r.look = look; r.e.classList.toggle('look', look); }
+    }
+    for (; n < NEW; n++) { const r = this.news[n]; r.a = 0; r.id = ''; set(r.e, 'opacity', '0'); }
     /* the doors, asked for four times a second and drawn each frame */
     this.t -= dt; if (this.t <= 0) { this.t = 0.25; if (D) { doorsNear(p.pos, this.doors); this.doors.sort((a, b) => Math.hypot(a.x - p.pos.x, a.z - p.pos.z) - Math.hypot(b.x - p.pos.x, b.z - p.pos.z)); } else this.doors.length = 0; }
     Anchors.draw(this.root, dt, D);
@@ -127,7 +142,7 @@ export const WorldMarks = {
     for (const o of this.doors) {
       if (n >= SIGNS) break; const d = Math.hypot(o.x - p.pos.x, o.z - p.pos.z); let a = smooth(NEAR, NEAR - 3, d); if (!a || (o.leaf && o.leaf.open > 0.4) || at.some((q) => q.door && Math.hypot(q.x - o.x, q.z - o.z) < 2.5)) continue;
       if (o.foot === undefined) o.foot = o.y ?? footOf({ x: o.x, z: o.z, zone: G.zone, on: 'door' }); const y = o.foot + 2.8; _v.set(o.x, y, o.z).project(cam); const sx = _v.x * 0.5 + 0.5, sy = 0.5 - _v.y * 0.5; if (_v.z > 1 || sx < 0.01 || sx > 0.99 || sy < 0.01 || sy > 0.98) continue;
-      if (this.hid('d:' + o.id, o.x + (p.pos.x - o.x) / (d || 1) * Math.min(0.8, d), o.foot + 1.7, o.z + (p.pos.z - o.z) / (d || 1) * Math.min(0.8, d) /* (just before the leaf: the sign itself is in the wall over it) */, _e.set(p.pos.x, p.pos.y + 1.6 * p.scale, p.pos.z)) /* (seen by you is enough: a pillar before the view alone hides no door) */) a = 0; if (this.rows.some((r) => r.a > 0.3 && Math.hypot(r.px - sx * W, r.py - sy * H) < 80)) a = 0; /* (never one over the other: the errand's own wins) */ const s = this.signs[n++]; s.a = s.id === o.id ? s.a + (a - s.a) * Math.min(1, dt * 7) : 0; s.id = o.id; set(s.e, 'opacity', (s.a * 0.92).toFixed(2)); set(s.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px)`);
+      if (this.hid('d:' + o.id, o.x + (p.pos.x - o.x) / (d || 1) * Math.min(0.8, d), o.foot + 1.7, o.z + (p.pos.z - o.z) / (d || 1) * Math.min(0.8, d) /* (just before the leaf: the sign itself is in the wall over it) */, _e.set(p.pos.x, p.pos.y + 1.6 * p.scale, p.pos.z)) /* (seen by you is enough: a pillar before the view alone hides no door) */) a = 0; if ([this.rows, this.news].some((L) => L.some((r) => r.a > 0.3 && Math.hypot(r.px - sx * W, r.py - sy * H) < 80))) a = 0; /* (never one over the other: the errand's own wins) */ const s = this.signs[n++]; s.a = s.id === o.id ? s.a + (a - s.a) * Math.min(1, dt * 7) : 0; s.id = o.id; set(s.e, 'opacity', (s.a * 0.92).toFixed(2)); set(s.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px)`);
       txt(s.w, o.words); const c = d < CLOSE; if (s.c !== c) { s.c = c; s.e.classList.toggle('close', c); }
     }
     for (; n < SIGNS; n++) { const s = this.signs[n]; s.a = 0; s.id = ''; set(s.e, 'opacity', '0'); }
