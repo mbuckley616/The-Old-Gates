@@ -171,7 +171,7 @@ export function marksOn(region) {
    in `ALONE`, and why. The `smoke` suite fails on a quest that is in neither and that no talk begins, and on a row whose line is gone or does not begin it. */
 export const GIVES = {
   edna: [['lesser_gate', 'ring']], hodge: [['post_is_late', 'go']], bartle: [['everyones_out', 'carry']], wat: [['till_theyre_back', 'ask']], sorcha: [['tag_nine', 'nine']],
-  orla: [['one_more_winter', 'first']], wen: [['one_more_winter', 'go', () => !(G.act && G.act.on) || !!S.w.flags.ship /* (only to one who can sail there: world/ironhaven-rooms-wen.js, `seaway`) */]],
+  orla: [['one_more_winter', 'first']], wen: [['one_more_winter', 'go', () => !(G.act && G.act.on) || !!S.w.flags.ship /* (only to one who can sail there: world/ironhaven-rooms-wen.js, `seaway`) */]], act_brynn: [['widows_fire', 'w_go']],
 };
 export const ALONE = {
   out_of_dark: 'begins as you wake', gate_under_lake: 'begins when Lord Caldric’s commission is done', one_tag: 'begins when the gate under the lake is done', caldric_order: 'begins by itself, and its errand stands over Captain Brynn',
