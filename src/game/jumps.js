@@ -72,6 +72,7 @@ import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 39
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { mapJumps } from './mapjumps.js';   /* the towns' maps (Session 3975) */
 import { waterJumps } from '../world/seawaters-jumps.js';   /* the five waters of the wide sea (Session 4173) */
+import { gardenJumps } from '../world/seagarden.js';   /* the night garden (Session 4190) */
 import { whaleJumps } from '../world/seawhales.js';   /* the whales' road (Session 4187) */
 import { squallJumps } from '../world/seasquall.js';   /* weather at sea that one can see coming (Session 4188) */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
@@ -1408,6 +1409,7 @@ export const JUMPS = {
   ...waterJumps({ seasoned }),   /* the five waters (Session 4173): written in world/seawaters-jumps.js */
   ...whaleJumps({ seasoned }),   /* the whales' road (Session 4187): written in world/seawhales.js */
   ...squallJumps({ seasoned }),   /* a squall (Session 4188): written in world/seasquall.js */
+  ...gardenJumps({ seasoned }),   /* the night garden (Session 4190): written in world/seagarden.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
