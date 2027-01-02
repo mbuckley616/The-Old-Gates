@@ -28,7 +28,7 @@ function bounds(g) {
   });
   return b;
 }
-const m2 = (v) => (v < 0.995 ? (Math.round(v * 100) / 100).toFixed(2) : (Math.round(v * 10) / 10).toFixed(1));
+const m2 = (v) => (v < 0.005 ? 'flat' : v < 0.995 ? (Math.round(v * 100) / 100).toFixed(2) : (Math.round(v * 10) / 10).toFixed(1));
 
 /* what one meets of it: nothing, a body that stops one, a floor that holds one */
 function touch(z) { const box = z.n > 0, fl = z.floors.length > 0; return box ? (fl ? 'solid, stood on' : 'solid') : fl ? 'stood on' : 'no'; }
@@ -44,7 +44,7 @@ function one(kit, p) {
 
 function shoot(r, t) {
   const R = G.renderer, { g, b, y0, o, back } = r, s = light(), big = Math.max(...r.size) > 0.62, f = big ? man() : cube(), side = back ? -1 : 1, mid = b.getCenter(new T.Vector3());
-  s.add(g); const fx = back ? b.max.x + (big ? 0.45 : 0.12) : b.min.x - (big ? 0.45 : 0.12), fz = o.wall ? b.min.z + (big ? 0.3 : 0.08) : big ? Math.min(mid.z + side * 0.3, b.max.z) : mid.z;
+  s.add(g); const fx = back ? b.max.x + (big ? 0.45 : 0.12) : b.min.x - (big ? 0.45 : 0.12), fz = o.wall ? b.min.z + (big ? 0.3 : 0.08) : r.size[1] > 1.2 && !o.hang ? (back ? b.min.z : b.max.z) : big ? Math.min(mid.z + side * 0.3, b.max.z) : mid.z;
   const fy = !big && b.min.y > y0 + 0.3 ? b.min.y : y0; f.position.set(fx, fy, fz); s.add(f);
   const all = b.clone(); all.expandByPoint(new T.Vector3(fx - (big ? 0.2 : 0.05), fy, fz)); all.expandByPoint(new T.Vector3(fx + (big ? 0.2 : 0.05), fy + (big ? MAN : CUBE), fz));
   const span = all.getSize(new T.Vector3()).length(), c = all.getCenter(new T.Vector3());

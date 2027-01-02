@@ -17,6 +17,8 @@ import { Kit, W } from '/src/world/ironhaven-rooms-kit.js';
 import { Joiner } from '/src/world/ironhaven-rooms-joinery.js';
 import { Port as Coast, C as CC } from '/src/world/coast-rooms-kit.js';
 import { Port as Clare, P as PC } from '/src/world/coast-rooms-port-kit.js';
+import * as Lane from '/src/world/coast-rooms-lane.js';
+import * as Home from '/src/world/coast-rooms-port-home.js';
 import { Berth, N } from '/src/world/mark-rooms-kit.js';
 import { Fit, C as FC } from '/src/world/ironhaven-rooms-square-kit.js';
 import * as Gardens from '/src/world/coast-gardens-kit.js';
@@ -103,7 +105,7 @@ export const KITS = [
       ['sword', 'A sword against a wall, point down', (K) => K.sword(0, 1.6, 0.04), { wall: 1, hang: 1 }],
       ['shield', 'A round shield on a wall', (K) => K.shield(0, 1.5, 0.05, 0.36), { wall: 1, hang: 1 }],
       ['spear', 'A spear or other long arm leant on a wall, `kind` its head', (K) => { for (let i = 0; i < 3; i++) K.spear(i * 0.25, 0.3, 0.04, 2.35, i); }, { wall: 1, one: (K) => K.spear(0, 0.3, 0.04) }],
-      ['sconce', 'A lit torch or brass bracket on a wall', (K) => K.sconce(0, 1.7, 0), { wall: 1, hang: 1 }],
+      ['sconce', 'A candle on a brass bracket, its plate to the wall (−z), lit', (K) => K.sconce(0, 1.7, 0), { wall: 1, hang: 1 }],
       ['drape', 'A curtain gathered on a rail', (K) => K.drape(-0.6, 0.6, 2.1, 1.9, 0.05, IN.crimson), { wall: 1, hang: 1 }],
       ['hung', 'Cloth folded over a line', (K) => K.hung([-0.5, 1.7, 0], [0.5, 1.7, 0], 0.7, 0x8d8268), { hang: 1 }],
       ['heap', 'Cloth let fall in a mound: a rumpled bed, a dropped cloak', (K) => K.heap(0, 0, 0, 0.5, 0.35, 0.18, IN.blue)],
@@ -118,8 +120,7 @@ export const KITS = [
       ['head', 'The arched head of an opening `wall` left square (drawn here in its wall)', (K) => { K.ink(IN.stone, SURF.stone).wall(-1.3, 1.3, 0, 2.9, 0, 1, [[-0.7, 0.7, 0, 2.3]]); K.ink(IN.stone, SURF.stone).head(0, 0.7, 1.6, 2.3, 0, 1, 0.5, { ring: 0.16 }); }],
       ['groin', 'A groined vault over a square, with ribs', (K) => K.groin(-1.5, 1.5, -1.5, 1.5, 1.6, 1.1), { up: -0.1, hang: 1 }],
       ['arcRib', 'One rib of a vault', (K) => K.ink(IN.dress, SURF.slab).arcRib([-1.3, 0], [1.3, 0], 1.4, 1), { hang: 1 }],
-      ['deck', 'An upper floor’s slab, stood on, its underside a ceiling', (K) => K.ink(IN.oak).deck(-1.2, 1.2, -0.9, 0.9, 2.5), { hang: 1, up: 0.1 }],
-    ], left: [['sub round whole shellOf', 'the pen: a frame within a frame, solid all round'], ['SURF W roll', 'its surfaces and colours, and a seeded roll']] },
+    ], left: [['sub round whole shellOf', 'the pen: a frame within a frame, solid all round'], ['deck', 'an upper floor as it is stood on, not drawn: lay `boards` on it'], ['SURF W roll', 'its surfaces and colours, and a seeded roll']] },
 
   { id: 'coast-rooms', file: 'coast-rooms-kit.js', cls: 'Port', over: 'joinery', title: 'Rooms of the capital (Gilded Coast)', what: 'The two sheets before in driftwood, paint and tile, and what lies about in a warm port. Its light is laid on by `K.lamp`.',
     begin: 'const K = new Port(zone, h, seed, \'sun\');   // h: the house’s sheet. Ends: return K.close(g, \'coast-inn\', {});',
@@ -145,7 +146,7 @@ export const KITS = [
       ['wash', 'A line of washing or of flags', (K) => K.wash([-1.2, 2, 0], [1.2, 2, 0], [0xd8ccb0, 0x4d7180, 0xd3a98a, 0xd8ccb0]), { hang: 1 }],
       ['lantern', 'The hanging lantern; its chain stops at the ceiling over it', (K) => K.lantern(0, 1.9, 0, 0.5), { hang: 1 }],
       ['louvre', 'A louvred shutter in a wall’s plane', (K) => K.louvre(-0.35, 0.35, 0.9, 2.1, 0), { hang: 1 }],
-      ['ajar', 'A shutter leaf folded back in a window’s side', (K) => K.ajar(0, 0.9, 2.1, 0.45, 0.3, 1), { hang: 1, yaw: -0.9 }],
+      ['ajar', 'A shutter leaf folded back in a window’s side', (K) => K.ajar(0, 0.9, 2.1, 0.45, 0.3, 1), { hang: 1, yaw: 1 }],
       ['hatch', 'A warehouse hatch, its doors open and a bar to lean on', (K) => K.hatch({ u: 0, w: 1.3, sill: 0, head: 2.1, y0: 0, y1: 2.1 }, 0.35), { yaw: 0.2 }],
       ['leafDoor', 'The street door from inside: two painted leaves, shut', (K) => K.leafDoor({ u: 0, w: 1.4, head: 2.2, sill: 0 })],
       ['pavers', 'A floor of square clay tiles', (K) => K.pavers(-1, 1, -0.8, 0.8), { up: 0.7 }],
@@ -166,7 +167,7 @@ export const KITS = [
       ['rope', 'Rope through a line of points', (K) => K.rope([[-0.8, 0.04, 0], [-0.3, 0.04, 0.2], [0.2, 0.04, -0.1], [0.8, 0.04, 0.1]])],
       ['hang', 'A rope slung between two points', (K) => K.hang([-0.9, 2, 0], [0.9, 2, 0], 0.4), { hang: 1 }],
       ['pegs', 'A rail of pegs on a wall; `full(i)` hangs a thing on one', (K) => K.pegs(-0.8, 0.8, 1.6, 0.3, () => {}), { wall: 1, hang: 1 }],
-      ['worn', 'The pale worn middle of a bench’s top, laid over a bench', (K) => { K.bench(0, 0, 0.8); K.worn(0, 0, 0.6, 0.14, 0.465); }, { up: 0.6 }],
+      ['worn', 'The pale worn middle of a bench’s top, laid over a bench', (K) => { K.bench(0, 0, 0.8); K.worn(0, 0, 0.6, 0.14, 0.465); }, { up: 0.6, one: (K) => K.worn(0, 0, 0.6, 0.14, 0.465) }],
       ['way', 'The way out: a door of tarred boards, its bar, a step and a mat', (K) => K.way(0), { wall: 1 }],
       ['shutter', 'What stands in a window: ‘open’ panes, ‘shut’ shutters, or ‘board’ed up', (K) => { ['open', 'shut', 'board'].forEach((h, i) => K.shutter([i * 1.1 - 0.4, i * 1.1 + 0.4, 1, 2, h], 0.3)); }, { hang: 1, yaw: 0.25, one: (K) => K.shutter([-0.4, 0.4, 1, 2, 'open'], 0.3) }],
       ['damp', 'The wet and the salt rising in a plaster wall', (K) => K.damp(-1.5, 1.5, 0, 1.1), { wall: 1, yaw: 0.2 }],
@@ -176,15 +177,34 @@ export const KITS = [
       ['flags', 'A floor of stone flags', (K) => K.flags(-1, 1, -0.8, 0.8, 0), { up: 0.7 }],
       ['over', 'The underside of the floor above: boards on joists', (K) => K.over(-1.3, 1.3, -1, 1, 2.6), { hang: 1, up: -0.25 }],
       ['rafters', 'A pitched roof from within', (K) => K.rafters(1.8, -1.5, 1.5, 1.6, 3), { hang: 1, up: -0.1 }],
-      ['tread', 'One step out of a wall', (K) => { K.ink(PC.grey); K.tread(-0.5, 0.5, -0.15, 0.15, 0.5, 0.08); }, { hang: 1 }],
       ['flight', 'The joinery’s stair, here come at from below', (K) => K.flight(-0.5, 0.5, 1.2, -1.2, 0, 2.1, 11), { yaw: 0.9 }],
-    ], left: [['pt on pools glow chest spot loose side sunny dirIn well part inside room', 'the frame, the light and the row of a room'], ['lamp', 'the kit’s `lantern`, and the light it gives'], ['strand', 'one thin line'], ['water', 'the sea under a floor, one mesh that moves'], ['P SURF Mesher W G DAY v3 w3 say', 'colours, and what the rooms share']] },
+    ], left: [['pt on pools glow chest spot loose side sunny dirIn well part inside room', 'the frame, the light and the row of a room'], ['lamp', 'the kit’s `lantern`, and the light it gives'], ['strand', 'one thin line'], ['tread', 'a `deck` that is one low step: not drawn'], ['water', 'the sea under a floor, one mesh that moves'], ['P SURF Mesher W G DAY v3 w3 say', 'colours, and what the rooms share']] },
+
+  { id: 'lane', file: 'coast-rooms-lane.js', title: 'Shared by the old town’s rooms (Gilded Coast)', what: 'Not a kit: pieces one room made and its neighbours borrow. It has the plain bed.',
+    begin: 'cot(K, x, z, { ink });   // functions; K is the capital’s `Port`',
+    make: (zone) => { const K = new Coast(zone, { yaw: 0, sy: [0], E: 9 }, 5, 'sun'); return K.home(); }, finish: (K, g) => one(K, g), pieces: [
+      ['cot', 'A plain bed made up with a blanket, its head to −z; wide enough for two with `hw: 0.7, n: 2`', (K) => Lane.cot(K, 0, 0), { yaw: 0.8 }],
+      ['cot, legs: false', 'The same as a box of boards: a bunk, or a pallet on the floor', (K) => Lane.cot(K, 0, 0, { legs: false, top: 0.3 }), { yaw: 0.8 }],
+      ['cat', 'A cat asleep', (K) => Lane.cat(K, 0, 0, 0)],
+      ['scallop', 'A scallop shell, on a thread or a wall', (K) => Lane.scallop(K, 0, 0.1, 0)],
+      ['rafters', 'A pitched roof from under, with its gables', (K) => Lane.rafters(K, { ridge: 'z', w: 5, d: 5, E: 2.4, top: 4.6 }, 2.5, 2.5), { hang: 1, up: -0.1 }],
+    ], left: [['sideDoor sideLeaf outdoors', 'a second door in a house of the street, in and out'], ['pitch disc roll', 'sums, and a round face']] },
+
+  { id: 'portclare-shared', file: 'coast-rooms-port-home.js', title: 'Shared by Portclare’s rooms (Gilded Coast)', what: 'Not a kit either: what Portclare’s houses, shops and inn borrow from one another.',
+    begin: 'counter(K, -2.2, 1.3, -1.1);   // functions; K is Portclare’s `Port`',
+    make: (zone) => new Clare(zone, 5, 0), finish: (K, g) => { one(K, g); if (K.S) g.add(K.S.mesh('shell')); }, pieces: [
+      ['cot', 'A bed of grey planks with a straw tick and a blanket', (K) => Home.cot(K, 0, 0, 0, 0), { yaw: 0.8 }],
+      ['counter', 'A shop’s counter with a plank top', (K) => Home.counter(K, -1, 1, 0)],
+      ['sheeted', 'A thing under a dust sheet; `seat` if it is a chair', (K) => Home.sheeted(K, 0, 0, 0, 0.6, 0.4, 0.8)],
+      ['hearth', 'A hearth on a wall with a pot over it, burning small', (K) => { K.side = () => K; Home.hearth(K, 'n', 0, 0); }, { wall: 1 }],
+      ['house', 'The whole inside of a small house: walls, two floors, a roof and its stair', (K) => Home.house(K, { X: 3, Z: 3.5, h: 2.7, eave: 4.2, ridge: 6 }), { up: 0.2 }],
+    ], left: [['locked pick twoWays', 'a locked street door, and a second way out by the roof']] },
 
   { id: 'mark-rooms', file: 'mark-rooms-kit.js', cls: 'Berth', over: 'coast-rooms', title: 'Rooms of the Mark', what: 'Everything of the capital’s rooms in tarred ship’s timber, and furs, fires, and what raiders brought home.',
     begin: 'const K = new Berth(zone, seed, yaw);   … return K.close(g, \'mark-inn\', {});',
     make: (zone) => { const K = new Berth(zone, 5, 0); return K.at(0, 0, 0); }, finish: (K, g) => { one(K, g); for (const k of ['S', 'V']) { const m = K[k].mesh(k); if (m.geometry.attributes.position.count) g.add(m); } }, pieces: [
       ['bunk', 'A bed built into a wall, one or more over another, with a curtain', (K) => K.bunk(0, 0, 0, { tiers: 2 })],
-      ['bunk, one bed', 'The same as a single bed: the only bed in any kit', (K) => K.bunk(0, 0, 0, { cloth: [] })],
+      ['bunk, one bed', 'The same as a single bed, boxed in. The plain bed on four legs is `cot`, two sheets up', (K) => K.bunk(0, 0, 0, { cloth: [] })],
       ['skin', 'A fur thrown down: bear, elk, or sheep (`fleece`)', (K) => K.skin(0, 0, 0, 0), { up: 0.6 }],
       ['tubseat', 'A seat cut from a cask, with a fur', (K) => K.tubseat(0, 0, 0)],
       ['vertebra', 'A whale’s bone to sit on', (K) => K.vertebra(0, 0)],
@@ -192,7 +212,7 @@ export const KITS = [
       ['fire', 'An open hearth in the middle of a floor, lit', (K) => K.fire(0, 0)],
       ['stove', 'A stove made of an iron buoy, its pipe up to `top`', (K) => K.stove(0, 0, 2.8)],
       ['cauldron', 'An iron pot on three chains from `top`', (K) => K.cauldron(0, 0.7, 0, 0.32, 2), { hang: 1 }],
-      ['lantern', 'The hanging lantern, its chain up to `top`', (K) => K.lantern(0, 1.9, 0, 2.5), { hang: 1 }],
+      ['lantern', 'The hanging lantern, as the capital’s', (K) => K.lantern(0, 1.9, 0, 0.5), { hang: 1 }],
       ['crystal', 'A chandelier from a palace', (K) => K.crystal(0, 2.1, 0, 0.5, 2.8), { hang: 1 }],
       ['bell', 'A hung bell with its rope', (K) => K.bell(0, 1.5, 0, 0.3, 2.5), { hang: 1 }],
       ['lady', 'A marble statue wearing coats and a hat', (K) => K.lady(0, 0, 0)],
@@ -281,7 +301,7 @@ export const KITS = [
       ['drum', 'The round wall itself, in flat faces, with its windows', (R) => Mages.drum(R, { r: 3, n: 16, top: 3.4, wins: () => [], ink: [Mages.HUE.white, SURF.stone, 0.03], trim: [Mages.HUE.light, SURF.plain, 0.03] }), { up: 0.7 }],
       ['hoop', 'A hoop in any plane, as on a great instrument', (R) => R.ink(Mages.HUE.brass).hoop([0, 1.2, 0], 0.9, 0.04, [1, 0, 0], [0, 1, 0]), { hang: 1 }],
       ['ball', 'A smooth ball', (R) => R.ink(Mages.HUE.sea).ball(0, 0.4, 0, 0.4)],
-      ['turn', 'Anything turned on a lathe, by its outline', (R) => R.turn(0, 0, 0, [[0.3, 0], [0.3, 0.1], [0.08, 0.25], [0.1, 0.7], [0.35, 0.9], [0, 0.92]])],
+      ['turn', 'Anything turned on a lathe, by its outline', (R) => R.ink(Mages.HUE.white, SURF.plain).turn(0, 0, 0, [[0.3, 0], [0.3, 0.1], [0.08, 0.25], [0.1, 0.7], [0.35, 0.9], [0, 0.92]])],
     ], left: [['ink ring skirt tube plate block plates blocks', 'the pen: rings, and what is solid by its angles'], ['metal seaGlass SEEN mirror still', 'surfaces: brass that shines, a window on the sea, still water'], ['domeAt domeProf P TAU HUE lerp yawOf G', 'sums and colours']] },
 
   { id: 'church', file: 'coast-church-kit.js', over: 'mages', title: 'The great church (Gilded Coast)', what: 'White stone, pointed arches and stained glass, drawn with the round rooms’ pen.',
@@ -371,7 +391,7 @@ export const KITS = [
   /* ================================ the Mark ================================ */
   { id: 'mark-houses', file: 'mark-kit.js', title: 'Houses of the Mark', what: 'Timber halls on stone feet under snow, nine kinds, and the walls of the terraces. All are shells.',
     call: 'D.house({ kind: \'$\', x, z, y, yaw, id, seed, width, tall })', begin: 'const D = begin(g, zone, { id });   D.house({ kind: \'hall\', x, z, yaw });   … return yield* D.done();', ...mark,
-    pieces: [['hall', 'a long hall, gable to the front'], ['house', 'stone below, logs or planks above'], ['tall', 'the same with two storeys over the stone'], ['store', 'a storehouse on stone posts'], ['inn', 'a long inn with a gallery to stand on'], ['smithy', 'a smithy with an open front and a forge that burns'], ['shed', 'a small dark shed'], ['hull', 'an old ship turned over on stone walls'], ['tower', 'a round watch tower']].map(([kind, what]) => [`house, ${kind}`, `kind ‘${kind}’: ${what}`, lodge({ kind, ...(kind === 'tower' ? { width: 9, tall: 18 } : {}) }), { under: 0.3 }]),
+    pieces: [['hall', 'a long hall, its door in the long side'], ['house', 'stone below, logs or planks above'], ['tall', 'the same with two storeys over the stone'], ['store', 'a storehouse on stone posts'], ['inn', 'a long inn with a gallery to stand on'], ['smithy', 'a smithy with an open front and a forge that burns'], ['shed', 'a small dark shed'], ['hull', 'an old ship turned over on stone walls'], ['tower', 'a round watch tower']].map(([kind, what]) => [`house, ${kind}`, `kind ‘${kind}’: ${what}`, lodge({ kind, ...(kind === 'tower' ? { width: 9, tall: 18 } : {}) }), { under: 0.3 }]),
     left: [['begin', 'the start of it all. `D.house`, `D.thing` (next sheet), and the city’s own `D.row`, `D.terrace`, `D.wall` and `D.stair`, which are laid by its plan'], ['KIT', 'its links']] },
 
   { id: 'mark-things', file: 'mark-kit-things.js', title: 'Things before the Mark’s doors', what: 'What stands outside a northern house. Each sets its back to the place you name.',
@@ -415,10 +435,10 @@ export const KITS = [
   /* ================================ the sea ================================ */
   { id: 'ships', file: 'fogship-kit.js', title: 'Ships and wrecks (the sea)', what: 'Old hulls for the fog, and the spars every sea place borrows.',
     begin: 'spar(M, a, b, r0, r1);   // on any Mesher', ...plain, pieces: [
-      ['hulk', 'A whole old ship, or a broken part of one, by its numbers (`fogships.js` has eight)', (M, zone) => { const Q = []; Ship.hulk(M, { body: { box: (...a) => zone.box(...a), floor: (...a) => zone.floor(...a), floors: Q, solids: Q, items: Q } }, { id: 'sheet', L: 20, B: 7, fore: [2.6, 0.62], aft: [3.4, 0.6], decks: [[-1, 0.34, 1.9], [0.34, 1, 3.75]], rail: 0.75, curl: [1.5, 0.5, 4], keel: 1.8, lap: true, n: 8, weed: 0.75, ink: { hull: 0x7d776a, dark: 0x5d574c, wet: 0x343a2c, band: 0x6c665a, deck: 0x8a8272, cap: 0x55503f } }); }, { under: 2, yaw: 0.9 }],
+      ['hulk', 'A whole old ship, or a broken part of one, by its numbers (`fogships.js` has eight)', (M, zone) => { const Q = []; Ship.hulk(M, { body: { box: (...a) => zone.box(...a), floor: (...a) => zone.floor(...a), prism: (...a) => zone.prism(...a), circle: (...a) => zone.circle(...a), floors: Q, solids: Q, items: Q } }, { id: 'sheet', L: 20, B: 7, fore: [2.6, 0.62], aft: [3.4, 0.6], decks: [[-1, 0.34, 1.9], [0.34, 1, 3.75]], rail: 0.75, curl: [1.5, 0.5, 4], keel: 1.8, lap: true, n: 8, weed: 0.75, ink: { hull: 0x7d776a, dark: 0x5d574c, wet: 0x343a2c, band: 0x6c665a, deck: 0x8a8272, cap: 0x55503f } }); }, { under: 2, yaw: 0.9 }],
       ['spar', 'A round spar, thinner at one end', (M) => Ship.spar(M.ink(0x6b5a44, SURF.wood), [-1.4, 0.15, 0], [1.4, 0.5, 0], 0.13, 0.07)],
       ['beam', 'A squared timber', (M) => Ship.beam(M.ink(0x6b5a44, SURF.wood), [-0.9, 0.1, 0], [0.9, 1, 0], 0.16, 0.2)],
       ['splinter', 'The broken end of a mast', (M) => Ship.splinter(M.ink(0x8a7656, SURF.wood), [0, 0.05, 0], 0.25, 0.6, rng('sheet:splinter'))],
-      ['lantern', 'A ship’s lantern, lit', (M) => Ship.lantern(M, 0, 1.6, 0), { hang: 1 }],
+      ['lantern', 'A ship’s lantern. Its light is the place’s to add', (M) => Ship.lantern(M, 0, 1.6, 0), { hang: 1 }],
     ], left: [['OLD NEW WEED', 'its colours']] },
 ];

@@ -31,10 +31,10 @@ const NO_SHEET = {
 };
 
 const files = fs.readdirSync(WORLD).filter((f) => f.endsWith('.js')), text = Object.fromEntries(files.map((f) => [f, fs.readFileSync(path.join(WORLD, f), 'utf8')]));
-const isKit = (f) => /kit.*\.js$/.test(f) && f !== 'coast-rooms-palace-kitchen.js' || f === 'ironhaven-rooms-joinery.js';
+const isKit = (f) => /kit.*\.js$/.test(f) && f !== 'coast-rooms-palace-kitchen.js' || ['ironhaven-rooms-joinery.js', 'coast-rooms-lane.js', 'coast-rooms-port-home.js'].includes(f);   // (the last two are rooms’ files that lend)
 const region = (f) => (/^coast/.test(f) ? 'Coast' : /^(ironhaven|embers)/.test(f) ? 'Ironhaven' : /^mark/.test(f) ? 'Mark' : /^(sea|fog|ship|hull|wreck|boarding|sinking|deckway|crew)/.test(f) ? 'sea' : 'vale');
 const imports = (f) => [...text[f].matchAll(/(?:from|import\()\s*'\.\/([\w.-]+)'/g)].map((m) => m[1]).filter((g) => text[g]);
-const bare = Object.fromEntries(files.map((f) => [f, text[f].replace(/\/\*[\s\S]*?\*\//g, ' ')])), by = Object.fromEntries(files.map((f) => [f, imports(f)]));
+const bare = Object.fromEntries(files.map((f) => [f, text[f].replace(/\/\*[\s\S]*?\*\//g, ' ').replace(/^import [^;]*;/gm, '').replace(/^\s*\/\/.*$/gm, '')])), by = Object.fromEntries(files.map((f) => [f, imports(f)]));
 
 const t0 = Date.now(), game = await open({ width: 640, height: 480 }); let failed = [];
 try {
@@ -45,11 +45,11 @@ try {
   const kits = await game.page.evaluate(async () => {
     const sig = (f) => { const s = Function.prototype.toString.call(f); let i = s.indexOf('('), n = 0, j = i; for (; j < s.length; j++) { if ('([{'.includes(s[j])) n++; else if (')]}'.includes(s[j]) && --n === 0) break; } return /^(async\s*)?[\w$]+\s*=>/.test(s) ? '(' + s.split('=>')[0].trim() + ')' : s.slice(i, j + 1).replace(/\s*\/\*.*?\*\//g, ''); };
     const out = []; for (const k of window.kitList()) {
-      const M = await import('/src/world/' + k.file), names = {}, calls = {};
+      const M = await import('/src/world/' + k.file), names = {}, calls = {}, own = {};
       for (const n of Object.keys(M)) if (n !== k.cls) { names[n] = 1; if (typeof M[n] === 'function' && !/^class/.test(M[n].toString())) calls[n] = sig(M[n]); }
       if (M.THINGS) { delete names.THINGS; for (const n in M.THINGS) { const as = k.cls || k.id !== 'farms' ? n : 'THINGS.' + n; names[as] = 1; calls[as] = sig(M.THINGS[n]); } }
-      if (k.cls) { const P = M[k.cls].prototype; for (const n of Object.getOwnPropertyNames(P)) if (n !== 'constructor') { names[n] = 1; const d = Object.getOwnPropertyDescriptor(P, n); if (typeof d.value === 'function') calls[n] = sig(d.value); } for (let Q = Object.getPrototypeOf(P); Q && Q !== Object.prototype; Q = Object.getPrototypeOf(Q)) for (const n of Object.getOwnPropertyNames(Q)) { const d = Object.getOwnPropertyDescriptor(Q, n); if (!calls[n] && typeof d.value === 'function' && n !== 'constructor') calls[n] = sig(d.value); } }
-      out.push({ ...k, names: Object.keys(names), calls });
+      if (k.cls) { const P = M[k.cls].prototype; for (const n of Object.getOwnPropertyNames(P)) if (n !== 'constructor') { names[n] = own[n] = 1; const d = Object.getOwnPropertyDescriptor(P, n); if (typeof d.value === 'function') calls[n] = sig(d.value); } for (let Q = Object.getPrototypeOf(P); Q && Q !== Object.prototype; Q = Object.getPrototypeOf(Q)) for (const n of Object.getOwnPropertyNames(Q)) { const d = Object.getOwnPropertyDescriptor(Q, n); if (!calls[n] && typeof d.value === 'function' && n !== 'constructor') { calls[n] = sig(d.value); own[n] = 1; } } }
+      out.push({ ...k, names: Object.keys(names), calls, methods: own });
     } return out;
   });
   const base = (n) => n.split(/[ ,]/)[0];
@@ -59,13 +59,13 @@ try {
   // who uses it: the files that reach the kit (or a kit that adds to it, unless that one has its own), by region
   const reach = (k, name) => {
     const own = files.filter((f) => !isKit(f) && by[f].includes(k.file)), set = new Set(own);
-    if (k.cls) { for (const f of own) for (const g of by[f]) if (!isKit(g) && region(g) === region(f) && !/^(kit|roomkit)/.test(g)) set.add(g); for (const d of kits) if (d.over === k.id && !(d.cls && d.names.includes(name))) for (const f of reach(d, name)) set.add(f); } else for (const f of files) if (f !== k.file && by[f].includes(k.file)) set.add(f);
+    if (k.methods[name]) { for (const f of own) for (const g of by[f]) if (!isKit(g) && region(g) === region(f) && !/^(kit|roomkit)/.test(g)) set.add(g); for (const d of kits) if (d.over === k.id && !(d.cls && d.names.includes(name))) for (const f of reach(d, name)) set.add(f); } else for (const f of files) if (f !== k.file && by[f].includes(k.file)) set.add(f);
     return set;
   };
   const users = (k, piece) => {
-    const n = base(piece), word = n.replace('THINGS.', ''), of = (piece.match(/^house, (\w+)/) || [])[1], re = k.id === 'mark-things' ? new RegExp(`['"]${word}['"]`) : of ? new RegExp(`['"]${of}['"]`) : new RegExp(k.cls ? `\\.${word}\\(` : `\\b${word}\\(`);
+    const n = base(piece), word = n.replace('THINGS.', ''), of = (piece.match(/^house, (\w+)/) || [])[1], re = k.id === 'mark-things' ? new RegExp(`['"]${word}['"]`) : of ? new RegExp(`['"]${of}['"]`) : new RegExp(k.methods[n] ? `\\.${word}\\(` : n !== word ? `\\b${word}\\b` : `(?<![.\\w'-])${word}\\b(?![:'])`);
     const where = k.id === 'mark-things' ? files.filter((f) => /^mark-/.test(f) && f !== k.file) : reach(k, n), count = {}; for (const f of where) if (re.test(bare[f])) count[region(f)] = (count[region(f)] || 0) + 1;
-    return Object.entries(count).sort((a, b) => b[1] - a[1]).map(([r, c]) => `${r} ${c}`).join(', ') || 'nobody';
+    return Object.entries(count).sort((a, b) => b[1] - a[1]).map(([r, c]) => `${r} ${c}`).join(', ') || ((bare[k.file].match(new RegExp(`\\b${word}\\(`, 'g')) || []).length > 1 ? 'only inside its own kit' : 'nobody yet');
   };
 
   if (!check) {
