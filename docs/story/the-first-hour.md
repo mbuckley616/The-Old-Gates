@@ -30,7 +30,7 @@ Only the lines that matter; the rest is on the tab.
 | Edna, the ring fort | “Somebody ought to look, and it isn’t going to be these knees.” | “I want to know what’s at the bottom, and my knees won’t do a stair. I’ll give you eighty gold to go and look.” |
 | Edna, the small gate | “If Corwin sends you to Ironhaven, the small door is beside the road. Go in.” | “Has anyone been at the marks I drew? … If they’re still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Please go there before you go on to Ironhaven.” |
 | Edna, when you come back from it | she knows before you speak | she asks, and you tell her |
-| Brother Oswin | the north door, and a blessing | who he prays to, the Weaver, the empty seventh shrine, what his church believes, how he became a priest |
+| Brother Oswin | the north door, and a blessing | who he prays to, the Weaver, the empty seventh shrine, what his church believes, what happens when we die (“only ever lent to you”: his C, 2 January), how he became a priest |
 
 ## The replies that were missing
 | You say | They say |
