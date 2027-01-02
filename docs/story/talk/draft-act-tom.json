@@ -1,0 +1,452 @@
+{
+ "name": "Tom, the farmer",
+ "title": "Draft, 1 Jan. A wolf is eating his sheep. He wants one night’s sleep. He now asks you to bring him its skin, so you both know what you have brought.",
+ "kind": "draft",
+ "order": 201,
+ "build": "",
+ "at": "2027-01-02T01:00:00.000Z",
+ "src": "docs/story/talk/draft-act-tom.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "ask"
+  },
+  {
+   "when": "You said no, or left",
+   "to": "again"
+  },
+  {
+   "when": "You have the errand, and the wolf is alive",
+   "to": "wait"
+  },
+  {
+   "when": "The wolf is dead",
+   "to": "done"
+  },
+  {
+   "when": "He has paid you",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "ask": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Can I ask you something? I’m Tom. I’ve got the farm on the east side.\n\nWolves have had four of my ewes this month. They come over the river, out of the Greywood. There’s an old one leads them, grey as a stone wall and half as big again as the others. I sit up every night with a lantern, and he takes one anyway.\n\nI’ll give forty gold to whoever kills him. I know it isn’t much."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll deal with the wolf.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "What happens if nobody kills him?",
+     "to": "ruin",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Have you tried it yourself?",
+     "to": "hayfork",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is it only the wolves?",
+     "to": "wheat",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Edna says your sheep won’t graze by the ring fort.",
+     "to": "sheep",
+     "when": "Edna has sent you to the ring fort",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "again": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The old wolf’s still out there, and I’ve still got forty gold for whoever kills him. I was up all night again."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll deal with the wolf.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "What happens if nobody kills him?",
+     "to": "ruin",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Have you tried it yourself?",
+     "to": "hayfork",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Is it only the wolves?",
+     "to": "wheat",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Edna says your sheep won’t graze by the ring fort.",
+     "to": "sheep",
+     "when": "Edna has sent you to the ring fort",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ruin": {
+   "say": [
+    {
+     "when": "New",
+     "text": "He takes one a week. I’ve worked it out. By spring I won’t have a farm. I’ll have a field."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll deal with the wolf.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hayfork": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Once. I took a hayfork. He sat down and waited for me.\n\nSo I came home."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll deal with the wolf.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wheat": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "No. The wheat by the crypt’s coming up grey. In the ear. It mills fine and bakes like ash. I showed Barnaby and he asked what I wanted for it.\n\nBut I can’t pay anybody to fight wheat."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll deal with the wolf.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "sheep": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "They get as far as the bank and stop. Dog too. So I stopped taking them. Edna’s the first who’s asked."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "go": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You will? Thank you.\n\nGo over the bridge and north along the road. When the great door fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him. Then I might sleep."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wait": {
+   "say": [
+    {
+     "when": "New · you took the errand from his notice, and have not met him",
+     "text": "You’re the one who’s going after the wolf? I’m Tom, I wrote the notice. Thank you. He’s the old one, half as big again as the others.\n\nGo over the bridge and north along the road. When the great door fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him."
+    },
+    {
+     "when": "Changed · any other time",
+     "text": "He was out there again last night.\n\nGo over the bridge and north along the road. When the great door fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Edna says your sheep won’t graze by the ring fort.",
+     "to": "sheep",
+     "when": "Edna has sent you to the ring fort",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "done": {
+   "say": [
+    {
+     "when": "New · he gave you the errand, or you took it from his notice",
+     "text": "You’ve been up in the Greywood. Did you find the old wolf?"
+    },
+    {
+     "when": "New · you killed the wolf before you ever met him",
+     "text": "Have you come down from the Greywood? I’m Tom. I’ve got the farm on the east side.\n\nYou didn’t see an old grey wolf up there, half as big again as the others? He’s had four of my ewes this month. There’s forty gold for whoever kills him."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "He’s dead. This is his skin.",
+     "to": "skin",
+     "when": "you have a wolf’s skin in your pack",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "He’s dead. I left him in the wood.",
+     "to": "left",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "skin": {
+   "tell": [
+    {
+     "when": "",
+     "text": "You shake the wolf’s skin out. He holds it up against himself, and it comes down past his knees."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "That’s him. None of the others come near that size.\n\nBut feel it. There’s no fat on him at all. He’d had four of my ewes, and he was starving. I don’t think he came down here because he wanted to. I think something drove him out of the high wood.\n\nHere. That’s the forty gold. And have this, it’s wolf’s teeth on a cord. My father wore it every harvest, and he was always the last one to sit down."
+    }
+   ],
+   "does": [
+    "40 gold, and the Wolf-tooth Cord",
+    "Grey Wheat ends"
+   ],
+   "opts": [
+    {
+     "label": "What could drive out a wolf?",
+     "to": "drive",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Do you want to keep the skin?",
+     "to": "keep",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Keep well, Tom.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "left": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Dead. You’re sure?\n\nNo, I’ll take your word. If I sleep tonight, it was him.\n\nWas he thin? I’ve seen the others cross my top field with the moon behind them, and you can count their ribs. They’d had four of my ewes, and they were starving. I don’t think they came down here because they wanted to. I think something drove them out of the high wood.\n\nHere. That’s the forty gold. And have this, it’s wolf’s teeth on a cord. My father wore it every harvest, and he was always the last one to sit down."
+    }
+   ],
+   "does": [
+    "40 gold, and the Wolf-tooth Cord",
+    "Grey Wheat ends"
+   ],
+   "opts": [
+    {
+     "label": "What could drive out a wolf?",
+     "to": "drive",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Keep well, Tom.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "drive": {
+   "say": [
+    {
+     "when": "New",
+     "text": "I don’t know. They came down the same month the wheat went grey. That’s all I’ve got. I’m not clever. I just notice when two things happen at once."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Keep well, Tom.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "keep": {
+   "say": [
+    {
+     "when": "New",
+     "text": "No. You have it. I’ve had enough of him looking at me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Keep well, Tom.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "As it is today · you took what was in the ring",
+     "text": "Wheat’s gone grey to the hedge now. All of it. I’m not blaming anybody. I’m just saying when."
+    },
+    {
+     "when": "As it is today",
+     "text": "Quiet nights, since. I keep waking up anyway."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Edna says your sheep won’t graze by the ring fort.",
+     "to": "sheep",
+     "when": "Edna has sent you to the ring fort",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
