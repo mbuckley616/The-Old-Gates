@@ -15,8 +15,9 @@ import { BANK } from './fogbank.js';
 import { Swell, WAVES } from './swell.js';
 import { IDS, WATERS, WATERS_GL, WATERS_U, offEdge, shoalBed, waterIn } from './seawaters.js';
 
-/* how much of each of the sea's five waves, longest first, there is in each water */
-const WAVE = { green: [0.4, 0.38, 0.45, 0.6, 0.7], blue: [2.9, 2, 0.5, 0.5, 0.7], drum: [1.3, 2.9, 1.7, 1.5, 1.2], hush: [0.07, 0.05, 0.03, 0.05, 0.1], floes: [0.4, 0.16, 0.04, 0.02, 0.02] };
+/* how much of each of the sea's five waves, longest first, there is in each water. Bounds, not taste: in a stiff wind with her bow to them these still stay under her deck on every heading; the
+   second and third, which she is too slow to climb, are what comes aboard (at 2 and 0.5 of them in the Long Blue the sea took a man off her foredeck) */
+export const WAVE = { green: [0.4, 0.38, 0.45, 0.6, 0.7], blue: [2.1, 0.3, 0.3, 0.5, 0.7], drum: [1.3, 1, 0.9, 1.4, 1.4], hush: [0.07, 0.05, 0.03, 0.05, 0.1], floes: [0.4, 0.16, 0.04, 0.02, 0.02] };
 const OWN = WAVES.map((w) => w.a);
 /* near a place that stands in the sea its waves are no higher than they were: its landing, its floors and its rocks were built for those. Metres: where that is whole, and where it ends */
 const KEEPS = [...Object.values(THINGS), ...Object.values(SMALL)], KEEP = [320, 950];
@@ -26,7 +27,7 @@ const KEEPS = [...Object.values(THINGS), ...Object.values(SMALL)], KEEP = [320, 
 const PAINT = {
   green: { zen: [0.2, 1.06, 2.15], hor: [0.74, 1.16, 1.24], amb: [0.78, 1.08, 1.06], k: 0.85, sun: 1.08, amb_: 1.08, fog: 0.75, cover: 0.62, disc: 1, bank: 0.85 },
   blue: { zen: [0.16, 0.55, 2.0], hor: [0.5, 0.92, 1.72], amb: [0.7, 0.98, 1.6], k: 0.9, sun: 1.06, amb_: 0.95, fog: 0.5, cover: 0.7, disc: 1, bank: 0.35 },
-  drum: { zen: [0.42, 0.5, 0.56], hor: [0.5, 0.58, 0.56], amb: [0.6, 0.7, 0.74], glow: [0.1, 0.1, 0.1], cl: [0.3, 0.34, 0.36], cd: [0.34, 0.4, 0.46], k: 0.92, sun: 0.55, amb_: 0.72, fog: 0.9, cover: 0.3, disc: 0, bank: 0 },
+  drum: { zen: [0.2, 0.24, 0.27], hor: [0.27, 0.33, 0.33], amb: [0.5, 0.6, 0.64], glow: [0.06, 0.06, 0.06], cl: [0.15, 0.17, 0.185], cd: [0.16, 0.19, 0.22], k: 0.92, sun: 0.55, amb_: 0.72, fog: 0.9, cover: 0.3, disc: 0, bank: 0 },
   hush: { zen: [1.42, 1.5, 1.52], hor: [0.84, 0.87, 0.87], amb: [0.95, 1, 1.02], gnd: [1.5, 1.55, 1.5], glow: [0.16, 0.16, 0.155], cl: [0.6, 0.6, 0.6], cd: [1, 1, 1], sunc: [1, 1, 1], k: 1, sun: 0.13, amb_: 1.12, fog: 3.6, cover: 1.5, disc: 0, bank: 0 },
   floes: { zen: [0.42, 0.98, 1.85], hor: [1.28, 1.0, 0.66], glow: [1.75, 0.95, 0.3], amb: [0.78, 1, 1.4], sunc: [1.5, 0.95, 0.42], cl: [1.3, 1, 0.75], k: 0.75, sun: 1.15, amb_: 1.05, fog: 0.55, cover: 0.66, disc: 1.3, bank: 0.3 },
 };
@@ -94,13 +95,19 @@ export function buildBergs(thing) {
     const P = L.map(([y, k], j) => Array.from({ length: S }, (_, i) => { const w = i / S * Math.PI * 2, e = Math.pow(Math.abs(Math.cos(w)), 0.7) * Math.sign(Math.cos(w)), g = Math.pow(Math.abs(Math.sin(w)), 0.7) * Math.sign(Math.sin(w)), wall = j > 3 && j < 7, q = cut[i] * k * (1 + (j > 3 ? R.range(-0.022, 0.022) * (1 + 2 * rough) : 0)), u = e * a * q, v = g * b * q, Y = y > 1.5 ? (y + (wall ? R.range(-0.09, 0.09) * h : j === 7 ? R.range(-0.05, 0.03) * h * (0.4 + 2 * rough) : 0)) * top(e, g) : y, t = clamp(Y / h, 0, 1); return [u * c + v * s + lean[0] * t, Y, -u * s + v * c + lean[1] * t]; }));
     /* blue where the sea has washed it and deep in its clefts, white above */
     const ICE = [0x2f7f8c, 0x3f9aa6, 0x86c3d2, 0xa9d0de, 0xc3dce8, 0xd3e5ee, 0xe2edf4, 0xeef4f8]; M.at(0, 0, 0);
-    for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < S; i++) { const k = (i + 1) % S; M.ink(j > 2 && j < 6 && gully(k) ? 0x9ccadb : ICE[j], SURF.plain, 0.03); M.quad(P[j][k], P[j][i], P[j + 1][i], P[j + 1][k]); }
+    for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < S; i++) { const k = (i + 1) % S; M.ink(j > 2 && j < 6 && gully(k) ? 0xb0d5e2 : ICE[j], SURF.plain, 0.03); M.quad(P[j][k], P[j][i], P[j + 1][i], P[j + 1][k]); }
     const T = P[L.length - 1], m = T.reduce((q, p) => [q[0] + p[0] / S, q[1] + p[1] / S, q[2] + p[2] / S], [0, 0, 0]); M.ink(0xf2f6f8, SURF.plain, 0.02); for (let i = 0; i < S; i++) M.tri(m, T[(i + 1) % S], T[i]);
     /* solid: as it is drawn, a stretch at a time along it */
     const W = 7; for (let i = 0; i < W; i++) { const u = (i + 0.5) / W * 2 - 1, half = b * 0.9 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), 0.5), px = u * a * 0.93, H = h * top(u, 0), X = px * c + lean[0] * 0.8, Q = -px * s + lean[1] * 0.8; if (half < 4) continue; Z.box(X, Q, a * 0.93 / W + 0.5, half, yaw, -8, H); Z.floor(X, Q, a * 0.93 / W + 0.5, half, yaw, H + 0.3); }
     return Math.max(a, b) * 1.15;
   }));
 }
+
+/* metres from a place in the world to the nearest of them, as the crow flies to its middle */
+function offBerg(x, z) { let m = 1e9; for (const [bx, bz, a, b, , yaw] of BERGS) { const dx = x - WATERS.floes.x - bx, dz = z - WATERS.floes.z - bz, c = Math.cos(yaw), s = Math.sin(yaw), d = Math.hypot(dx, dz), k = Math.hypot((dx * c - dz * s) / (a * 1.22), (dx * s + dz * c) / (b * 1.22)); m = Math.min(m, k <= 1 ? 0 : d * (1 - 1 / k)); } return m; }
+/* the small ice lies thick about a hill of it and takes the way off a ship that comes at one: she touches it at a walk, which costs her nothing (`HURT.from`, world/hull.js). Until ice is to hurt her (the brief of the Floes' own places), this is why it does not */
+const SOFT = { at: 1.8, per: 0.22, bow: 13 };
+function brash(X, Z) { const s = G.sail; if (!s || !s.on || s.zone !== 'sea' || s.v <= SOFT.at) return; const x = X + s.fx * SOFT.bow, z = Z + s.fz * SOFT.bow, d = offBerg(x, z); if (d < 60 && offBerg(x + s.fx * 3, z + s.fz * 3) < d + 0.01) s.v = Math.min(s.v, SOFT.at + d * SOFT.per); }
 
 /* ---------------- what is heard ----------------
    [the sound, how often (seconds, from and to), how loud, how high or low, how far off (metres, from and to), how high up]: the game's own, by its own names */
@@ -132,7 +139,7 @@ export const Waters = {
     this.origin = origin; const on = this.weigh(), w = this.w, [X, Z] = on ? this.at() : [0, 0];
     let near = 1; if (on) for (const q of KEEPS) near = Math.min(near, smooth(KEEP[0], KEEP[1], Math.hypot(X - q.x, Z - q.z)));
     WAVES.forEach((v, i) => { let m = 1; for (const id of IDS) m += w[id] * (WAVE[id][i] - 1); v.a = OWN[i] * (m > 1 ? lerp(1, m, near) : m); });
-    this.storm(dt, on, X, Z); if (on && dt > 0) this.hear(dt); this.draw(on, X, Z);
+    if (w.floes > 0 && G.sail) brash(G.sail.x + origin[0], G.sail.z + origin[1]); this.storm(dt, on, X, Z); if (on && dt > 0) this.hear(dt); this.draw(on, X, Z);
   },
   /* the Drum's weather, laid over the day's own and taken off again; and its lightning. Another's hand on the weather is left alone */
   storm(dt, on, X, Z) {
