@@ -295,3 +295,58 @@ Also: Dunstan keeps his shop by day and works the forge from dusk, which nobody 
 - **My pick for Michael:** the forge alone, because five pieces answer everything he asked, and the isle is a good quest that should be asked about by itself when the warm coast’s turn comes.
 - **The strongest thing against my own pick:** without the isle, nobody meets a dead man who stayed before Varek argues for it, and a round door on the map still opens on nothing.
 
+## Nina again, cold, on the two versions and on leaving it as it is
+
+**Where I got lost**
+- “Marks she once drew have been cut again.” Drew or cut? And why would anyone? I let it go.
+- The hammering. I needed a second read to get that it’s the horseshoe on the string, and Dunstan’s at the top. In the game I’d see it, so fine.
+- “Anything of yours that goes cold.” What of mine goes cold? Nobody’s told me my things do that.
+- “Finish it.” Finish what? It sounds like I’m killing him. Call it “Send Col home” and I’m with you.
+- THREE: “it has woken up again.” What has? Lost completely.
+
+**What I’d press**
+- **ONE:** Light it. Hardly hesitated. I get a present, free repairs and a nice shy man, or a slightly better sword. That’s not a fight. But if I had taken it, “Was it an anvil?” would have sent me straight back down.
+- **TWO:** Finish it. I put the pad down first and thought about it. She asked me, and I’m soft. Then he gets up every dusk and walks round the table, and she’s moved the chairs. Oh, that’s horrible. I’d lie awake. I still don’t know if I’d go back.
+
+**Which one I’d want**
+TWO. I said one gate last time, and I’ve changed my mind. It’s a different night, with no armour and no long way down, and it’s the only place I really stopped. ONE has to be good by itself, though, because plenty of us won’t reach the coast.
+
+THREE is a chore with a reminder.
+
+**What I’d cut**
+The free warming. I didn’t understand it, and it makes lighting the forge too easy a pick.
+
+# 4. The cut (Ruth)
+
+Three choices go to him. The page is [what-the-small-gates-are-for.md](../what-the-small-gates-are-for.md).
+
+**A. There is only the one: a forge.** Derek’s E, with Rosa’s hole in the field and her tug on the string, Edmund’s note, and a smith who was already in the story. About five and a half pieces.
+
+**B. There are two: the forge, and an island much later.** A, and then Rosa’s D in Derek’s house: Bet, her lit window, and Col at the back of the line. About six and a half pieces more, and not before the warm coast’s turn. **The room’s pick**, by Edmund, Rosa and Nina. Derek is for A.
+
+**C. Leave it as it is.** Half a piece. Nobody’s pick.
+
+**The strongest objection to the pick** is Derek’s: A answers everything he asked at under half the price. B is a good quest that could be asked about by itself when its region’s turn comes, and until then “two” means a forge and a promise. He is right about the order. So A is built first whichever of the two is chosen, and nothing in A waits for B.
+
+**What I settled, where they did not:**
+- **The warming is off the choice.** Derek put it there, and Nina lost her way in it and would cut it. The game goes on warming a cold sword at the door, as it does today.
+- **Something to wear, for lighting the forge.** With the warming gone that side had nothing in it for you, so the first thing Dunstan makes there is yours: Rosa’s breastplate, out of C, with her own price (a half to one). It is the one thing on the bill that Derek did not count, and it makes his five about five and a half.
+- **The buttons say “Mend it” and “Take its heat”.** The writers dropped the word *mend*. This is the first ring in the story, and it has to teach you the choice you will meet at all six great gates.
+- **“Send Col home”,** and not “Finish it”. Nina’s.
+- **The grey sky** becomes the fainter one the game already has (Derek), so that the village’s lines stay true. Somebody has to look at it before it is believed.
+- **Nobody says who cut the marks,** at either gate. Bet says “somebody”.
+
+**What was dropped, and why:**
+- *The Fourth Place* (A): nobody in it wants anything, and its best picture, an empty suit in your size, is at the bottom of a place you have already emptied. The picture is worth keeping for something else.
+- *Please Leave This* (B): a trap and not a choice. Players pick up candles.
+- *Dorrie and her wedding* (from C): a tinker is not needed where there is a shy smith a minute down the road. The kettle went with her.
+- *The camp of Bram’s neighbours in the clearing* (C and E): those four are already at Hearthwick.
+- *The child at your sword* (E): “Not knowing where those children got to is worth more than finding one.”
+- *The lantern that quiets the dead* (D): it spoils every crypt after it.
+- *The neighbours who nail up their shutters* (F): Nina had seen it. In its place somebody has left a cup on the landing, and nobody says who.
+
+**The chair’s mistakes.** The board first called the Warden’s sword a hammer, and Rosa’s first pitch says so after it. The board also put the isle before the harbour town; it is above the capital.
+
+**To Michael:** one card, which the producer numbers.
+
+**Next, in the room’s order:** the rest of the main cast.
