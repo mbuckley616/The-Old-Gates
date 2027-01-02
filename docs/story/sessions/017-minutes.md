@@ -153,3 +153,52 @@ He searched and ran nothing; the prices are guesses, and take it that the three 
 - **So that nobody thinks it broke:** the journal opens once by itself and you watch the ink go. One new entry appears in your own hand, dated today: “I had friends with me this morning. Nobody else knows it. I am writing their names while I have them.” Then the names. And somebody says it to your face within two minutes.
 - “Ruth: point 2 puts names back in a book Michael says has none. I think it is fair, because you remember. Ask him.”
 
+# 2. Nina, cold
+
+She was given the six by letter, unsigned, with a few lines on who she is in the game and nothing of the lore.
+
+**1. What I’d do, and where I got lost**
+- **A.** Argue, lose them, go to the inn and write. Blank book, lovely. Writing it at 9 pm is a bit homework. Lost at: “can return without the quarrel.” What quarrel?
+- **B.** Sit at supper and watch chairs empty. Horrible, good. Then it turns into rules. Lost at “Whoever you refused the last bunk on your ship says”, and again at “lay them places, at a meal each”. I’d be laying tables with no idea why.
+- **C.** Supper, half a joke, gone. I’d put the pad down for a second. Then the hand and the punchline, and I’d yell. Lost at: “Say it’s taken, and you get that hand.” So I’m punished for giving a mum a bed? I’d never know I’d chosen anything.
+- **D.** Wave at the boat, then nobody’s waving. Ouch. Then an old lady takes a statement. I do that all day. Lost at “where a seventh god should be”. Were there six? Do I care?
+- **E.** Somebody praises me and I say “It wasn’t me. It was Oswin.” One line, and I get it instantly. Lost at: “Oswin’s name, no words.” I’d think it had crashed.
+- **F.** Lose them, get a stranger everyone loves. I’d hate Tobin, then like him, then get handed the pen. I’d sit there ages. Lost at: “Three friends against one man, or one against one, by how you played.” Is that a fight? With who?
+
+**2. Best to worst**
+1. **F.** The only one where getting them back costs me something.
+2. **C.** The joke does all the work. Lose the spare bed bit.
+3. **E.** Simplest idea here, and I’d feel clever.
+4. **A.** Good book, slightly too much admin.
+5. **D.** A with an extra old lady and a shrine.
+6. **B.** Best first minute, then I need a manual.
+
+**3. Seen before**
+- All of them: Thanos clicking his fingers.
+- F: Buffy’s little sister who was “always there”. Still works, because she never had to rub her out.
+- D: *Coco*. Remember them or they’re gone.
+- A and C: *Doctor Who*, when Amy forgets Rory and the ring’s left behind.
+- E: can’t place it. Point to E.
+
+**4. Do I want them back?** Yes, all of them, and I want to have done it myself. If one comes back a bit wrong because of me, great. If one’s gone for good, I have to have chosen it. One evening without them. I’d go to bed sad and come back for it. By the second night I’m annoyed. By the third I’m playing something else. Give me a sign in the first ten minutes that it can be fixed.
+
+**5. Gut-punch or cheating?**
+- *Gut-punch:* I see him do it, it’s mid-sentence, and the world carries on without them. Let me swing at him and go straight through.
+- *Cheating:* you give me answers that look like they could save them, and they can’t. Or I lose the gear I gave them. Or a fight straight after that’s built for two.
+- *Bug:* an empty talk box. Friends vanishing off screen. The journal changing with nobody mentioning it. Somebody has to say “who?” within a minute.
+
+**6. Mildred and the crew?** No. Leave them. An empty ship is just quiet. Mildred saying “I keep budging up. Who for?” is the best line in the file, and she has to be there to say it.
+
+# 3. The argument
+
+Before round one the chair laid nine things on the table that came out of the pitches, the code and the pages:
+1. **Two pairs.** Nobody saw anybody’s, and still A and D are one idea (write down who they were, and a knock), and B and C are one (supper, and the chairs).
+2. **The last hour.** Nothing on the way home is required: a player content with their gates sails straight to the last one. So “the third night” may never come, and the first hour without them can be the last hour of the game. A way back must work for that player too, or be seen and passed by with open eyes.
+3. **F has Varek make a man.** Michael’s note asks of the gods: “Can they create as easily as they destroy?” If Varek can create, that question is answered, and he needs the Watcher less. And is Tobin a second person unmade, by you?
+4. **Varek’s own book** holds the name of everybody who has died; he is proud that he knows them all. What does it cost him to tear three out? Does *he* remember them?
+5. **Nina:** one evening at most; a sign in the first ten minutes; they come back by her own doing; no answer that looks as if it could save them.
+6. **Those who had already left you** (Halfpay or Nadira, over a gate): B and C spare them. Michael wrote “your companions”. A friend who was spared and was not there is the only one who could be asked, and would remember nothing.
+7. **That a companion may die** on the night two towns fail is still open with Michael (“Unsure”). With this scene in the story, is that death wanted at all?
+8. **Edna** is alive in the burned village, and does not leave it.
+9. **Derek’s five pieces** are owed under any choice, and his rule for the journal (every entry says who it is about) is worth having before the first companion’s first line is written.
+
