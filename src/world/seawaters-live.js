@@ -27,7 +27,7 @@ const KEEPS = [...Object.values(THINGS), ...Object.values(SMALL)], KEEP = [320, 
 const PAINT = {
   green: { zen: [0.2, 1.06, 2.15], hor: [0.74, 1.16, 1.24], amb: [0.78, 1.08, 1.06], k: 0.85, sun: 1.08, amb_: 1.08, fog: 0.75, cover: 0.62, disc: 1, bank: 0.85 },
   blue: { zen: [0.16, 0.55, 2.0], hor: [0.5, 0.92, 1.72], amb: [0.7, 0.98, 1.6], k: 0.9, sun: 1.06, amb_: 0.95, fog: 0.5, cover: 0.7, disc: 1, bank: 0.35 },
-  drum: { zen: [0.2, 0.24, 0.27], hor: [0.27, 0.33, 0.33], amb: [0.5, 0.6, 0.64], glow: [0.06, 0.06, 0.06], cl: [0.15, 0.17, 0.185], cd: [0.16, 0.19, 0.22], k: 0.92, sun: 0.55, amb_: 0.72, fog: 0.9, cover: 0.3, disc: 0, bank: 0 },
+  drum: { zen: [0.13, 0.155, 0.17], hor: [0.19, 0.235, 0.225], amb: [0.45, 0.55, 0.58], glow: [0.06, 0.06, 0.06], cl: [0.085, 0.1, 0.105], cd: [0.08, 0.095, 0.11], k: 0.92, sun: 0.55, amb_: 0.72, fog: 0.9, cover: 0.3, disc: 0, bank: 0 },
   hush: { zen: [1.42, 1.5, 1.52], hor: [0.84, 0.87, 0.87], amb: [0.95, 1, 1.02], gnd: [1.5, 1.55, 1.5], glow: [0.16, 0.16, 0.155], cl: [0.6, 0.6, 0.6], cd: [1, 1, 1], sunc: [1, 1, 1], k: 1, sun: 0.13, amb_: 1.12, fog: 3.6, cover: 1.5, disc: 0, bank: 0 },
   floes: { zen: [0.42, 0.98, 1.85], hor: [1.28, 1.0, 0.66], glow: [1.75, 0.95, 0.3], amb: [0.78, 1, 1.4], sunc: [1.5, 0.95, 0.42], cl: [1.3, 1, 0.75], k: 0.75, sun: 1.15, amb_: 1.05, fog: 0.55, cover: 0.66, disc: 1.3, bank: 0.3 },
 };
@@ -65,8 +65,11 @@ void main(){
   }
   if (uNorth > 0.0 && dir.y > 0.02) {
     /* curtains that hang from high up, their feet sharp and their tops let go: the same fold asked at heights over one another */
-    vec3 s = vec3(0.0); float was = 0.0;
-    for (int i = 0; i < 22; i++) { float z = float(i) / 21.0; vec2 p = dir.xz / (dir.y + 0.16) * (1.0 + 0.55 * z); p = p * 0.16 + vec2(uTime * 0.0011, 0.0); p += 0.09 * (texture2D(noiseTex, p * 0.7 + uTime * 0.0013).rg - 0.5); float n = texture2D(noiseTex, p * vec2(0.55, 1.5) + 0.2).r, fold = pow(max(1.0 - abs(n - 0.5) * 8.5, 0.0), 2.0) * smoothstep(0.38, 0.62, texture2D(noiseTex, p * 0.33 + 0.5).g); fold *= 0.65 + 0.7 * texture2D(noiseTex, p * 6.0).b; was = mix(fold, was, 0.35); s += was * mix(vec3(0.05, 0.95, 0.42), vec3(0.34, 0.12, 0.72), smoothstep(0.25, 1.0, z)) * exp(-z * 2.2) * smoothstep(0.0, 0.1, z + 0.04); }
+    vec3 s = vec3(0.0); float was = 0.0; vec2 p0 = dir.xz / (dir.y + 0.16) * 0.16 + vec2(uTime * 0.0011, 0.0), sway = 0.1 * (texture2D(noiseTex, p0 * 0.7 + uTime * 0.0013).rg - 0.5); float here = smoothstep(0.36, 0.6, texture2D(noiseTex, p0 * 0.4 + 0.5).g);
+    /* (fourteen heights, each begun a part of a step on by the place on the screen, or they show as steps) */
+    float j = fract(sin(dot(gl_FragCoord.xy, vec2(12.9898, 78.233))) * 43758.5453);
+    if (here > 0.0) for (int i = 0; i < 14; i++) { float z = (float(i) + j) / 14.0; vec2 p = (p0 + sway) * (1.0 + 0.5 * z); vec4 n = texture2D(noiseTex, p * vec2(0.55, 1.5) + 0.2); float fold = pow(max(1.0 - abs(n.r - 0.5) * 11.0, 0.0), 2.0) * (0.45 + 1.1 * texture2D(noiseTex, p * 5.0).b); was = mix(fold, was, 0.25); s += was * mix(vec3(0.05, 0.95, 0.42), vec3(0.42, 0.12, 0.72), smoothstep(0.2, 0.9, z)) * exp(-z * 2.1) * smoothstep(0.0, 0.06, z); }
+    s *= 1.57 * here;
     col = col * a + s * 0.16 * uNorth * smoothstep(0.02, 0.2, dir.y); 
   } else col *= max(a, uWall > 0.0 ? a : 0.0) + (uStroke.w > 0.0 ? 1.0 - a : 0.0);
   float m = uMurk.w > 0.0 ? 1.0 - murkOn(dir, 1e5, uSunDir).a : 1.0; gl_FragColor = vec4(col * m, a * m); if (gl_FragColor.a + col.r + col.g + col.b < 0.002) discard;
@@ -81,7 +84,7 @@ const CELL = 7, N = 64;
 function floor() {
   const g = new THREE.PlaneGeometry(CELL * N, CELL * N, N, N); g.rotateX(-Math.PI / 2); const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...U, ...WATERS_U, uSea: G.water.u.uSea },
     vertexShader: WATERS_GL + 'uniform vec2 uSea; varying vec3 vW; varying vec2 vAt; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vAt = w.xz + uSea; w.y = mix(' + BED.toFixed(1) + ', bedAt(vAt), smoothstep(0.0, 0.6, inGreen(vAt, 0.0))); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }',
-    fragmentShader: HEAD + FOG + WATERS_GL + 'uniform sampler2D noiseTex; varying vec3 vW; varying vec2 vAt; void main(){ vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); n *= sign(n.y); vec4 k = bedInk(vAt, noiseTex); float net = pow(max(1.0 - abs(texture2D(noiseTex, vAt * 0.06 + uTime * vec2(0.009, 0.006)).r - texture2D(noiseTex, vAt * 0.052 - uTime * vec2(0.007, 0.01)).g) * 4.0, 0.0), 3.0); vec3 c = k.rgb * (uSkyColor * 0.9 + uSunColor * max(dot(n, uSunDir), 0.0) * (0.22 + 0.4 * net)) * vec3(0.5, 0.92, 0.84); gl_FragColor = vec4(applyFog(c, vW), 1.0); }' });
+    fragmentShader: HEAD + FOG + WATERS_GL + 'uniform sampler2D noiseTex; varying vec3 vW; varying vec2 vAt; void main(){ vec3 n = normalize(cross(dFdx(vW), dFdy(vW))); n *= sign(n.y); vec4 k = bedInk(vAt, noiseTex); float net = pow(max(1.0 - abs(texture2D(noiseTex, vAt * 0.06 + uTime * vec2(0.009, 0.006)).r - texture2D(noiseTex, vAt * 0.052 - uTime * vec2(0.007, 0.01)).g) * 4.0, 0.0), 3.0); k.rgb *= 0.72 + 0.56 * texture2D(noiseTex, vAt * 0.9).r * (0.6 + 0.8 * texture2D(noiseTex, vAt * 0.37).g) + 0.1; vec3 c = k.rgb * (uSkyColor * 0.9 + uSunColor * max(dot(n, uSunDir), 0.0) * (0.22 + 0.4 * net)) * vec3(0.5, 0.92, 0.84); gl_FragColor = vec4(applyFog(c, vW), 1.0); }' });
   const o = new THREE.Mesh(g, m); o.name = 'sea:shoalfloor'; o.frustumCulled = false; o.visible = false; return o;
 }
 

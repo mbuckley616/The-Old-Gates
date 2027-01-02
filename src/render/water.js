@@ -159,7 +159,7 @@ void main(){
     /* down through clear water to the sand (twice, for the reef's heads stand up out of it), with the sun's net moving on it; and the green that so much water is */
     vec3 dv = normalize(vW - cameraPosition), rf = refract(dv, normalize(vec3(N.x * 0.35, N.y, N.z * 0.35)), 0.75); float dn_ = max(-rf.y, 0.2), t = (vW.y - bedAt(at)) / dn_; t = (vW.y - bedAt(at + rf.xz * min(t, 26.0))) / dn_; vec2 b = at + rf.xz * min(t, 30.0); float deepness = vW.y - bedAt(b);
     vec4 ink = bedInk(b, noiseTex); reef = ink.a; float fine_ = 1.0 - smoothstep(120.0, 600.0, dist); float net = pow(max(1.0 - abs(texture2D(noiseTex, b * 0.1 + uTime * vec2(0.012, 0.008)).r - texture2D(noiseTex, b * 0.087 - uTime * vec2(0.009, 0.013)).g) * 4.0, 0.0), 3.0);
-    vec3 thru = exp(-vec3(0.15, 0.032, 0.07) * (t * 0.75 + deepness * 0.5)), down = lit * (0.85 + 0.9 * net * fine_ * uSunDir.y);
+    vec3 thru = exp(-vec3(0.15, 0.032, 0.07) * (t * 0.75 + deepness * 0.5)), down = lit * (0.85 + 0.9 * net * fine_ * uSunDir.y * (1.0 - 0.8 * uNight));
     vec3 g = ink.rgb * down * thru + vec3(0.012, 0.15, 0.105) * lit * (1.0 - exp(-0.07 * t)) ; body = mix(body, g, wG);
   }
 #endif
