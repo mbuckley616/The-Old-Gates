@@ -15,6 +15,7 @@ import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and 
 import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
 import { faced, turnOf, swungAbout, newRoll, rolled, gripped } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
 import { forging } from './hammering.js';   /* a hammer brought down square (Session 3973) */
+import { HAND, bare, ownOf, layBare, cutOf, outOf, before, joinAt, lapOf, easyCurl } from './emptyhand.js';   /* a hand with nothing in it, and what is worn beside it (Session 4204) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -44,7 +45,7 @@ function aim(out, dir, face) {
    First guesses, by eye */
 export const SIT = { pitch: -0.04, hips: 0.135, lean: 0.28, curl: 0.05, foot: [0.2, 0.02, -0.5], stagger: 0.03, hand: [0.1, 0.3, -0.44], dir: [-0.4, -0.7, -0.6], head: 0, pole: [0.6, 0.35, -0.5], knee: [0.18, 1, -0.2], blade: [-0.85, -0.14, 0.5] };
 /* a hand at rest on a thigh: how far along it the wrist is, how far off its bone, where the elbow is carried, and how much the wrist may bend (the cosine) */
-export const LAP = { at: 0.56, off: 0.112, pole: [0.42, -0.5, 0.75], wrist: 0.7 };
+export const LAP = { at: 0.56, off: 0.112, pole: [0.42, -0.5, 0.75], wrist: 0.7, lie: 0.022 };
 const _leg = () => ({ hx: 0, hy: 0, hz: 0, kx: 0, ky: 0, kz: 0, set(a, b, c, d, e, f) { this.hx = a; this.hy = b; this.hz = c; this.kx = d; this.ky = e; this.kz = f; } }), _legR = _leg(), _legL = _leg(), _pa = new THREE.Vector3(), _pn = new THREE.Vector3(), _pi = new THREE.Vector3();
 // two bones of length a and b from root to target, bending toward pole; leaves the joint in _mid
 export function ik2(root, target, a, b, pole, face, qA, qB) {
@@ -78,7 +79,7 @@ export function sampleMove(keys, t, hand, dir, o) {
   o.twist = lerp(a[7] || 0, b[7] || 0, u); o.lean = lerp(a[8] || 0, b[8] || 0, u); o.crouch = lerp(a[9] || 0, b[9] || 0, u);
 }
 
-const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 'eR', 'eL', 'ab', 'spread', 'head', 'foldR', 'foldL', 'tuck', 'fk'];
+const NUM = ['rw', 'lw', 'twist', 'lean', 'bend', 'crouch', 'curl', 'aR', 'aL', 'eR', 'eL', 'ab', 'spread', 'head', 'foldR', 'foldL', 'tuck', 'fk', 'er', 'el', 'cr', 'cl', 'kr', 'kl'];
 /* A weapon comes out and goes back in the sight of whoever is watching (his note of 9 Dec: "less like the sword is
    teleporting to the hand"). DRAW and SHEATH are how long that takes when nothing hurries it: the hand goes to the hilt
    where the weapon rides (until REACH of the way), the weapon passes into the fist (over GRIP), and the rest is the
@@ -105,16 +106,17 @@ const veer = (out, a, b, t) => { _q.setFromUnitVectors(a, b); _qi.identity().sle
 const tilt = (v, a, h) => { const y = v.y - h, z = v.z, c = Math.cos(a), sn = Math.sin(a); v.y = h + y * c - z * sn; v.z = y * sn + z * c; };
 const _ld = new V3(), _lc = new V3();
 const FOLDS = { qc: new QT(), qi: new QT(), qa: [new QT(), new QT()], qb: [new QT(), new QT()] }; for (const n of ['sr', 'sl', 'er', 'el', 'wr', 'wl', 'fr', 'fl', 'pr', 'pl', 'mid', 'ax', 'n', 'up']) FOLDS[n] = new V3();
-const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0, foldR: 0, foldL: 0, tuck: 0, face: new V3(0, -1, 0), fk: 0 });
+const mkPose = () => ({ rh: new V3(0.3, 1, -0.2), rd: new V3(0, 0, -1), lh: new V3(-0.3, 1, -0.2), rw: 0, lw: 0, twist: 0, lean: 0, bend: 0, crouch: 0, curl: 0, aR: 0, aL: 0, eR: 0.2, eL: 0.2, ab: 0.06, spread: 0, head: 0, foldR: 0, foldL: 0, tuck: 0, face: new V3(0, -1, 0), fk: 0, /* `er`, `el`: that hand is empty, and its palm looks along `pr`, `pl`, `cr`, `cl` shut; `kr`, `kl`: laid on its thigh; `join`: one hand in the other (emptyhand.js) */ er: 0, el: 0, pr: new V3(-1, 0, 0), pl: new V3(1, 0, 0), cr: 0.36, cl: 0.36, kr: 0, kl: 0, join: 0 });
 /* Arms folded (Session 3983; it was one line copied into six files, in which neither forearm lay along the chest, one fist stood thumb up at the elbow and the other hand pointed straight out).
    No pose says where a hand is: each is laid by measure on the other arm as that arm lies this frame (`_fold`, below), so it is right on any build, seated or leaning. `foldR` and `foldL` are how far
    each arm is in it. The right hand is on the outside of the left arm, just over the elbow; with `tuck` the left hand is in between the right arm and the ribs */
 export function folded(P) { P.foldR = P.foldL = P.tuck = 1; P.curl = (P.curl || 0) + 0.05; P.lean = (P.lean || 0) + 0.02; }
 /* one who holds himself: each hand shut on the other sleeve; `one`: the left alone, the right being busy */
 export function clutched(P, one = false) { P.foldL = 1; P.tuck = 0; if (one) return; P.foldR = 1; }
+const FUR = 0.172;   /* what stands so far out before the breast is a cape or a fur (metres) */
 /* how thick an arm is over the elbow, a forearm, and how far the front of the chest stands before the shoulders: read off the body as it is dressed, sleeve, mail and all, once for each shape;
    by the look where there is no such body (or not yet) */
-const GIRTH = new WeakMap(), girthOf = (rig) => {
+const GIRTH = new WeakMap(); export const girthOf = (rig) => {
   const m = rig.person && rig.person.near, s = rig.spec, g = m && m.isSkinnedMesh && m.geometry; if (!g) { const k = s ? (s.bulk || 1) * (s.woman ? 0.94 : 1) : 1; return { arm: 0.054 * k, fore: 0.046 * k, chest: 0.12 * k }; }
   let o = GIRTH.get(g); if (o) return o; const B = m.skeleton.bones, at = B.findIndex((b) => b.name === 'armL'), fo = B.findIndex((b) => b.name === 'foreL'), tr = B.map((b) => b.name === 'chest' || b.name === 'spine'), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, v = new V3();
   const A = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[at], m.bindMatrix), F = new THREE.Matrix4().multiplyMatrices(m.skeleton.boneInverses[fo], m.bindMatrix), a = [], f = [], c = [];
@@ -122,6 +124,8 @@ const GIRTH = new WeakMap(), girthOf = (rig) => {
     if (b === at) { v.applyMatrix4(A); if (v.y < -ARM * 0.5 && v.y > -ARM * 0.86) a.push(Math.hypot(v.x, v.z)); } else if (b === fo) { v.applyMatrix4(F); if (v.y < -FORE * 0.15 && v.y > -FORE * 0.7) f.push(Math.hypot(v.x, v.z)); } else if (tr[b]) { v.applyMatrix4(A); if (v.y < -0.1 && v.y > -0.3) c.push(-v.z); } }
   const top = (l, d, k = 0.85) => (l.length > 5 ? l.sort((x, y) => x - y)[Math.floor(l.length * k)] : d); GIRTH.set(g, o = { arm: clamp(top(a, 0.054), 0.035, s && s.mass ? 0.12 : 0.1), fore: clamp(top(f, 0.046), 0.03, 0.075), chest: clamp(top(c, 0.12, 0.97), 0.09, s && s.mass ? 0.25 : 0.19) }); return o;
 };
+/* which way an empty palm looks (emptyhand.js): up and to whoever is spoken to, at the other, and to a fire */
+const OPEN = [-0.72, 0.5, -0.4], IN = [-1, 0, 0], OUT = [1, 0, 0], FIRE = [0, -0.3, -1];
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0, ak: 0, an: new V3(), rn: false, fromPitch: 0 });
 
 export class HumanAnim {
@@ -152,6 +156,7 @@ export class HumanAnim {
        backlog 1.11): the whole of it is raised, it rises and falls a little with its breath, and its hips are not held
        to what its legs could reach (it has none drawn) */
     this.float = o.float || 0;
+    this.own = ownOf(this.phase); this.wide = [0, 0]; this.up = [[0, 0], [0, 0]]; this.jn = 0; this.joins = 0;   /* (its own hands, and how far what it wears holds them off: emptyhand.js) */
   }
   // what the right hand holds, and what the left: a shield on the forearm, or a torch in the fist
   hold(item, off) {
@@ -373,7 +378,7 @@ export class HumanAnim {
     const sk8 = s.skate && (s.mode || 'move') === 'move' ? s.skate : null; if (sk8) this.phase = sk8.ph;   /* on the schools' ice (actors/skating.js) */
     const mode = s.mode || 'move', run = sat(v / 4.5) * (sk8 ? 0.25 : 1), ph = this.phase * TAU;
     let pitch = 0, hipsY = HIPY, fw = 0, snap = 16; const RN = runs(this, dt, s, v, vf, mode), rk = RN ? RN.k : 0;   /* how a run is run (actors/stride.js; Session 4094) */
-    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; const heavy = (this.rig.spec && this.rig.spec.mass) || 0; if (heavy) { P.ab += 0.13 * heavy; P.spread = 0.22 * heavy; }   /* (a heavy body stands wider, and its arms hang clear of its sides; Session 4063) */  P.foldR = P.foldL = P.tuck = 0; P.fk = 0;
+    P.rw = 0; P.lw = 0; P.twist = 0; P.bend = 0; P.curl = 0; P.spread = 0; P.head = 0; P.ab = 0.06; P.out = 0; const heavy = (this.rig.spec && this.rig.spec.mass) || 0; if (heavy) { P.ab += 0.13 * heavy; P.spread = 0.22 * heavy; }   /* (a heavy body stands wider, and its arms hang clear of its sides; Session 4063) */  P.foldR = P.foldL = P.tuck = 0; P.fk = 0; P.er = P.el = P.kr = P.kl = P.join = 0; P.cr = P.cl = HAND.rest;
     P.lean = (0.02 + 0.034 * v) * (vf >= -0.2 ? 1 : -0.5) + clamp(this.acc * 0.012, -0.12, 0.2);
     P.crouch = 0.015 + 0.013 * v;
     if (RN) { P.lean = lerp(P.lean, RN.lean, Math.max(rk, sat(Math.abs(RN.df) / 3))); P.crouch = lerp(P.crouch, 0.03 + 0.012 * RN.full + RN.W.sink + 0.035 * RN.go, rk) + 0.1 * RN.brake; }
@@ -452,8 +457,8 @@ export class HumanAnim {
     const torch = !!this.torch;
     if (torch) { P.lw = 0.95; P.lh.set(-0.34, 1.3 + Math.sin(ph * 2) * 0.012 * run, -0.3 + Math.sin(ph) * 0.03 * run); }
     if (s.gesture === 'hammer') { forging(P, (this.t * 0.9) % 1, s.mark, s.iron); }
-    else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(this.t * 0.7) * 0.06; }
-    else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
+    else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); bare(P, OPEN, null, 0.28); P.twist = Math.sin(this.t * 0.7) * 0.06; }
+    else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.001, 1.28, -0.27); P.lh.set(-0.001, 1.28, -0.27); P.rd.set(0, 1, -0.2); bare(P, IN, OUT, 0.03); P.head = -0.3; P.lean = 0.07; }
     else if (s.gesture === 'arms') { folded(P); }
     /* the townsfolk at work (Session 3314): a hoe raised and brought down into the ground in both hands, every 1.7 s, the
        back bent into it; and washing, bent low over the well's rim with both hands working */
@@ -461,7 +466,7 @@ export class HumanAnim {
     else if (s.gesture === 'scrub') { const k = Math.sin(this.t * 4.2), k2 = Math.sin(this.t * 4.2 + 1.7); P.rw = 1; P.lw = 1; P.rh.set(0.13, 0.86, -0.46 + k * 0.06); P.lh.set(-0.13, 0.86, -0.46 + k2 * 0.06); P.rd.set(0, -0.3, -1); P.lean = 0.42; P.head = -0.4; }
     /* a pose a scene asks for by itself (game/feast.js, Session 3431): a function that sets the hands */
     else if (typeof s.gesture === 'function') s.gesture(P, this.t);
-    else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
+    else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); bare(P, FIRE, FIRE, 0.12); P.lean = 0.1; }
     if (s.action) {
       const A = s.action;
       sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; const ch = RN && RN.rush ? rk : 0 /* a charge runs as he runs (actors/stride.js; Session 4167) */; P.lean += this.out.lean + (A.pace || 0) * 0.022 * (1 - ch) /* into the charge (`rush`, actors/player.js) */; P.crouch += this.out.crouch * (1 - ch); P.rh.y += (this.out.crouch + 0.05) * ch /* (he runs at his height, and the weapon is held where it was before his shoulder) */; snap = A.snap || 30;
@@ -633,7 +638,7 @@ export class HumanAnim {
     this.lap = damp(this.lap || 0, lap, 9, dt);
     this.spole = sit;   /* (how far the elbows are carried as one seated carries them: forward and out, over the knees) */
     // ---- ease toward it
-    const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw;
+    const kk = 1 - Math.exp(-snap * dt), lw0 = C.lw, er0 = C.er, el0 = C.el;
     for (const n of NUM) C[n] += (P[n] - C[n]) * kk;
     /* a hammer's blow (`fk`; actors/hammering.js) is where it is asked to be as it lands, once the arm has come to it: eased as the rest is, the face would be a hand's breadth off the nail when the nail is heard */
     const ham = this.ham = damp(this.ham || 0, P.fk, 7, dt), kh = 1 - Math.exp(-(s.action && s.action.swing ? 70 : lerp(snap * 1.3, 110, ham * ham)) * dt);
@@ -642,7 +647,7 @@ export class HumanAnim {
        asked for, which might be anywhere */
     const kl = this.loff > 0 ? 1 - Math.exp(-13 * dt) : kk; this.loff = Math.max(0, this.loff - dt);
     if (kl !== kk) C.lw = lw0 + (P.lw - lw0) * kl;
-    C.rh.lerp(P.rh, kh); C.rd.lerp(P.rd, kh); if (P.fk) C.face.lerp(P.face, kh); if (lw0 < 0.03) C.lh.copy(P.lh); else C.lh.lerp(P.lh, kl);
+    C.rh.lerp(P.rh, kh); C.rd.lerp(P.rd, kh); if (er0 < 0.03) C.pr.copy(P.pr); else C.pr.lerp(P.pr, kh); if (el0 < 0.03) C.pl.copy(P.pl); else C.pl.lerp(P.pl, kh); if (P.fk) C.face.lerp(P.face, kh); if (lw0 < 0.03) C.lh.copy(P.lh); else C.lh.lerp(P.lh, kl);
     this.fw = damp(this.fw, fw, mode === 'move' ? 14 : 30, dt);
     // the knock's spring
     this.flvx += (-this.flx * 190 - this.flvx * 17) * dt; this.flvz += (-this.flz * 190 - this.flvz * 17) * dt; this.flx += this.flvx * dt; this.flz += this.flvz * dt;
@@ -752,17 +757,24 @@ export class HumanAnim {
     const face = this.item && this.inHand && C.fk < 0.01 ? faced(this.item) : 0, act = face && s.action && s.action.def ? s.action : null, own = act ? swungAbout(act, this.axis || (this.axis = new V3())) : 0;
     const rl = face && (act || this.fist && this.fist.on) ? this.fist || (this.fist = newRoll()) : null; if (!rl && this.fist) this.fist.on = false;
     _qr.setFromAxisAngle(_y.set(0, 1, 0), s.yaw);
+    /* hands with nothing in them (emptyhand.js; Session 4204): how far what is worn holds each arm off, what one hand in the other asks, and how far each is turned in and dropped as it hangs */
+    const mine = this.own, calm = mode === 'move' && !air ? 1 - rk : 0, upright = !s.rest && calm > 0 && this.hy > HIPY - 0.2, cut = calm > 0 ? cutOf(this.rig) : null;
+    if (this.lap > 0.98 && Math.abs(this.hy - (this.lapY || 0)) < 0.002) { const o = lapOf(this.rig, [_legR, _legL], sc); if (o) this.laid = o; } this.lapY = this.hy;
+    const jn = P.join ? 1 : 0; if (jn) this.joins = P.join; this.jn = damp(this.jn, jn, 9, dt); const jk = this.jn > 0.004 && (this.joins > 2 ? this.laid && this.laid.lap[0] > 0 : cut) ? joinAt(this.joins, cut, this.laid && this.laid.lap, 0.97) : null;
     for (let i = 0; i < 2; i++) {
       const R = i === 0, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL, w = R ? C.rw : C.lw, sd = R ? 1 : -1;
       /* gliding, the arm on the inside of a bank is swept back and the other a little forward, and each drifts */
       const sweep = gl > 0.001 ? (R ? -roll * (roll > 0 ? 0.22 : 0.1) : roll * (roll < 0 ? 0.22 : 0.1)) + Math.sin(this.t * 1.9 + (R ? 0 : 2.4)) * 0.04 * gl : 0;
-      arm.quaternion.setFromEuler(_E.set(R ? C.aR : C.aL, 0, sd * (C.ab + sweep), 'XYZ'));
-      fore.quaternion.setFromEuler(_E.set(R ? C.eR : C.eL, 0, 0, 'XYZ'));
-      hand.quaternion.identity(); if (air) air.arm(arm, fore, hand, i, gl, s.hover || 0);
-      if (this.lap > 0.004) this._onThigh(R, arm, fore, hand, this.lap, sc);
+      const busy = R ? !!this.item && this.inHand && !bow : !!this.shield || torch || (bow && this.inHand), eb = R ? C.eR : C.eL, loose = busy ? 0 : calm;
+      this.wide[i] = damp(this.wide[i], cut && upright && !busy ? lerp(cut.hang[i], cut.swing[i], sat(v)) * sat(1.6 - eb) : 0, 6, dt);
+      arm.quaternion.setFromEuler(_E.set((R ? C.aR : C.aL) + mine.sw[i] * loose, 0, sd * (Math.max(C.ab, this.wide[i]) + mine.ab[i] * loose + sweep), 'XYZ'));
+      const turn = (HAND.roll + mine.roll[i]) * loose; fore.quaternion.setFromEuler(_E.set(eb + mine.el[i] * loose, sd * turn * 0.5, 0, 'XYZ'));
+      hand.quaternion.setFromEuler(_E.set(0, sd * turn * 0.5, -sd * (HAND.drop + mine.drop[i]) * loose, 'XYZ')); if (air) air.arm(arm, fore, hand, i, gl, s.hover || 0);
+      const kn = Math.max(this.lap, R ? C.kr : C.kl), e = busy ? 0 : R ? C.er : C.el; if (kn > 0.004) this._onThigh(R, arm, fore, hand, kn, sc);
+      this._fingers(R, busy ? 0 : 1 - w * (1 - e), lerp(lerp(easyCurl(mine, i, this.t), 0.15, kn), (R ? C.cr : C.cl) + mine.curl[i] * 0.5, w), lerp(0.06, -0.3, Math.max(kn * (1 - w), this.jn)));
       if (w < 0.002) continue;
       _hip.setFromMatrixPosition(arm.matrixWorld);
-      _t.copy(R ? C.rh : C.lh); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
+      _t.copy(R ? C.rh : C.lh); if (e > 0.01 && cut && upright) { _x.copy(_t); outOf(cut, _x); _t.lerp(_x, e); } if (jk) _t.lerp(jk.at[i], this.jn); if (this.sk > 0.001) _t.addScaledVector(this.shd, this.sk); _t.applyMatrix4(root.matrixWorld);
       _pole.set(0.45 * sd, -0.62, 0.62);
       if (this.epole * sd > 0) _pole.lerp(_y.set(0.95 * sd, -0.5, 0.2), Math.abs(this.epole));
       /* seated with the forearms across the knees, the elbow is out over its own knee, the crook of it on the knee's top */
@@ -800,6 +812,8 @@ export class HumanAnim {
         const k = this.onHaft; for (let n = 0; n < 2; n++) { _e.copy(this.haft).addScaledVector(_l, -0.075 * sc); _t.lerp(_e, n ? 1 : k); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb); }
         _y.copy(_l).addScaledVector(this.along, -_l.dot(this.along)); if (_y.lengthSq() > 0.05) { _y.normalize().negate(); _z.copy(this.along).negate(); _x.crossVectors(_y, _z); _qf.copy(_qb).slerp(_q.setFromRotationMatrix(_m.makeBasis(_x, _y, _z)), k); } else _qf.copy(_qb);
       } else _qf.copy(_qb);
+      if (e > 0.002) { _hq.copy(_qb); layBare(R, _fd, _x.copy(R ? C.pr : C.pl).applyQuaternion(_qr), _hq, _cq); _qb.slerp(_hq, e); _qf.slerp(_cq, e); }
+      if (jk) { _hq.copy(_qb); _e.copy(jk.f[i]).applyQuaternion(_qr); layBare(R, _fd, _x.copy(jk.n[i]).applyQuaternion(_qr), _hq, _cq, _e); _qb.slerp(_hq, this.jn); _qf.slerp(_cq, this.jn); }
       _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, w);
       _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, w);
       _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, w);
@@ -841,7 +855,7 @@ export class HumanAnim {
   /* Arms folded, or a body held (`folded`, `clutched`; Session 3983). All in the chest's own frame: x to the right, y up, z behind. The left forearm lies along the ribs and the right over it and higher;
      the elbows hang. A hand that holds is put where the arm it holds is: its palm a sleeve's thickness off the middle of that arm, its fingers going round the outside of it */
   _fold(C, sc) {
-    const b = this.b, g = girthOf(this.rig), W = FOLDS, hold = (C.foldR < 0.5 ? 1 : 0); W.qc.copy(_qc); W.qi.copy(_qc).invert();
+    const b = this.b, g = girthOf(this.rig), W = FOLDS, hold = (C.foldR < 0.5 ? 1 : 0), cut = C.tuck > 0.5 && !hold ? cutOf(this.rig) : null, low = !!cut && g.chest > FUR /* (a fur or a cape hangs over the arms he would take hold of: they are folded under its edge and before it; Session 4204) */, deep = cut ? before(cut) : 0, breast = Math.max(g.chest, Math.min(deep, FUR + 0.01)); W.qc.copy(_qc); W.qi.copy(_qc).invert();
     const at = (v, o) => o.copy(v).applyQuaternion(W.qi).multiplyScalar(1 / sc), SR = at(_hip.setFromMatrixPosition(b.armR.matrixWorld), W.sr), SL = at(_hip.setFromMatrixPosition(b.armL.matrixWorld), W.sl);
     W.mid.addVectors(SR, SL).multiplyScalar(0.5); SR.sub(W.mid); SL.sub(W.mid);
     const solve = (R, w, pole) => { ik2(R ? SR : SL, w, ARM, FORE, pole, _face.copy(pole).negate(), W.qa[R ? 0 : 1], W.qb[R ? 0 : 1]); (R ? W.er : W.el).copy(_mid); };
@@ -852,10 +866,14 @@ export class HumanAnim {
       w.addScaledVector(W.n, g.arm + 0.004).addScaledVector(f, -0.092);
     };
     const arms = () => {
-      if (C.tuck > 0.5) { const big = Math.max(0, g.chest - 0.125); /* (a deep chest stands the hand out before the arm it is behind: it goes in sooner and higher) */ W.wl.set(-1.1 * big, -0.262 + 0.9 * big, -(g.chest + g.fore * 0.55)); W.fl.set(0.74, 0.56, 0.3).normalize(); W.pl.set(-0.62, -0.78, 0.1); }
+      if (low) {
+        W.wl.set(0, -0.3, -(deep + 0.03)); W.fl.set(0.97, 0.16, 0.16).normalize(); solve(false, W.wl, W.pl.set(-0.75, -0.62, 0.1).normalize());
+        W.wr.set(0.035, -0.255, -(deep + 0.05 + g.fore * 1.7)); W.fr.copy(W.el).lerp(W.wl, 0.35).sub(W.wr); W.fr.z -= g.fore; W.fr.normalize(); solve(true, W.wr, W.pr.set(0.75, -0.62, 0.1).normalize()); return;
+      }
+      if (C.tuck > 0.5) { const big = Math.max(0, breast - 0.125); /* (a deep chest stands the hand out before the arm it is behind: it goes in sooner and higher) */ W.wl.set(-1.1 * big, -0.262 + 0.9 * big, -(breast + 0.03)); W.fl.set(0.8, 0.5, 0.3).normalize(); W.pl.set(-0.62, -0.78, 0.1); }
       else { grip(false, hold ? 0.72 : 0.62, W.wl, W.fl); W.pl.set(-0.62, -0.72, -0.1); if (!hold) W.wl.y -= 0.02; W.wl.z = Math.min(W.wl.z, -(g.chest + g.fore * 0.8)); }
       solve(false, W.wl, W.pl.normalize());
-      if (hold) return; W.pr.set(0.55, -0.68, -0.48).normalize();
+      if (hold) return; W.pr.set(0.5, -0.5, -0.8).normalize();   /* (forward of the ribs, which leaves the left hand room under it; Session 4204) */
       /* the right hand as low on the arm as lets one forearm clear the other, over it or before it */
       const u0 = C.tuck > 0.5 ? 0.78 : 0.6; for (let q0 = 0; q0 < 6; q0++) { grip(true, u0 - 0.04 * q0, W.wr, W.fr); solve(true, W.wr, W.pr); let d = 9; for (let q = 0; q <= 8; q++) { _x.lerpVectors(W.er, W.wr, q / 8); _y.subVectors(W.wl, W.el); const t = sat(_z.subVectors(_x, W.el).dot(_y) / _y.lengthSq()); d = Math.min(d, _x.distanceTo(_y.multiplyScalar(t).add(W.el))); } if (d >= g.fore * 1.45) break; }
     };
@@ -864,7 +882,7 @@ export class HumanAnim {
     for (const R of [true, false]) {
       const k = R ? C.foldR : C.foldL; if (k < 0.002) continue; const i = R ? 0 : 1, arm = R ? b.armR : b.armL, fore = R ? b.foreR : b.foreL, hand = R ? b.handR : b.handL, f = R ? W.fr : W.fl, qa = W.qa[i], qb = W.qb[i];
       /* the forefinger's side up along the arm that is held; and a hand's own frame from the two */
-      _bd.copy(C.tuck > 0.5 && !R ? _x.set(-0.6, 1, -0.1) : W.up.subVectors(R ? SL : SR, R ? W.el : W.er)).normalize(); _bd.addScaledVector(f, -_bd.dot(f)).normalize(); _y.copy(f).negate(); _z.copy(_bd).negate(); _x.crossVectors(_y, _z); _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
+      _bd.copy(low ? _x.set(0, 1, -0.1) : C.tuck > 0.5 && !R ? _x.set(-0.6, 1, -0.1) : W.up.subVectors(R ? SL : SR, R ? W.el : W.er)).normalize(); _bd.addScaledVector(f, -_bd.dot(f)).normalize(); _y.copy(f).negate(); _z.copy(_bd).negate(); _x.crossVectors(_y, _z); _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
       /* (the forearm goes a part of the way over with the hand) */
       _fd.set(0, -1, 0).applyQuaternion(qb); aim(_qi, _fd, _bd); qb.slerp(_qi, 0.5);
       /* the upper arm turns on itself as little as may be: a sleeve turned round at the shoulder comes up through a cape (tools/cloth.mjs) */
@@ -872,19 +890,22 @@ export class HumanAnim {
       arm.quaternion.slerp(qa, k); fore.quaternion.slerp(_q.copy(qa).invert().multiply(qb), k); hand.quaternion.slerp(_q.copy(qb).invert().multiply(_qf), k);
     }
     /* its fingers, round the sleeve */
-    const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F; if (F && F.curl) { this.curls = true; const c = clamp(0.0165 / g.arm, 0.16, 0.42); F.curl.Rx = C.foldR > 0.4 ? c : undefined; F.curl.Rt = 0.02; F.curl.Lt = C.tuck > 0.5 ? 0.9 : 0.02; F.curl.Lx = C.foldL > 0.4 ? (C.tuck > 0.5 ? 0.15 : c) : undefined; }
+    const F = this.rig.person && this.rig.person.fig && this.rig.person.fig.F; if (F && F.curl) { this.curls = true; const c = clamp(0.0165 / g.arm, 0.16, 0.42); F.curl.Rx = C.foldR > 0.4 ? c : undefined; F.curl.Rt = low ? 0.9 : -0.2; F.curl.Lt = low ? 0.4 : C.tuck > 0.5 ? 0.1 : -0.2; F.curl.Lx = C.foldL > 0.4 ? (C.tuck > 0.5 ? (low ? 0.25 : 0.06) : c) : undefined; }
   }
+  /* how far shut an empty hand is, where the near body is there to show it: `k`, how far it is empty (figure.js) */
+  _fingers(R, k, c, t) { const q = this.rig.person, F = q ? q.near && q.fig && q.fig.F : this.rig; if (!F || !F.curl) return; F.curl[R ? 'Re' : 'Le'] = k; F.curl[R ? 'Rc' : 'Lc'] = c; F.curl[R ? 'Rh' : 'Lh'] = t; }
   /* a hand laid on the thigh under it, `k` of the way: the wrist over the middle of it, the fingers along it and a little in, the palm down, the elbow behind and out. Where the thigh is,
      is asked of the leg as it lies this frame, so it is right on any seat; how thick, of the body (`bulk`) and of a plate on it */
   _onThigh(R, arm, fore, hand, k, sc) {
     const L = R ? _legR : _legL, sd = R ? 1 : -1, kk = ((this.rig.spec && this.rig.spec.bulk) || 1) * (1 + 0.3 * ((this.rig.spec && this.rig.spec.mass) || 0)); _hip.setFromMatrixPosition(arm.matrixWorld);
+    const up = this.up[R ? 0 : 1], q = this.laid && this.laid.up[R ? 0 : 1]; for (let j = 0; j < 2; j++) up[j] = damp(up[j], q ? q[j] + LAP.lie : 0, 8, 1 / 60);   /* (what lies over the leg, as it was measured: a skirt, an apron, a coat's skirts; Session 4204) */
     _pa.set(L.kx - L.hx, L.ky - L.hy, L.kz - L.hz).normalize(); _pn.set(0, 1, 0).addScaledVector(_pa, -_pa.y).normalize(); _pi.crossVectors(_pn, _pa).multiplyScalar(sd);   /* along the thigh, up off it, and in toward the other */
-    _t.set(L.hx + (L.kx - L.hx) * LAP.at, L.hy + (L.ky - L.hy) * LAP.at, L.hz + (L.kz - L.hz) * LAP.at).addScaledVector(_pn, (LAP.off * kk + ((R ? this.upR : this.upL) || 0)) * sc)   /* (`upR`, `upL`: what lies under a hand, a loaf or a book) */
+    _t.set(L.hx + (L.kx - L.hx) * LAP.at, L.hy + (L.ky - L.hy) * LAP.at, L.hz + (L.kz - L.hz) * LAP.at).addScaledVector(_pn, (Math.max(LAP.off * kk, up[0]) + ((R ? this.upR : this.upL) || 0)) * sc)   /* (`upR`, `upL`: what lies under a hand, a loaf or a book) */
      .addScaledVector(_pi, -0.012 * sc);
     _pole.set(LAP.pole[0] * sd, LAP.pole[1], LAP.pole[2]).applyQuaternion(_qr); _face.copy(_pole).negate(); ik2(_hip, _t, ARM * sc, FORE * sc, _pole, _face, _qa, _qb);
     /* the forearm goes half of the way over with the hand, as one does */
     _fd.copy(_l); aim(_qi, _fd, _pi); _qb.slerp(_qi, 0.6);
-    _bd.copy(_pa).addScaledVector(_pi, 0.22).normalize(); const c = _bd.dot(_fd); if (c < LAP.wrist) _bd.lerp(_fd, sat((LAP.wrist - c) / (1 - c + 1e-4))).normalize();   /* (a wrist gives so far and no further) */
+    _bd.copy(_pa).addScaledVector(_pi, 0.22).addScaledVector(_pn, clamp((up[1] - up[0]) / 0.13, -0.35, 0.3)).normalize(); const c = _bd.dot(_fd); if (c < LAP.wrist) _bd.lerp(_fd, sat((LAP.wrist - c) / (1 - c + 1e-4))).normalize();   /* (a wrist gives so far and no further) */
     _y.copy(_bd).negate(); _z.copy(_pi).negate().addScaledVector(_y, _pi.dot(_y)).normalize(); _x.crossVectors(_y, _z); _qf.setFromRotationMatrix(_m.makeBasis(_x, _y, _z));
     _q.copy(_qc).invert().multiply(_qa); arm.quaternion.slerp(_q, k); _q.copy(_qa).invert().multiply(_qb); fore.quaternion.slerp(_q, k); _q.copy(_qb).invert().multiply(_qf); hand.quaternion.slerp(_q, k);
   }

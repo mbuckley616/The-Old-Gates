@@ -3,8 +3,10 @@
    sea: undyed and dyed linen, straw, arms and shins bare, a sash at the waist, sandals. Colour is the owner's purse: the working
    people wear ochre, olive and faded blue, the Avenue white and clear colours */
 import { LOOKS, MORE } from './ironhaven-folk-body.js';
+import { bare, joined, onKnees } from '../actors/emptyhand.js';
 import { POSE, CARRY, BUSY, PAIRED, PROPS } from './ironhaven-folk-crowd.js';
 import { G } from '../game/ctx.js';
+const HIP = [[-1, -0.1, 0.25], [1, -0.1, 0.25]];   /* (a palm on each hip) */
 import { smooth } from '../core/util.js';
 
 /* ---------------- what they wear ---------------- */
@@ -82,13 +84,13 @@ const once = (t, per, a, b, d, e) => { const u = (t / per) % 1; return smooth(a,
 Object.assign(POSE, {
   /* over a price: one holds up fingers, one spreads both hands and shakes their head */
   sell(P, t, c) {
-    const on = Math.sin(G.t * 0.5 + c.pair) * c.turn > -0.15; if (!on) { if (c.i % 2) POSE.arms(P, t); else { P.rw = 1; P.rh.set(0.22, 1.02, -0.02); P.rd.set(-0.6, -0.4, 0.4); P.lw = 1; P.lh.set(-0.22, 1.02, -0.02); } P.head = -0.05 + 0.05 * Math.sin(t * 1.1); return; }
-    const k = Math.sin(t * 2.4) * 0.5 + 0.5, wide = c.i % 3 === 0; P.rw = 1; P.rh.set(0.24 + (wide ? 0.12 * k : 0), 1.16 + 0.14 * k, -0.36); P.rd.set(0, wide ? 0.2 : 1, -0.8); if (wide) { P.lw = 1; P.lh.set(-0.24 - 0.12 * k, 1.16 + 0.14 * k, -0.34); } P.lean = 0.07; P.twist = Math.sin(t * 0.8) * 0.08; P.head = wide ? Math.sin(t * 5) * 0.03 : 0;
+    const on = Math.sin(G.t * 0.5 + c.pair) * c.turn > -0.15; if (!on) { if (c.i % 2) POSE.arms(P, t); else { P.rw = 1; P.rh.set(0.22, 1.02, -0.02); P.rd.set(-0.6, -0.4, 0.4); P.lw = 1; P.lh.set(-0.22, 1.02, -0.02); bare(P, HIP[0], HIP[1], 0.3); } P.head = -0.05 + 0.05 * Math.sin(t * 1.1); return; }
+    const k = Math.sin(t * 2.4) * 0.5 + 0.5, wide = c.i % 3 === 0; P.rw = 1; P.rh.set(0.24 + (wide ? 0.12 * k : 0), 1.16 + 0.14 * k, -0.36); P.rd.set(0, wide ? 0.2 : 1, -0.8); if (wide) { P.lw = 1; P.lh.set(-0.24 - 0.12 * k, 1.16 + 0.14 * k, -0.34); } bare(P, wide ? [-0.5, 0.75, -0.45] : [-0.72, 0.4, -0.5], wide ? [0.5, 0.75, -0.45] : null, 0.24); P.lean = 0.07; P.twist = Math.sin(t * 0.8) * 0.08; P.head = wide ? Math.sin(t * 5) * 0.03 : 0;
   },
   chat(P, t, c) { POSE.talk(P, t * 0.8, c); },
-  rail(P, t) { P.rw = P.lw = 1; P.rh.set(0.17, 1.13, -0.36); P.lh.set(-0.17, 1.13, -0.36); P.rd.set(-1, 0, -0.2); P.lean = 0.24; P.head = -0.1 + Math.sin(t * 0.27) * 0.07; P.twist = Math.sin(t * 0.19) * 0.08; },
-  bench(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.14, 1.165, -0.3); P.lh.set(-0.14, 1.165, -0.29); P.rd.set(-1, 0, -0.1); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.05; },
-  doze(P, t) { P.rw = P.lw = 1; P.rh.set(0.07, 1.16, -0.22); P.lh.set(-0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); P.head = -0.45 + Math.sin(t * 0.9) * 0.025; },
+  rail(P, t) { P.rw = P.lw = 1; P.rh.set(0.17, 1.13, -0.36); P.lh.set(-0.17, 1.13, -0.36); P.rd.set(-1, 0, -0.2); bare(P, [0, -1, 0], [0, -1, 0], 0.34); P.lean = 0.24; P.head = -0.1 + Math.sin(t * 0.27) * 0.07; P.twist = Math.sin(t * 0.19) * 0.08; },
+  bench(P, t, c) { onKnees(P); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.05; },
+  doze(P, t) { P.rw = P.lw = 1; P.rh.set(0.07, 1.16, -0.22); P.lh.set(-0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); bare(P, [0, -1, 0], [0, -1, 0]); joined(P, 3); P.head = -0.45 + Math.sin(t * 0.9) * 0.025; },
   meal(P, t, c) { const k = once(t + c.i * 1.7, 5.2, 0.3, 0.45, 0.6, 0.78); P.rw = P.lw = 1; P.rh.set(0.13 - 0.05 * k, 1.29 + 0.2 * k, -0.4 + 0.16 * k); P.rd.set(-0.6, 0.6, -0.1); P.lh.set(-0.18, 1.28, -0.38); P.lean = 0.14; P.head = -0.16 + 0.1 * k; },
   fish(P, t) { const k = once(t, 9, 0.5, 0.56, 0.6, 0.7); P.rw = P.lw = 1; P.rh.set(0.13, 1.2 + 0.05 * k, -0.34); P.lh.set(-0.05, 1.27 + 0.05 * k, -0.46); P.rd.set(0, 0.35, -0.9); P.head = -0.22; P.lean = 0.06; },
   wash(P, t) { const k = Math.sin(t * 4.2), k2 = Math.sin(t * 4.2 + 1.7); P.rw = P.lw = 1; P.rh.set(0.12, 0.78, -0.52 + k * 0.07); P.lh.set(-0.12, 0.78, -0.52 + k2 * 0.07); P.rd.set(0, -0.3, -1); P.lean = 0.34; P.head = -0.35; },
@@ -98,8 +100,8 @@ Object.assign(POSE, {
   feed(P, t) { const k = once(t, 3.8, 0.3, 0.42, 0.5, 0.75); P.lw = P.rw = 1; P.lh.set(-0.12, 1.08, -0.26); P.rh.set(-0.02 + 0.3 * k, 1.12 - 0.06 * k, -0.27 - 0.26 * k); P.rd.set(0.2 * k, -0.3, -1); P.lean = 0.12 + 0.06 * k; P.head = -0.28; },
   /* a jar dipped into the basin and lifted out */
   fill(P, t) { const k = 0.5 - 0.5 * Math.cos(t * 0.8); P.rw = P.lw = 1; P.rh.set(0.12, 1.1 - 0.22 * k, -0.42 - 0.08 * k); P.lh.set(-0.12, 1.1 - 0.22 * k, -0.42 - 0.08 * k); P.rd.set(0, 0, -1); P.lean = 0.18 + 0.26 * k; P.head = -0.25; },
-  splash(P, t) { const k = Math.abs(Math.sin(t * 5)); P.rw = P.lw = 1; P.rh.set(0.18, 0.95 + 0.3 * k, -0.4); P.lh.set(-0.18, 0.95 + 0.3 * (1 - k), -0.4); P.rd.set(0, 0.2, -1); P.lean = 0.2; },
-  play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); P.crouch = 0.12 * (1 - k); },
+  splash(P, t) { const k = Math.abs(Math.sin(t * 5)); P.rw = P.lw = 1; P.rh.set(0.18, 0.95 + 0.3 * k, -0.4); P.lh.set(-0.18, 0.95 + 0.3 * (1 - k), -0.4); P.rd.set(0, 0.2, -1); bare(P, [0, -1, -0.2], [0, -1, -0.2], 0.16); P.lean = 0.2; },
+  play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); bare(P, [-0.3, 0, -1], [0.3, 0, -1], 0.18); P.crouch = 0.12 * (1 - k); },
   sway(P, t) { P.lean = 0.1 + 0.1 * Math.sin(t * 0.7); P.twist = 0.18 * Math.sin(t * 0.9); P.head = -0.2 + 0.12 * Math.sin(t * 0.6); P.rw = 1; P.rh.set(0.32, 1.0 + 0.1 * Math.sin(t), -0.2); P.rd.set(0, 0, -1); },
 });
 /* the south court's (Session 3786). What is on there at this moment (the bar of the tune, where the bowl is, a cheer) is `G.coastfolk.court` (coast-court-life.js) */
@@ -119,9 +121,9 @@ Object.assign(POSE, {
   run(P, t, c) { const k = Math.sin(t * 9); P.rw = P.lw = 0.8; P.rh.set(0.24, 1.1 + 0.1 * k, -0.2 - 0.1 * k); P.lh.set(-0.24, 1.1 - 0.1 * k, -0.2 + 0.1 * k); if (c.spot && c.spot.n === 1) { P.rw = 1; P.rh.set(0.12, 1.24, -0.45); } P.lean = 0.16; },
   /* over a wide pan: stirred round, and now and then a ladleful handed across */
   ladle(P, t) { const u = (t / 7) % 1, k = smooth(0.6, 0.72, u) * (1 - smooth(0.86, 0.96, u)), a = t * 2.4; P.rw = P.lw = 1; P.rh.set(0.1 + 0.09 * Math.cos(a) * (1 - k) + 0.14 * k, 1.16 + 0.12 * k, -0.42 + 0.06 * Math.sin(a) * (1 - k) - 0.14 * k); P.rd.set(0, -0.5, -0.8); P.lh.set(-0.2, 1.05, -0.36); P.lean = 0.17; P.twist = -0.16 * k; P.head = -0.24 + 0.26 * k; },
-  warm(P, t, c) { const r = 0.02 * Math.sin(t * 8) * Math.max(0, Math.sin(t * 0.5 + c.i)); two(P, 0.13, 1.03 + r, -0.4); P.rd.set(-0.4, 0.6, -0.8); P.lean = 0.15; P.head = -0.16; },
+  warm(P, t, c) { const r = 0.02 * Math.sin(t * 8) * Math.max(0, Math.sin(t * 0.5 + c.i)); two(P, 0.13, 1.03 + r, -0.4); P.rd.set(-0.4, 0.6, -0.8); bare(P, [0, -0.3, -1], [0, -0.3, -1], 0.12); P.lean = 0.15; P.head = -0.16; },
   /* at the strip: arms folded while it runs, a hand up when it lies well */
-  watch(P, t, c) { const q = court(), k = q && q.cheer > 0 ? Math.min(1, q.cheer * 2.5) : 0; if (k <= 0) { if (c.i % 3 === 1) { P.rw = P.lw = 0.9; P.rh.set(0.23, 1.0, 0.02); P.lh.set(-0.23, 1.0, 0.02); P.rd.set(-0.5, -0.4, 0.5); } else POSE.arms(P, t); P.head = -0.16; P.lean = 0.05; return; } const w = 0.06 * Math.sin(t * 13); P.rw = 1; P.rh.set(0.3, 1.2 + 0.52 * k + w, -0.12); P.rd.set(0, 1, 0); if (c.i % 2) { P.lw = 1; P.lh.set(-0.3, 1.2 + 0.5 * k - w, -0.12); } P.crouch = 0.06 * Math.abs(Math.sin(t * 6.5)); P.head = 0.08; },
+  watch(P, t, c) { const q = court(), k = q && q.cheer > 0 ? Math.min(1, q.cheer * 2.5) : 0; if (k <= 0) { if (c.i % 3 === 1) { P.rw = P.lw = 0.9; P.rh.set(0.23, 1.0, 0.02); P.lh.set(-0.23, 1.0, 0.02); P.rd.set(-0.5, -0.4, 0.5); bare(P, HIP[0], HIP[1], 0.3); } else POSE.arms(P, t); P.head = -0.16; P.lean = 0.05; return; } const w = 0.06 * Math.sin(t * 13); P.rw = 1; P.rh.set(0.3, 1.2 + 0.52 * k + w, -0.12); P.rd.set(0, 1, 0); if (c.i % 2) { P.lw = 1; P.lh.set(-0.3, 1.2 + 0.5 * k - w, -0.12); } P.crouch = 0.06 * Math.abs(Math.sin(t * 6.5)); P.head = 0.08; },
   /* the one who throws: he weighs it, swings, lets it go low, and stays bent watching it */
   bowl(P, t) {
     const u = court() ? court().bowl : 9, down = smooth(1.9, 2.7, u) * (1 - smooth(4.2, 5.2, u)), back = smooth(1.9, 2.4, u) * (1 - smooth(2.55, 2.85, u)), out = smooth(2.6, 2.95, u) * (1 - smooth(3.6, 4.6, u)), w = u < 1.9 ? 0.03 * Math.sin(t * 4) : 0;

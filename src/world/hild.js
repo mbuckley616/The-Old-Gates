@@ -9,7 +9,7 @@ import { LINE_MOOD } from '../game/talkmood.js';
 import { sat, sit, sitter } from '../game/sitters.js';
 import { rider, town } from '../game/wick.js';
 import { HILD } from '../game/wick-folk-words.js';
-import { LOOKS, SCALE } from '../actors/folk.js';
+import { joined } from '../actors/emptyhand.js'; import { LOOKS, SCALE } from '../actors/folk.js';
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { box, drum, resident, thing } from './wickprops.js';
@@ -29,7 +29,7 @@ export const Hild = sitter('hild', { words: HILD, when: {
 
 const STONE = { x: 238.6, z: 411.4 }, SEAT = { x: 238.6, z: 410.1, high: 0.42 }, SECOND = { x: 239.75, z: 411.45 }, HOME = { x: 259.9, z: 374.3 };
 const y = (c, h) => h + c.dy;
-const lap = (P, t, c) => { P.rw = P.lw = 1; P.rh.set(0.07, y(c, 1.145), -0.3); P.lh.set(-0.07, y(c, 1.135), -0.29); P.rd.set(-1, 0, -0.1); P.lean = 0.05; P.head = -0.16 + 0.02 * Math.sin(t * 0.35); };
+const lap = (P, t, c) => { P.rh.set(0.07, y(c, 1.145), -0.3); P.lh.set(-0.07, y(c, 1.135), -0.29); P.rd.set(-1, 0, -0.1); joined(P, 3); P.lean = 0.05; P.head = -0.16 + 0.02 * Math.sin(t * 0.35); };
 /* the lantern stood on her knee: one hand steadies it, the other is at the wick with a small pair of shears */
 const trims = (P, t, c) => { const k = Math.max(0, Math.sin(t * 0.9)) ** 2; P.rw = P.lw = 1; P.lh.set(-0.115, y(c, 1.2), -0.34); P.rh.set(0.13 - 0.03 * k, y(c, 1.24 + 0.05 * k), -0.35); P.rd.set(-0.8, -0.1, -0.5); P.lean = 0.1; P.head = -0.4; };
 const looks = (P, t, c) => { trims(P, 0, c); P.head = -0.06; };

@@ -16,6 +16,7 @@ import { Folk } from './folk.js';
 import { Talk } from '../game/quests.js';
 import { Zones } from '../world/collide.js';
 import { heightAt } from '../world/land.js';
+import { bare } from './emptyhand.js';
 import { REST, POSES, NEEDS, prop, hold } from '../world/ironhaven-roomfolk-poses.js';
 import { angDelta, damp, dampAngle, clamp } from '../core/util.js';
 
@@ -74,13 +75,13 @@ export function sitting(id, { x, z, yaw = 0, zone = 'vale', name, title = '', wh
 /* what these four do with their hands that nobody else in the game does */
 export const HANDS = {
   /* the face put against a neck as high as one's own head, both arms round it */
-  nuzzle(P, t) { P.rw = P.lw = 1; P.rh.set(0.2, 1.42, -0.42); P.lh.set(-0.2, 1.3, -0.44); P.rd.set(-0.7, 0.4, -0.5); P.lean = 0.2; P.head = -0.22 + 0.02 * Math.sin(t * 1.1); P.bend = 0.12; },
+  nuzzle(P, t) { P.rw = P.lw = 1; P.rh.set(0.2, 1.42, -0.42); P.lh.set(-0.2, 1.3, -0.44); P.rd.set(-0.7, 0.4, -0.5); bare(P, [-1, 0, 0], [1, 0, 0], 0.2); P.lean = 0.2; P.head = -0.22 + 0.02 * Math.sin(t * 1.1); P.bend = 0.12; },
   /* a hand up at the back of his own head, the other loose: he has seen something he has no word for (Session 3964) */
-  marvel(P, t) { P.rw = 1; P.rh.set(0.2, 1.62 + 0.012 * Math.sin(t * 5), 0.06); P.rd.set(-0.5, 0.6, 0.5); P.lw = 0.8; P.lh.set(-0.34, 1.0, -0.16); P.lean = -0.04; P.head = -0.1 + 0.04 * Math.sin(t * 0.9); },
+  marvel(P, t) { P.rw = 1; P.rh.set(0.2, 1.62 + 0.012 * Math.sin(t * 5), 0.06); P.rd.set(-0.5, 0.6, 0.5); P.lw = 0.8; P.lh.set(-0.34, 1.0, -0.16); bare(P, null, [0.85, -0.3, 0.3]); P.lean = -0.04; P.head = -0.1 + 0.04 * Math.sin(t * 0.9); },
   /* laughing, with both arms out to you, and his shoulders going */
-  joy(P, t) { const b = Math.abs(Math.sin(t * 6.5)) * Math.max(0, Math.sin(t * 0.9 + 0.6)), w = 0.03 * Math.sin(t * 1.4); P.rw = P.lw = 1; P.rh.set(0.44 + w, 1.24 + 0.03 * b, -0.42); P.lh.set(-0.44 + w, 1.2 + 0.03 * b, -0.4); P.rd.set(0.3, 0.5, -0.8); P.lean = -0.05 + 0.05 * b; P.head = 0.1 - 0.07 * b; },
+  joy(P, t) { const b = Math.abs(Math.sin(t * 6.5)) * Math.max(0, Math.sin(t * 0.9 + 0.6)), w = 0.03 * Math.sin(t * 1.4); P.rw = P.lw = 1; P.rh.set(0.44 + w, 1.24 + 0.03 * b, -0.42); P.lh.set(-0.44 + w, 1.2 + 0.03 * b, -0.4); P.rd.set(0.3, 0.5, -0.8); bare(P, [-0.4, 0.8, -0.45], [0.4, 0.8, -0.45], 0.2); P.lean = -0.05 + 0.05 * b; P.head = 0.1 - 0.07 * b; },
   /* both hands about his mouth, to call across */
-  hands(P, t) { P.rw = P.lw = 1; P.rh.set(0.09, 1.52, -0.17); P.lh.set(-0.09, 1.52, -0.17); P.rd.set(-0.3, 0.9, -0.1); P.lean = 0.06 + 0.02 * Math.sin(t * 2); P.head = 0.08; },
+  hands(P, t) { P.rw = P.lw = 1; P.rh.set(0.09, 1.52, -0.17); P.lh.set(-0.09, 1.52, -0.17); P.rd.set(-0.3, 0.9, -0.1); bare(P, [-0.25, 0, 1], [0.25, 0, 1], 0.16); P.lean = 0.06 + 0.02 * Math.sin(t * 2); P.head = 0.08; },
   /* something small held out on a flat palm */
   offer(P, t) { P.rw = 1; P.rh.set(0.12, 1.22 + 0.01 * Math.sin(t * 1.3), -0.52); P.rd.set(0, 0.1, -1); P.lw = 0.9; P.lh.set(-0.2, 1.36, -0.36); P.lean = 0.12; P.head = -0.15; },
   /* a pot that hangs low over a fire on the ground */
@@ -95,7 +96,7 @@ export const HANDS = {
   /* a hand on a stone: the palm, and then the back of it, as to a child's forehead */
   feel(P, t, c) { c.felt = c.felt ?? t; const e = t - c.felt, turn = damp(0, 1, 6, Math.max(0, e - 1.6)), off = Math.exp(-(((e - 1.6) / 0.25) ** 2)); P.rw = 1; P.rh.set(0.14, 1.36, -0.5 + 0.1 * off); P.rd.set(-0.2 + 0.9 * turn, 0.95 - 0.5 * turn, -0.2); P.lean = 0.12; P.head = -0.06; },
   /* a forearm up across the brow against a light, the other hand back a little; leaning from it */
-  shield(P, t) { P.rw = 1; P.rh.set(-0.05, 1.68 + 0.008 * Math.sin(t * 5), -0.3); P.rd.set(-0.8, 0.5, 0.2); P.lw = 0.7; P.lh.set(-0.36, 1.05, 0.05); P.lean = -0.09; P.head = -0.2; P.bend = 0.05; },
+  shield(P, t) { P.rw = 1; P.rh.set(-0.05, 1.68 + 0.008 * Math.sin(t * 5), -0.3); P.rd.set(-0.8, 0.5, 0.2); P.lw = 0.7; P.lh.set(-0.36, 1.05, 0.05); bare(P, [0, -0.35, -1], [0.85, -0.3, 0.3], 0.16); P.lean = -0.09; P.head = -0.2; P.bend = 0.05; },
   /* the crust cut off a slice, and now and then eaten */
   crust(P, t) { const u = (t / 9) % 1, k = u < 0.62 ? 0 : u < 0.68 ? (u - 0.62) / 0.06 : u < 0.84 ? 1 : u < 0.9 ? 1 - (u - 0.84) / 0.06 : 0, saw = Math.sin(t * 7) * (1 - k) * (u < 0.55 ? 1 : 0); P.rw = P.lw = 1; P.rh.set(0.1 - 0.05 * k, 0.99 + 0.54 * k + 0.012 * saw, -0.36 + 0.12 * k + 0.05 * saw); P.rd.set(-0.4, -0.3 + 0.6 * k, -0.8); P.lh.set(-0.14, 0.95, -0.38); P.lean = 0.2 - 0.12 * k; P.head = -0.42 + 0.34 * k; },
   /* a blanket held by two corners, brought together, and laid out again */

@@ -53,10 +53,11 @@ export function buildFigure(spec = {}, o = {}) {
 /* What no animation asks for. tick(dt, s): s.look, a point in the world its owner wants looked at (or nothing); s.eye,
    where the one looking at the figure stands (for the far body); and what actors/gaze.js reads of `s`, at its head */
 function life(rig, r) {
-  const m = rig.more, S = { jaw: 0, talk: 0, cR: 0.25, cL: 0.25 }, GZ = rig.gz = makeGaze(rig, r, LID);
+  const m = rig.more, S = { jaw: 0, talk: 0, cR: 0.25, cL: 0.25, fR: 0, fL: 0, hR: 0, hL: 0 }, GZ = rig.gz = makeGaze(rig, r, LID);
   const PIPA = new THREE.Vector3(0, MCP.dy, FZ).normalize(), PIPB = new THREE.Vector3(0, PIP.dy, FZ).normalize(), PIPC = new THREE.Vector3(0, DIP.dy, FZ).normalize();
   const d = new THREE.Vector3(...THUMB.dir).normalize(), tAxis = { R: new THREE.Vector3(-0.92, -0.3, -0.25).normalize().cross(d).normalize().negate(), L: null };
   const over = (e) => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(d.x * e, d.y, d.z), new THREE.Vector3(-0.8 * e, -0.54, -0.26).normalize()), tOver = { R: over(1), L: over(-1) };
+  const lies = (e) => new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(d.x * e, d.y, d.z), new THREE.Vector3(-0.27 * e, -0.9, -0.34).normalize()), tLies = { R: lies(1), L: lies(-1) };   /* (an easy thumb hangs beside the forefinger) */
   tAxis.L = tAxis.R.clone(); tAxis.L.y *= -1; tAxis.L.z *= -1;
   const held = (b) => b.children.some((c) => c.isMesh || (c.isGroup && c.children.length));
   rig.tick = (dt, s = {}) => {
@@ -67,10 +68,13 @@ function life(rig, r) {
     S.jaw += (want - S.jaw) * Math.min(1, dt * 20); m.jaw.quaternion.setFromAxisAngle(_ax.set(1, 0, 0), -0.16 * S.jaw);
     /* the hands: closed on what they hold, and hung open a little when empty */
     for (const k of ['R', 'L']) {
-      const want2 = rig.curl[k + 'x'] !== undefined ? rig.curl[k + 'x'] : held(rig.bones['hand' + k]) || (k === 'L' && held(rig.bones.foreL)) ? 1 : rig.curl[k];
+      const want2 = rig.curl[k + 'x'] !== undefined ? rig.curl[k + 'x'] : held(rig.bones['hand' + k]) || (k === 'L' && held(rig.bones.foreL)) ? 1 : rig.curl[k] === 0.25 && rig.curl[k + 'e'] > 0 ? 0.25 + (rig.curl[k + 'c'] - 0.25) * rig.curl[k + 'e'] : rig.curl[k];
+      /* an empty hand's fingers are not four of one: each is shut a little more than the one before it, from the first to the little one, and the thumb lies in beside them (Session 4204) */
+      const fan = 'f' + k, h = 'h' + k; S[fan] += ((rig.curl[k + 'x'] === undefined && want2 < 0.9 ? rig.curl[k + 'e'] || 0 : 0) - S[fan]) * Math.min(1, dt * 14); S[h] += ((rig.curl[k + 'h'] || 0) - S[h]) * Math.min(1, dt * 14);
       const key = 'c' + k; S[key] += (want2 - S[key]) * Math.min(1, dt * 14); const c = S[key], sg = k === 'R' ? -1 : 1;
       m['finA' + k].quaternion.setFromAxisAngle(_ax.copy(PIPA), sg * 1.42 * c); m['finB' + k].quaternion.setFromAxisAngle(_ax.copy(PIPB), sg * 1.5 * c); m['finC' + k].quaternion.setFromAxisAngle(_ax.copy(PIPC), sg * 0.95 * c);
-      m['thumb' + k].quaternion.setFromAxisAngle(tAxis[k], 0.95 * (rig.curl[k + 't'] ?? c)); const tc = 't' + k; S[tc] = (S[tc] || 0) + ((rig.curl[tc] || 0) - (S[tc] || 0)) * Math.min(1, dt * 14); if (S[tc] > 0.01) m['thumb' + k].quaternion.slerp(tOver[k], S[tc]);   /* (`Rt`, `Lt`: a thumb that lies along what the fingers go round; `tR`, `tL`: the thumb laid over what the hand is shut round, a rope or a rung; Session 4007) */
+      if (S[fan] > 0.01) { const a = sg * S[fan] * Math.min(1, c * 4); m['finA' + k].quaternion.multiply(_q.setFromAxisAngle(_ax.set(0, 1, 0), 0.1 * a)); m['finB' + k].quaternion.multiply(_q.setFromAxisAngle(_ax, 0.16 * a)); m['finC' + k].quaternion.multiply(_q.setFromAxisAngle(_ax, 0.12 * a)); }
+      m['thumb' + k].quaternion.setFromAxisAngle(tAxis[k], 0.95 * (rig.curl[k + 't'] ?? c + (S[h] - c) * S[fan])); if (S[fan] > 0.01) m['thumb' + k].quaternion.multiply(_q.identity().slerp(tLies[k], (0.75 + Math.min(0, S[h])) * S[fan])); const tc = 't' + k; S[tc] = (S[tc] || 0) + ((rig.curl[tc] || 0) - (S[tc] || 0)) * Math.min(1, dt * 14); if (S[tc] > 0.01) m['thumb' + k].quaternion.slerp(tOver[k], S[tc]);   /* (`Rt`, `Lt`: a thumb that lies along what the fingers go round; `tR`, `tL`: the thumb laid over what the hand is shut round, a rope or a rung; Session 4007) */
     }
     if (rig.farMesh && s.eye) { rig.root.getWorldPosition(_v); const far = _v.distanceTo(s.eye) > rig.farAt; rig.farMesh.visible = far; rig.mesh.visible = !far; }
   };

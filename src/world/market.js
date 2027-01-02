@@ -22,7 +22,7 @@ import { Zones } from './collide.js';
 import { WORK } from './layout.js';
 import { heightAt } from './land.js';
 import { shelter, ROOFS } from './shelter.js';
-import { S } from '../game/state.js';
+import { S } from '../game/state.js'; import { bare } from '../actors/emptyhand.js';
 import { SHOPS } from '../game/quests.js';
 import { market, marketOn } from '../game/calendar.js';
 import { clamp, rng, smooth } from '../core/util.js';
@@ -51,9 +51,9 @@ PITCHES.forEach((p, i) => {
 const up2 = (u, a, b) => smooth(a, a + 0.12, u) * (1 - smooth(b - 0.12, b, u));
 const SETUP = (P, t) => { const k = up2((t * 0.24) % 1, 0.1, 0.75); P.rw = P.lw = 1; P.rh.set(0.18, 0.86 + 0.5 * k, -0.4 - 0.05 * k); P.lh.set(-0.18, 0.86 + 0.5 * k, -0.4 - 0.05 * k); P.rd.set(0, 0.2, -1); P.lean = 0.2 * (1 - k); P.head = -0.25 + 0.3 * k; };
 SETUP.keep = true;
-const SELL = (P, t) => { const u = (t * 0.11) % 1, k = up2(u, 0.35, 0.62); P.rw = P.lw = 1; P.lh.set(-0.24, 0.98, -0.42); P.rh.set(0.24 + 0.1 * k, 0.98 + 0.2 * k, -0.42 - 0.1 * k); P.rd.set(0.1 * k, 0.1, -1); P.lean = 0.12 * (1 - 0.6 * k); P.twist = -0.12 * k; };
+const SELL = (P, t) => { const u = (t * 0.11) % 1, k = up2(u, 0.35, 0.62); P.rw = P.lw = 1; P.lh.set(-0.24, 0.98, -0.42); P.rh.set(0.24 + 0.1 * k, 0.98 + 0.2 * k, -0.42 - 0.1 * k); P.rd.set(0.1 * k, 0.1, -1); bare(P, [-0.5 * k, 1.5 * k - 1, -0.4 * k], [0, -1, 0], 0.3); P.lean = 0.12 * (1 - 0.6 * k); P.twist = -0.12 * k; };
 const WHEEL = (P) => { P.rw = P.lw = 1; P.rh.set(0.25, 0.86, -0.34); P.lh.set(-0.25, 0.86, -0.34); P.rd.set(0, -0.1, -1); P.lean = 0.16; };
-const LOOK = (P, t) => { const u = (t * 0.085) % 1, k = up2(u, 0.5, 0.72); P.rw = 1; P.rh.set(0.04 + 0.16 * k, 1.36 - 0.28 * k, -0.2 - 0.3 * k); P.rd.set(0, 0.6 - 0.6 * k, -0.8); P.lw = 1; P.lh.set(0.02, 1.12, -0.22); P.head = -0.2; };
+const LOOK = (P, t) => { const u = (t * 0.085) % 1, k = up2(u, 0.5, 0.72); P.rw = 1; P.rh.set(0.04 + 0.16 * k, 1.36 - 0.28 * k, -0.2 - 0.3 * k); P.rd.set(0, 0.6 - 0.6 * k, -0.8); P.lw = 1; P.lh.set(0.02, 1.12, -0.22); bare(P, [-0.3 * k, -k, 1 - k], [0, 0, 1], 0.34); P.head = -0.2; };
 
 export const TRADERS = PITCHES.map((p, i) => ({ home: p.home, look: p.look, wheel: WHEEL, pitch: i, day: [[0, p.home]],
   fair: [[p.out, `mk${i}p`], [UP - 0.07, 'mk' + i, SETUP], [UP + SET + 0.03, 'mk' + i, SELL], [END, 'mk' + i, SETUP], [END + 0.5, `mk${i}p`], [END + 0.56, p.home]] }));

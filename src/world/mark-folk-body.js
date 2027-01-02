@@ -5,6 +5,7 @@
    theirs. No one people of the real world is meant by any of it.
      Nothing here is taken from the Coast's file: a gesture it also has is named again here only where it has not been loaded (`own`) */
 import { LOOKS, MORE, WORE } from './ironhaven-folk-body.js';
+import { bare, joined, onKnees } from '../actors/emptyhand.js';
 import { POSE, CARRY, BUSY, PAIRED, PROPS, SEATED } from './ironhaven-folk-crowd.js';
 import { markman } from './markmen.js';
 import { G } from '../game/ctx.js';
@@ -121,19 +122,19 @@ const once = (t, per, a, b, d, e) => { const u = (t / per) % 1; return smooth(a,
 const own = (o) => { for (const k in o) if (!POSE[k]) POSE[k] = o[k]; };
 own({
   chat(P, t, c) { POSE.talk(P, t * 0.8, c); },
-  sell(P, t, c) { const on = Math.sin(G.t * 0.5 + c.pair) * c.turn > -0.15; if (!on) { POSE.arms(P, t); P.head = -0.05 + 0.05 * Math.sin(t * 1.1); return; } const k = Math.sin(t * 2.4) * 0.5 + 0.5; P.rw = 1; P.rh.set(0.24, 1.16 + 0.14 * k, -0.36); P.rd.set(0, 0.8, -0.8); P.lean = 0.07; P.twist = Math.sin(t * 0.8) * 0.08; },
-  rail(P, t) { two(P, 0.17, 1.13, -0.36); P.rd.set(-1, 0, -0.2); P.lean = 0.2; P.head = -0.1 + Math.sin(t * 0.27) * 0.07; P.twist = Math.sin(t * 0.19) * 0.08; },
-  bench(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.14, 1.165, -0.3); P.lh.set(-0.14, 1.165, -0.29); P.rd.set(-1, 0, -0.1); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.05; },
-  doze(P, t) { P.rw = P.lw = 1; P.rh.set(0.07, 1.16, -0.22); P.lh.set(-0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); P.head = -0.45 + Math.sin(t * 0.9) * 0.025; },
+  sell(P, t, c) { const on = Math.sin(G.t * 0.5 + c.pair) * c.turn > -0.15; if (!on) { POSE.arms(P, t); P.head = -0.05 + 0.05 * Math.sin(t * 1.1); return; } const k = Math.sin(t * 2.4) * 0.5 + 0.5; P.rw = 1; P.rh.set(0.24, 1.16 + 0.14 * k, -0.36); P.rd.set(0, 0.8, -0.8); bare(P, [-0.72, 0.4, -0.5], null, 0.24); P.lean = 0.07; P.twist = Math.sin(t * 0.8) * 0.08; },
+  rail(P, t) { two(P, 0.17, 1.13, -0.36); P.rd.set(-1, 0, -0.2); bare(P, [0, -1, 0], [0, -1, 0], 0.34); P.lean = 0.2; P.head = -0.1 + Math.sin(t * 0.27) * 0.07; P.twist = Math.sin(t * 0.19) * 0.08; },
+  bench(P, t, c) { onKnees(P); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.05; },
+  doze(P, t) { P.rw = P.lw = 1; P.rh.set(0.07, 1.16, -0.22); P.lh.set(-0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); bare(P, [0, -1, 0], [0, -1, 0]); joined(P, 3); P.head = -0.45 + Math.sin(t * 0.9) * 0.025; },
   meal(P, t, c) { const k = once(t + c.i * 1.7, 5.2, 0.3, 0.45, 0.6, 0.78); P.rw = P.lw = 1; P.rh.set(0.13 - 0.05 * k, 1.29 + 0.2 * k, -0.4 + 0.16 * k); P.rd.set(-0.6, 0.6, -0.1); P.lh.set(-0.18, 1.28, -0.38); P.lean = 0.14; P.head = -0.16 + 0.1 * k; },
-  warm(P, t, c) { const r = 0.02 * Math.sin(t * 8) * Math.max(0, Math.sin(t * 0.5 + c.i)); two(P, 0.13, 1.03 + r, -0.4); P.rd.set(-0.4, 0.6, -0.8); P.lean = 0.15; P.head = -0.16; },
-  play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); two(P, 0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); P.crouch = 0.12 * (1 - k); },
+  warm(P, t, c) { const r = 0.02 * Math.sin(t * 8) * Math.max(0, Math.sin(t * 0.5 + c.i)); two(P, 0.13, 1.03 + r, -0.4); P.rd.set(-0.4, 0.6, -0.8); bare(P, [0, -0.3, -1], [0, -0.3, -1], 0.12); P.lean = 0.15; P.head = -0.16; },
+  play(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); two(P, 0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); bare(P, [-0.3, 0, -1], [0.3, 0, -1], 0.18); P.crouch = 0.12 * (1 - k); },
 });
 Object.assign(POSE, {
   /* sitting at a fire: hands out to it a while, then on the knees; the talk goes on over it */
-  hearth(P, t, c) { const k = smooth(-0.2, 0.4, Math.sin(t * 0.23 + c.i * 2.1)), r = 0.018 * Math.sin(t * 9) * k; P.rw = P.lw = 1; P.rh.set(0.14, 1.165 + 0.1 * k + r, -0.3 - 0.16 * k); P.lh.set(-0.14, 1.165 + 0.1 * k - r, -0.29 - 0.16 * k); P.rd.set(-1 + 0.7 * k, 0.6 * k, -0.4); P.lean = 0.1 * k; P.head = -0.1 + Math.sin(t * 0.31 + c.i) * 0.06; P.twist = 0.12 * Math.sin(t * 0.17 + c.i); },
+  hearth(P, t, c) { const k = smooth(-0.2, 0.4, Math.sin(t * 0.23 + c.i * 2.1)), r = 0.018 * Math.sin(t * 9) * k; onKnees(P); P.rw = P.lw = k; P.rh.set(0.14, 1.265 + r, -0.46); P.lh.set(-0.14, 1.265 - r, -0.45); P.rd.set(-0.3, 0.6, -0.4); bare(P, [0, -0.35, -1], [0, -0.35, -1], 0.14); P.lean = 0.1 * k; P.head = -0.1 + Math.sin(t * 0.31 + c.i) * 0.06; P.twist = 0.12 * Math.sin(t * 0.17 + c.i); },
   /* standing at one with a horn of something hot */
-  ale(P, t, c) { const k = once(t + c.i * 2.3, 7, 0.5, 0.6, 0.7, 0.8); P.rw = 1; P.rh.set(0.18 - 0.1 * k, 1.12 + 0.34 * k, -0.33 + 0.1 * k); P.rd.set(-0.5, 0.6, -0.3); P.lw = 0.8; P.lh.set(-0.2, 1.02, -0.05); P.head = -0.04 + 0.18 * k; P.lean = -0.03 * k; P.twist = 0.08 * Math.sin(t * 0.4 + c.i); },
+  ale(P, t, c) { const k = once(t + c.i * 2.3, 7, 0.5, 0.6, 0.7, 0.8); P.rw = 1; P.rh.set(0.18 - 0.1 * k, 1.12 + 0.34 * k, -0.33 + 0.1 * k); P.rd.set(-0.5, 0.6, -0.3); P.lw = 0.8; P.lh.set(-0.2, 1.02, -0.05); bare(P, null, [1, -0.1, 0.25], 0.3); P.head = -0.04 + 0.18 * k; P.lean = -0.03 * k; P.twist = 0.08 * Math.sin(t * 0.4 + c.i); },
   /* a cod slit from the throat to the tail on the board, its back taken out, and thrown on the heap */
   split(P, t, c) { const u = ((t + c.i * 0.7) / 4.2) % 1, cut = smooth(0.12, 0.42, u) * (1 - smooth(0.5, 0.56, u)), toss = smooth(0.72, 0.82, u) * (1 - smooth(0.9, 1, u)); P.rw = P.lw = 1; P.lh.set(-0.1 - 0.22 * toss, 1.0 + 0.16 * toss, -0.42); P.rh.set(0.2 - 0.26 * cut, 1.03, -0.42 + 0.03 * Math.sin(cut * 9)); P.rd.set(-0.8, -0.35, -0.5); P.lean = 0.2; P.head = -0.34 + 0.12 * toss; P.twist = -0.16 * toss; },
   /* hung by the tails, two and two, over a pole as high as one can reach */

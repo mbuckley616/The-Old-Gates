@@ -10,7 +10,7 @@ import { MORE } from './ironhaven-folk-body.js';
 import { DogBody } from '../render/dogbody.js';
 import { damp, dampAngle, sat, smooth } from '../core/util.js';
 import { heightAt, region } from './land.js';
-import { AT, POSTS } from './hearthwick.js';
+import { joined } from '../actors/emptyhand.js'; import { AT, POSTS } from './hearthwick.js';
 import { pick } from './wicklanterns.js';
 import { FORD, OPEN, PEOPLE, PLACES, RAIL, WAYS } from './wickstreet-plan.js';
 import './godric.js';
@@ -21,7 +21,7 @@ const TRY = 15, coatAt = () => { const u = (G.t % TRY) / TRY; return { u, got: s
 
 /* what the hands do */
 POSE.wick_sell = (P, t, c) => { const k = smooth(-0.1, 0.5, Math.sin(t * 0.31 + c.i)); if (k < 0.02) { POSE.arms(P); return; } const a = 0.12 * Math.sin(t * 1.3); P.rw = P.lw = 1; P.rh.set(0.2 + a, 1.08, -0.42); P.lh.set(-0.16 + a * 0.5, 1.06, -0.4); P.rd.set(0, -0.3, -1); P.lean = 0.1; P.head = -0.24; };
-POSE.wick_rail = (P, t) => { P.rw = P.lw = 1; P.rh.set(-0.07, 1.0, -0.24); P.lh.set(0.07, 1.0, -0.25); P.rd.set(-1, -0.2, 0); P.head = -0.34 + 0.05 * Math.sin(t * 0.3); P.lean = 0.05; };
+POSE.wick_rail = (P, t) => { P.rw = P.lw = 1; P.rh.set(-0.07, 1.0, -0.24); P.lh.set(0.07, 1.0, -0.25); P.rd.set(-1, -0.2, 0); joined(P, 1); P.head = -0.34 + 0.05 * Math.sin(t * 0.3); P.lean = 0.05; };
 POSE.wick_gate = (P, t) => { P.rw = P.lw = 1; const s = 0.05 * Math.sin(G.t * 0.9); P.rh.set(0.14 + s, 1.24, -0.34); P.lh.set(-0.12 + s, 1.24, -0.34); P.rd.set(0, -0.6, -0.8); P.lean = 0.14; P.head = 0.04 * Math.sin(t * 0.7); };
 POSE.wick_coat = (P) => { const { u, held, up } = coatAt(); if (up < 0.02) { POSE.arms(P); P.head = -0.1; return; } P.rw = P.lw = up; const y = 1.64 - 0.3 * held, arc = Math.sin(held * Math.PI) * 0.12; P.lh.set(-0.6 + 0.41 * held, y, -0.06 - 0.32 * held - arc); P.rh.set(-0.26 + 0.45 * held, y, -0.18 - 0.2 * held - arc); P.rd.set(-1, 0.12, -0.2); P.twist = 0.3 * (1 - held) + 0.3 * held * Math.sin(u * 26); P.head = -0.36 * held; };
 /* the pole up to a lamp in the street; a hand to one on a sill */

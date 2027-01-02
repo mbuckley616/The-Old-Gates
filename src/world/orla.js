@@ -19,7 +19,7 @@ import { hasMove } from '../game/earned.js';
 import { addSpot, after, fadeTo } from '../game/play.js';
 import { addPoint } from '../game/rest.js';
 import { lying } from './beds.js';
-import { LOOKS, SCALE } from '../actors/folk.js';
+import { bare, joined } from '../actors/emptyhand.js'; import { LOOKS, SCALE } from '../actors/folk.js';
 import { sitting } from '../actors/sitting.js';
 import { BIRDS, perch } from '../render/perched.js';
 import { lambert } from '../render/shared.js';
@@ -110,7 +110,7 @@ const deep = (P, A, e, h, hy) => { const y = h + 0.12; A.f0.set(0.12, 0.085, -0.
 const at3 = (x, y, z) => { const v = new THREE.Vector3(...L(x, z)); v.z = v.y; v.y = y; return v; };
 const TOWER = new THREE.Vector3(...TW(0, 22, 0));
 /* hands in her lap */
-const lap = (P, t, c) => { P.rw = P.lw = 1; P.rh.set(0.09, 1.02 + c.dy, -0.26); P.lh.set(-0.08, 1.01 + c.dy, -0.27); P.rd.set(-0.7, 0, -0.6); P.head = -0.02 + 0.015 * Math.sin(t * 0.6); };
+const lap = (P, t, c) => { P.rh.set(0.09, 1.02 + c.dy, -0.26); P.lh.set(-0.08, 1.01 + c.dy, -0.27); P.rd.set(-0.7, 0, -0.6); joined(P, 3); P.head = -0.02 + 0.015 * Math.sin(t * 0.6); };
 const sleep = (P, t, c) => { lap(P, t, c); P.head = -0.34 + 0.02 * Math.sin(t * 0.9); P.bend = 0.05; };
 /* leaning to see past whoever has stood in the way */
 const past = (P, t, c) => { lap(P, t, c); P.roll = 0.16; P.lean = 0.12; P.twist = 0.1; };
@@ -118,7 +118,7 @@ const bowl = (P, t, c) => { P.rw = P.lw = 1; P.rh.set(0.12, 1.16 + c.dy + 0.006 
 const pot = (P, t, c) => { const x = 0.05 * Math.cos(t * 1.7), z = 0.04 * Math.sin(t * 1.7); P.rw = 1; P.rh.set(0.36 + x, 1.06 + c.dy, -0.52 + z); P.rd.set(0.2, -0.5, -0.8); P.lw = 1; P.lh.set(-0.08, 1.0 + c.dy, -0.27); P.lean = 0.2; P.twist = -0.3; P.head = -0.3; };
 const read = (P, t, c) => { const u = (t / 11) % 1, k = u > 0.92 ? Math.sin((u - 0.92) / 0.08 * PI) : 0; P.rw = P.lw = 1; P.rh.set(0.1 + 0.12 * k, 1.17 + c.dy - 0.08 * k, -0.33); P.lh.set(-0.09, 1.17 + c.dy, -0.33); P.rd.set(-0.8, 0.3, -0.4); P.lean = 0.06; P.head = -0.36 + 0.03 * Math.sin(t * 0.8); };
 const count = (P, t, c) => { const k = Math.max(0, Math.sin(t * 2.1)); P.lw = 1; P.lh.set(-0.1, 1.04 + c.dy, -0.32); P.rw = 1; P.rh.set(0.02 + 0.05 * k, 1.12 + c.dy + 0.06 * k, -0.34); P.rd.set(-0.8, -0.3, -0.5); P.lean = 0.12; P.head = -0.38; };
-const laugh = (P, t, c) => { lap(P, t, c); const k = Math.exp(-c.laugh * 0.5); P.lean = 0.14 * k; P.head = 0.16 * k + 0.05 * k * Math.sin(t * 17); P.lh.set(-0.1, 1.2 + c.dy, -0.2); };
+const laugh = (P, t, c) => { lap(P, t, c); P.join = 0; bare(P, [0, -1, 0], [0.3, 0, 1]); const k = Math.exp(-c.laugh * 0.5); P.lean = 0.14 * k; P.head = 0.16 * k + 0.05 * k * Math.sin(t * 17); P.lh.set(-0.1, 1.2 + c.dy, -0.2); };
 const chair = { seat: 0.43, rest: deep, turns: false, look: TOWER };
 const SPOT = {
   chair: spot(...SEAT, 0, { ...chair, does: lap }), sleep: spot(...SEAT, 0, { ...chair, does: sleep, away: true, look: null }), eat: spot(...SEAT, 0, { ...chair, does: 'eat', tall: 0.7 }), mend: spot(...SEAT, 0, { ...chair, does: 'mend' }),
