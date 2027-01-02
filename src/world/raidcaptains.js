@@ -12,7 +12,7 @@ import { G } from '../game/ctx.js';
 import { S, flag } from '../game/state.js';
 import { rng } from '../core/util.js';
 import { LOOKS } from './ironhaven-folk-body.js';
-import { AGAIN, row } from '../actors/mildred.js'; import { wear } from '../actors/mildred-wear.js';
+import { AGAIN, row } from '../actors/mildred.js'; import { wear } from '../actors/mildred-queen.js';
 
 const BLADE = [[0, 0, -0.35, 0, 0, -0.78, 0.05]], AXE = [[0, -0.23, -0.59, 0, -0.23, -0.77, 0.085], [0, -0.1, -0.6, 0, -0.1, -0.76, 0.075]], HEAD = [[0, 0, -0.52, 0, 0, -0.68, 0.09]];
 /* ---- how each stands. Nothing here goes faster than a breath or a shiver: a held pose may turn a joint by less than a degree and a half a frame ---- */
