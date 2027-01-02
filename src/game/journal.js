@@ -39,9 +39,49 @@ function placesOf(region) {
 const all = () => Object.keys(REGIONS).flatMap(placesOf);
 const must = () => { const o = new Set(); for (const [q, s, n] of MUST) if (stage(q) >= s && !(n === 'The North Door' && G.act && G.act.on) /* (in the first act neither errand goes there: game/act-one.js; Session 3898) */) o.add('vale/' + n); for (const id in MUST_REST) if (S.c.found && S.c.found[id]) o.add('vale/' + MUST_REST[id]); return o; };
 
+/* ---------------- what there is to find that no map had (Session 4144; Michael: "We need better map markers for a lot of the misc discoveries, like old buildings,
+   jousting field, etc. Map looks very bare because those are not represented") ----------------
+   [id, kind, x, z, how near is found, its chest's id where it has one]. By kind, and not by name: nobody has named them. `is` is the name of one that has a name already, and then
+   it is found as that place is. Each is on its region's map once you have been there, and not before (ui/atlas.js, ui/minimap.js, which has the signs). A finding is kept with
+   the others in `S.c.seen.places`, as '<region>/#<id>', and the journal says nothing of it; in a save from before, a place whose chest has been opened is found.
+   `LEFT` are those with no mark on purpose. The `smoke` suite fails on a chest of the vale that is near none of these: a new place wants a row in one or the other */
+export const KINDS = { ruin: 'A ruin', tower: 'A tower', field: 'A field', cave: 'A cave', camp: 'A camp', mill: 'A mill', landmark: 'A landmark' };
+export const FINDS = {
+  vale: [
+    ['aqueduct', 'ruin', -640, -310, 45], ['shrine', 'ruin', 622, -408, 30], ['barrow', 'ruin', 540, 685, 30], ['hermit', 'ruin', 33, 861, 30], ['rath', 'ruin', -888, -320, 40], ['chapel', 'ruin', 581, 942, 30],
+    ['columns', 'ruin', 252, 690, 30], ['theatre', 'ruin', -239, 405, 32], ['crannog', 'ruin', 775, 698, 30], ['barn', 'ruin', -605, 240, 30], ['huntlodge', 'ruin', -416, -188, 30], ['keepworks', 'ruin', -900, 205, 40], ['farmstead', 'ruin', -520, 350, 34, , 'The Burnt Farm'],
+    ['tall', 'tower', 716, 130, 34, ''], ['roundtower', 'tower', -303, 847, 30], ['dovecote', 'tower', -445, -393, 28], ['cliffstair', 'tower', 831, -449, 30], ['tiltyard', 'field', -400, 200, 40],
+    ['den', 'cave', 252, -283, 26], ['hollow', 'cave', 886, -78, 30], ['quarry', 'cave', 279, 890, 38], ['sinkhole', 'cave', -463, 877, 26], ['minehead', 'cave', 430, 861, 30],
+    ['woodcut', 'camp', 121, 352, 30], ['caravan', 'camp', -773, 67, 30], ['mill', 'mill', -127, 310, 30],
+    ['engine', 'landmark', -496, -97, 28], ['whale', 'landmark', 803, 863, 34], ['oldoak', 'landmark', -675, 863, 30], ['boulders', 'landmark', -773, 499, 34], ['wreck', 'landmark', 363, 282, 32], ['stack', 'landmark', 823, 546, 30], ['skerry', 'landmark', 411, 336, 14],
+    ['stones', 'landmark', -29, -195, 30], ['falls', 'landmark', -140, -430, 40, , 'The Falls'],
+    ['tor', 'landmark', -10, 603, 18], ['tor-knoll', 'landmark', 88, 104, 16], ['tor-rise', 'landmark', 8, -64, 16], ['tor-east', 'landmark', 344, 0, 16], ['tor-river', 'landmark', -128, -272, 16],
+  ],
+  deepwood: [
+    ['kiln', 'ruin', 66, 214, 30, '', 'The Old Kiln'], ['dw-duelcourt', 'field', -220, -915, 28, , 'The Sword Court'], ['dw-lookout', 'tower', 300, -560, 28], ['dw-den', 'cave', -705, -745, 26], ['dw-lair', 'cave', -850, -600, 34],
+    ['dw-mere-camp', 'camp', -282, -246, 26], ['lookout', 'camp', 159, -146, 24, ''], ['dw-mere-rock', 'landmark', -265, -176, 30], ['dw-crag', 'landmark', 498, -34, 24], ['dw-nest', 'landmark', -389, -458, 24], ['nest-mid', 'landmark', 211, -462, 24, ''], ['nest-east', 'landmark', 643, -769, 24, ''], ['nest-far', 'landmark', -721, -848, 24, ''],
+  ],
+  ironhaven: [
+    ['ih-shieling-room', 'ruin', -700, 372, 28], ['ih-drift-pay', 'cave', -586, -566, 28], ['ih-boat', 'camp', -636, 152, 24], ['ih-hide', 'camp', -700, -40, 20, ''], ['ironhaven:farms:granary', 'ruin', 513, -297, 24], ['ironhaven:farms:cell', 'ruin', -677, 306, 20],
+    ['ih-eyrie-head', 'landmark', 322, -658, 40], ['ih-cairn', 'landmark', 640, 470, 30, ''], ['ironhaven:farms:boat', 'landmark', 109, 362, 20],
+  ],
+  coast: [
+    ['mills', 'mill', 40, -668, 60, 'coast:plain:mill', 'The windmills'], ['coast:danger:beacon', 'tower', 402, -912, 26], ['guard', 'tower', 666, -864, 24, ''], ['coast:danger:den', 'cave', -840, 400, 26], ['coast:oakwood:den', 'cave', -208, 957, 26],
+    ['coast:danger:cart', 'camp', -905, -150, 26], ['coast:danger:picnic', 'camp', 262, 408, 24], ['coast:danger:poach', 'camp', -850, 722, 26], ['coast:danger:cove', 'camp', 636, 912, 30], ['coast:oakwood:burners', 'camp', -152, 818, 26],
+    ['coast:danger:drowned', 'landmark', 422, 940, 26], ['coast:danger:stack', 'landmark', 800, -960, 26], ['coast:headland:needle', 'landmark', 846, -800, 24, , 'The Needle'], ['coast:danger:corn', 'field', -40, 96, 24], ['coast:plain:crow', 'field', -214, 151, 24], ['coast:plain:rick', 'field', 149, 297, 24],
+  ],
+};
+export const LEFT = { climb: 'up the crypt’s own hill, and the crypt is on the map', ledge: 'the cave behind the falls: a secret, and only the falls are marked', wallow: 'a patch of mud', paddock: 'an empty pen', oldroad: 'it hangs in the sky, and is seen from half the vale', oldstones: 'on the map once somebody has told you of one (game/sitters.js)' };
+const keyOf = (region, f) => region + '/' + (f[6] || '#' + f[0]);
+/* those of a region that have been found: [{ id, kind, x, z, name }] */
+export function finds(region) {
+  const has = S.c.seen.places, taken = S.w.taken || {}; return (FINDS[region] || []).filter((f) => keyOf(region, f) in has || (f[5] !== '' && taken['chest:' + (f[5] || f[0])])).map((f) => ({ id: f[0], kind: f[1], x: f[2], z: f[3], name: f[6] || KINDS[f[1]] }));
+}
+
 /* asked twice a second of where the player stands, under the sky (game/play.js) */
 export function lookAbout(region, x, z) {
   for (const p of placesOf(region)) if (!(p.key in S.c.seen.places) && Math.hypot(x - p.x, z - p.z) < p.r) mark('places', p.key, must().has(p.key) ? 0 : clockHours());
+  for (const f of FINDS[region] || []) if (!f[6] && Math.hypot(x - f[2], z - f[3]) < f[4] && !(keyOf(region, f) in S.c.seen.places)) mark('places', keyOf(region, f), clockHours());
 }
 G.on('talkOpen', (t) => { if (t && t.npc && personRow(t.id) && !(t.id in S.c.seen.people)) mark('people', t.id, clockHours()); });
 
