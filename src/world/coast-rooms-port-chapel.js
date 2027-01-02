@@ -27,7 +27,7 @@ function build(K) {
   K.deckBoards(-X, X, GZ, Z, GY, 'z'); K.over(-X, X, GZ, Z, GY - 0.05, { along: 'z' }); K.on(0, 0, 0).deck(-3.2, X, GZ, Z, GY, 0.25); K.deck(-X, -3.2, 6.9, Z, GY, 0.25); K.rail([-3.15, GY, GZ + 0.05], [X, GY, GZ + 0.05], { gap: 0.6, ink: P.grey3, cap: P.grey2 });
   K.flight(-X + 0.02, -3.25, 1.7, 5.4, 0, GY, 14, { ink: P.grey3, riser: P.grey2, string: P.grey2 }); K.tread(-X, -3.2, 5.4, 6.9, GY, 0.25);
   K.on(0, 0, 0).hang([1.6, RIDGE - 1.2, 6.2], [1.6, 1.25, 6.2], 0, 0.028, P.rope, 2); K.M.ink(P.red, SURF.cloth, 0.05).drum(1.6, 1.2, 6.2, 0.05, 0.05, 0.4, 8); 
-  K.on(0, 0, 0); K.lamp(-2.2, 2.6, 6.2, 0.5, 7); K.lamp(0, 5.4, 0.6, 1.0, 9);
+  K.on(0, 0, 0); K.lamp(-2.2, 2.6, 6.2, 0.5, 7); K.lamp(0, 5.4, 0.6, 3.12, 9);
   return { chests: [K.chest('gallery', 3.3, 7.2, GY, Math.PI / 2, {})], spots: [K.spot('bell', 1.6, 6.0, 0, { r: 1.2, label: 'Ring the bell', act() { const p = G.player.pos; say('iron_bell', { x: p.x, y: p.y + 7, z: p.z }, 0.8); } })] };
 }
 export const CHAPEL = room(Math.PI / 2, {

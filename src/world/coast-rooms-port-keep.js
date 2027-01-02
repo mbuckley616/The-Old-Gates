@@ -27,7 +27,7 @@ function build(K, g, zone) {
   K.side('s', H); for (const x of [-2.2, 2.2]) K.banner(x, 4.4, 0.05, 0.5, 1.7, 0x4b5558, null); K.on(3.2, 0, -4.4).barrel(0, 0, 0.36, 1); K.barrel(0.05, 0.85, 0.33, 0.9);
   /* over it: nine beds, and one of them made: there is one man posted here still */
   for (let i = 0; i < 5; i++) { bed(K, -4.4, -3.9 + i * 1.95, Math.PI / 2, i === 3 ? 2 : 0); if (i < 4) bed(K, 1.9, -4.0 + i * 2.05, -Math.PI / 2, 0); } K.on(-3.1, F, 2.0).kist(0, 0, 0.3, 0.24, 0.45); K.candle(0.08, 0.45, 0, 0.1); K.boots(0.1, 0, 0.6, 0.3); K.side('w', -H).pegs(-2.9, -1.1, F + 1.8, 0.45, (i, x, y) => { if (i === 2) { K.M.ink(P.blue, SURF.cloth, 0.05); K.b(x - 0.17, x + 0.17, y - 1.0, y - 0.03, 0.06, 0.16); } }); K.on(1.2, F, 4.7).kist(0, 0, 0.45, 0.25); K.side('n', -H); for (const x of [-0.9, 0.2, 1.3]) K.pale(x, F + 1.8, 0.24, 0.32, P.stone, SURF.stone); K.on(0, 0, 0);
-  K.lamp(0.2, 3.3, 1.2, 1.2, 9); K.glow(-3.0, F + 0.65, 2.0, 0.4, 8); K.lamp(-3.6, 2.5, -3.7, 2, 4);
+  K.lamp(0.2, 3.3, 1.2, 1.48, 9); K.glow(-3.0, F + 0.65, 2.0, 0.4, 8); K.lamp(-3.6, 2.5, -3.7, 2.28, 4);
   return { chests: [K.chest('strong', -4.2, -4.6, 0, Math.PI, { reach: 2 })], spots: [K.spot('strong', DX, SZ + 0.6, 0, { r: 1.2, label: 'Pick the lock of the strong room', when: () => !open(), act() { G.Panels.open('lock', { id: 'door:coast:rooms-port:strong', tier: 2, picks: count('lockpick'), snap() { take('lockpick'); }, done(ok) { if (ok) { setFlag(FLAG); say('iron_pawl', at()); } G.emit('save'); } }); } })] };
 }
 const at = () => ({ x: G.player.pos.x, y: G.player.pos.y + 1, z: G.player.pos.z });

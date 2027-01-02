@@ -112,7 +112,8 @@ export class Port extends Joiner {
     return this;
   }
   /* a lantern hangs from the ceiling over it, and its hook does not come up through the floor above */
-  lantern(x, y, z, drop = 0.6, s = 1) { const at = this.o[1] + y + 0.44 * s, over = [...this.h.sy, this.h.E].map((v) => v - 0.13).find((v) => v > at); return super.lantern(x, y, z, over != null && (at + drop > over || at + drop > over - 0.5) ? over - at : drop, s); }
+  /* (`free`: the caller has measured the chain to what is over it: a roof pitched above the eaves, a beam) */
+  lantern(x, y, z, drop = 0.6, s = 1, free = false) { if (free) return super.lantern(x, y, z, drop, s); const at = this.o[1] + y + 0.44 * s, over = [...this.h.sy, this.h.E].map((v) => v - 0.13).find((v) => v > at); return super.lantern(x, y, z, over != null && (at + drop > over || at + drop > over - 0.5) ? over - at : drop, s); }
   ceiling(x0, x1, z0, z1, y, { joist = 'z', paint = C.lime, beams = W.oak3, gap = 0.62, lid = true } = {}) {   /* `lid`: nothing is over it, so a sheet nobody sees keeps the sun off the joists' tops */
     this.shellOf(() => { this.M.ink(paint, SURF.plaster, 0); this.sheet([x0, y, z0], [x1 - x0, 0, 0], [0, 0, z1 - z0], [0, -1, 0], 0.7); if (lid) { const e = (v, h) => (Math.abs(v) > h - 0.05 ? Math.sign(v) * 0.25 : 0), a = x0 + e(x0, this.hx), b = x1 + e(x1, this.hx), c = z0 + e(z0, this.hz), d = z1 + e(z1, this.hz); this.sheet([a, y + 0.32, c], [b - a, 0, 0], [0, 0, d - c], [0, -1, 0], 2); } }); const X = joist === 'x', a = X ? z0 : x0, b = X ? z1 : x1, n = Math.max(1, Math.round((b - a) / gap));
     for (let i = 0; i < n; i++) { const q = a + (b - a) * (i + 0.5) / n; this.ink(beams, SURF.wood, 0.08); if (X) this.beam([x0, y - 0.075, q], [x1, y - 0.075, q], 0.1, 0.15); else this.beam([q, y - 0.075, z0], [q, y - 0.075, z1], 0.1, 0.15); } return this;

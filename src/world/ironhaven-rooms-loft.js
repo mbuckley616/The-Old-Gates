@@ -100,7 +100,7 @@ function stairs(K) {
   const n = 34; for (let i = 0; i < n; i++) baluster(K, WX + 0.2 + (R.x1 - WX - 0.3) * (i + 0.5) / n, F + 0.1, WZ, 0.86); K.ink(W.oak3, SURF.wood, 0.03).beam([WX, F + 1.0, WZ], [R.x1, F + 1.0, WZ], 0.12, 0.08).beam([WX, F + 0.07, WZ], [R.x1, F + 0.07, WZ], 0.1, 0.08);
   newel(K, WX + 0.02, F, WZ, 1.12, true); newel(K, -7.9, F, WZ, 1.08, false); newel(K, R.x1 - 0.1, F, WZ, 1.08, false);
   /* the door at its foot, shut behind you */
-  K.at(R.x1, 0, 0, -Math.PI / 2); K.door(-4.2, R.low, 0, 0.5, 2.1); K.at(0, 0, 0); K.lantern(-6.6, 8.6, -4.55, 0.5, 0.85); K.glows.push({ x: -6.6, y: 8.7, z: -4.55, r: 0.35, reach: 6 });
+  K.at(R.x1, 0, 0, -Math.PI / 2); K.door(-4.2, R.low, 0, 0.5, 2.1); K.at(0, 0, 0); K.lantern(-6.6, 8.6, -4.55, R.collar - 0.02 - 8.6 - 0.374, 0.85); K.glows.push({ x: -6.6, y: 8.7, z: -4.55, r: 0.35, reach: 6 });
 }
 
 function hearth(K) {
@@ -140,7 +140,7 @@ function sitting(K) {
   /* a second chair to the fire, for whoever comes; the great rug in the middle, a settle on it with its back to the bed's end of the room */
   K.chair(-6.35, 0.55, Math.PI - 0.35, { arms: true, ink: W.green }); K.rug(-11.0, 1.35, 1.75, 1.3, W.crimson, W.gold); K.table(-11.0, 1.35, 0.62, 0.4, 0.5, { trestle: false }); K.open(-11.15, 0.5, 1.35, 0.25); K.candle(-10.62, 0.5, 1.22, 0.16); K.bottle(-10.72, 0.5, 1.56); K.settle(-11.0, 2.55, Math.PI, 0.95, 1.3);
   /* a lantern over the middle of the floor */
-  K.at(0, 0, 0); K.lantern(-10.4, F + 2.45, 1.0, R.collar - 0.45 - F - 2.45 - 0.44, 1.05); K.glows.push({ x: -10.4, y: F + 2.5, z: 1.0, r: 0.55, reach: 9 });
+  K.at(0, 0, 0); K.lantern(-10.4, F + 2.45, 1.0, R.collar - 0.02 - F - 2.45 - 0.462, 1.05); K.glows.push({ x: -10.4, y: F + 2.5, z: 1.0, r: 0.55, reach: 9 });
   K.glows.push({ x: -7.15, y: F + 1.2, z: 4.4, r: 0.35, reach: 5.5 });
 }
 
