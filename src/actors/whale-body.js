@@ -75,8 +75,8 @@ function body(fine) {
   /* the flippers: out from the shoulder, swept back, thick in front and thin behind, with knobs down the front of them */
   const CH = [[0, 1.5], [0.12, 1.82], [0.3, 1.85], [0.55, 1.52], [0.78, 1.08], [0.92, 0.7], [1, 0.16]], n = fine ? 34 : 8, m = fine ? 7 : 2, SP = 7.9, S = AT.shoulder;
   const knob = (u) => (fine ? 0.1 * Math.pow(Math.abs(Math.sin(u * 9.5 * Math.PI)), 1.5) * ease(0.1, 0.25, u) * (1 - 0.5 * u) : 0);
-  for (const s of [1, -1]) for (const up of [1, -1]) { const P = []; for (let j = 0; j <= n; j++) { const u = j / n, c = along(CH, u, 1), lead = S[2] - 0.75 + 0.5 * u * u * SP * 0.55 - 0.35 * Math.sin(u * Math.PI), r = []; for (let i = 0; i <= m; i++) { const v = Math.pow(i / m, 1.5), th = 0.5 * mix(0.5, 0.07, Math.pow(u, 0.7)) * 2.6 * (Math.sqrt(v) * 0.9 * (1 - v)); r.push([s * (S[0] - 0.55 + u * SP), S[1] + up * th - 0.25 * u * u, lead - knob(u) * (1 - v) * (1 - v) + v * c]); } P.push(r); }
-    C.sheet(P, (j, i, p) => ({ c: WHITE, b: [j / n * SP + 3, i / m * 1.6, 0, up > 0 ? 0.25 : 0.9], l: [s, j / n, 0, 0] }), s * up < 0); }
+  for (const s of [1, -1]) for (const up of [1, -1]) { const P = []; for (let j = 0; j <= n; j++) { const u = j / n, flare = (1 - ease(0.05, 0.24, u)) ** 2 /* (where it comes out of the side it is thick, and runs into it) */, c = along(CH, u, 1) + 0.55 * flare, lead = S[2] - 0.75 + 0.5 * u * u * SP * 0.55 - 0.35 * Math.sin(u * Math.PI) - 0.22 * flare, r = []; for (let i = 0; i <= m; i++) { const v = Math.pow(i / m, 1.5), th = 0.5 * mix(0.5, 0.07, Math.pow(u, 0.7)) * 2.6 * (Math.sqrt(v) * 0.9 * (1 - v)) * (1 + 0.9 * flare); r.push([s * (S[0] - 0.55 + u * SP), S[1] + up * th - 0.25 * u * u, lead - knob(u) * (1 - v) * (1 - v) + v * c]); } P.push(r); }
+    C.sheet(P, (j, i, p) => ({ c: WHITE.map((x) => x * (0.45 + 0.55 * ease(0.07, 0.2, j / n))), b: [j / n * SP + 3, i / m * 1.6, 0, up > 0 ? 0.25 : 0.9], l: [s, j / n, 0, 0] }), s * up < 0); }
   /* the flukes: their front edge swept back in a long curve, their back edge in two, with a notch between them */
   const fw = fine ? 16 : 5, fc = fine ? 6 : 2, span = 4.25;
   for (const s of [1, -1]) for (const up of [1, -1]) { const P = []; for (let j = 0; j <= fw; j++) { const u = j / fw, front = 24.0 + 0.35 * u + 2.05 * Math.pow(u, 1.55), back = 25.62 + 0.62 * Math.sin(Math.min(u * 1.25, 1) * Math.PI * 0.5) * (1 - 0.1 * u) + 0.42 * u * u - 0.1 * Math.sin(u * 13) * u * (1 - u), b = Math.max(back, front + 0.05), r = []; for (let i = 0; i <= fc; i++) { const v = Math.pow(i / fc, 1.35), th = mix(0.24, 0.02, Math.pow(u, 0.55)) * 2.2 * Math.sqrt(v) * (1 - v); r.push([s * u * span, 0.02 + up * th, mix(front, b, v)]); } P.push(r); }
@@ -101,7 +101,7 @@ const VPARS = /* glsl */`
 attribute vec4 aBody; attribute vec4 aLimb; attribute float aRow; uniform highp sampler2D uSpine; varying vec4 vBody; varying vec4 vLimb; varying vec4 vKind; varying vec4 vLook; varying float vTop; varying vec2 vRest;
 vec4 rowAt(float i){ return texelFetch(uSpine, ivec2(int(i), int(aRow + 0.5)), 0); }
 vec3 spun(vec4 q, vec3 v){ return v + 2.0 * cross(q.xyz, cross(q.xyz, v) + q.w * v); }
-vec3 flip(vec3 p, vec2 a, float s, float along){ float r = a.x * (0.55 + 0.75 * along), c = cos(r), n = sin(r) * s; p = vec3(p.x * c - p.y * n, p.x * n + p.y * c, p.z); r = -a.y * s * (0.75 + 0.4 * along); c = cos(r); n = sin(r); return vec3(p.x * c + p.z * n, p.y, p.z * c - p.x * n); }
+vec3 flip(vec3 p, vec2 a, float s, float along){ float r = a.x * (0.55 + 0.75 * along), c = cos(r), n = sin(r) * s; p = vec3(p.x * c - p.y * n, p.x * n + p.y * c, p.z); r = -a.y * s * (0.3 + 0.9 * smoothstep(0.0, 0.45, along)); c = cos(r); n = sin(r); return vec3(p.x * c + p.z * n, p.y, p.z * c - p.x * n); }
 vec3 wrest; vec3 wturn;
 `;
 const VNORMAL = /* glsl */`
@@ -152,9 +152,9 @@ const FNORMAL = /* glsl */`
 /* wet, it gives back the sky at its edges and the sun in points, as far down as it stands out of the water; and where the water's top meets it there is white */
 const FLIGHT = /* glsl */`
 { vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); outgoingLight += diffuseColor.rgb * uSkyColor * 0.3 * (0.5 - 0.5 * wn.y); float up = vWPos.y - vTop, out_ = smoothstep(-0.05, 0.25, up); vec3 V = normalize(vViewPosition), S = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz), Y = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float F = pow(max(1.0 - max(dot(normal, V), 0.0), 0.0), 4.0), rn = nz(vBody.xy * vec2(0.9, 0.35) + vec2(uTime * 0.02, uTime * 0.16)).r;
-  vec3 H = normalize(V + S); float sp = max(dot(normal, H), 0.0); outgoingLight += out_ * (vColor.r * uSkyColor * (0.03 + 0.6 * F) * (0.5 + 0.5 * dot(reflect(-V, normal), Y)) * (0.75 + 0.5 * rn) + uSunColor * (pow(sp, 110.0) * 0.55 + pow(sp, 22.0) * 0.035) * (0.4 + 1.2 * rn) * step(0.0, dot(normal, S)));
+  vec3 H = normalize(V + S); float sp = max(dot(normal, H), 0.0); outgoingLight += out_ * (vColor.r * uSkyColor * (0.03 + 0.6 * F) * (0.5 + 0.5 * dot(reflect(-V, normal), Y)) * (0.75 + 0.5 * rn) + uSunColor * (pow(sp, 140.0) * 0.4 + pow(sp, 22.0) * 0.022) * (0.4 + 1.2 * rn) * step(0.0, dot(normal, S)));
   outgoingLight += wWet * (uSunColor * pow(sp, 160.0) * 0.8 + uSkyColor * pow(max(dot(normal, normalize(V + Y)), 0.0), 120.0) * 0.7);
-  float fo = nz(vWPos.xz * 0.31 + uTime * 0.03).a + 0.4 * nz(vWPos.xz * 1.1 - uTime * 0.05).b; outgoingLight = mix(outgoingLight, (uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28) * vec3(0.82, 0.88, 0.9), uFroth * smoothstep(0.2, 0.0, abs(up - 0.02)) * smoothstep(0.35, 0.85, fo) * 0.7); }
+  float fo = nz(vWPos.xz * 0.31 + uTime * 0.03).a + 0.4 * nz(vWPos.xz * 1.1 - uTime * 0.05).b; outgoingLight = mix(outgoingLight, (uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28) * vec3(0.82, 0.88, 0.9), uFroth * smoothstep(0.16, 0.0, abs(up - 0.02)) * smoothstep(0.5, 0.95, fo) * 0.6); }
 `;
 const VARY_EYE = 'varying float vEye;\n';
 /* what is seen of them from over the water: more of it gone the longer the way through it */
