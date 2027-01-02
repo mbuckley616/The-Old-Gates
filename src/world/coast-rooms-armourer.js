@@ -214,7 +214,7 @@ function forge(K, R) {
   });
   /* the roof: tied beams, and the sky's light from the loft's windows */
   K.ceiling(X0, X1, Z0, Z1, V.top, { paint: SOOT, beams: W.oak2, gap: 1.1 }); K.solid(X0, X1, V.top, V.top + 0.4, Z0, Z1); K.ink(W.oak2, SURF.wood, 0.05); for (const z of [-2.2, 0.9]) { K.beam([X0, 6.2, z], [X1, 6.2, z], 0.24, 0.28); K.beam([xm, 6.2, z], [xm, V.top, z], 0.18, 0.18); for (const e of [-1, 1]) K.beam([xm, 6.4, z], [xm + e * 2.6, V.top - 0.1, z], 0.14, 0.16); }
-  for (const [x, z] of [[-7.9, -2.4], [-9.6, 1.6]]) { K.M.ink(W.iron, SURF.plain, 0); K.b(x - 0.012, x + 0.012, 3.4, 6.1, z - 0.012, z + 0.012); K.lantern(x, 2.95, z, 0.4, 1.05); K.lamp(x, 2.9, z, 1.0, 6.5); }
+  for (const [x, z] of [[-7.9, -2.4], [-9.6, 1.6]]) { K.M.ink(W.iron, SURF.plain, 0); K.b(x - 0.012, x + 0.012, 3.4, V.top, z - 0.012, z + 0.012); K.lantern(x, 2.95, z, 0.4, 1.05); K.lamp(x, 2.9, z, 1.0, 6.5); }
 }
 
 /* ---------------- heard ---------------- */
