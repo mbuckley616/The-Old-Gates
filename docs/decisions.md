@@ -25,6 +25,13 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 - **Mildred: wolf or bear?** (4141, 05:47 UTC). **Michael:** A, the wolf; no note. Brief 4186, once the raids (4145) are in.
 - **The room under the ring fort** (4138, 06:21 UTC), asked whether he understands now what touching the marks did. **Michael:** yes; no note. It stays as built.
 - **Which finished Ashenmoor is yours?** (4177, in the chat, 2 January 2027; the sheet `docs/look/places/ashenmoor-finished-4177.jpg`). Offered: A, walls, gardens and a green; B, a street and a proper square; A with B’s houses (the pick). **Michael:** A. "Walls, orchards, sheep and an old oak. The houses stay as they are." Briefs 4193, 4194 and 4195, one after another.
+- **Ashenmoor upstairs, its doorsteps and its well** (4147, 07:48 UTC, 2 January). **Michael:** yes; no note.
+- **Clothes that follow the arms** (4163, 07:47 UTC). **Michael:** yes, with a note: "Hands still look awkward/phase into clothing." Brief 4204.
+- **The widow's fire** (4168, 07:46 UTC). **Michael:** yes, with a note: "This gargoyle is pretty easy to kill. Maybe we make it a special gargoyle that's a bit harder? One well timed block and I can kill it in like 3 seconds." Brief 4203.
+- **The sea's five waters** (4173, 07:49 UTC). **Michael:** yes: "These look great! Let's continue to flesh these out." The squall is in since (4188); 4187, 4189, 4190 and 4191 are queued, and the rest of `docs/regions/the-wide-sea.md` follows in its order.
+- **Seven captains in a row: do you heal between fights?** (`captains-refill`, 08:03 UTC). Offered: A, health and flasks (the pick); B, health only; C, nothing. **Michael:** C; no note. "What you lose to the first captain stays lost. This is by far the hardest." Brief 4205, which waits for the seven tasks.
+- **A fourth blow for the other weapons?** (`fourth-blow`, 08:03 UTC). Offered: A, all of those (the pick); B, sword, axe and mace first; C, only the sword. **Michael:** A; no note. Briefs 4200 and 4201.
+- **What should the Ring of stones do?** (`ring-of-stones`, 08:04 UTC). Offered: A, you throw the stones down (the pick); B, it rises where you aim; C, leave it. **Michael:** A; no note. Brief 4202.
 
 ### Six places, passed (31 Dec 2026, 16:41 to 16:43 UTC; taps on the control room; recorded by a chat, Session 4155)
 - **"Looks right", each with no note:** the old stone quarry (3506, `quarry`; its card had never been shown to him till today), the stone columns redrawn (3660, `columns`), the sharp ground further out (3853, `hearthwick`), the island at sea (3926, `sea-island-ashore`), the island walkway made harder (4030, `crannog`), the ruined sword school (4056, `duelcourt`). The school's three Duelists are brief 4156.
