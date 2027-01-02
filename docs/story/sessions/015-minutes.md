@@ -91,7 +91,7 @@ Her mother is a captain in Port Blackhand, and holds three of our fishermen. Sva
 Carry the cloth up past five fires, as the Crown's own. People shout. Snow flies. A widow hits you. Answer them, but don't draw. Draw, and he still lets you in: *"So now there are two of us."* The city stays cold to you. Hold, and he tells them all what he did.
 *New: a white cloth, a widow, a crowd that turns. Picture: OG-034.*
 
-#### The ring
+### The ring
 
 **Order:** last cheered in fights first. Osk, Svala, Hakon, Gunnar, Ketil, Inga, Eirik. Whoever you beat sits at the edge and shouts advice for you. By Eirik you have six people on your side. Inga and Ketil sit together, if you got her into that boat.
 
@@ -157,4 +157,77 @@ Osk: "Me first!"
 **You win.** Seven shards of adamant, one from each hand. Then they walk you to the gate of stone.
 
 **Second idea, Svala (the hardest):** someone is giving Blackhand the captains' sailing days. Follow the talk through the alehouse. It's Osk, bragging. He has no idea. Tell Svala, tell Osk quietly, or feed him a false day and wait at sea for whoever comes.
+
+# 2. The argument
+
+Each read all three, lettered, and was asked for the best rival, one task to keep for each captain, the one thing they would fight for, and what losing should cost.
+
+## Edmund
+
+
+**1. The rivals.** B's is the best set, mine included. The boat in the shed is one grief seen from two sides, and nobody in it is wrong.
+- **What is wrong with B:** Svala's supper is three evenings in one coat. Hakon's short weight makes him a cheat and then barely notices.
+- **What is wrong with C:** the pair is thin. Gunnar against Ketil is a quarrel over a larder. Svala's Crown ship asks you to turn on your own side for a door pass. But "Is it warm?" is the best line of the night.
+
+**2. The seven I would keep.**
+- **Osk: the sledge (B).** A lie told from shame, and a real walk through the snow. My whirl goes; Ketil needs the water.
+- **Gunnar: one ship, three owners (A).** The talking one, and the funny one. You see the answer sail every morning.
+- **Hakon: the missing loaf (A).** The quiet one.
+- **Inga: the boat in the shed (B).** Better than my wrong date. Mine is a fact to find. Hers is a night to sit through.
+- **Ketil: the same boat (B).** The pair, and the only evening at sea.
+- **Svala: her back (A).** No weapons, wet floor, one wrong footprint. Accuse the wrong man and she is cut, and fights you with one knife.
+- **Eirik: the stair (B).** I give up my war stone for it. Holding your temper is a better test than holding a chisel. It can be failed too, and it is the only one about the war.
+
+No evening here is mainly a fight. The sledge's trolls should be a proper one.
+
+**3. What I would fight for.** The loaf. The bread goes, and nobody ever says what took it. No hand, no voice, no note in a later book. Every other evening is warm. This one should follow him to bed.
+
+**4. Losing.** Start again from Osk. "All in a row" is the whole point. If you begin at the man who beat you, it is only a queue. But he is tired, and seven full fights twice is a punishment. So anyone you have already beaten yields sooner the next time, at about half the fight. Osk: "I know how this goes. Come on, quick." The one who beat you is still at full strength.
+
+## Rosa
+
+**1. The best set is A.** Inga and Eirik on two ends of one lie is the best thing on the table.
+- **Wrong with A:** too many graves. Hakon, Svala, Inga and Eirik all carry a dead or abandoned man. Hakon's loaf also opens the shut door in the mine and can't say what's behind it.
+- **Wrong with C:** Inga's choice is no choice, because nobody leaves the long ships out in fog. Eirik's duel belongs to two miners, not to him. Svala's Crown ship is dear, and picks your side too early.
+
+**2. The seven I'd keep**
+- **Osk: C, did Ulf let me win?** The talking one. A small want that hurts. Better than my sledge.
+- **Gunnar: B, the bear.** Mine, and the only one of mine I keep. We need one evening that's mostly funny, out in the wild. C's feast goes round the five fires, and so does Eirik's stone.
+- **Hakon: C, the flag on the child.** The quiet one. You're alone and indoors. The bear is outdoors with a man who sneezes, so they won't feel alike.
+- **Ketil: C, count them in.** The fight, and the cold. He fetches people as he fetches axes. I give up the boat.
+- **Svala: A, her back in the baths.** The one you can fail. She watches backs, and now somebody watches hers. My supper needs a town, a mother and a sea fight to say the same.
+- **Inga: A, the wrong date.** A mother with one plain question.
+- **Eirik: A, the war stone.** Sets him against Inga. My stair goes: his silence is worse than my swung sword.
+
+That's two about the war, and two at most that need a boat.
+
+**3. What I'd fight for:** Hakon's blanket. You leave the flag, you go back with nothing, and he asks, *"Is it warm?"* It isn't mine, and I'd still stand in the door for it.
+
+**4. Losing:** start again from Osk, the next day. Michael said all in a row, and a win in pieces isn't that. But it costs the evening and nothing else: no task undone, nothing taken, nobody sneering. The ones you beat give you water and your breath back between fights. Play it first, though. If reaching Eirik takes over fifteen minutes, I'd change my mind and start from whoever beat you.
+
+## Derek
+
+**1. Best rival: B.** Nearly every task has a decision, and people remember it.
+- Wrong with B: Svala's is two evenings in one: supper, running fight, boarding. Hakon becomes a cheat.
+- Wrong with A: three trips to sea. Inga and Eirik both hang on one date. Too many dead sons and brothers for a tired man.
+
+**2. The seven I'd keep**
+- **Osk: B, the sledge.** The fight. Trolls, snow, half a load. Food or firewood? Own up or cover? Two decisions. Mine had one.
+- **Gunnar: A, one gift, three owners.** The talking one. Not a ship, though: we have a boat next door. Make it the house over the drop. My feast goes.
+- **Hakon: A, the loaf.** The quiet one. Better than my blanket, and that hurts. Needs a result: tell him the truth, and he carries the bread down himself after that.
+- **Inga: B, the boat in the shed.** One night, one door, and Ketil asking nicely.
+- **Ketil: B, the same boat.** Two captains against each other. The only one at sea. "It's wet." Best line on the table.
+- **Svala: A, the baths.** You look, you pick a man. Pick wrong and she's cut, and fights with one knife. Cheap and clear.
+- **Eirik: B, the stair.** The one you can fail. The only one about the war. Beats my duel: you're the one tested, and the whole city sees it.
+
+None of mine. Fine. Count it: one fight, one talk, one quiet, one night watch, one sail, one hunt by eye, one walk. Seven evenings.
+
+**3. What I'd fight for**
+Your choices come into the ring with you. Svala with one knife. Inga and Ketil sitting together, or not. The stair city cold or cheering. Without that, it's seven errands and then a fight.
+
+**4. Losing**
+Start again from Osk. If you restart at the one who beat you, it's seven small fights, and he asked for all in a row. But that's the whole price:
+- Your tasks stand. You lose no gear and no money.
+- Sleep once, walk in, go. No speeches the second time.
+- The whole ring should run about twelve minutes. If testers take longer, shorten the fights. Don't bend the rule.
 
