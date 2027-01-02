@@ -70,7 +70,7 @@ function burn(on) {
   const root = new THREE.Group(), bark = lambert({ color: 0x2c2018 }); root.name = 'widow:fire'; root.position.set(T.x, T.y, T.z);
   for (let i = 0; i < 9; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.11, 1.7, 6), bark), a = i * 2.4; l.position.set(Math.cos(a) * 0.34, 2.75 + (i % 3) * 0.1, Math.sin(a) * 0.34); l.rotation.set(Math.sin(a) * -0.42, a, Math.cos(a) * 0.42); l.castShadow = true; root.add(l); }
   for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 1.1, 6), bark); l.rotation.z = PI / 2; l.rotation.y = 0.5; l.position.set(2.9 + (i % 2) * 0.05, 0.11 + Math.floor(i / 3) * 0.2, 2.3 + (i % 3) * 0.23); l.castShadow = true; root.add(l); }   /* the pile she feeds it from */
-  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.3, 'rgba(255,255,255,0.4)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
+  const cv = document.createElement('canvas'); cv.width = cv.height = 64; { const c = cv.getContext('2d'), g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,1)'); g.addColorStop(0.15, 'rgba(255,255,255,0.45)'); g.addColorStop(0.4, 'rgba(255,255,255,0.12)'); g.addColorStop(0.7, 'rgba(255,255,255,0.025)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); }
   const halo = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(cv), color: new THREE.Color(2.2, 1.05, 0.32), transparent: true, opacity: 0.5, depthWrite: false, blending: THREE.AdditiveBlending, fog: false })); halo.position.y = 3.9; root.add(halo); G.scene.add(root);
   const rows = [{ x: T.x, y: T.y + 2.9, z: T.z, r: 1.7, reach: 40, zone: ZONE }, { x: T.x, y: T.y + 3.9, z: T.z, r: 1.15, reach: 40, zone: ZONE }]; G.fx.fires.push(...rows); fire = { root, rows, halo };
 }
@@ -157,7 +157,7 @@ export const Top = {
     const fight = q === 30 && live, late = q >= 100 && dark() && !h && G.sky.hour < 21.5;   /* (and of an evening she brings the watch their bread) */
     burn((live || (q >= 100 && flag('tower_fire'))) && dark() && dT < 1400); nellAt((live && dT < NEAR * 2) || (late && dT < NEAR * 2), fight && !Talk.id);
     if (fight && !Talk.id && !p.dead && !there() && onTop(p.pos)) { gone(); come(); } else if (foe && (!fight || dT > NEAR) && !(foe.dead && dT < NEAR)) gone();
-    if (fire) { const d = G.camera.position.distanceTo(fire.root.position); fire.halo.scale.setScalar(Math.max(3.2, d * 0.05)); fire.halo.material.opacity = 0.34 + 0.05 * Math.sin(G.t * 7.1) * Math.sin(G.t * 2.3); }
+    if (fire) { const d = G.camera.position.distanceTo(fire.root.position); fire.halo.scale.setScalar(Math.max(4, d * 0.07)); fire.halo.material.opacity = (d < 40 ? 0.2 : 0.5) + 0.05 * Math.sin(G.t * 7.1) * Math.sin(G.t * 2.3); }
     const ours = (C && C.live && (C.phase === 'wait' || C.phase === 'run' || C.phase === 'lost')) || (live && h && dT < NEAR * 1.5);
     if (ours) night(true); else if (moon && !(C && C.phase === 'idle' && G.control === false)) night(false);
   },
