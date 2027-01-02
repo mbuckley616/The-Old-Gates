@@ -1,0 +1,1409 @@
+{
+ "name": "Yamina, at sea",
+ "title": "Draft, 2 Jan. The room’s own pick of the three (session 18), and only if you choose it. A merchant of Aurenne, met by chance on a crossing, on a morning with a squall about. She has lost sight of the second of her two ships. This is her side of it: the first meeting, and what she says when you come back. Her daughter’s side is on the page.",
+ "kind": "draft",
+ "order": 206,
+ "build": "",
+ "at": "2027-01-02T20:00:00.000Z",
+ "src": "docs/story/talk/draft-sister-yamina.json",
+ "starts": [
+  {
+   "when": "You step aboard her, the first time",
+   "to": "hail"
+  },
+  {
+   "when": "You have met her, and have not said you will look",
+   "to": "again"
+  },
+  {
+   "when": "You have said you will look, and have not found the other ship",
+   "to": "looking"
+  },
+  {
+   "when": "You have found the other ship, and her daughter is not beside you",
+   "to": "back"
+  },
+  {
+   "when": "You have found the other ship, and her daughter has come across with you",
+   "to": "both"
+  },
+  {
+   "when": "You told her you only saw rain, and you meet her again",
+   "to": "soaked"
+  },
+  {
+   "when": "She knows where her daughter is",
+   "to": "after"
+  }
+ ],
+ "nodes": {
+  "hail": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is pouring from a kettle before your foot is off the plank. A parcel is lying on the hatch beside her, tied with string. Behind her, over the water, there is a black cloud with rain under it."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "There you are. I’ve had a cup poured since we saw your sail.\n\nYou haven’t passed my other one, have you?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Your other what?",
+     "to": "lost",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "No. Only you.",
+     "to": "lost",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I only came to trade.",
+     "to": "trade",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "lost": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She points at it with the kettle."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "The Kenza. That cloud went over two of us and left one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "aboard": {
+   "say": [
+    {
+     "when": "",
+     "text": "Glass, lemons and my daughter. And the men, of course."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s your daughter like?",
+     "to": "like",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "like": {
+   "say": [
+    {
+     "when": "",
+     "text": "My Kenza? No trouble at all. I ask what’s wrong, and she says nothing’s wrong."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I thought Kenza was the ship.",
+     "to": "name",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "name": {
+   "say": [
+    {
+     "when": "",
+     "text": "The ship was, first. Then I had the girl, and I still liked the name."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "know": {
+   "say": [
+    {
+     "when": "You do not know yet that her daughter is aboard",
+     "text": "We were side by side when it came over. Now there’s me."
+    },
+    {
+     "when": "She has told you that her daughter is aboard",
+     "text": "She isn’t lost. She’s in there. At six it was the linen cupboard."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "why": {
+   "say": [
+    {
+     "when": "You do not know yet that her daughter is aboard",
+     "text": "My daughter’s aboard her. She’d think I was worried."
+    },
+    {
+     "when": "She has told you that her daughter is aboard",
+     "text": "And have her think I was worried?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "pay": {
+   "tell": [
+    {
+     "when": "The first time you ask",
+     "text": "They have. Two of her men are coming back along the plank with nothing in their hands."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Two crates of lemons. They’ve gone across already."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "yes": {
+   "say": [
+    {
+     "when": "You do not know yet that her daughter is aboard",
+     "text": "Good. My daughter has the wheel. Don’t say I sent you."
+    },
+    {
+     "when": "She has told you that her daughter is aboard",
+     "text": "Good. Don’t say I sent you. Say you were passing."
+    }
+   ],
+   "does": [
+    "You have said you will look",
+    "The cloud stays until you have been into it"
+   ],
+   "opts": [
+    {
+     "label": "What am I looking for?",
+     "to": "looks",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "looks": {
+   "say": [
+    {
+     "when": "",
+     "text": "This one over again, with better paint. She’ll have her lamps lit. I taught her that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s it like in there?",
+     "to": "wet",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wet": {
+   "say": [
+    {
+     "when": "",
+     "text": "It’s only wet."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "no": {
+   "say": [
+    {
+     "when": "",
+     "text": "Of course you can’t, you’re busy. Take some lemons."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You take the lemons.)",
+     "to": null,
+     "when": "",
+     "does": [
+      "You have some lemons"
+     ],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "trade": {
+   "say": [
+    {
+     "when": "",
+     "text": "Glass this side, lemons that side. I’ve picked some out for you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look at what she has.)",
+     "to": null,
+     "when": "",
+     "does": [
+      "Opens her market"
+     ],
+     "act": true
+    },
+    {
+     "label": "What did you mean, your other one?",
+     "to": "lost",
+     "when": "She has not told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "again": {
+   "say": [
+    {
+     "when": "She has not told you what she has lost",
+     "text": "There you are. That cup’s gone cold, I’ll do you another. You haven’t seen my other one?"
+    },
+    {
+     "when": "The cloud is still there",
+     "text": "There you are. She’s still in it, look."
+    },
+    {
+     "when": "It is another day, and another cloud",
+     "text": "There you are. She’ll be in this one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Your other what?",
+     "to": "lost",
+     "when": "She has not told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "She has told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "She has told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "She has told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "She has told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ll look for her.",
+     "to": "yes",
+     "when": "You have not said you will; She has told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I can’t.",
+     "to": "no",
+     "when": "You have not said you will; She has told you what she has lost",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I only came to trade.",
+     "to": "trade",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "looking": {
+   "say": [
+    {
+     "when": "You have not been into the cloud",
+     "text": "You’re dry."
+    },
+    {
+     "when": "You have been into it, and have not found her",
+     "text": "You’re wet. Sit down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I couldn’t find her.",
+     "to": "notfound",
+     "when": "You have been into it",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Who’s aboard her?",
+     "to": "aboard",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "How do you know she’s in there?",
+     "to": "know",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why not go in yourself?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What would I get?",
+     "to": "pay",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What am I looking for?",
+     "to": "looks",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "notfound": {
+   "say": [
+    {
+     "when": "",
+     "text": "No, she’s good at it. Drink that while it’s hot."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "back": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She has put a cloth out for your hands. The parcel is where it was. She does not ask."
+    }
+   ],
+   "say": [
+    {
+     "when": "You have come straight from the cloud",
+     "text": "You’re wet. Sit down."
+    },
+    {
+     "when": "It is another day",
+     "text": "There you are. Sit down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She’s going to Redmouth. She wants to mend boats.",
+     "to": "truth",
+     "when": "You have not put her daughter ashore there",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "She’s at Redmouth, mending boats.",
+     "to": "truth",
+     "when": "You have put her daughter ashore there",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "I only saw rain.",
+     "to": "rain",
+     "when": "",
+     "does": [
+      "You have told her you only saw rain"
+     ],
+     "act": false
+    },
+    {
+     "label": "That’s for her to tell you.",
+     "to": "hers",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hers": {
+   "say": [
+    {
+     "when": "",
+     "text": "Then she’s well. Drink that."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She’s going to Redmouth. She wants to mend boats.",
+     "to": "truth",
+     "when": "You have not put her daughter ashore there",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "She’s at Redmouth, mending boats.",
+     "to": "truth",
+     "when": "You have put her daughter ashore there",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "I only saw rain.",
+     "to": "rain",
+     "when": "",
+     "does": [
+      "You have told her you only saw rain"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "truth": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She says it once, to herself. Then she looks at the deck, about where somebody’s feet would be."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Redmouth.\n\nIn those shoes?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She’s got her coat.",
+     "to": "coat",
+     "when": "Kenza told you she has her coat",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Are you angry?",
+     "to": "angry",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You drink what is in the cup.)",
+     "to": "parcel",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "coat": {
+   "say": [
+    {
+     "when": "",
+     "text": "She’d go to bed in that coat. I said shoes."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you angry?",
+     "to": "angry",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You drink what is in the cup.)",
+     "to": "parcel",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "angry": {
+   "say": [
+    {
+     "when": "",
+     "text": "With you? You’re soaked."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You drink what is in the cup.)",
+     "to": "parcel",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "parcel": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She takes the parcel off the hatch and puts it in your hands. The string has been tied a long time."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Give her these. They’ll fit. She’ll say they don’t."
+    }
+   ],
+   "does": [
+    "You have a pair of winter boots"
+   ],
+   "opts": [
+    {
+     "label": "What are they?",
+     "to": "boots",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "boots": {
+   "say": [
+    {
+     "when": "",
+     "text": "Boots. It’s cold at Redmouth."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "rain": {
+   "tell": [
+    {
+     "when": "",
+     "text": "She is already looking past you, for another cloud."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Just rain? Well, thank you for getting wet.\n\nIt’ll be the next one."
+    }
+   ],
+   "does": [
+    "She sails into every black cloud after this, until you tell her"
+   ],
+   "opts": [
+    {
+     "label": "Wait. She’s going to Redmouth.",
+     "to": "truth",
+     "when": "",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "soaked": {
+   "tell": [
+    {
+     "when": "",
+     "text": "You have met her inside the squall. Everything aboard is running with water, and so is she. The cup she gives you is half rain."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Looking? No, no. We like the rain."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She’s going to Redmouth. She wants to mend boats.",
+     "to": "truth",
+     "when": "You have not put her daughter ashore there",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "She’s at Redmouth, mending boats.",
+     "to": "truth",
+     "when": "You have put her daughter ashore there",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "I only came to trade.",
+     "to": "trade2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "trade2": {
+   "say": [
+    {
+     "when": "",
+     "text": "In this? You’re as bad as we are. Mind the lemons, they roll."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look at what she has.)",
+     "to": null,
+     "when": "",
+     "does": [
+      "Opens her market"
+     ],
+     "act": true
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "both": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Kenza is standing next to you, closer than she needs to. Her mother is not looking at you. She holds out the cup, and Kenza takes it."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "There you are. I’ve had a cup poured since we saw your sail."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say nothing.)",
+     "to": "quiet",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "She’s going to Redmouth. She wants to mend boats.",
+     "to": "said",
+     "when": "",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    }
+   ]
+  },
+  "quiet": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Kenza drinks it. She looks at the rigging, and at you, and sits down."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You’ll be hungry. Sit down, both of you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You still say nothing.)",
+     "to": "herself",
+     "when": "",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": true
+    },
+    {
+     "label": "She’s going to Redmouth. She wants to mend boats.",
+     "to": "said",
+     "when": "",
+     "does": [
+      "She knows where her daughter is"
+     ],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [
+      "Kenza stays with her mother. She can be asked again, the next time you meet them"
+     ],
+     "act": false
+    }
+   ]
+  },
+  "herself": {
+   "tell": [
+    {
+     "when": "",
+     "text": "It goes on for some time. Then Kenza says, to the cup, that she is going to Redmouth to mend boats."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Redmouth.\n\nIn those shoes?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look at her shoes.)",
+     "to": "fits",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "said": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Kenza looks at you, and then at the deck."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Redmouth.\n\nIn those shoes?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look at her shoes.)",
+     "to": "fits",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "fits": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Her mother takes the parcel off the hatch and puts it in Kenza’s lap. Kenza says they don’t fit. She has not opened it."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "They’ll fit."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [
+      "Kenza has the boots, and comes with you"
+     ],
+     "act": false
+    }
+   ]
+  },
+  "after": {
+   "say": [
+    {
+     "when": "You still have the boots",
+     "text": "There you are. You haven’t given her them. I can tell."
+    },
+    {
+     "when": "Kenza has the boots",
+     "text": "There you are. She’s said they don’t fit, has she?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "She says they don’t.",
+     "to": "wears",
+     "when": "Kenza has the boots",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I only came to trade.",
+     "to": "trade",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wears": {
+   "say": [
+    {
+     "when": "",
+     "text": "She’ll be wearing them, though."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I only came to trade.",
+     "to": "trade",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
