@@ -132,7 +132,7 @@ export const WorldMarks = {
       if (_v.z > 1 || sx < 0.015 || sx > 0.985 || sy < 0.02 || sy > 0.97) a = 0; if (sy < 0.09 && Math.abs(sx - 0.5) < 0.16) a *= 0.25; if (a && (this.hid(m.key, x, y + 1.6, z) || this.told.get(m.key).at < 0 /* (not looked for yet: nothing is shown before it is known to be in sight) */)) a = 0;
       r.a = r.id === m.key ? r.a + (a - r.a) * Math.min(1, dt * 7) : 0; r.id = m.key; set(r.e, 'opacity', r.a < 0.02 ? '0' : r.a.toFixed(2)); if (r.a < 0.02) continue;
       if (r.story !== m.story) { r.story = m.story; r.g.innerHTML = SEAL(m.story); r.e.classList.toggle('story', m.story); } const look = Math.abs(sx - 0.5) < LOOKS && Math.abs(sy - 0.5) < 0.4; r.px = sx * W; r.py = sy * H;
-      set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${(0.86 * (1 - 0.18 * smooth(6, REACH, m.far))).toFixed(3)})`); txt(r.w, m.words); if (r.look !== look) { r.look = look; r.e.classList.toggle('look', look); }
+      set(r.e, 'transform', `translate(${(sx * W).toFixed(1)}px,${(sy * H).toFixed(1)}px) scale(${(1.04 * (1 - 0.16 * smooth(6, REACH, m.far))).toFixed(3)})`); txt(r.w, m.words); if (r.look !== look) { r.look = look; r.e.classList.toggle('look', look); }
     }
     for (; n < NEW; n++) { const r = this.news[n]; r.a = 0; r.id = ''; set(r.e, 'opacity', '0'); }
     /* the doors, asked for four times a second and drawn each frame */

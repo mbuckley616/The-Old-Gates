@@ -59,7 +59,7 @@ export const FINDS = {
   ],
   deepwood: [
     ['kiln', 'ruin', 66, 214, 30, '', 'The Old Kiln'], ['dw-duelcourt', 'field', -220, -915, 28, , 'The Sword Court'], ['dw-lookout', 'tower', 300, -560, 28], ['dw-den', 'cave', -705, -745, 26], ['dw-lair', 'cave', -850, -600, 34],
-    ['dw-mere-camp', 'camp', -282, -246, 26], ['lookout', 'camp', 159, -146, 24, ''], ['dw-mere-rock', 'landmark', -265, -176, 30], ['dw-crag', 'landmark', 498, -34, 24], ['dw-nest', 'landmark', -389, -458, 24], ['nest-mid', 'landmark', 211, -462, 24, ''], ['nest-east', 'landmark', 643, -769, 24, ''], ['nest-far', 'landmark', -721, -848, 24, ''],
+    ['dw-mere-camp', 'camp', -282, -246, 26], ['lookout', 'camp', 159, -146, 24, ''], ['dw-mere-rock', 'landmark', -265, -176, 30], ['dw-crag', 'landmark', 498, -34, 24], ['dw-nest', 'landmark', -389, -458, 24], ['dw-road', 'landmark', 786, 377, 14], ['nest-mid', 'landmark', 211, -462, 24, ''], ['nest-east', 'landmark', 643, -769, 24, ''], ['nest-far', 'landmark', -721, -848, 24, ''],
   ],
   ironhaven: [
     ['ih-shieling-room', 'ruin', -700, 372, 28], ['ih-drift-pay', 'cave', -586, -566, 28], ['ih-boat', 'camp', -636, 152, 24], ['ih-hide', 'camp', -700, -40, 20, ''], ['ironhaven:farms:granary', 'ruin', 513, -297, 24], ['ironhaven:farms:cell', 'ruin', -677, 306, 20],

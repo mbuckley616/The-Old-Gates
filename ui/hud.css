@@ -251,7 +251,7 @@
 .wmark.main .u{stroke:rgba(20,11,3,.8);stroke-width:4.8}.wmark.main .o{stroke:#ffd368;stroke-width:1.9}
 /* the main quest's: lapis, and twice the shape; and the seal over who has work for you, its nail struck heavier than its ring (Session 4144) */
 .wmark.story .o{stroke:#7fb0ea}.wmark.story .u{stroke:rgba(4,10,26,.8)}.wmark.main.story .o{stroke:#a9d2ff}.wmark.main.story b{color:#cfe4ff}
-.wmark.new i{animation-duration:4.6s}.wmark.new .o{stroke:#f0d48a;stroke-width:1.7}.wmark.new .f{fill:rgba(18,11,4,.66)}.wmark.new .u.n{stroke-width:5}.wmark.new .o.n{stroke-width:3}.wmark.new.story .o{stroke:#a9d2ff}
+.wmark.new i{animation-duration:4.6s}.wmark.new .o{stroke:#ffe09a;stroke-width:1.9}.wmark.new .f{fill:rgba(18,11,4,.84)}.wmark.new .u.n{stroke-width:5}.wmark.new .o.n{stroke-width:3}.wmark.new.story .o{stroke:#a9d2ff}
 .storysign{display:inline-block;width:.86em;height:1.05em;vertical-align:-.14em;overflow:visible;fill:none;stroke-linejoin:round}.storysign .p{stroke:none}.storysign .a{stroke:currentColor;stroke-width:2.1}.storysign .b{fill:currentColor}
 .wmark b{position:absolute;left:calc(19px*var(--z));bottom:calc(23px*var(--z));font:500 calc(14px*var(--z)) var(--body);color:#d9cba6;white-space:nowrap}.wmark.main b{color:#f7dfa2;font-size:calc(16px*var(--z))}
 .wmark span{position:absolute;left:0;bottom:calc(54px*var(--z));transform:translateX(-50%);font:calc(15px*var(--z)) var(--display);color:#efe0b8;white-space:nowrap;opacity:0;transition:opacity .3s}.wmark.look span{opacity:1}
