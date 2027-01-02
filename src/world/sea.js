@@ -26,6 +26,7 @@ import { buildRings } from './fiverings.js'; import { Rings } from './fiverings-
 import { Island } from './seaisle-live.js';   /* the island that breathes (Session 3854) */
 import { buildPerch } from './seaperch.js'; import { Perch } from './seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { Waters, buildBergs } from './seawaters-live.js';   /* the five waters of the wide sea (Session 4173) */
+import { WhaleRoad } from './seawhales.js';   /* (Session 4187) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 
 export const SEA = {
@@ -110,7 +111,7 @@ export const Seas = {
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
-    buildBergs(thing); Waters.build(root);   /* (Session 4173) */
+    buildBergs(thing); Waters.build(root);   /* (Session 4173) */ WhaleRoad.build(root);   /* the whales' road (world/seawhales.js; Session 4187) */
   },
   /* the sea seen from the sea, or from a region whose shore a ship lies off (`region`, whose own square is then left out). Nobody sailing: nothing */
   show(zone) {
@@ -125,6 +126,7 @@ export const Seas = {
     Fog.settle(); Island.settle();
   },
   update(t) {
+    WhaleRoad.step(this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1), SEA.origin);   /* (Session 4187) */
     Waters.step(this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1), SEA.origin); this.at0 = t;   /* (Session 4173) */
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
