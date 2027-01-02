@@ -241,9 +241,9 @@ export function toward(key, m) {
 /* where a mark's place really is, for what draws a map of it: in the act the ring of marks is the small gate's (Session 3977) */
 export const goal = (key) => (acting() && key === 'sigil' ? { x: SMALL.x, z: SMALL.z, zone: 'deepwood', room: 'gate2' } : null);
 
-let talkFor = null, tick_ = null, gate = null, two = null;   /* (`two`: the second act's row for the tracker, and its own tick: game/act-two.js; Session 3930) */
+let talkFor = null, tick_ = null, gate = null, two = null, widow = null;   /* (`two`: the second act's row for the tracker, and its own tick: game/act-two.js; Session 3930) */
 /* the talk and the people are handed in by their own files, so that nothing imports in a circle */
-export const wireAct = (o) => { if (o.two) two = o.two; if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; };
+export const wireAct = (o) => { if (o.two) two = o.two; if (o.talk) talkFor = o.talk; if (o.tick) tick_ = o.tick; if (o.gate) gate = o.gate; if (o.widow) widow = o.widow; /* an errand beside the act (game/widow.js; Session 4168) */ };
 let hurry = 0, stir = null, asked = false, again = false;
 /* a save of the act's old order is not gone on with: these links begin on rows of their own, and say so once (game/actjumps.js) */
 export const anew = () => { again = true; };
@@ -270,7 +270,7 @@ G.act = { begin,
     if (again && G.started) { again = false; G.emit('note', 'The first act has a new order, so this link begins it again.'); }
     /* up out of the cellar, with what is cut in its floor seen */
     if (acting() && !flag(STIRS) && stage(SPINE.marks) === 15 && G.zone === 'vale' && !cellar(G.player.pos)) { setFlag(STIRS); setStage(SPINE.marks, 20); G.emit('banner', '', 'The great gate is burning.'); G.hud.trackDirty = true; G.emit('save'); }
-    if (gate) gate.tick(dt); if (tick_) tick_(dt); if (!acting() || !G.started || G.player.dead) return;
+    if (gate) gate.tick(dt); if (tick_) tick_(dt); if (widow) widow.tick(dt); if (!acting() || !G.started || G.player.dead) return;
     if (this.done && !S.c.met.act_end && !G.talking && !(G.Panels && G.Panels.current)) { S.c.met.act_end = true; G.emit('ending'); } else if (two) two.tick(); /* (the page first, and the next errand once it is shut) */
     const q = SPINE.home, s = stage(q); if (s < 10 || s >= 30 || G.zone !== 'vale') return;
     const p = G.player.pos; if ((hurry -= dt) > 0) return; hurry = 0.25;

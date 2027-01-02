@@ -8,6 +8,7 @@ import { S, ITEMS, count, flag, give } from './state.js';
 import { stage, TALK } from './quests.js';
 import { thurstan } from './one-tag.js';   /* the ship he has found (Session 3931) */
 import { SPINE, Steps, acting, barred, has, saw, LIT, PAPER } from './act-one.js';
+import { ANY, BRYNN_FIRE, ELSE, HAIL, NELL, NELL_TALK, brynnOpens, nellSpeaks } from './widow.js';   /* the fire on the tower: an errand of hers that is no order (Session 4168) */
 import { UNDER } from './act-two.js'; import { BRYNN, CALDRIC, brynnRoot, next } from './act-two-talk.js';   /* and what comes after her order (Session 3930) */
 
 /* Captain Brynn's, for the second act, as he wrote them */
@@ -164,12 +165,16 @@ const HERALD = {
   names: ['Sit down, then. It takes a little while.', [['I’ll rest, then.', 'resta'], bye], null, 'He does not need the book.'],
 };
 const vault = [['Understood. Eight on the lower floor.', 'q5a', null, Steps.toVault], ['Is a survey team going to be enough?', 'q5b', null, Steps.toVault], ['Why eight?', 'q5c', null, Steps.toVault]];
+/* she has no order out, and none to give */
+const idle = () => at('order') < 5 || at('under') >= 100;
 export const TALKS = {
   thurstan: { root: () => { const h = at('home'), c = at('crypt'); return h >= 100 ? 'rest' : h === 50 ? 'shut' : h >= 45 ? 'notyet' : h >= 10 ? 'home' : c === 20 ? 'back' : c >= 10 ? 'wait' : c >= 5 ? 'believe' : 'hello'; }, nodes: HERALD },
-  brynn: { root: () => (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 ? brynnRoot() : 'hello'), nodes: {
-    hello: [() => W.brynn() + (at('order') < 5 ? '\n\nI’ve no orders for you. When I have, you won’t need to ask.' : ''), [['Lord Caldric’s Commission', 'q5', () => at('order') >= 5 && at('order') < 20], bye]],
+  brynn: { root: () => brynnOpens(idle()) || (at('order') === 20 ? 'q5r' : at('order') >= 5 && at('order') < 100 ? (S.c.met.act_brynn ? 'q5' : 'hello') : at('order') >= 100 ? brynnRoot() : 'hello'), nodes: {
+    hello: [() => W.brynn() + (at('order') < 5 ? '\n\nI’ve no orders for you. When I have, you won’t need to ask.' + HAIL() : ''), [[ANY[0], ANY[1], () => ANY[2]() && at('order') < 5], ['Lord Caldric’s Commission', 'q5', () => at('order') >= 5 && at('order') < 20], bye]],
     q5: [W.q5, vault], q5a: leaf(W.q5a), q5b: leaf(W.q5b), q5c: leaf(W.q5c),
     q5r: [W.q5r, [['What comes next?', next, null, Steps.vaultTold], ['My thanks, Captain.', next, null, Steps.vaultTold]]], ...BRYNN,
+    /* and beside the last of her own, whether there is anything else */
+    below: [BRYNN.below[0], [...BRYNN.below[1].slice(0, -1), ELSE, bye], ...BRYNN.below.slice(2)], relay: [BRYNN.relay[0], [ELSE, bye], ...BRYNN.relay.slice(2)], ...BRYNN_FIRE(W.brynn),
   } },
 };
 /* and the two who send you off: a question about the order takes it, as it did, and leaves the others to be asked (his yes, 31 Dec; Session 4161) */
@@ -250,7 +255,7 @@ TALKS.captain = { root: () => (ronanStirs() ? 'stirs' : barred() ? (count(PAPER)
 /* whose talk it is, asked by game/quests.js as one begins: null leaves the game's own */
 export function talkFor(id) {
   if (!acting()) return null;
-  if (id === 'act_aldwyn') return thurstan(TALKS.thurstan) || TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn; if (id === 'act_caldric') return CALDRIC;
+  if (id === 'act_aldwyn') return thurstan(TALKS.thurstan) || TALKS.thurstan; if (id === 'act_brynn') return TALKS.brynn; if (id === NELL) return NELL_TALK; if (id === 'act_caldric') return CALDRIC;
   if (flag('burned')) return TALKS[id] || null;
   if (stirs() && OUT[id] && !S.c.met['stirs:' + id]) return OUT[id];
   return VILLAGE[id] || (id === 'oswin' ? early() : null);
@@ -258,4 +263,4 @@ export function talkFor(id) {
 /* Brother Oswin before the fire: his own talk, ended a line sooner. “It is being edited” is what he has to say after it, and is said once (Session 3799) */
 function early() { const T = TALK.oswin, r = T.nodes.record, end = 'I have it by heart.', n = r[0].indexOf(end); return n < 0 ? T : { ...T, nodes: { ...T.nodes, record: [r[0].slice(0, n + end.length), ...r.slice(1)] } }; }
 /* whether one of the two of the city has anything to say (world/act-one-people.js: one who has not is not offered) */
-export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 45 : at('under') < 100 && (!S.c.met.act_brynn || at('order') >= 5));
+export const speaks = (id) => (id === 'act_aldwyn' ? at('home') < 20 || at('home') >= 45 : id === NELL ? nellSpeaks() : id === 'act_brynn' /* (and with no orders she has the fire on the tower to talk of: game/widow.js; Session 4168) */);
