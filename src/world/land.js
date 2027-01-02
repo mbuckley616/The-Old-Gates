@@ -420,8 +420,15 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   for (const f of FIELDS) {
     if (f.kind !== 'wheat') continue;
     const e = Math.hypot(f.hx, f.hz);   /* (in a window of its own, as a disc is: `cut`; Session 3587) */
-    cut(X(f.x) - e, Z(f.z) - e, X(f.x) + e, Z(f.z) + e, 8, () => { g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
-      g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore(); });
+    cut(X(f.x) - e, Z(f.z) - e, X(f.x) + e, Z(f.z) + e, 8, () => { g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(-f.rot); g.filter = 'blur(1.2px)';   /* (the canvas turns the other way from the walls, its y being z; Session 4198) */
+      g.fillStyle = '#0000ff'; g.beginPath(); g.rect(-f.hx + 1, -f.hz + 1, f.hx * 2 - 2, f.hz * 2 - 2); g.rect(-f.hx * 0.08 - 1.9, -f.hz + 1, 3.8, 6); g.fill('evenodd'); g.restore(); });   /* (none is sown in the gateway: the second square is left out of the first) */
+  }
+  /* along every field's wall a strip too faint to see, in which no tree, bush or strewn rock stands (render/flora.js asks for less than 0.03), and at the gap in its
+     north wall (0.42 to 0.5 of the way along; world/build.js, `farm`) the ground worn by carts, a little way out and in (Session 4198) */
+  for (const f of FIELDS) {
+    const c = Math.cos(f.rot), s = Math.sin(f.rot), P = (lx, lz) => ({ x: f.x + lx * c + lz * s, z: f.z - lx * s + lz * c }), gx = -f.hx * 0.08;
+    stroke([P(-f.hx, -f.hz), P(f.hx, -f.hz), P(f.hx, f.hz), P(-f.hx, f.hz), P(-f.hx, -f.hz)], 8, '#0c0000', 0);
+    stroke([P(gx, -f.hz - 4), P(gx, -f.hz + 5.5)], 3, '#700000', 1.4); stroke([P(gx, -f.hz - 2), P(gx, -f.hz + 4.5)], 1.8, '#700000', 0.9);
   }
   // roads (red): a soft shoulder and a worn core
   for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
@@ -506,7 +513,7 @@ export function maskAt(x, z, ch) {
 
 // Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
 export function forestAt(x, z) { return R.forest(x, z); }
-const TURN = FIELDS.flatMap((fd) => [Math.cos(-fd.rot), Math.sin(-fd.rot)]);
+const TURN = FIELDS.flatMap((fd) => [Math.cos(fd.rot), Math.sin(fd.rot)]);
 /* (`h`, the ground's height there, is handed in by a neighbour that asks while its own land is the one loaded) */
 function valeForest(x, z, h = heightAt(x, z)) {
   if (h < 0.9 || h > 235) return 0;

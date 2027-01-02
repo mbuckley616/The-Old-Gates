@@ -1092,6 +1092,9 @@ export const JUMPS = {
     at: inside('edna', -0.8, -1.6, 3.4, -0.4), setup() { arrived(); } },
   'farm-room': { name: 'Inside Tom’s farmhouse', what: 'The farm kitchen at supper: the long table laid, the box bed in the corner behind its curtain, the dresser of plates, the churn by the fire and the tools by the door. Walk out of the door and back to see it swing.', hour: 19,
     at: [99.95, 243.45, -2.46], setup() { arrived(); } },
+  /* the walled fields from above (Session 4198; world/land.js, `FIELDS`): on the hill by the woodcutters' clearing, Tom's wheat below and the river field past his barn */
+  'farm-walls': { name: 'The farms from the hill', what: 'The hill south of Tom’s farm on a clear morning, over two walled wheat fields: the large one just below, and one behind the red barn by the river. The wheat now fills each field up to its wall and stops there. Walk down to the near one: its gate is in the far wall, standing open, with the ground worn bare in it.', hour: 10,
+    at: facing(96, 384, 92, 290), setup() { arrived(); } },
   'home-room': { name: 'Inside a village home', what: 'A family’s cottage at the top of the village: the parents’ bed and the children’s bunks either side of the window, a table for four, a spinning wheel, a cradle, a toy horse on the rug. Walk out of the door and back to see it swing.', hour: 8.5,
     at: [-27.7, 223.52, -2.44], setup() { arrived(); } },
   'forge-room': { name: 'Inside Bram’s forge', what: 'The smith’s room behind the forge: his arms on the rack and shields over it, the bench and its tools, an anvil, armour on stands, his cot by the hearth. Walk out of the door and back to see it swing.', hour: 11,
