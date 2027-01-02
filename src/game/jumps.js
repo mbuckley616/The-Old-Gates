@@ -1130,6 +1130,8 @@ export const JUMPS = {
     at: facing(112.5, 253.6, 103, 261), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
+  'village-finished': { name: 'Ashenmoor’s garden walls', what: 'The road into Ashenmoor from the crypt at eleven in the morning, between stone walls. Each house has a walled garden with its gate standing open and a path to the door; the fold is by the inn and the paddock behind the forge. Walls can be jumped and stood on.', hour: 11,
+    at: facing(-51, 249, -47.6, 206), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
     at: [-60.56, 176.92, 2.41], setup() { arrived(); } },
   'village-dusk': { name: 'Ashenmoor as work ends', what: 'The square a little after seven in the evening: Barnaby’s stall is covered, Bram’s forge fire is out and Mira’s shop is boarded, and the three of them are walking over to the inn as the last light goes. Follow them in, and talk to them there: they talk, and they do not sell.', hour: 19.1,
