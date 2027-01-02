@@ -31,7 +31,7 @@ const BY = { x: 61.7, z: -82.2, yaw: 0.6 }, DOWN = { x: 66.6, z: -80.6 }, FOOT =
 const NEAR = 120, HIGH = T.y - 2.4, BACK = 20;   /* (one who rolls off down the stair has this many seconds to climb back before it goes to its stone and mends) */
 /* the fight, held to one who has just come to the city. These are the third grade's own numbers (game/grades.js), which every gargoyle is given: fewer written here would
    be raised to them. They were measured and are fair (docs/devlog/4168.md); what is its own up here is the `gg` of its court */
-export const HIT = { hp: 190, power: 19 };
+export const HIT = { hp: 400, power: 23 };
 
 const off = (p, o) => Math.hypot(p.x - o.x, p.z - o.z), kit = () => G.chaseKit;
 const onTop = (p) => p.y > HIGH && off(p, T) < T.r + 1.2;
@@ -85,7 +85,7 @@ function burn(on) {
   for (let i = 0; i < 7; i++) { const l = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.11, 1.1, 6), bark); l.rotation.z = PI / 2; l.rotation.y = 0.5; l.position.set(2.9 + (i % 2) * 0.05, 0.11 + Math.floor(i / 3) * 0.2, 2.3 + (i % 3) * 0.23); l.castShadow = true; root.add(l); }   /* the pile she feeds it from */
   /* (a flame is drawn to ninety metres; beyond that the fire is these two, a bright heart and the light in the air about it) */
   const halo = glow(2.4, 1.05, 0.3), heart = glow(6, 3.6, 1.4); halo.position.y = heart.position.y = 4.1; root.add(halo, heart); G.scene.add(root);
-  const rows = [{ x: T.x, y: T.y + 2.9, z: T.z, r: 1.7, reach: 40, zone: ZONE }, { x: T.x, y: T.y + 3.9, z: T.z, r: 1.15, reach: 40, zone: ZONE }]; G.fx.fires.push(...rows); fire = { root, rows, halo, heart };
+  const rows = [{ x: T.x, y: T.y + 2.9, z: T.z, r: 1.7, reach: 40, zone: ZONE }, { x: T.x, y: T.y + 3.9, z: T.z, r: 1.15, reach: 40, zone: ZONE }]; G.fx.fires.push(...rows); for (const q of rows) q.full = q.r; fire = { root, rows, halo, heart };
 }
 
 // ---------------------------------------------------------------- Nell
@@ -117,12 +117,16 @@ function court() {
   /* where it settles when it is left alone: on the tallest stone of the parapet, toward the mountains */
   let b = null; for (let a = -2.2; a <= -0.9; a += 0.06) { const x = T.x + Math.cos(a) * 6, z = T.z + Math.sin(a) * 6, y = Zones[ZONE].groundAt(x, z, T.y + 4); if (!b || y > b.y + 0.05) b = { x, y, z, out: [-Math.cos(a) * 2, -Math.sin(a) * 2] }; }
   return (COURTS[THING] = { top: T.y, pillars: [], show() {}, mend() {}, seat: b, keep, low: () => T.y,
-    gg: { ring: 7.5, alt: 5.2, arena: 9, leash: 40, push: 4, spent: 2, spent2: 1.6, circle: [2.6, 4.2], circle2: [1.8, 3] },
+    gg: { ring: 7.5, alt: 5.2, arena: 9, leash: 40, push: 4, spent: 2, spent2: 1.6, circle: [2.6, 4.2], circle2: [1.8, 3],
+      wrench: 0.2, bare: 0.1, down: 2.2, feed: { first: 9, every: 22, every2: 16, draw: 2.2, knock: 3, spent: 1.6 } },
+    look: { burnt: true }, hearth: { x: T.x, y: T.y, z: T.z, up: 2.9, by: 1.75, lit: () => !!fire, sink(k) { low = Math.max(low, k); } },
     lost: (f, t) => down > BACK || off(t.pos, T) > 38, wakes: (f, t) => onTop(t.pos) });
 }
+/* how far her fire has been drunk down, 0 to 1 (`hearth.sink`); it is some seconds coming up again */
+let low = 0;
 const SKY = { x: 14, y: 24, z: -50 };   /* where it is first heard, from the top: out over the roofs to the north */
 function come() {
-  court(); foe = new Foe({ id: THING, kind: 'gargoyle', zone: ZONE, x: T.x, z: T.z, y: T.y, yaw: PI, hp: HIT.hp, power: HIT.power }); G.foes.push(foe); G.actors.push(foe);
+  court(); low = 0; foe = new Foe({ id: THING, kind: 'gargoyle', zone: ZONE, x: T.x, z: T.z, y: T.y, yaw: PI, hp: HIT.hp, power: HIT.power }); G.foes.push(foe); G.actors.push(foe);
   foe.pos.set(T.x + SKY.x, T.y + SKY.y, T.z + SKY.z); foe.yaw = Math.atan2(SKY.x, SKY.z); foe.grounded = false; foe.aggro(); const g = foe.gg; g.state = 'air'; g.st = 0; g.airT = 1.5; g.ang = Math.atan2(SKY.z, SKY.x); G.boss = foe; say('gg_shriek', foe.pos, 1);
 }
 const there = () => foe && G.foes.includes(foe) && !foe.dead;
@@ -171,7 +175,8 @@ export const Top = {
     const fight = q === 30 && live, late = q >= 100 && dark() && !h && G.sky.hour < 21.5;   /* (and of an evening she brings the watch their bread) */
     burn((live || (q >= 100 && flag('tower_fire'))) && dark() && dT < 1400); nellAt((live && dT < NEAR * 2) || (late && dT < NEAR * 2), fight && !Talk.id);
     if (fight && !Talk.id && !p.dead && !there() && onTop(p.pos)) { gone(); come(); } else if (foe && (!fight || dT > NEAR) && !(foe.dead && dT < NEAR)) gone();
-    shine(mine()); if (fire) { const d = G.camera.position.distanceTo(fire.root.position); const k = clamp((d - 30) / 50, 0, 1), w = Math.sin(G.t * 7.1) * Math.sin(G.t * 2.3); fire.halo.scale.setScalar(Math.max(4, d * 0.17)); fire.halo.material.opacity = 0.2 + 0.5 * k + 0.05 * w; fire.heart.scale.setScalar(Math.max(2.4, d * 0.034) * (1 + 0.08 * w)); fire.heart.visible = k > 0; fire.heart.material.opacity = 0.9 * k; }
+    shine(mine()); if (fire) { const d = G.camera.position.distanceTo(fire.root.position); const k = clamp((d - 30) / 50, 0, 1), w = Math.sin(G.t * 7.1) * Math.sin(G.t * 2.3); fire.halo.scale.setScalar(Math.max(4, d * 0.17)); fire.halo.material.opacity = 0.2 + 0.5 * k + 0.05 * w; fire.heart.scale.setScalar(Math.max(2.4, d * 0.034) * (1 + 0.08 * w)); fire.heart.visible = k > 0; fire.heart.material.opacity = 0.9 * k;
+      if (low || fire.sunk) { low = Math.max(0, low - dt / 5); fire.sunk = low; for (const r of fire.rows) r.r = r.full * (1 - 0.82 * low); fire.halo.material.opacity *= 1 - 0.7 * low; fire.heart.material.opacity *= 1 - 0.7 * low; } }
     const ours = (C && C.live && (C.phase === 'wait' || C.phase === 'run' || C.phase === 'lost')) || (live && h && dT < NEAR * 1.5);
     if (ours) night(true); else if (moon && !(C && C.phase === 'idle' && G.control === false)) night(false);
   },

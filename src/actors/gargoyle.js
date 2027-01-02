@@ -63,6 +63,11 @@ export const GG = {
   circle: [2.4, 4.0], circle2: [1.3, 2.4], spent: 1.3, spent2: 1.05, dropSpent: 2.3, stay: 7, stay2: 5, blows: 2, blows2: 2,
   perch: { secs: 7, mend: 14, cap: 0.9, take: 0.4, knock: 3, cd: 26, crack: 5, top: 2.7, turn: 0.9 },
   push: 15, asleep: 0.75,
+  /* and what an ordinary one does not do (nought here; a court that wants it says so in its own `gg`; Session 4203). `wrench`: the share of its whole
+     health it will lose in one opening before it tears itself free and throws you off. `bare`: the hide it keeps in an opening. `down`: how long a
+     dive turned aside puts it down. `feed`: how it drinks a fire and breathes it out, where its court has one (`hearth`): first after `first` seconds,
+     and again every `every`, or `every2` under half; it draws for `draw`, and `knock` of blows in that time (counted as the perch's) put it down */
+  wrench: 0, bare: 0, down: 0, feed: null,
 };
 /* the blows. The dive: told for `tell` seconds, then `fly` seconds down a line that does not change. The drop: it
    follows its mark for `track`, hangs as stone for `hang`, falls for `fall`, and what stands within `r` is struck.
@@ -74,6 +79,11 @@ export const MOVES = {
   buffet: { name: 'gg_buffet', pose: 'buffet', dur: 1.75, hit: [0.85, 1.0], noHit: true, reach: 5.4, arc: 0.9, dmg: 0.5, post: 1.6, big: true, parry: false, stop: 0.05 },
   tail: { name: 'gg_tail', pose: 'tail', dur: 1.6, hit: [0.82, 0.98], noHit: true, r: 3.9, dmg: 1.2, post: 1.4, big: true, ground: true, unblockable: true, parry: false, stop: 0.08 },
   pounce: { name: 'gg_pounce', pose: 'pounce', dur: 1.75, hit: [0.76, 0.92], lunge: [0.6, 0.9, 5.2], reach: 2.0, arc: 0.95, dmg: 1.4, post: 1.5, big: true, sfx: 'swing_heavy', stop: 0.08, tell: 0.76, range: 7.8, minRange: 3.3 },
+  /* the last two are only for one that has `GG.wrench` and `GG.feed`. The wrench: both wings thrown out, all round it; a shield holds it. The breath:
+     `hit[0]` of drawing itself up, then fire down a cone of `arc` for as long as `hit` lasts, which turns after its mark by `turn` a second and no
+     faster, so that one who keeps going round is ahead of it; what stands in it is burned every `tick`. A shield holds that too */
+  wrench: { name: 'gg_wrench', pose: 'buffet', dur: 1.35, hit: [0.62, 0.76], noHit: true, reach: 4.6, arc: Math.PI, dmg: 0.8, post: 1.5, big: true, parry: false, stop: 0.06 },
+  breath: { name: 'gg_breath', pose: 'breath', dur: 3.0, hit: [0.7, 2.6], noHit: true, reach: 7.2, arc: 0.34, turn: 1.0, tick: 0.5, dmg: 0.75, post: 0.7, parry: false, spell: true, stop: 0 },
   rise: { name: 'gg_rise', pose: 'rise', dur: 1.05, noHit: true, armor: true, up: 0.45 },
 };
 
@@ -148,7 +158,11 @@ function weather(geo, seed = 0) {
     C.setXYZ(i, R, Gc, Bc);
   }
 }
-export function buildGargoyle() {
+/* `burnt`: the one that comes to the widow's fire (Session 4203). Both its horns are whole, the spines stand long down its back, and light the colour of an
+   ember runs out along every finger of its wings; its stone is scorched near black (`tone`, which `GargAnim` lays on), and it is a head taller */
+const EMBER = [2.7, 0.78, 0.12];
+export function buildGargoyle({ burnt = false } = {}) {
+  const veins = [];
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Zv = [0, 0, 1], H = ['head', 1], J = ['jaw', 1], CH = ['chest', 1];
   /* the trunk: gaunt. A cage of ribs over a waist a hand could close on, and the hips' bones standing out under it */
   B.tube(TRUNK.map(([y, z, ru, rv, w, c]) => ({ p: [0, y, z], ru, rv, w, c })), { u: X, v: Zv, seg: 12 });
@@ -172,7 +186,7 @@ export function buildGargoyle() {
   }
   { const T = (y) => trunkAt(y).front - 0.012; rod(B, [{ p: [0, 1.76, T(1.76)], r: 0.045, r2: 0.022, w: CH, c: LIGHT }, { p: [0, 1.6, T(1.6)], r: 0.04, r2: 0.02, w: CH, c: LIGHT }, { p: [0, 1.46, T(1.46) + 0.01], r: 0.022, r2: 0.016, w: CH, c: STONE }], 5); }
   /* the knobs of the spine, nape to tail, with a blunt spine standing on every other one */
-  for (let i = 0; i < 10; i++) { const y = 0.98 + i * 0.092, z = trunkAt(y).back; B.ellipsoid([0, y, z], [0.045, 0.04, 0.05], i % 2 ? LIGHT : STONE, boneAt(y), { ws: 5, hs: 3 }); if (i % 2 === 0 || i > 6) spike(B, [0, y, z + 0.01], [0, y + 0.07, z + 0.12 + (i > 5 ? 0.03 : 0)], 0.04, boneAt(y), DARK, HORN); }
+  for (let i = 0; i < 10; i++) { const y = 0.98 + i * 0.092, z = trunkAt(y).back; B.ellipsoid([0, y, z], [0.045, 0.04, 0.05], i % 2 ? LIGHT : STONE, boneAt(y), { ws: 5, hs: 3 }); if (i % 2 === 0 || i > 6) spike(B, [0, y, z + 0.01], burnt ? [0, y + 0.2, z + 0.3 + i * 0.012] : [0, y + 0.07, z + 0.12 + (i > 5 ? 0.03 : 0)], burnt ? 0.05 : 0.04, boneAt(y), DARK, HORN); }
   spike(B, [0, 1.98, -0.16], [0, 2.03, -0.06], 0.045, ['neck', 1], DARK, HORN);
   /* the neck, carried forward; the skull long, with a heavy brow, a blunt snout and a jaw of its own that hangs open */
   B.tube([
@@ -205,7 +219,9 @@ export function buildGargoyle() {
   }
   /* the horns, ringed: the left whole, swept up and back; the right snapped off a hand from its root */
   B.tube([{ p: [0.11, 2.2, -0.5], ru: 0.06, rv: 0.06, w: H, c: HORN }, { p: [0.15, 2.3, -0.47], ru: 0.048, rv: 0.048, w: H, c: DARK }, { p: [0.19, 2.4, -0.42], ru: 0.05, rv: 0.05, w: H, c: HORN }, { p: [0.225, 2.5, -0.34], ru: 0.036, rv: 0.036, w: H, c: DARK }, { p: [0.25, 2.58, -0.24], ru: 0.034, rv: 0.034, w: H, c: HORN }, { p: [0.26, 2.68, -0.02], ru: 0.004, rv: 0.004, w: H, c: PALE }], { u: X, v: Zv, seg: 7 });
-  B.tube([{ p: [-0.11, 2.2, -0.5], ru: 0.06, rv: 0.06, w: H, c: HORN }, { p: [-0.145, 2.28, -0.47], ru: 0.048, rv: 0.048, w: H, c: DARK }, { p: [-0.17, 2.33, -0.45], ru: 0.05, rv: 0.05, w: H, c: HORN, capC: PALE }], { u: X, v: Zv, seg: 7 });
+  if (burnt) for (const sx of [1, -1]) { /* (a second pair, low and swept back, and the right horn whole) */ rod(B, [{ p: [0.17 * sx, 2.16, -0.5], r: 0.045, w: H, c: HORN }, { p: [0.33 * sx, 2.24, -0.34], r: 0.036, w: H, c: DARK }, { p: [0.42 * sx, 2.36, -0.06], r: 0.005, w: H, c: PALE }], 6); }
+  if (burnt) B.tube([{ p: [-0.11, 2.2, -0.5], ru: 0.06, rv: 0.06, w: H, c: HORN }, { p: [-0.15, 2.3, -0.47], ru: 0.048, rv: 0.048, w: H, c: DARK }, { p: [-0.19, 2.4, -0.42], ru: 0.05, rv: 0.05, w: H, c: HORN }, { p: [-0.225, 2.5, -0.34], ru: 0.036, rv: 0.036, w: H, c: DARK }, { p: [-0.25, 2.58, -0.24], ru: 0.034, rv: 0.034, w: H, c: HORN }, { p: [-0.26, 2.68, -0.02], ru: 0.004, rv: 0.004, w: H, c: PALE }], { u: X, v: Zv, seg: 7 });
+  else B.tube([{ p: [-0.11, 2.2, -0.5], ru: 0.06, rv: 0.06, w: H, c: HORN }, { p: [-0.145, 2.28, -0.47], ru: 0.048, rv: 0.048, w: H, c: DARK }, { p: [-0.17, 2.33, -0.45], ru: 0.05, rv: 0.05, w: H, c: HORN, capC: PALE }], { u: X, v: Zv, seg: 7 });
   /* the tail: as long as the body, ringed, ending in a blade of stone like an arrowhead */
   const tw = (i) => [['hips', 0.5, 't1', 0.5], ['t1', 1], ['t1', 0.5, 't2', 0.5], ['t2', 1], ['t2', 0.5, 't3', 0.5], ['t3', 1], ['t3', 0.5, 't4', 0.5], ['t4', 1], ['t4', 1], ['t4', 1]][i];
   B.tube([[0.98, 0.3, 0.15], [0.86, 0.58, 0.12], [0.76, 0.81, 0.1], [0.66, 1.04, 0.09], [0.585, 1.28, 0.075], [0.52, 1.52, 0.065], [0.48, 1.7, 0.052], [0.45, 1.86, 0.045], [0.43, 2.0, 0.04]].map((q, i) => ({ p: [0, q[0], q[1]], ru: q[2] * (i % 2 ? 0.9 : 1.06), rv: q[2] * (i % 2 ? 0.82 : 0.96), w: tw(i), c: i % 2 ? DARK : STONE })), { u: X, v: Y, seg: 7 });
@@ -272,6 +288,7 @@ export function buildGargoyle() {
     const TS = [0, 0.28, 0.55, 0.8, 1], bow = (T, t, j) => { const p = mid(Wr, T, t), s2 = Math.sin(t * Math.PI) * 0.05; return [p[0] - s2 * x * (j < 2 ? 0.2 : 1), p[1] + s2 * (j < 2 ? 1 : 0.3), p[2]]; };
     const line = (T, w, j, c0, c1, short = 1) => TS.map((t) => ({ p: bow(T, t * short, j), w: t === 0 ? [wC, 1] : w, c: t > 0.75 ? c1 : c0 }));
     FING.forEach(([T, w], j) => { rod(B, TS.map((t, i) => ({ p: bow(T, t, j), r: 0.04 - 0.028 * t + (i === 2 ? 0.006 : 0), w: t === 0 ? [wC, 1] : w, c: i % 2 ? STONE : DARK })), 5); spike(B, T, mid(Wr, T, 1.05), 0.014, w, HORN, PALE); });
+    if (burnt) { for (const j of [0, 2, 4]) veins.push(TS.slice(0, 4).map((t) => ({ p: bow(FING[j][0], t, j), r: 0.046 - 0.03 * t, w: t === 0 ? [wC, 1] : FING[j][1] }))); veins.push([{ p: El, r: 0.03, w: [wB, 1] }, { p: Wr, r: 0.05, w: [wB, 0.5, wC, 0.5] }]); }
     for (let j = 0; j < 4; j++) {
       /* between two fingers the skin hangs back toward the wrist; where it tore, it hangs back further, or is gone */
       const [Ta, wa] = FING[j], [Tb, wb] = FING[j + 1], torn = (x > 0 ? [0.5, 0.2, 0.3, 0.2] : [0.2, 0.3, 0.55, 0.2])[j], Tm = mid(Ta, Tb, 0.5, Wr, torn);
@@ -306,10 +323,12 @@ export function buildGargoyle() {
   [[0.035, 1.71, 0.05], [-0.04, 1.62, 0.055], [0.03, 1.5, 0.045], [-0.01, 1.41, 0.04]].forEach(([x, y, hy]) => lw([x, y, Math.min(trunkAt(y).front - 0.012, y > 1.56 ? -0.378 : 9)], [0.012, hy, 0.01], CH, 0));
   for (let i = 0; i < 4; i++) { const y = 1.655 - i * 0.066, T = trunkAt(y); lw([-(T.ru + 0.004), y, T.cz], [0.012, 0.013, 0.1 - i * 0.012], i > 1 ? ['spine', 0.6, 'chest', 0.4] : CH); }
   lw([-0.16, 1.93, 0.31], [0.045, 0.06, 0.012], CH); lw([-0.705, 1.02, -0.26], [0.01, 0.09, 0.014], ['aRL', 1]); lw([0, 0.445, 2.2], [0.012, 0.012, 0.12], ['t4', 1]); lw([0, 1.945, -0.58], [0.035, 0.008, 0.1], J);
+  if (burnt) { for (const v of veins) rod(L, v.map((q) => ({ ...q, r: q.r * 0.62, c: 0x8a8a8a })), 4); for (let i = 0; i < 9; i++) { const y = 1.0 + i * 0.092; lw([0, y + 0.045, trunkAt(y + 0.045).back + 0.03], [0.02, 0.022, 0.014], boneAt(y)); } for (const sx of [1, -1]) lw([0.1 * sx, 2.098, -0.71], [0.036, 0.022, 0.014], H); }
   const lm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const seams = new THREE.SkinnedMesh(L.geometry(), lm); seams.bind(mesh.skeleton, mesh.bindMatrix); seams.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.add(seams); root.rotation.order = 'YXZ';
-  return { root, mesh, seams, bones: skel.bones, list: skel.list };
+  if (burnt) root.scale.setScalar(1.12);
+  return { root, mesh, seams, bones: skel.bones, list: skel.list, glow: burnt ? EMBER : SEAM, tone: burnt ? [0.5, 0.43, 0.4] : null };
 }
 
 // ---- how it moves. Every part's turn is one number of a pose; a pose is damped toward, never set
@@ -383,7 +402,14 @@ export class GargAnim {
       const u = g.st; P = u < 0.5 ? POSE.crouch : POSE.stand; k = 6; stone = 1 - smooth(0, 0.5, u); lit = smooth(0.1, 0.7, u);
       over = { open: smooth(0.45, 1.0, u), jaw: -0.7 * smooth(0.6, 0.9, u) * (1 - smooth(1.2, 1.5, u)), head: 0.5 * smooth(0.5, 0.9, u), fwd: -0.3 * smooth(0.6, 1.1, u), hipY: -0.42 + 0.3 * smooth(0.5, 1.1, u) - 0.25 * smooth(1.15, 1.4, u), flap: 0.5 * smooth(0.7, 1.1, u) };
     } else if (st === 'air' || st === 'toperch' || st === 'home' || st === 'pull') { P = POSE.fly; beat = st === 'pull' ? 11 : 7.5; amp = 0.55; k = 6; }
-    else if (st === 'dive') {
+    else if (st === 'tofire') { P = POSE.fly; beat = 9; amp = 0.55; k = 6; over = { hipP: -0.8 }; }
+    else if (st === 'drink') {
+      /* its back to you, its hands on the basket's rim and its head down in the flames, the wings drawing in and out as it swallows */
+      const u = smooth(0, 0.35, g.st), b2 = Math.sin(g.st * 9); k = 9; over = { hipY: -0.12, hipP: -0.42, spine: -0.1, chest: 0.1, neck: 0.55 - 0.1 * b2, head: 0.25, jaw: -0.75 * u, armU: 1.55, armL: 0.35, armOut: 0.35, thigh: 0.65, shin: -0.9, foot: 0.3, tailP: 0.1 + 0.15 * b2, open: 0.55 + 0.12 * b2, flap: 0.45 };
+    } else if (st === 'breathe' && a) {
+      const d = a.def, t = a.t, wind = smooth(0, d.hit[0] * 0.8, t), go = smooth(d.hit[0] - 0.1, d.hit[0] + 0.08, t), back = smooth(d.hit[1], d.dur, t);
+      k = 13; over = { hipY: -0.2 - 0.15 * go * (1 - back), hipP: -0.34 + 0.4 * wind * (1 - go) - 0.35 * go * (1 - back), chest: 0.25 * wind * (1 - go) - 0.1 * go, neck: 0.25 + 0.35 * wind * (1 - go) + 0.1 * go * (1 - back), head: 0.12 + 0.35 * wind * (1 - go) + 0.1 * go * (1 - back), jaw: (-0.15 * wind - 0.75 * go) * (1 - back), armU: 0.3 + 0.7 * go * (1 - back), armOut: 0.5, open: 0.35 + 0.65 * wind * (1 - back), fwd: -0.5 * wind * (1 - back), flap: 0.5 };
+    } else if (st === 'dive') {
       const d = a ? a.def : MOVES.dive, t = a ? a.t : 9;
       if (t < d.tell) { P = POSE.hang; beat = 12; amp = 0.5; k = 8; } else { P = POSE.stoop; k = 14; }
     } else if (st === 'drop') {
@@ -449,8 +475,8 @@ export class GargAnim {
     const fold = 1 - q.open; b.wX.rotation.set(-fold * 0.3 + Math.sin(T * 9.3) * 0.05 * (1 - this.stone), Math.sin(T * 5.1) * 0.12 * (1 - this.stone) + flap * 0.3, -fold * 0.4 + Math.sin(T * 13) * 0.04 * (1 - this.stone));
     /* stone is grey and dead; awake, the body darkens a little and the seams are lit, and lit harder under half */
     const u = this.rig.mesh.material.userData, tn = 1 - 0.16 * (1 - this.stone) + 0.14 * this.stone, pulse = 0.85 + 0.15 * Math.sin(T * (g.phase2 ? 7 : 3));
-    u.tint.value.setRGB(tn * 0.97, tn, tn * 1.04);
-    const lk = this.lit * pulse * (g.phase2 ? 1.9 : 1) * (f.mode === 'stagger' ? 0.4 : 1); this.rig.seams.material.color.setRGB(SEAM[0] * lk, SEAM[1] * lk, SEAM[2] * lk); this.rig.seams.visible = lk > 0.02;
+    const tone = this.rig.tone; if (tone) u.tint.value.setRGB(tn * tone[0], tn * tone[1], tn * tone[2]); else u.tint.value.setRGB(tn * 0.97, tn, tn * 1.04);
+    const lk = this.lit * pulse * (g.phase2 ? 1.9 : 1) * (f.mode === 'stagger' ? 0.4 : 1) * (1 + (this.fed = damp(this.fed || 0, (g.full || 0) + (a && a.def === MOVES.wrench ? 1 : 0), 5, dt)) * 1.2), SM = this.rig.glow; this.rig.seams.material.color.setRGB(SM[0] * lk, SM[1] * lk, SM[2] * lk); this.rig.seams.visible = lk > 0.02;
     this.root.updateMatrixWorld(true); if (f.rig) (f.posed || (f.posed = new V3())).copy(this.root.position);
   }
   /* On a stair it lies along it: wholly when it is down or its footing is gone, a little when it stands. And whatever its
@@ -836,12 +862,14 @@ function tumble(f) {
   const g = f.gg; if (g.state === 'perch') { g.perchCd = G.t + GG.perch.cd; /* off the pillar's top to its north side, where nothing stands, so that it does not come down inside it */ f.pos.z -= 1.7; } else offSeat(f);
   g.state = 'ground'; f.act = null; f.grounded = false; f.airT = 0; f.vel.y = 0; g.spentT = 0; g.leaveT = G.t + 6; g.blows = 0; g.wasDrop = false; g.pair = false;
 }
+/* there is a fire in its court, and it has been long enough (`GG.feed`) */
+const wantsFire = (f) => { const g = f.gg; if (!GG.feed || !court || !court.hearth || !court.hearth.lit()) return false; if (!g.feedT) g.feedT = G.t + GG.feed.first; return G.t >= g.feedT; };
 const wantsPerch = (f) => { const g = f.gg; return f.hp < f.hpMax * GG.half && G.t >= g.perchCd && !!court && court.pillars.some((P) => !P.dead); };
 
 function think(f, dt, tg, d) {
   const g = f.gg, Z = Zones[f.zone], p = f.pos; g.st += dt;
   /* its hide: stone asleep, stone mending, cracked open while it is spent or its footing is gone, and hard otherwise */
-  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || (G.t < g.spentT && !sated(f))) ? 0 : GARGOYLE.armor;   /* one whose dive has landed on its mark comes down whole: spent, and its hide with no crack in it (Session 3596) */
+  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || (G.t < g.spentT && !sated(f))) ? GG.bare : GARGOYLE.armor;   /* one whose dive has landed on its mark comes down whole: spent, and its hide with no crack in it (Session 3596) */
   if (g.state === 'stone') {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
     /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
@@ -850,12 +878,17 @@ function think(f, dt, tg, d) {
     if (f.ai === 'fight') { g.state = 'wake'; g.st = 0; if (!G.boss) G.boss = f; G.fx?.dust(_a.set(p.x, p.y + 1, p.z), 18); }
     return true;
   }
+  /* open, and it has lost as much as it will bear: it is up, screams, and throws both wings out (`GG.wrench`; Session 4203) */
+  if (GG.wrench) {
+    const open = g.state === 'ground' && f.ai === 'fight' && (f.mode === 'stagger' || f.mode === 'hurt' || !f.grounded || G.t < g.spentT); if (!open) g.openHp = -1; else if (g.openHp < 0) g.openHp = f.hp;
+    if (open && f.grounded && f.hp <= g.openHp - f.hpMax * GG.wrench) { g.openHp = -1; f.mode = 'move'; f.mt = 0; f.post = 0; g.spentT = G.t; g.leaveT = G.t; g.wasDrop = false; begin(f, MOVES.wrench); say('gg_shriek', p, 1); G.fx?.burst(_a.set(p.x, p.y + 1.5, p.z), f.rig.glow, 26, 5, 0.09); }
+  }
   if (g.state === 'ground' && (f.mode === 'hurt' || f.mode === 'stagger' || !f.grounded)) { if (!f.grounded && f.mode !== 'stagger') still(f, dt, 2); return f.mode === 'move'; /* the fight's own rule has a struck body */ }
   /* its mark is gone, or has left the hill: home, and stone again */
   if (g.state !== 'home' && (!tg || Math.hypot(tg.pos.x - f.home.x, tg.pos.z - f.home.z) > GG.leash || (court && court.lost && court.lost(f, tg)))) { g.state = 'home'; f.grounded = false; f.act = null; if (G.boss === f) G.boss = null; }
   if (g.state === 'home') { const q = seat(f, _a); const l = wing(f, q.x, Math.hypot(p.x - q.x, p.z - q.z) > 1.5 ? q.y + 3 : q.y, q.z, 10, dt); if (l < 0.3) f.reset(); return true; }
   if (!G.boss) G.boss = f;
-  if (!g.phase2 && f.hp < f.hpMax * GG.half) { g.phase2 = true; say('gg_shriek', p, 1); G.cam?.shake(0.3); G.fx?.burst(f.anim.head(_a), SEAM, 40, 6, 0.1); }
+  if (!g.phase2 && f.hp < f.hpMax * GG.half) { g.phase2 = true; say('gg_shriek', p, 1); G.cam?.shake(0.3); G.fx?.burst(f.anim.head(_a), f.rig.glow, 40, 6, 0.1); }
   const a = f.act;
   if (g.state === 'wake') {
     still(f, dt); if (tg) f.yaw = dampAngle(f.yaw, f.yawTo(tg), 2, dt);
@@ -875,7 +908,8 @@ function think(f, dt, tg, d) {
     const off = wing(f, qx, qy, qz, GG.speed * 1.5, dt); g.airT -= dt;
     if (g.airT <= 0 && off < 4.5) {
       const R = roll(f);
-      if (wantsPerch(f)) { g.state = 'toperch'; g.perch = court.pillars.filter((P) => !P.dead).sort((u, v) => Math.hypot(u.x - p.x, u.z - p.z) - Math.hypot(v.x - p.x, v.z - p.z))[0]; }
+      if (wantsFire(f)) { const h = court.hearth, l = Math.hypot(p.x - h.x, p.z - h.z) || 1; g.state = 'tofire'; g.st = 0; g.sip = new V3(h.x + (p.x - h.x) / l * h.by, h.y, h.z + (p.z - h.z) / l * h.by); say('gg_wing', p, 0.9); }
+      else if (wantsPerch(f)) { g.state = 'toperch'; g.perch = court.pillars.filter((P) => !P.dead).sort((u, v) => Math.hypot(u.x - p.x, u.z - p.z) - Math.hypot(v.x - p.x, v.z - p.z))[0]; }
       else if (g.phase2 && G.t >= g.dropT && R.chance(0.45)) { g.state = 'drop'; begin(f, MOVES.drop); g.dropT = G.t + 9; say('gg_stone', p, 0.9); }
       else { g.state = 'dive'; begin(f, g.phase2 ? MOVES.dive2 : MOVES.dive); g.pair = g.phase2 && R.chance(0.6); say('gg_shriek', p, 1); }
       g.dir = R.chance(0.5) ? 1 : -1;
@@ -910,13 +944,44 @@ function think(f, dt, tg, d) {
     return true;
   }
   if (g.state === 'drop') {
-    const df = a.def; a.t += dt;
+    const df = a.def, SM = f.rig.glow; a.t += dt;
     if (a.t < df.track) { const m = within(f, tg.pos.x, tg.pos.z, GG.arena, _b); a.mx = m.x; a.mz = m.z; a.my = Z.groundAt(m.x, m.z, tg.pos.y + 0.5); wing(f, m.x, a.my + GG.alt + 1.5, m.z, 16, dt, 6); }
     else if (a.t < df.track + df.hang) { f.vel.x = (a.mx - p.x) * 8; f.vel.z = (a.mz - p.z) * 8; f.vel.y = damp(f.vel.y, 0, 12, dt); if (!a.top) a.top = p.y; }
     else if (!a.did) { const u = sat((a.t - df.track - df.hang) / df.fall), top = a.top || p.y; f.vel.set(0, 0, 0); p.x = a.mx; p.z = a.mz; p.y = top + (a.my - top) * u * u;
       if (u >= 1) { a.did = true; p.y = a.my; G.fx?.ring(p.x, p.y, p.z, df.r, 0x9fd8ff, 0.5); blast(f, p.x, p.z, df.r, df, a); land(f, GG.dropSpent, true); return true; } }
     /* where it will come down is drawn on the ground from the first, if warnings are asked for: a ring that closes */
-    if (G.fx && a.mx !== undefined && groundMarks()) { const k = 1 - 0.35 * sat(a.t / (df.track + df.hang)); for (let i = 0; i < 5; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r * k, a.my + 0.12, a.mz + Math.sin(an) * df.r * k, 0, 0.5, 0, 0.3, 0.1, SEAM[0], SEAM[1], SEAM[2], 1); } for (let i = 0; i < 2; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r, a.my + 0.1, a.mz + Math.sin(an) * df.r, 0, 0.2, 0, 0.25, 0.07, SEAM[0], SEAM[1], SEAM[2], 1); } }
+    if (G.fx && a.mx !== undefined && groundMarks()) { const k = 1 - 0.35 * sat(a.t / (df.track + df.hang)); for (let i = 0; i < 5; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r * k, a.my + 0.12, a.mz + Math.sin(an) * df.r * k, 0, 0.5, 0, 0.3, 0.1, SM[0], SM[1], SM[2], 1); } for (let i = 0; i < 2; i++) { const an = Math.random() * TAU; G.fx.glow.emit(a.mx + Math.cos(an) * df.r, a.my + 0.1, a.mz + Math.sin(an) * df.r, 0, 0.2, 0, 0.25, 0.07, SM[0], SM[1], SM[2], 1); } }
+    return true;
+  }
+  if (g.state === 'tofire') {
+    const q = g.sip, far = Math.hypot(p.x - q.x, p.z - q.z), l = wing(f, q.x, far > 1.4 ? q.y + 1.6 : q.y, q.z, 12, dt, 5);
+    if ((far < 0.5 && l < 0.5) || g.st > 3) { g.state = 'drink'; g.st = 0; g.knock = 0; g.sucked = 0; p.set(q.x, q.y, q.z); f.vel.set(0, 0, 0); f.grounded = true; say('boss_step', p, 0.8); say('ember_gather', p, 1); G.fx?.dust(p, 8); }
+    return true;
+  }
+  if (g.state === 'drink') {
+    /* its back is to you, and a blow is felt: enough of them (`feed.knock`) and it goes down choking, and the fire goes back where it was */
+    const h = court.hearth, F = GG.feed, u = sat(g.st / F.draw); f.vel.set(0, 0, 0); f.yaw = dampAngle(f.yaw, Math.atan2(-(h.x - p.x), -(h.z - p.z)), 12, dt); g.full = u; h.sink(u);
+    if (G.fx) { f.anim.head(_a); const fx0 = h.x - _a.x, fy = h.y + h.up - _a.y, fz0 = h.z - _a.z; for (let i = 0; i < 3; i++) { const j = 0.5 + Math.random() * 0.8, w = (Math.random() - 0.5) * 0.8; G.fx.glow.emit(_a.x + fx0 * j + w, _a.y + fy * j + 0.3, _a.z + fz0 * j - w, -fx0 * j * 3 - w * 3, -fy * j * 3 - 0.9, -fz0 * j * 3 + w * 3, 0.32, 0.17, 2.6, 0.8, 0.14, 0.9); } }
+    if (g.st > g.sucked + 0.75) { g.sucked = g.st; say('ember_gather', p, 0.7 + 0.3 * u); }
+    if (g.knock >= F.knock) { g.feedT = G.t + F.every; f.onStagger(GG.down || f.staggerDur); G.fx?.burst(f.anim.head(_a), f.rig.glow, 50, 6, 0.1); say('ember_throw', p, 1); return true; }
+    if (g.st >= F.draw) { g.state = 'breathe'; begin(f, MOVES.breath); g.tick = 0; say('gg_shriek', p, 1); }
+    return true;
+  }
+  if (g.state === 'breathe') {
+    const df = a.def, h = court.hearth; a.t += dt; f.vel.set(0, 0, 0); const on = a.t >= df.hit[0] && a.t < df.hit[1]; h.sink(1); g.full = on ? 1 - 0.7 * sat((a.t - df.hit[0]) / (df.hit[1] - df.hit[0])) : a.t < df.hit[0] ? 1 : 0;
+    /* drawn up, it comes round quickly to face its mark; once the fire is out of it, only at its own pace */
+    const to = f.yawTo(tg), dy = angDelta(f.yaw, to); f.yaw += Math.sign(dy) * Math.min(Math.abs(dy), (on ? df.turn : a.t < df.hit[0] ? 6 : 0) * dt);
+    if (on) {
+      const fx0 = -Math.sin(f.yaw), fz0 = -Math.cos(f.yaw); f.anim.head(_a);
+      if (!a.did) { a.did = true; G.cam?.shake(0.25); say('ember_throw', p, 1); } if (a.t > (g.roarT || 0)) { g.roarT = a.t + 0.32; say('flame_lash', p, 0.8); }
+      if (G.fx) for (let i = 0; i < 5; i++) { const an = f.yaw + (Math.random() - 0.5) * df.arc * 1.5, sp = 12 + Math.random() * 5, k = Math.random(), x = _a.x + fx0 * 0.5, z = _a.z + fz0 * 0.5; G.fx.glow.emit(x, _a.y - 0.05, z, -Math.sin(an) * sp, -2.4 - Math.random() * 1.6, -Math.cos(an) * sp, 0.5 + k * 0.2, 0.22 + k * 0.2, 2.8, 0.75 + k * 0.5, 0.1 + k * 0.12, 0.85, -1.5, 1.1, 0.9); if (i === 0) G.fx.soft.emit(x + fx0 * 3, _a.y - 0.6, z + fz0 * 3, -Math.sin(an) * 6, 1.2, -Math.cos(an) * 6, 0.9, 0.5, 0.12, 0.1, 0.09, 0.3, -0.6, 1, 1.2); }
+      if (a.t >= g.tick) { g.tick = a.t + 0.1; for (const o of targets(f)) {
+        if (o.dead || o.zone !== f.zone || G.t < ((a.burnt ||= new Map()).get(o) || 0)) continue; const dx = o.pos.x - p.x, dz = o.pos.z - p.z, l = Math.hypot(dx, dz) || 1;
+        if (l > df.reach + o.radius || Math.abs(o.pos.y - p.y) > 2.2 || (l > 1.4 && Math.abs(angDelta(f.yaw, Math.atan2(-dx, -dz))) > df.arc + o.radius / l) || (dx * fx0 + dz * fz0) < 0) continue;
+        a.n = ++f.swingN; if (strike(f, o, df, a, _b.set(o.pos.x, o.pos.y + 1.1, o.pos.z).clone()) !== 'dodge') a.burnt.set(o, G.t + df.tick);
+      } }
+    } else if (a.t < df.hit[0] && G.fx) { f.anim.head(_a); G.fx.glow.emit(_a.x + (Math.random() - 0.5) * 0.3, _a.y, _a.z + (Math.random() - 0.5) * 0.3, 0, 1.2, 0, 0.4, 0.12, 2.6, 0.8, 0.14, 0.9); }
+    if (a.t >= df.dur) { g.full = 0; g.roarT = 0; g.feedT = G.t + (g.phase2 ? GG.feed.every2 : GG.feed.every); land(f, GG.feed.spent); }
     return true;
   }
   if (g.state === 'toperch') {
@@ -950,7 +1015,7 @@ function think(f, dt, tg, d) {
       a.did = true;
       if (df.pose === 'buffet') {
         /* a gust down a cone before it: a guard holds it; anyone else is thrown back, and one in the air further */
-        const cosA = Math.cos(df.arc); say('gg_wing', p, 1); G.cam?.shake(0.2);
+        const cosA = Math.cos(df.arc) - 0.001; say('gg_wing', p, 1); G.cam?.shake(0.2);
         if (G.fx) for (let i = 0; i < 30; i++) { const an = f.yaw + (Math.random() - 0.5) * df.arc * 1.6, sp = 9 + Math.random() * 9; G.fx.soft.emit(p.x - Math.sin(an) * 1.2, p.y + 0.3 + Math.random() * 1.8, p.z - Math.cos(an) * 1.2, -Math.sin(an) * sp, 0.4, -Math.cos(an) * sp, 0.5, 0.3, 0.75, 0.74, 0.7, 0.35, 0.2, 2.5, 1.2); }
         for (const o of targets(f)) {
           if (o.dead || o.zone !== f.zone) continue; const dx = o.pos.x - p.x, dz = o.pos.z - p.z, l = Math.hypot(dx, dz) || 1;
@@ -993,21 +1058,21 @@ GARGOYLE.think = (f, dt, tg, d) => held(f, () => think(f, dt, tg, d));
 const attachOne = attachGargoyle;
 attachGargoyle = function (f, T) { held(f, () => attachOne(f, T)); if (COURTS[f.id]) { for (const k of ['reset', 'dispose']) { const fn = f[k]; f[k] = () => held(f, fn); }
   /* one with a seat of its own falls from that seat; and struck in its sleep by a heavy blow it falls off it, its footing gone */
-  if (COURTS[f.id].seat) { for (const k of ['onStagger', 'onDie']) { const fn = f[k]; f[k] = (...a) => held(f, () => fn(...a)); } const hurt = f.onHurt; f.onHurt = (from, def, ...a) => { const slept = f.gg.state === 'stone'; hurt(from, def, ...a); if (slept && !f.dead && (def.heavy || def.big || def.drawn || def.burst)) { f.aggro(); f.onStagger(f.staggerDur); } }; } } };
+  if (COURTS[f.id].seat) { for (const k of ['onStagger', 'onDie', 'onParried']) { const fn = f[k]; f[k] = (...a) => held(f, () => fn(...a)); } const hurt = f.onHurt; f.onHurt = (from, def, ...a) => { const slept = f.gg.state === 'stone'; hurt(from, def, ...a); if (slept && !f.dead && (def.heavy || def.big || def.drawn || def.burst)) { f.aggro(); f.onStagger(f.staggerDur); } }; } } };
 
 /* its body and what it keeps, onto a foe just made (actors/foes.js calls this where bodies are picked) */
 export function attachGargoyle(f, T) {
   if (!court) court = buildCourt(); court.show(true);
-  f.gg = { state: 'stone', st: 0, n: 0, dir: T() < 0.5 ? 1 : -1, ang: 0, airT: 0, phase2: false, pair: false, perch: null, perchT: 0, perchCd: -9, knock: 0, seen: null, dropT: -9, spentT: -9, leaveT: 0, blows: 0, last: null, wasDrop: false, pullTo: null };
+  f.gg = { state: 'stone', st: 0, n: 0, dir: T() < 0.5 ? 1 : -1, ang: 0, airT: 0, phase2: false, pair: false, perch: null, perchT: 0, perchCd: -9, knock: 0, seen: null, dropT: -9, spentT: -9, leaveT: 0, blows: 0, last: null, wasDrop: false, pullTo: null, openHp: -1, feedT: 0, full: 0, tick: 0, sip: null, sucked: 0, roarT: 0 };
   f.wide = () => G.t < f.gg.spentT && !sated(f);   /* spent, its hide is off and it is open (actors/clearing.js; Session 3596) */
-  f.rig = buildGargoyle(); f.anim = new GargAnim(f.rig, f, T); f.heavies = false; f.armor = GG.asleep;
+  f.rig = buildGargoyle(court.look || {}); f.anim = new GargAnim(f.rig, f, T); f.heavies = false; f.armor = GG.asleep;
   seat(f, f.pos); f.yaw = f.home.yaw;
   /* a flyer keeps its own height: the land's rule is for a body on the ground, or one that is falling */
   const phys = Actor.prototype.physics.bind(f);
   f.physics = (dt) => {
     const g = f.gg, p = f.pos;
     if (f.dead || g.state === 'ground') { phys(dt); standOff(f); return; }
-    if (g.state === 'stone' || g.state === 'perch' || g.state === 'wake') { f.grounded = true; return; }
+    if (g.state === 'stone' || g.state === 'perch' || g.state === 'wake' || g.state === 'drink' || g.state === 'breathe') { f.grounded = true; return; }
     p.x += f.vel.x * dt; p.y += f.vel.y * dt; p.z += f.vel.z * dt;
     /* never under the ground, and never out of the region */
     if (COURTS[f.id] && COURTS[f.id].hold) COURTS[f.id].hold(p, g.state === 'air' ? dt : 0);
@@ -1018,14 +1083,14 @@ export function attachGargoyle(f, T) {
   /* a blow is felt and no more, in the air or on the ground: stone does not flinch, and nothing but its footing
      breaking stops what it is doing. What a blow counts toward knocking it off its perch is kept */
   const hurt = f.onHurt.bind(f); f.onHurt = (from, def, kx, kz) => {
-    const g = f.gg; if (g.state === 'perch') g.knock += def.shot || def.spell || def.word ? (def.burst || def.heavy || def.drawn ? 2 : def.dart ? 0.75 : 1) : 1.5;
+    const g = f.gg; if (g.state === 'perch' || g.state === 'drink') g.knock += def.shot || def.spell || def.word ? (def.burst || def.heavy || def.drawn ? 2 : def.dart ? 0.75 : 1) : 1.5;
     const act = f.act, mode = f.mode, mt = f.mt, vx = f.vel.x, vz = f.vel.z; hurt(from, def, kx, kz); f.act = act; f.mode = mode; f.mt = mt; f.vel.x = vx; f.vel.z = vz;
   };
   /* its footing broken anywhere but on the ground, it falls */
-  const stag = f.onStagger.bind(f); f.onStagger = (dur) => { const up = f.gg.state !== 'ground' || !f.grounded; if (f.gg.state !== 'ground') tumble(f); stag((dur || 2) + (up ? 0.6 : 0)); };
-  const parried = f.onParried.bind(f); f.onParried = (by) => { const was = f.gg.state; parried(by); if (was === 'dive') f.onStagger(f.staggerDur); };
+  const stag = f.onStagger.bind(f); f.onStagger = (dur) => { const up = f.gg.state !== 'ground' || !f.grounded; const g = f.gg; if (g.state === 'drink' || g.state === 'breathe') { g.state = 'ground'; g.full = 0; g.roarT = 0; g.spentT = 0; g.leaveT = G.t + 6; g.blows = 0; g.wasDrop = false; g.feedT = G.t + (GG.feed ? GG.feed.every : 0); } else if (g.state !== 'ground') tumble(f); stag((dur || 2) + (up ? 0.6 : 0)); };
+  const parried = f.onParried.bind(f); f.onParried = (by) => { const was = f.gg.state; parried(by); if (was === 'dive') f.onStagger(GG.down || f.staggerDur); };
   f.onLand = (sp) => { if (sp > 3) { G.fx?.dust(f.pos, 22); say('boss_step', f.pos, 1); const d = G.player ? f.dist(G.player) : 99; if (d < 22) G.cam?.shake(0.4 * (1 - d / 22)); } };
   const die = f.onDie.bind(f); f.onDie = (from, kx, kz) => { const up = f.gg.state !== 'ground'; f.gg.state = 'ground'; if (up) { offSeat(f); f.grounded = false; f.airT = 0; } f.armor = GARGOYLE.armor; die(from, kx, kz); if (up) { f.vel.x *= 0.3; f.vel.z *= 0.3; } };
-  const reset = f.reset.bind(f); f.reset = () => { reset(); const g = f.gg; Object.assign(g, { state: 'stone', st: 0, phase2: false, pair: false, perch: null, perchCd: -9, knock: 0, dropT: -9, spentT: -9, blows: 0, last: null, wasDrop: false }); seat(f, f.pos); f.vel.set(0, 0, 0); f.grounded = true; f.armor = GG.asleep; court.mend(); if (G.boss === f) G.boss = null; };
+  const reset = f.reset.bind(f); f.reset = () => { reset(); const g = f.gg; Object.assign(g, { state: 'stone', st: 0, phase2: false, pair: false, perch: null, perchCd: -9, knock: 0, dropT: -9, spentT: -9, blows: 0, last: null, wasDrop: false, openHp: -1, feedT: 0, full: 0, roarT: 0 }); seat(f, f.pos); f.vel.set(0, 0, 0); f.grounded = true; f.armor = GG.asleep; court.mend(); if (G.boss === f) G.boss = null; };
   const dispose = f.dispose.bind(f); f.dispose = () => { court.show(false); f.rig.seams.geometry.dispose(); f.rig.seams.material.dispose(); dispose(); };
 }
