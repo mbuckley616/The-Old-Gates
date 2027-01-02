@@ -13,7 +13,7 @@ import { clamp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 /* rest: how far shut an easy hand is. roll, drop: how far a hanging hand is turned in and bent at the wrist (radians). bend: how far a wrist gives (the cosine). off: a palm's distance from the cloth it is beside. open: the widest an arm stands off for a skirt */
-export const HAND = { rest: 0.36, roll: 0.34, drop: 0.1, bend: 0.66, off: 0.047, open: 0.36 };
+export const HAND = { rest: 0.36, roll: 0.34, drop: 0.1, bend: 0.66, off: 0.053, open: 0.36 };
 const TOP = 1.34, LOW = 0.66, STEP = 0.02, N = Math.round((TOP - LOW) / STEP) + 1;
 
 /* ---- what a pose says ---- */
@@ -42,10 +42,12 @@ export function layBare(R, f0, n, qb, qf, to = f0) {
 /* ---- what is worn, as it stands: at each height how far it comes out to either side (beside a hand that hangs, and anywhere), before and behind. Off the near body as it was made, once for each shape ---- */
 /* the near body and whatever else is put on over it (Mildred's mail); what was measured is kept by the last of them */
 const _on = [], worn = (rig) => { const e = rig.person, m = e && e.near; _on.length = 0; if (!m || !m.isSkinnedMesh) return null; _on.push(m); for (const o of rig.root.children) if (o.isSkinnedMesh && o !== m && o !== e.mid && o !== rig.mesh && !(e.fig && o === e.fig.far) && o.visible && o.geometry.index && o.geometry.attributes.skinIndex) _on.push(o); return _on; };
+/* a measure takes a few thousandths of a second, so there is one to a frame at the most, however many come near you at once: the next waits its turn, its arms as a bare body's till then */
+let last = -1e9; const wait = () => { const t = performance.now(); if (t - last < 14) return true; last = t; return false; };
 const CUT = new WeakMap(), SKIP = /^(arm|fore|hand|fin|thumb|cap|head|neck|jaw|lid|brow|lip|corn|under)/;
 function mainBones(m) { const g = m.geometry; let d = g.userData.main; if (d) return d; const I = g.attributes.skinIndex, W = g.attributes.skinWeight; d = new Uint8Array(I.count); for (let i = 0; i < I.count; i++) { let b = 0; for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, b)) b = q; d[i] = I.getComponent(i, b); } return (g.userData.main = d); }
 export function cutOf(rig) {
-  const all = worn(rig); if (!all) return null; const key = all[all.length - 1].geometry; let o = CUT.get(key); if (o) return o; const F32 = () => new Float32Array(N);
+  const all = worn(rig); if (!all) return null; const key = all[all.length - 1].geometry; let o = CUT.get(key); if (o) return o; if (wait()) return null; const F32 = () => new Float32Array(N);
   o = { side: [F32(), F32()], wide: [F32(), F32()], front: F32(), back: F32(), hang: [0, 0], swing: [0, 0] };
   for (const m of all) { const g = m.geometry, B = m.skeleton.bones, D = mainBones(m), skip = B.map((b) => SKIP.test(b.name)), P = g.attributes.position, X = g.index.array; for (let t = 0; t < X.length; t += 3) {
     if (skip[D[X[t]]] || skip[D[X[t + 1]]] || skip[D[X[t + 2]]]) continue;
@@ -83,7 +85,7 @@ export function joinAt(where, cut, lap, y) {
    body once it has sat, once for each shape and each way of sitting (a thigh's slope, to a tenth) ---- */
 const LAPS = new WeakMap(), _p = new V3(), _r = new V3(), _M = [];
 export function lapOf(rig, legs, sc) {
-  const on = worn(rig); if (!on) return null; const key = on[on.length - 1].geometry, slope = Math.round((legs[0].ky - legs[0].hy) / sc / 0.05); let all = LAPS.get(key); if (!all) LAPS.set(key, all = new Map()); let o = all.get(slope); if (o) return o;
+  const on = worn(rig); if (!on) return null; const key = on[on.length - 1].geometry, slope = Math.round((legs[0].ky - legs[0].hy) / sc / 0.05); let all = LAPS.get(key); if (!all) LAPS.set(key, all = new Map()); let o = all.get(slope); if (o) return o; if (wait()) return null;
   const root = rig.root; root.updateWorldMatrix(true, true); _m.copy(root.matrixWorld).invert();
   /* the top of the cloth over a point of the floor, in the body's own space */
   const tops = [], ask = (x, z) => tops.push({ x, z, y: -1 }) - 1, leg = legs.map((l, i) => { const h = new V3(l.hx, l.hy, l.hz).applyMatrix4(_m), k = new V3(l.kx, l.ky, l.kz).applyMatrix4(_m), a = k.clone().sub(h); return { h, a, q: [0.5, 0.6, 0.7, 0.8, 0.9].map((u) => [-0.03, 0.03].map((e) => ask(h.x + a.x * u + e, h.z + a.z * u))), i }; }), mid = [-0.06, 0, 0.06].map((x) => [-0.2, -0.26, -0.32].map((z) => ask(x, z)));

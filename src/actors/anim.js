@@ -45,7 +45,7 @@ function aim(out, dir, face) {
    First guesses, by eye */
 export const SIT = { pitch: -0.04, hips: 0.135, lean: 0.28, curl: 0.05, foot: [0.2, 0.02, -0.5], stagger: 0.03, hand: [0.1, 0.3, -0.44], dir: [-0.4, -0.7, -0.6], head: 0, pole: [0.6, 0.35, -0.5], knee: [0.18, 1, -0.2], blade: [-0.85, -0.14, 0.5] };
 /* a hand at rest on a thigh: how far along it the wrist is, how far off its bone, where the elbow is carried, and how much the wrist may bend (the cosine) */
-export const LAP = { at: 0.56, off: 0.112, pole: [0.42, -0.5, 0.75], wrist: 0.7, lie: 0.018 };
+export const LAP = { at: 0.56, off: 0.112, pole: [0.42, -0.5, 0.75], wrist: 0.7, lie: 0.022 };
 const _leg = () => ({ hx: 0, hy: 0, hz: 0, kx: 0, ky: 0, kz: 0, set(a, b, c, d, e, f) { this.hx = a; this.hy = b; this.hz = c; this.kx = d; this.ky = e; this.kz = f; } }), _legR = _leg(), _legL = _leg(), _pa = new THREE.Vector3(), _pn = new THREE.Vector3(), _pi = new THREE.Vector3();
 // two bones of length a and b from root to target, bending toward pole; leaves the joint in _mid
 export function ik2(root, target, a, b, pole, face, qA, qB) {
