@@ -32,20 +32,20 @@ export { SPINE };
    mend) */
 const FOUR = 4, hand = (o) => () => o[S.c.laid] || o.sword;
 const LOG = {
-  farm: 'Bram the smith asked me if I was cold before he asked me anything else. There are four men at the burnt farm, south-west over the fields, and the village has been feeding them. They have his grandfather’s tongs. He says he is not asking.',
+  farm: 'Bram the smith asked me if I was cold before he asked me anything else. There are four outlaws at the burnt farm, south-west over the fields. They have his grandfather’s tongs, and he stood there and let them take them. It is fifty gold and a better weapon if I get rid of them.',
   farmDone: 'Four of them, and a lean-to full of other people’s things. I have the tongs. Back to Bram.',
   bramPaid: hand({
     sword: 'Bram counted nothing and believed me anyway. He put an iron sword in my hand — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.',
     bow: 'Bram counted nothing and believed me anyway. He put his father’s bow in my hand — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.',
     staff: 'Bram counted nothing and believed me anyway. He put a staff in my hand that he had shod himself — owed, he said, though he would not look at the marks on it — and sent me to Edna, who is to say whether I am alive.',
     wand: 'Bram counted nothing and believed me anyway. He put a wand in my hand with iron at both ends — owed, he said, not given — and sent me to Edna, who is to say whether I am alive.' }),
-  rath: 'I am alive; Edna has counted. She says somebody laid me out, and did it properly, and that it was not her. Then she asked me to look down a stair for the sake of Tom’s sheep. I do not think it is for Tom’s sheep.',
+  rath: 'I am alive; Edna has counted. She says somebody laid me out, and did it properly, and that it was not her. Then she offered me eighty gold to look down a stair where Tom’s sheep won’t graze. I do not think it is for Tom’s sheep.',
   rathMarks: 'They were on their knees, all of them, and all one way, at a wall with nothing on it. There are marks cut in the floor. The cuts are still white. I stood where they had knelt and tried to think what lies on the far side of the rock.',
   stirs: 'The great gate. That is what they were facing. Its writing is burning, every line of it, and I can read none of it from here or anywhere.',
   told: 'Edna went into the old gates when she was young and found a ring of marks cut in a floor: not letters, and certainly writing. She made a rubbing and said nothing for thirty years. I have seen it now. It is the same writing.',
   account: 'Edna has written it all down at last: four pages. It goes to Corwin, the merchant at the east edge. He is not what he sells himself as, she says.',
   road: 'There is a man in marble in Ironhaven, Corwin says, and anyone will tell me what he did. Nobody will tell me where he went after. He gave me a man to ask: Thurstan, who keeps the Royal Herald’s rolls. The road is long.',
-  lesser: 'If the road takes me to Ironhaven it goes by the small gate, in the Deepwood. Edna’s ring is at the bottom of it. She wants to know if the marks are still as she drew them. There is a keeper before them. There always was.',
+  lesser: 'Edna’s ring is at the bottom of the small gate, in the Deepwood, beside the road to Ironhaven. If its marks have been cut again, somebody is going round all the gates. She has asked me to go there before Ironhaven. There is a keeper before the ring. There always was.',
   lesserDown: 'The keeper is down. The ring is here, and it is not as Edna drew it. Strokes have been lengthened. A circle has been closed that was open. It is warm under the hand, and it knows the hand is there.',
   believed: 'The marks aren’t decorative — they’re binding inscriptions. They hold whatever’s inside the dungeons in place, and they’re failing. Thurstan calculates one season before the containment breaks. He believes me. He says that is worth less than I’d hope.',
   proof: 'Lord Caldric wants proof before he will spend a soldier. Thurstan sent me to the Crypt of Embers to confirm the state of the sigils there. Touch nothing, he said.',
