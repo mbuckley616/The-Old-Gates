@@ -79,8 +79,8 @@ function shine(C) {
   const r = C && C.live && C.runner, on = !!r && C.phase !== 'lost'; if (!on) { if (spark) spark.visible = false; return; } if (!spark) { spark = glow(5, 2.8, 0.9); spark.name = 'widow:lantern'; G.scene.add(spark); }
   spark.visible = true; r.lamp.getWorldPosition(spark.position); spark.scale.setScalar(clamp(G.camera.position.distanceTo(spark.position) * 0.06, 0.9, 5)); spark.material.opacity = 0.75;
 }
-/* more of her wood, stacked where the parapet is broken off beside the head of the stair: two metres and a half with a drop of eight under them, and every
-   fighter who went off that roof went by there (Session 4203). As high as the parapet, and solid while it stands; the stair itself is open beside it. The
+/* more of her wood, stacked where the parapet is broken off beside the head of the stair: two metres and a half with a drop of eight under them, and most
+   who went off that roof went by there (Session 4203). As high as the parapet, and solid while it stands; the stair itself is open beside it. The
    parapet's own ring of stone holds one who comes down on the top of it (world/ironhaven-wall.js) */
 const STACK = { x: -5.86, z: -1.02, yaw: 1.37, half: 1.2, deep: 0.36, high: 1 };
 let bar = null;
