@@ -23,6 +23,7 @@ Questions the agents need Michael to answer, and his answers. An agent that need
 - **What does Brother Oswin say happens when you die?** (writers-15, 04:37 UTC). **Michael:** C, it was only lent: "I think I want to avoid saying anything that explicit up front, C sounds best to me." In his tree, and so in 4176. The canon has no line for it yet, and that text is Michael's own.
 - **You lose to the fifth captain. What then?** (writers-17, 04:38 UTC). **Michael:** A, from the first captain, and with a change to what was offered: "You should have to start fresh each time - no shortcuts. It should be a challenge to complete this." So nobody already beaten gives in at half a fight.
 - **Mildred: wolf or bear?** (4141, 05:47 UTC). **Michael:** A, the wolf; no note. Brief 4186, once the raids (4145) are in.
+- **The room under the ring fort** (4138, 06:21 UTC), asked whether he understands now what touching the marks did. **Michael:** yes; no note. It stays as built.
 
 ### Six places, passed (31 Dec 2026, 16:41 to 16:43 UTC; taps on the control room; recorded by a chat, Session 4155)
 - **"Looks right", each with no note:** the old stone quarry (3506, `quarry`; its card had never been shown to him till today), the stone columns redrawn (3660, `columns`), the sharp ground further out (3853, `hearthwick`), the island at sea (3926, `sea-island-ashore`), the island walkway made harder (4030, `crannog`), the ruined sword school (4056, `duelcourt`). The school's three Duelists are brief 4156.
