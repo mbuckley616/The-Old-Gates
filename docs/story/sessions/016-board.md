@@ -49,7 +49,7 @@ lesser gates serve any purpose? Should they? I think as of now, we just have the
 
 It is about twenty minutes, and good. Beaten, it stays empty.
 
-**What you come out with tonight:** the Warden’s hammer brand, 120 gold, what is in three chests (two more wait for a power you do not have yet). *If you mended:* you read old marks better, which is about three levels of the magic skill, and nothing outside looks different. *If you took:* twenty more magicka, and the colour goes out of the whole country until it is put back.
+**What you come out with tonight:** the Warden’s Brand (a fine sword with lit writing down the blade), 120 gold, what is in three chests (two more wait for a power you do not have yet). *If you mended:* you read old marks better, which is about three levels of the magic skill, and nothing outside looks different. *If you took:* twenty more magicka, and the colour goes out of the whole country until it is put back.
 **Who ever speaks of it again:** Edna; the city’s herald, who has one answer for each; Corwin, one line; and if you took, the village, who do not like the sky. The village burns soon after. **From the second act on, nobody and nothing remembers it.** That is the hole Michael put his finger in.
 
 **The other doors that might be small gates:**
