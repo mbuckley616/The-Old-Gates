@@ -25,7 +25,10 @@ export const ACT = {
   after: { name: 'After the fire: Edna and Brother Oswin', title: 'Step 7: the wolf-thing is dead. Edna lies hurt by her hearth in a burned room; Brother Oswin has drawn the bar of the oratory to let you in.', starts: [
     ['sit', 'Edna, first'], ['cameback', 'Edna, when you come back'], ['tea', 'Edna, after that'], ['gone', 'Edna, once you have the rubbing'], ['knocked', 'Oswin, first: you knocked, and the bar was drawn'], ['held', 'Oswin, when you come back'], ['up', 'Oswin, after that']] },
   brynn: { name: 'Captain Brynn: after the first act', title: 'Ironhaven’s gatehouse. She has nothing for you until the first act is over; then the lower floor, the gate under the lake, and the Keep.', starts: [
-    ['hello', 'The first time'], ['q5', 'The act is over, and you have met her'], ['q5r', 'The lower floor of the Vault is clear'], ['below', 'After that, before you have been to the gate under the lake'], ['back', 'The gate under the lake has answered, and you come up'], ['relay', 'Later: she sends you to the Keep']] },
+    ['hello', 'The first time'], ['q5', 'The act is over, and you have met her'], ['q5r', 'The lower floor of the Vault is clear'], ['below', 'After that, before you have been to the gate under the lake'], ['back', 'The gate under the lake has answered, and you come up'], ['relay', 'Later: she sends you to the Keep'],
+    ['w_hail', 'The fire on the tower: you have met, and she has no orders for you'], ['w_wait', 'You said you would find out, and have not yet'], ['w_done', 'The gargoyle is dead, and Nell has sent you'], ['w_after', 'The tower burns every night']] },
+  nell: { name: 'Nell, the baker', src: 'src/game/widow.js', title: 'The Fire on the Tower: the wall’s tower over the lake in Ironhaven, after midnight. You have followed her lantern over the roofs.', starts: [
+    ['hello', 'You have caught her up, by her fire'], ['after', 'The gargoyle is dead'], ['faced', 'You have answered her, and you had asked her to put it out'], ['kept', 'You have answered her, and you had said you would keep her secret'], ['later', 'Any evening after, when she brings the watch their bread']] },
   caldric: { name: 'Lord Caldric', src: 'src/game/act-two-talk.js', title: 'The great hall of Ironhaven’s Keep, in the evening: the second act. Captain Brynn has sent you up to him.', starts: [
     ['come', 'The first time'], ['after', 'He has sent you after the four gates']] },
 };
@@ -33,6 +36,7 @@ export const ACT = {
 /* a rule of the act's, as it stands in the game's source, in plain words. Joined by && they are asked for one at a time */
 const STEP = { bram: 'Bram’s errand', marks: 'Edna’s errand to the ring fort', ring: 'the small gate', merchant: 'the errand to Corwin', crypt: 'the Crypt of Embers', home: 'the road home', wind: 'the great gate', order: 'Brynn’s order' };
 export const WHEN = [
+  [/^at\(\) < 50$/, ''], [/^!asked\(\)$/, 'until you have said you will find out'], [/^ANY\[2\]\(\)$/, 'until you have said you will find out'],   /* the fire on the tower (game/widow.js) */
   [/^at\('bram'\) < 100$/, 'before Bram’s errand is done'], [/^at\('bram'\) >= 100$/, 'after Bram’s errand is done'],
   [/^at\('merchant'\) >= 20$/, 'once Corwin has told you of him'], [/^at\('merchant'\) === (10|20)$/, 'while you carry Edna’s pages'], [/^at\('marks'\) === 10$/, 'once Edna has asked you'],
   [/^at\('order'\) >= 5$/, 'once the first act is over'], [/^at\('order'\) < 20$/, ''], [/^at\('order'\) < 5$/, 'before the first act is over'],
@@ -44,10 +48,12 @@ export const WHEN = [
   [/^!!S\.c\.want$/, 'if you answered the voice on the glass'], [/^open\(\)$/, 'before you have the rubbing'],
 ];
 export const DOES = {
+  say_out: 'She remembers that you asked her to put it out. The gargoyle comes', say_keep: 'She remembers that you said you would keep her secret. The gargoyle comes',
   farmGiven: ['The errand begins'], rathGiven: ['The errand begins', 'You get: Torch, if you have none'], bramPaid: ['You hand over: Bram’s tongs', 'You get: a better weapon of your own kind', 'You get 50 coins'], hammerLent: ['You get: Smith’s hammer'],
   account: ['You get: Edna’s Account', 'You get 80 coins', 'You get: Yarrow ×2'], ringAsked: ['The errand to the small gate begins (you need not go)'], roadGiven: ['The road to Ironhaven is yours to take'], ringTold: ['You get 80 coins', 'You get: Yarrow ×2', 'You get: a charm, if you mended it'],
   marksTold: ['You hand over: Edna’s Account', 'You get 60 coins', 'You get: his book'], toCrypt: ['The Crypt of Embers is marked on your map'], helped: ['You get: the paper for Captain Ronan, if the door is still shut'], cryptTold: ['You get 100 coins', 'Ashenmoor burns while he speaks'],
   rubbing: ['You get: Edna’s Rubbing'], commission: ['You get: your Mage’s Commission', 'The first act ends'], toVault: ['The errand begins'], vaultTold: ['You get: Crown mail', 'You get 120 coins'],
+  taken: ['The errand begins'], say: ['The gargoyle comes'], thanked: ['You get: Bread ×3'], paid: ['You get 80 coins', 'The tower burns every night'],
   called: ['Lord Caldric expects you'], charged: ['The house near the chapel is yours', 'He sends you after the four other gates'],
 };
 const cap = (s) => s[0].toUpperCase() + s.slice(1);
