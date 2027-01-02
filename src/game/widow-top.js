@@ -87,7 +87,7 @@ let bar = null;
 function stack() {
   const n = 10, rows = 5, r = STACK.half / n, geo = new THREE.CylinderGeometry(r * 0.98, r * 0.98, STACK.deep * 2, 7), list = [], o = new THREE.Object3D();
   for (let j = 0; j < rows; j++) for (let i = 0; i < n - (j & 1); i++) list.push([(i + 0.5 + (j & 1) * 0.5) * 2 * r - STACK.half, r + j * (STACK.high - 2 * r) / (rows - 1), ((i * 7 + j * 5) % 5 - 2) * 0.022, i * 1.7 + j]);
-  const m = new THREE.InstancedMesh(geo, [lambert({ color: 0x3a2b20 }), lambert({ color: 0x8a6c4a }), lambert({ color: 0x8a6c4a })], list.length); m.name = 'widow:stack'; m.castShadow = m.receiveShadow = true;
+  const m = new THREE.InstancedMesh(geo, [lambert({ color: 0x3a2b20 }), lambert({ color: 0x75593c }), lambert({ color: 0x75593c })], list.length); m.name = 'widow:stack'; m.castShadow = m.receiveShadow = true;
   list.forEach(([x, y, z, a], i) => { o.position.set(x, y, z); o.rotation.set(PI / 2, a, 0, 'XYZ'); o.updateMatrix(); m.setMatrixAt(i, o.matrix); }); m.position.set(STACK.x, 0, STACK.z); m.rotation.y = STACK.yaw; return m;
 }
 function shut(on) {
