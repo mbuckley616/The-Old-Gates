@@ -21,6 +21,7 @@ import { HOUSES, SITES, ORATORY, RAZED } from './layout.js';
 import { PITCHES } from './market.js';
 import { roofOver } from './shelter.js';
 import { topSteps } from './tops.js';
+import { sootWalls } from './ashenmoor-walls.js';
 import { U } from '../render/shared.js';
 import { Air } from '../fx/burnedair.js';
 import { INK, noise, beam, ednaRoof, ednaRule, ednaRoom, ednaGone, Edna } from './burned-edna.js';
@@ -288,6 +289,7 @@ function set(want) {
   for (const h of HOUSES) if (STATE[h.id] && !STANDS(h.id)) { if (want) RAZED.add(h.id); else RAZED.delete(h.id); }
   if (made) { made.g.visible = want; for (const it of made.solids) it.dead = !want; for (const it of made.old) { if (want) it.was = it.dead; it.dead = want || it.was; } for (const f of made.floors) { f.gone = !want; f.in = want ? undefined : never; } for (const f of made.oldFloors) { f.gone = want; f.in = want ? never : f.in0; } }
   if (want && !made.held) { made.held = true; for (const _ of topSteps(made.all, Z)); }   /* what is left standing holds a foot as it is drawn (tops.js; Session 4085): asked once the village's own is put by, and hidden with it */
+  sootWalls(want, (id) => STATE[id] && !STATE[id].mild);   /* the garden walls stand as they did, black where a house burned by them (Session 4193) */
   Edna.free = false; if (made) { if (want) Edna.stand(); Oratory.set(want); }
   if (want) {
     for (const k of ['fires', 'lamps', 'smokes']) for (const f of G.fx[k]) if (f.zone === 'vale' && inVillage(f.x, f.z)) { if (Math.hypot(f.x - ORATORY.x, f.z - ORATORY.z) < 8 || (Math.hypot(f.x + 80, f.z - 141) < 5 && k !== 'lamps')) continue; f.zone = ''; kept.fires.push(f); }

@@ -582,7 +582,7 @@ export class Foe extends Actor {
     const more = (this.lead ? spoils(this, R, loot) : 0) + (G.grading && this.team === 'foe' ? G.grading.pay(this, loot) : 0);
     this.fellT = G.t; this.gave = loot.some((q) => q[0] === 'draught');
     { const arm = carriedBy(this, S.w.day); if (arm) loot.push([arm, 1]); }   /* now and then a piece of what they fought with, by their grade and never over your level (Session 3950) */
-    if (TROPHY[this.type]) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves */
+    if (TROPHY[this.type] && !this.row.noTrophy) loot.push([TROPHY[this.type], 1]);   /* a unique creature's one thing of its own, every time (game/loot.js; Session 3433): after every roll, so no roll moves. A row may say it leaves none (the sword school's first two; Session 4207) */
     if (gold + more || loot.length) G.emit('spill', 'foe:' + this.id + ':' + S.w.day, { x: this.pos.x, y: this.pos.y, z: this.pos.z, zone: this.zone, gold: gold + more, loot, wait: 0.25 + (this.holds || 0) /* seconds it is kept back, for one who is not down at once: it lies in the world's rows already (Session 3832) */ });
     if (this.unique) S.w.dead[this.id] = true;
     say(k.dies || (this.kind === 'wolf' ? 'wolf_yelp' : this.kind === 'deer' ? 'deer_bleat' : this.boss ? 'boss_roar' : this.bloodless ? 'undead_groan' : 'death'), this.pos);
