@@ -1,6 +1,7 @@
 /* The page's half of `tools/kits.mjs`: stands one piece of a kit at a time in an empty place of its own, draws it with the
    game's own renderer, and measures it. `tools/kits-list.js` says how each piece is called. Nothing here is the game's */
 import { Zone } from '/src/world/collide.js';
+import { U } from '/src/render/shared.js';
 import { KITS, FLAT } from '/tools/kits-list.js';
 
 const T = window.THREE, COLS = 6, ROWS = 6, TW = 240, TH = 184, LABEL = 42, HEAD = 46, SS = 2;
@@ -67,6 +68,7 @@ function asked(p) { const s = (p[3] && p[3].one || p[2]).toString().replace(/\s+
 /* one kit: its sheets as JPEG data URLs and a row for each piece */
 window.kitSheets = function kitSheets(id, most) {
   const kit = KITS.find((k) => k.id === id), R = G.renderer, rows = [], sheets = [], bad = [];
+  U.uTime.value = 20;   /* flames stand at the same moment every time, so a sheet changes only when its kit does */
   if (!stage) { stage = 1; R.setPixelRatio(1); R.shadowMap.enabled = false; R.autoClear = true; R.setScissorTest(false); } R.setSize(TW * SS, TH * SS, false); R.setViewport(0, 0, TW * SS, TH * SS);
   const made = []; for (const p of kit.pieces) { try { made.push(one(kit, p)); } catch (e) { bad.push(`${id}: ${p[0]}: ${e.message}`); } }
   for (let from = 0; from < made.length; from += COLS * ROWS) {
