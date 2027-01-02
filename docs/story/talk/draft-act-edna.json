@@ -482,8 +482,8 @@
   "confess": {
    "say": [
     {
-     "when": "As it is today",
-     "text": "My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the doors in this country, because I was young and nothing had ever hurt me. Nobody stood guard on them then. In the deep of the small one, in the Deepwood, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?"
+     "when": "Changed",
+     "text": "My knees are bad and I will not say this twice.\n\nThirty years ago I went into all three of the old gates in this country, because I was young and nothing had ever hurt me. Nobody stood guard on them then. In the deep of the small one, in the Deepwood, there is a ring of marks cut in the floor. Not letters. I read four tongues and it was none of them, and it was certainly writing.\n\nI made a rubbing. I came home. I said nothing, for thirty years, because what would I have said?"
     }
    ],
    "does": [],
@@ -570,7 +570,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone been at the marks I drew?\n\nThey’re at the bottom of the small gate, in the Deepwood. Corwin will send you north, and the road goes right past the door. If they’re still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Please go there before you do anything else."
+     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone been at the marks I drew?\n\nThey’re at the bottom of the small gate, in the Deepwood. Give Corwin the letter, and he’ll send you north. The road goes right past the door. If they’re still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Please go there before you go on to Ironhaven."
     }
    ],
    "does": [

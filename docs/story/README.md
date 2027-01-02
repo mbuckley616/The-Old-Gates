@@ -8,6 +8,7 @@ and text moves into them only at his word.
 - [act-one-order.md](act-one-order.md): the first act in the order his notes of 27 Dec 2026 ask for, on one page with a picture. **Approved (his A, 27 Dec 2026).**
 - [act-one-lines.md](act-one-lines.md): **every line of the first act**, step by step, in that order (Session 3801): his as he wrote them, his with something changed (his own words underneath), and new. **Approved as they
   stand** (his A on #3341, 27 Dec 2026) and in the game on the act's links (Session 3799), so the seven drafts are gone from `talk/`.
+- [the-first-hour.md](the-first-hour.md): the first hour’s talk again, after his notes of 30 Dec (Session 4152): Bram, Tom, Edna, Brother Oswin and his church, the replies that were missing, the guards. Five drafts in `talk/` (`draft-act-*.json`). **A draft, for him to read.**
 - [the-opening.md](the-opening.md): how a new game begins, as he chose it (16 Dec 2026).
 - [the-crypt.md](the-crypt.md): where you wake after it, and a five-room tutorial there. His plan of record (approved 16 Dec 2026); being built.
 - [the-ten-beats.md](the-ten-beats.md): the whole story in ten beats, fitted to the eight regions. **Its shape approved
@@ -55,4 +56,4 @@ and text moves into them only at his word.
   his A that night). Session 10: the Wind gate, and where light goes (24 Dec 2026; his A that
   day). Session 11: who runs over the roofs of Ironhaven (26 Dec 2026; his B that
   day). Session 12: where you earn the moves, and the mages' guild (27 Dec 2026; his A that
-  day). Session 13: the ship's crew (28 Dec 2026; with him).
+  day). Session 13: the ship's crew (28 Dec 2026; with him). Session 14: the first hour’s talk, a repair and not a vote (1 Jan 2027; with him).
