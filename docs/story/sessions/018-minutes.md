@@ -113,3 +113,56 @@ Rosa would fight for D. “The player spots it before the merchant does, which i
 - **None of the five:** “The lost one is found in ten minutes, alive, with a bag packed, and the only bad news is that she’d rather not come home.”
 
 Derek would fight for F. “Where is the decision? It’s in step 6, it has no right answer, and if you lie you can see what you did from ten minutes off, every time the weather turns. It also finally uses the passenger Michael asked for. If we’ve only got three evenings, build the married couple and don’t feel bad about it.”
+
+# 2. Nina, cold
+
+She was given the six by letter, unsigned, with five lines on who she is in the game and nothing of the lore, the pictures or the costs.
+
+**1. What I’d do**
+- **A.** Get told “Ask at Redmouth”, and probably go to bed. That’s a trip, not a favour. No wake, so she’s a ghost: got it, line one. Lost at “Her pink crates”. What crates?
+- **B.** Chase the light with her like an idiot, then notice it never bobs. Not lost once.
+- **C.** Listen, steer for the thunder, sit down next to her mum. Lost at “the lamps come home by themselves”. What lamps?
+- **D.** Point and say, “Is it that one?” It’s half a mile away. Then carry the sister over, for the speech. Not lost, just ahead of it.
+- **E.** Find him, hurry, lose him, swear. Lost at “The loser sails second for a year.” Since when?
+- **F.** Chase the cloud, obviously. Then ask how old the girl is, because nobody says. Nineteen, I’ll take her. Twelve, she’s going home. Lost at “the sister, hiding”: a mother, a sister and a daughter, and I read it twice.
+
+**2. Best to worst**
+1. **B.** I know what she wants in one line, and I work it out myself. Funny.
+2. **F.** The only one where I’d put the controller down and think. Too many people.
+3. **A.** That roof. I’ve walked past it for hours! But it’s a long way to go for a ghost I’d guessed.
+4. **C.** Lovely, tiny. “Sit down, dear. You’re in the way of it.”
+5. **D.** One great line (“I never had a ship. She had two”) and no mystery.
+6. **E.** Marriage counselling, with homework.
+
+**3. Seen before**
+- A: *The Sixth Sense*, *The Others*. The house is new.
+- D: any sitcom where someone’s sold the thing.
+- E: every escort mission ever.
+- F: girl leaves home for her dream: *Moana*, *Brave*. The mother is what’s new.
+- B and C: no.
+
+**4. The drive to work.** F, if I’d lied. Her mother sailing into every black cloud because I said I only saw rain. I’d go back on that night just to tell her. The winter boots come second.
+
+**5. Pushed about, or didn’t matter**
+- B: star or no star, I get “Who else knows?” and the same gold paint.
+- C: it says “Either way” out loud.
+- D: three choices, one patch. If I keep quiet, how did the patch get there?
+- A: same answer whichever I say. I mind least, because it’s her moment.
+- E: “Hurry, and you lose him too” is the game telling me off. The verdict does count, though.
+- F: mine all the way.
+
+**6. What I’d steal.** F’s lie that keeps costing, put into B. If I only say “she’s behind you” and never mention the star, then next clear night she’s off after it again, until I tell her. Now what I said matters, and it’s still funny.
+
+# 3. The argument
+
+Before round one the chair laid ten things on the table that came out of the pitches, the code and the pages:
+1. **One idea twice.** Nobody saw anybody’s, and still B and D are the same: the lost ship is behind her, in plain sight, and she has not looked.
+2. **Where she is met.** The crossings go round the waters and not through them. On a straight course to any harbour you never enter the Long Blue, the Shoals, the Drum or the Floes; only the way to the Mark clips the Hush, for two kilometres. The storm’s edge is 3.7 kilometres off that same way, about four and a half minutes’ sailing: its black wall can be seen from there. The squall comes to you, whichever way you go: three crossings in four have one in sight.
+3. **B’s puzzle, in the code.** A trader’s stern lantern hangs nine metres up. The highest swell there is, in the Long Blue, is five and a half metres from bottom to top. So a ship’s lamp goes up and down a little and is never hidden. And the game’s stars fade out well above the horizon: there is no low star. What, then, tells you which is which?
+4. **A’s house.** Redmouth is the first place by the sea a player ever comes to, and Michael has passed it. In its approved story the people have stripped a wrecked barge by night and use its crates for doorsteps (“It came to us. We didn’t go to it”). There is a boat keel up on trestles on its shore already. Does a house with a hull for a roof stand out there, or vanish?
+5. **Redmouth has a shipwright** since December: a man on the jetty who mends your hull, with no name and no talk. And *Gervase*, the old man who may sail with you, built ships for fifty years.
+6. **Nina on F:** how old is she? And a mother, a sister and a daughter are one too many to hold at nine in the evening.
+7. **Nina on what you say.** In B, C and D the answer changes nothing. In F it does, and it is the thing she would remember.
+8. **What is in it for you?** Nobody has said what the merchant gives you. Michael asked of other finds whether they were “worth it”.
+9. **A player who sails on.** The sea is wide, and she was met by chance. What happens to her if you never come back? Nothing may be lost that a player did not know they were losing.
+10. **Somebody must be crewing the second ship.** Today only the nearer of two ships of one sort has people on her.
