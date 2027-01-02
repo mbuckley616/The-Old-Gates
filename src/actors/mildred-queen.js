@@ -53,15 +53,15 @@ const wS = (x, y, z) => { const h = Math.max(lerp(1, 0.06, sm(1.02, 0.8, y)), 0.
 /* how far round her from the front, on either hand: 0 before, pi behind */
 const turn = (p) => Math.atan2(Math.abs(p[0]), -p[2]);
 
-function mail(B, G, { body, arms }, V) {
+function* mail(B, G, { body, arms }, V) {
   const worn = (p) => shade(STEEL, (0.86 + 0.14 * Math.sin(p[0] * 31 + p[1] * 23) * Math.sin(p[2] * 27 + p[1] * 11)) * (1 - 0.18 * sm(1.0, 0.72, p[1])));
   const trunkR = round(0.155), up = (k) => (x, y, z) => [Math.atan2(k ? k * Math.abs(x) : x, -z) / TAU * trunkR, y];
   for (const T of body) { const P0 = cut(cut(T, (p) => p[1] - 1.02), (p) => NECK(p[2]) - 0.006 - p[1] + 0.1 * sm(0.1, 0.14, Math.abs(p[0]))); for (const s of [1, -1]) { const H = cut(P0, (p) => s * p[0]); if (H.length > 2) ringed(B, up(s), () => lay(B, H, 0.0105, worn)); } }
-  /* its sleeves, to above the elbow, a little wider than the arm */
+  yield;   /* its sleeves, to above the elbow, a little wider than the arm */
   const armR = round(0.056);
   for (const T of arms) { const s = T[0].p[0] > 0 ? 1 : -1, mid = (p) => { const q = G.arm(s, Math.min(1.4, p[1])); return p[0] - q[0]; }, P0 = cut(T, (p) => p[1] - CUFF);
     for (const e of [1, -1]) { const H = cut(P0, (p) => e * mid(p)); if (H.length > 2) ringed(B, (x, y, z) => { const q = G.arm(s, Math.min(1.4, y)); return [e * Math.atan2(Math.abs(x - q[0]), -(z - q[1])) / TAU * armR, y]; }, () => lay(B, H, (p) => 0.0105 + 0.007 * sm(1.34, CUFF, p[1]), worn)); } }
-  /* the skirt: close over the hip, cut up a little before and behind so that she can stride, its edge in points */
+  yield;   /* the skirt: close over the hip, cut up a little before and behind so that she can stride, its edge in points */
   const R = (a, y) => { const Y = Math.max(y, 0.84), b = Math.max(G.trunk(a, Y), G.trunk(a + 0.13, Y), G.trunk(a - 0.13, Y)) + 0.016; return b * (1 + 0.07 * sm(0.9, 0.6, y)) + 0.008 * sm(0.95, 0.65, y) * Math.sin(a * 6 + 0.5); };
   const slit = (y) => 0.16 * sm(0.84, HEM, y), [N, down] = V.skirt, row = (v) => down[Math.round(v * (down.length - 1))];
   for (const s of [1, -1]) ringed(B, up(s), () => sheet(B, N, down.length, (U, j) => { const v = row(j), u = s > 0 ? 1 - U : U, i = Math.round(u * (N - 1)), y = lerp(1.05, HEM, v) - (v > 0.97 ? (V.far ? 0.011 : i & 1 ? 0.022 : 0) : 0), a = s * lerp(slit(y), Math.PI - slit(y), u); return at(a, R(a, y), y); }, (U, j) => (row(j) > 0.9 ? shade(BRONZE, 1.05) : worn([U * 0.3 * s, lerp(1.05, HEM, row(j)), U * 0.2])), wS));
@@ -176,7 +176,7 @@ function goods(B, G, R, V) {
 let MADE = null, FLAT = null, job = null;
 function* cutting(look) {
   const her = figureGeometry(look, 'A'); yield; const G = girth(her), near = skin(her); yield; const small = figureGeometry(look, 'far'), far = skin(small); her.dispose(); small.dispose(); yield;
-  const M = [], P = []; for (const V of LV) { const B = new Builder(DEFS), H = new Builder(DEFS); B.own = []; B.uv = []; H.own = []; const R = mail(B, G, V.far ? far : near, V); yield; goods(B, G, R, V); M.push(B); P.push(H); yield; }
+  const M = [], P = []; for (const V of LV) { const B = new Builder(DEFS), H = new Builder(DEFS); B.own = []; B.uv = []; H.own = []; const R = yield* mail(B, G, V.far ? far : near, V); yield; goods(B, G, R, V); M.push(B); P.push(H); yield; }
   /* where her front is, straight before a place on her breast */
   const F = near.body.filter((T) => T.every((v) => v.p[2] < 0.03) && T.some((v) => v.p[1] < 1.47) && T.some((v) => v.p[1] > 1.17) && T.some((v) => Math.abs(v.p[0]) < 0.19)), front = (x, y) => { let z = 0; for (const [a, b, c] of F) { const d = (b.p[1] - c.p[1]) * (a.p[0] - c.p[0]) + (c.p[0] - b.p[0]) * (a.p[1] - c.p[1]); if (Math.abs(d) < 1e-9) continue; const u = ((b.p[1] - c.p[1]) * (x - c.p[0]) + (c.p[0] - b.p[0]) * (y - c.p[1])) / d, v = ((c.p[1] - a.p[1]) * (x - c.p[0]) + (a.p[0] - c.p[0]) * (y - c.p[1])) / d; if (u > -0.02 && v > -0.02 && u + v < 1.02) z = Math.min(z, u * a.p[2] + v * b.p[2] + (1 - u - v) * c.p[2]); } return z; };
   const hair = yield* pelt(P, G, near, far); yield; beast(P, hair, front); yield;
