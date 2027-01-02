@@ -27,6 +27,8 @@ import { Input } from '../core/input.js';
 import { MAPN, penRegion } from './mapink.js';
 import { CHART, NAMED, isleAt } from './seachart-ink.js';
 import { TOWNS, towns, townAt, drawTown, drawable, placesIn } from './atlas-towns.js';
+import { finds, KINDS } from '../game/journal.js'; import { FOUND } from './minimap.js';   /* what you have found, and its signs (Session 4144) */
+import { STORY } from '../game/questmarks.js';
 import { SIGNS as TOWN_SIGNS, signOf as townSign } from './townmap.js';
 import { gives } from './settle.js';
 
@@ -67,6 +69,7 @@ Object.assign(mapOf('vale'), { title: 'The Vale', sub: 'Ashenmoor, the Greywood 
 Object.assign(mapOf('sea'), { title: 'The Sea', sub: 'Three islands, and what has been found between them', abroad: 'at sea' });
 const SIDE = { n: 'lb-n', s: 'lb-s', e: 'lb-e', w: 'lb-w', nw: 'lb-nw' };
 
+const foundSvg = (k) => "<svg viewBox='-9 -9 18 18' aria-hidden='true'><path class='h' d='" + FOUND[k].i + FOUND[k].l + "'/><path class='i' d='" + FOUND[k].i + "'/><path class='l' d='" + FOUND[k].l + "'/></svg>";
 /* the signs of what the page itself puts on a sheet, and of its key: a ship, the wind, your horse, a wayshrine with its light, a bed */
 const SIGN = { ship: "<svg viewBox='-10 -11 20 20' aria-hidden='true'><path class='st' d='M-8.5 3H8.5Q7 7.5 3.8 7.5H-5Q-7.6 7.5-8.5 3Z'/><path class='fl' d='M-.6 1.6V-10H.6V1.6ZM1.4-8.6Q6.6-5.4 5.8.6H1.4ZM-1.4-7.6Q-6.2-4.6-5.6.6H-1.4Z'/></svg>",
   wind: "<svg viewBox='-12 -30 24 60' aria-hidden='true'><path d='M0-28 5-17 1.2-18.4V18L5 24V29L0 23.6-5 29V24L-1.2 18V-18.4L-5-17Z'/></svg>",
@@ -302,7 +305,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
   const pin = (e, x, z) => { add(marks, e); pins.push([e, x, z]); }, signOf = (x, z, kind, name) => { const mk = add(h('div', 'pn-mark pn-rest pn-rest-' + kind), h('b'), h('span', null, name)); mk.firstChild.innerHTML = SIGN[kind] || ''; pin(mk, x, z); return mk; };
   const shows = (region) => at.k === 'world' || at.k === 'isle' || (at.k === 'region' ? at.id === region : TOWNS[at.id].region === region), inView = (region, x, z) => shows(region) && (at.k !== 'town' || within(at, x, z));
   function fill() {
-    const l = at, was = lit && lit.key; clear(marks); clear(errands); clear(line); pins.length = 0; things = []; lit = null; slip.hide(); for (const [e] of isleNames) e.remove(); isleNames = []; errands.scrollTop = 0;
+    const l = at, was = lit && lit.key; clear(marks); clear(errands); clear(line); pins.length = 0; kindsFound.clear(); things = []; lit = null; slip.hide(); for (const [e] of isleNames) e.remove(); isleNames = []; errands.scrollTop = 0;
     path(l).forEach((q, i, all) => { if (i) add(line, h('i', null, '›')); add(line, btn('pn-reg' + (i === all.length - 1 ? ' is-on' : ''), nameOf(q), () => { if (!same(q, at)) go(q); else glide(square(at)); })); });
     title.textContent = nameOf(l); sub.textContent = l.k === 'world' ? (G.seachart.on ? 'Three islands, and what has been found between them' : 'Three islands, and the sea between them') : l.k === 'isle' ? 'Four regions, and the roads that join them' : l.k === 'region' ? mapOf(l.id).sub || '' : TOWNS[l.id].say;
     const origin = (id) => REGIONS[id].origin, thing = (key, x, z, o) => { const t = { key, x, z, ...o }; things.push(t); return t; };
@@ -321,14 +324,14 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     const stars = {}, aims = OWN.concat(REGIONS.sea ? 'sea' : []).flatMap((id) => (REGIONS[id] ? aimsOn(id) : [])).map((o) => ({ ...o, X: o.x + origin(o.region)[0], Z: o.z + origin(o.region)[1] })); rings.textContent = '';
     for (const o of aims) {
       if (!inView(o.region, o.X, o.Z)) continue; const near = square(at).span / 90, k = Math.round(o.X / near) + ',' + Math.round(o.Z / near), ring = o.on === 'area' && (l.k === 'region' || l.k === 'town') && o.r > square(at).span / 60; let mk = stars[k];
-      if (!mk) { mk = stars[k] = starOf(o.X, o.Z, '', ring ? ' at-area' : ''); if (ring) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', o.X); c.setAttribute('cy', o.Z); c.setAttribute('r', o.r); rings.appendChild(c); } }
-      if (o.main) mk.classList.add('is-main'); if (o.key === 'asked') mk.dataset.asked = '1'; if (o.key.startsWith('told:')) mk.dataset.told = '1'; mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + o.name; o.mk = mk;
+      if (!mk) { mk = stars[k] = starOf(o.X, o.Z, '', ring ? ' at-area' : ''); if (ring) { const c = document.createElementNS(NS, 'circle'); c.setAttribute('cx', o.X); c.setAttribute('cy', o.Z); c.setAttribute('r', o.r); if (o.story) c.setAttribute('class', 'is-story'); rings.appendChild(c); } }
+      if (o.main) mk.classList.add('is-main'); if (o.story && !mk.classList.contains('is-story')) { mk.classList.add('is-story'); mk.firstChild.innerHTML = STORY; } if (o.key === 'asked') mk.dataset.asked = '1'; if (o.key.startsWith('told:')) mk.dataset.told = '1'; mk.lastChild.textContent += (mk.lastChild.textContent ? ' · ' : '') + o.name; o.mk = mk;
     }
     /* and the errands, beside it. One that is pressed is followed, and one that lies on another sheet takes you there */
-    const act = active().filter((q) => objective(q)).map((q) => ({ key: q, name: QUESTS[q].name, obj: objective(q) })), M = G.questmarks, lead = M && M.followed ? M.followed() : null; for (const o of aims) if (o.key === 'row') act.unshift(o);
+    const act = active().filter((q) => objective(q)).map((q) => ({ key: q, name: QUESTS[q].name, obj: objective(q), story: !!QUESTS[q].story })), M = G.questmarks, lead = M && M.followed ? M.followed() : null; for (const o of aims) if (o.key === 'row') act.unshift(o);
     if (!act.length) add(errands, h('p', 'pn-none', 'No errand is marked.'));
     for (const q of act) {
-      const o = aims.find((r) => r.key === q.key) || null, mk = o && o.mk, row = add(h('div', 'pn-errand' + (mk ? '' : ' is-far') + (lead === q.key ? ' is-main' : '')), h('span', 'pn-star', mk ? '✦' : '·'), add(h('div'), h('b', null, q.name), h('span', null, q.obj))); add(errands, row);
+      const o = aims.find((r) => r.key === q.key) || null, mk = o && o.mk, row = add(h('div', 'pn-errand' + (mk ? '' : ' is-far') + (lead === q.key ? ' is-main' : '') + (q.story ? ' is-story' : '')), h('span', 'pn-star', mk ? '✦' : '·'), add(h('div'), h('b', null, q.name), h('span', null, q.obj))); add(errands, row); if (q.story) row.firstChild.innerHTML = STORY;
       if (mk) { row.addEventListener('mouseenter', () => mk.classList.add('is-hot')); row.addEventListener('mouseleave', () => mk.classList.remove('is-hot')); }
       const away = o && !mk && been(o.region) && o.region !== 'sea'; if (away || (M && M.followable && M.followable(q.key))) { row.classList.add('is-door'); row.addEventListener('click', () => { if (M && M.followable && M.followable(q.key) && lead !== q.key) M.follow(q.key); say('ui_tick'); if (away) go(R(o.region)); else fill(); }); }
       thing('errand:' + q.key, o ? o.X : 0, o ? o.Z : 0, { el: mk, row });
@@ -341,6 +344,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     if (l.k === 'region' || l.k === 'town') { const id = regionFor(l), [ox, oz] = origin(id), put = (o, make) => { if (!inView(id, o.x + ox, o.z + oz)) return null; const mk = make(o.x + ox, o.z + oz); thing('mark:' + o.name, o.x + ox, o.z + oz, { el: mk }); return mk; };
       if (!roads && l.k !== 'town') for (const r of G.rest ? G.rest.marks(id) : []) { const mk = put(r, (x, z) => signOf(x, z, r.kind, r.name)); if (mk) mk.dataset.rest = r.id; }
       { const o = G.ride && G.ride.onMap(id); if (o) put(o, (x, z) => signOf(x, z, 'horse', o.name)); }
+      if (l.k === 'region' && !roads) for (const f of finds(id)) { const mk = add(h('div', 'pn-mark pn-find'), h('b'), h('span', null, f.name)); mk.firstChild.innerHTML = foundSvg(f.kind); mk.dataset.find = f.id; pin(mk, f.x + ox, f.z + oz); marks.prepend(mk); /* (under everything else there is) */ kindsFound.add(f.kind); }
       if (l.k === 'region') spots(id, (q, ox, oz) => !Object.keys(TOWNS).some((t) => TOWNS[t].region === id && within(T(t), q.x + ox, q.z + oz))); }
     /* and at sea your ship, and the wind that blows */
     else if (G.seachart.on) { const C = G.crossing, s = C && C.on ? C.sail : null, left = s ? (G.player.deck === s.ship.deck ? null : C.at()) : S.w.sea && S.w.sea.slice(2, 4); if (left) { const n = (G.oneTag && G.oneTag.shipName()) || 'Your ship', mk = signOf(left[0], left[1], 'ship', n); thing('mark:ship', left[0], left[1], { el: mk }); }
@@ -348,7 +352,7 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     if (aimed) { const reg = regionOf(aimed.zone), rm = aimed.zone === reg ? null : roomOf(reg, aimed.zone), [ox, oz] = origin(reg), x = (rm ? rm[0] : aimed.x) + ox, z = (rm ? rm[1] : aimed.z) + oz; if (inView(reg, x, z)) starOf(x, z, aimed.name, ' is-hot pn-jaim'); }
     where.textContent = whereabouts(); legend(); words(); glow(); lay(); if (was) { const t = things.find((q) => q.key === was); if (t && !trip) point(t); }
   }
-  const kinds = new Map(); let early = false;   /* `early`: this town was filled in before its streets stood */
+  const kindsFound = new Set(), kinds = new Map(); let early = false;   /* `early`: this town was filled in before its streets stood */
   const travelling = () => (G.rest && G.rest.on && G.rest.page === 'travel' && G.rest.ways ? G.rest.ways() : null);
   /* a region's rows of that list */
   const aimsOn = (id) => (G.questmarks ? G.questmarks.marksOn(id) : []);
@@ -359,10 +363,11 @@ function make(el, { h, add, clear, btn, rule, isEnter }) {
     return bd <= 1 ? 'You stand ' + best + '.' : 'You are abroad ' + abroad + '.';
   }
   function legend() {
-    clear(keyEl); const sea = [['you', 'You, and the way you head'], ...(G.seachart.on ? [['ship', (G.oneTag && G.oneTag.shipName() ? 'The ' + G.oneTag.shipName().replace(/^the /i, '') : 'Your ship') + ', where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['mark', 'An errand']])], def = REGIONS[regionFor(at)];
-    const land = def && [['you', 'You'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])];
-    if (at.k === 'town' && kinds.size) { for (const [c, text] of [land[0], land[1]]) add(keyEl, h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''), h('span', null, text)); for (const [k, q] of kinds) { const i = h('i', 'at-k-sign'); i.innerHTML = townSign({ ...q, open: true }); add(keyEl, i, h('span', null, TOWN_SIGNS[k] || '')); } return; }
-    for (const [c, text] of def ? land : sea) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (SIGN[c]) i.innerHTML = SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    clear(keyEl); const sea = [['you', 'You, and the way you head'], ...(G.seachart.on ? [['ship', (G.oneTag && G.oneTag.shipName() ? 'The ' + G.oneTag.shipName().replace(/^the /i, '') : 'Your ship') + ', where you left her'], ['wind', 'The way the wind blows'], ['road', 'A way under sail'], ['told', 'Somebody has spoken of something here'], ['done', 'Nothing left to do here']] : [['story', 'The main quest'], ['mark', 'An errand']])], def = REGIONS[regionFor(at)];
+    const land = def && [['you', 'You'], ['story', 'The main quest'], ['mark', 'An errand'], ['road', 'A road'], ['wood', 'Woodland'], ['water', 'Water'], ...(def.fields && def.fields.length ? [['crop', 'Tilled ground']] : []), ...(def.close ? [['deep', 'Deep wood']] : []), ['shrine', 'A wayshrine you have lit'], ['bed', 'A bed you have slept in'], ...(S.c.horse ? [['horse', 'Your horse']] : [])];
+    if (at.k === 'town' && kinds.size) { for (const [c, text] of land.slice(0, 3)) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : ''); if (c === 'story') i.innerHTML = STORY; add(keyEl, i, h('span', null, text)); } for (const [k, q] of kinds) { const i = h('i', 'at-k-sign'); i.innerHTML = townSign({ ...q, open: true }); add(keyEl, i, h('span', null, TOWN_SIGNS[k] || '')); } return; }
+    for (const [c, text] of def ? land : sea) { const i = h('i', 'pn-k-' + c, c === 'mark' ? '✦' : c === 'done' ? '✓' : ''); if (c === 'story') i.innerHTML = STORY; if (SIGN[c]) i.innerHTML = SIGN[c]; add(keyEl, i, h('span', null, text)); }
+    for (const k in KINDS) if (kindsFound.has(k)) { const i = h('i', 'pn-k-find'); i.innerHTML = foundSvg(k); add(keyEl, i, h('span', null, KINDS[k])); }
   }
   function words() { how.textContent = travelling() ? (Input.pad ? 'Up and down choose where to travel · A goes · X looks further out' : finger ? 'Tap a wayshrine or a bed to read of it, and again to travel there' : 'Click a wayshrine or a bed to travel there · right click looks further out') : Input.pad ? (at.k === 'town' ? 'Up and down point · X goes out · triggers look closer' : 'Up and down point · A goes in · X goes out · triggers look closer') : finger ? (at.k === 'town' ? 'Tap a sign to read of it · pinch looks closer, or goes out' : 'Tap a place to read of it, and again to go in · pinch goes out') : at.k === 'town' ? 'Wheel looks closer · right click goes out · drag moves the map' : 'Click or wheel goes in · right click goes out · ↑ ↓ and Enter do the same'; }
 

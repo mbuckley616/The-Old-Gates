@@ -14,7 +14,7 @@ import { S } from '../game/state.js';
 import { QUESTS, objective, stage } from '../game/quests.js';
 import { MARKS } from '../world/layout.js';
 import { index, finder, days, quests } from '../game/journal.js';
-import { follow, followed, followable } from '../game/questmarks.js';   /* which errand is followed (Session 3977) */
+import { follow, followed, followable, isStory, STORY } from '../game/questmarks.js';   /* which errand is followed (Session 3977) */
 /* a fifth, who sails with you, is ui/crewpage.js's (`G.crewpage`; Session 4055): it comes with what any game needs, and is in the book once there is a ship to sail */
 import { DAYS, FEASTS, MARKETS, MONTHS, MONTH, WEEK, YEAR, SEASONS, START, dateOf, dayOf, dayLine, dateFull, yearLine, hourLine, ordinal, cap, untilMarket, untilFeast, marketOn } from '../game/calendar.js';
 
@@ -84,11 +84,11 @@ export function journalSpread({ h, add, clear, btn, rule, paras, showOnMap }) {
   function drawQuests() {
     const qs = quests(); let g = '';
     if (!qs.length) { add(list, h('p', 'pn-none', 'Nothing is asked of you.')); return; }
-    for (const q of qs) { const t = q.other ? 'Besides' : q.done ? 'Finished' : 'Asked of you'; if (t !== g) { g = t; add(list, h('div', 'pn-gh', t)); } add(list, row('q' + q.id, q.name, q.done || q.other ? '' : q.id === followed() ? '✦' : '☙', q.done ? 'is-done' : '')); }
+    for (const q of qs) { const t = q.other ? 'Besides' : q.done ? 'Finished' : 'Asked of you'; if (t !== g) { g = t; add(list, h('div', 'pn-gh', t)); } add(list, row('q' + q.id, q.name, q.done || q.other ? '' : q.id === followed() ? '✦' : '☙', (q.done ? 'is-done' : '') + (isStory(q.id) ? ' is-story' : ''))); if (isStory(q.id)) list.lastChild.firstChild.insertAdjacentHTML('afterbegin', STORY); }
   }
   function pageQuest(id) {
     const q = quests().find((r) => 'q' + r.id === id); clear(page); act = null; if (!q) return;
-    heading(q.name);
+    heading(q.name); if (isStory(q.id)) { const n = head.querySelector('.pn-h'); n.classList.add('is-story'); n.insertAdjacentHTML('afterbegin', STORY); add(head, h('p', 'pn-meta pn-jstory', 'The main quest')); }
     if (!q.other && !q.done) {
       const st = QUESTS[q.id].stages[stage(q.id)], m = st && st.mark ? MARKS[st.mark] : null;
       add(head, add(h('div', 'pn-qobj pn-jobj'), h('span', 'pn-leaf', '☙'), h('span', null, objective(q.id) || '…')));
