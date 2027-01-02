@@ -24,7 +24,7 @@ A brief that says *begun by a run that stopped* has commits on its branch: read 
 - **Two tries that fail in two different ways are enough.** Stop, push to your branch what is sound, and write down what you tried, what you saw and what you would try next. A third try by the same session is dear and seldom works.
 
 ## 4. End it
-1. Your suites are green, main has been taken in once, and in the same pull request `git mv docs/ops/queue/<brief>.md docs/ops/queue/done/`.
+1. Your suites are green (GitHub runs all seventeen side by side on every push to a pull request, a draft too, in about eleven minutes: open the draft early and read them there; on Michael’s PC never queue for whole suites), main has been taken in once, and in the same pull request `git mv docs/ops/queue/<brief>.md docs/ops/queue/done/`.
 2. The pull request: title `<Role>: Session <number>, <what>`, label `auto`, its body as `helpers.md` gives it (what changed, the `Card:` block, the `Usage:` line). Add `Left over:` for what you noticed, or for what a finisher could do from here; the producer makes briefs of it.
 3. A question of yours goes in the body too, under `Question:`, and the pull request is ready if what is built stands without the answer.
 4. Mark it ready and end. **Do not wait for `gate` or for the merge.** If it goes red, the producer sends it back to your role as a brief.
