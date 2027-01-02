@@ -63,6 +63,8 @@ import '../world/roadside-coast.js';
 import '../world/roadside-odd.js';   /* and six met by walking (Session 3900): the game, the bells and the owl; */
 import '../world/roadside-snail.js';   /* the snail; */
 import '../world/roadside-quiet.js';   /* the bench and the names */
+import '../world/roadside-night.js';   /* the uncleared on the vale's roads by night, and a little more by day (Session 4180) */
+import '../world/roadside-foes.js';
 import { ColdLand } from './coldland.js';   /* the cold, on its test links alone (Session 3988) */
 import { coldSounds } from '../core/coldsounds.js';
 import '../world/roadside-post.js';   /* the post rider on the west road (Session 3964) */

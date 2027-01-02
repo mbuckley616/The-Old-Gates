@@ -182,7 +182,7 @@ function* build(g, zone) {
 
   /* ---------------- lanterns ---------------- */
   const glows = [], lan = (x, y, z, k = 1, p = 1.3) => { whole(() => K.lantern(x, y, z, k)); lamp(x, y + 0.1, z, p, 9); glows.push({ x, y, z, r: 0.07, reach: 8 }); }, arm = (x, y, z, dx, dz) => { iron(); K.tube([x, y + 0.55, z], [x + dx, y + 0.62, z + dz], 0.03, 0.03, 5); K.tube([x + dx, y + 0.62, z + dz], [x + dx, y + 0.4, z + dz], 0.015, 0.015, 4); lan(x + dx, y, z + dz); };
-  arm(-14.8, 3.2, ZS, 0, -0.6); arm(-ix, 5.4, -10.4, 0.55, 0); arm(-ix, LAND + 2.5, -20, 0.55, 0); arm(-12.2, 10.9, ZN, 0, 0.55); arm(-7.2, TOP + 2.5, ZN, 0, 0.55); arm(ix, 3.4, -9.6, -0.55, 0); arm(ix, 3.4, -24.4, -0.55, 0); arm(20.2, LOFT + 2.3, ZS, 0, -0.5); arm(3, TOP + 2.6, ZN, 0, 0.5); arm(-3.9, 3, -21.2, -0.001, 0.4);
+  arm(-14.8, 3.2, ZS, 0, -0.6); arm(-ix, 5.4, -10.4, 0.55, 0); arm(-ix, LAND + 2.5, -20, 0.55, 0); arm(-12.2, 10.9, ZN, 0, 0.55); arm(-7.2, TOP + 2.5, ZN, 0, 0.55); arm(ix, 3.4, -9.6, -0.55, 0); arm(ix, 3.4, -24.4, -0.55, 0); arm(20.2, LOFT + 2.3, ZS, 0, -0.5); arm(3, TOP + 2.6, ZN, 0, 0.5); arm(-3.18, 3, -21.2, -0.4, -0.001);   /* from the pillar beside it */
 
   /* ---------------- into the group ---------------- */
   const mat = surface('furnace'), Lk = { lamps, panes, occ, base: [0.05, 0.07] }, shell = finish(shellM, ID + ':shell', Lk, mat), body = finish(M, ID + ':body', Lk, mat), gl = glass(panes, ID + ':glass'), dust = new Motes(panes.filter((w) => w.h > 2), 2200, [-ix, ZN, ix, ZS], { warm: [0.55, 0.42, 0.28], size: 0.8 }); yield;

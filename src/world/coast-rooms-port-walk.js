@@ -37,7 +37,7 @@ function build(K, g, zone) {
   K.on(-2.3, 0, -14.2).coil(0, 0, 0, 0.5, false); K.coil(0, 0.12, 0, 0.5); K.round(0, 0, 0.5, 0, 0.3, true); K.on(-2.25, 0, 3.4, Math.PI / 2).bench(0, 0, 0.8); K.worn(-0.1, 0, 0.45, 0.13, 0.475); K.mug(0.5, 0.46, 0); K.on(2.1, 0, -20.6).crate(0, 0, 0, 0.42, 0.75, 0.2); K.on(-2.1, 0, -23.5).crate(0, 0, 0, 0.45, 0.8, -0.1); K.crate(0.1, 0.95, 0, 0.36, 0.6, 0.3); K.on(0, 0, 0).net([2.9, 2.2, -13], [2.9, 2.2, -10], 1.4);
   /* up on the last planks: hemp kept dry, and the chest */
   K.bale(1.35, tie(11) - 1.2, TIE + 0.05, 0.5, 0.4, 0.6, 0.1); K.sack(-1.3, tie(12), 0.3, 0.6, TIE + 0.05); K.on(0, 0, 0);
-  K.lamp(0.9, 2.15, 22.9, 0.1, 8); K.lamp(0.9, 2.15, -16, 0.1, 8);
+  K.lamp(0.9, 2.15, 22.9, 2.14, 8); K.lamp(0.9, 2.15, -16, 0.1, 8);
   return { chests: [K.chest('walk', 0, -26.6, TIE + 0.05, Math.PI, { reach: 1 })] };
 }
 export const WALK = room(-Math.PI / 2, {
