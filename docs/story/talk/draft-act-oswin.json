@@ -145,6 +145,31 @@
    "does": [],
    "opts": [
     {
+     "label": "What happens when we die?",
+     "to": "die",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "die": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Your breath goes back to the Sky and your bones go to the Stone. It was only ever lent to you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
      "label": "Farewell.",
      "to": null,
      "when": "",
