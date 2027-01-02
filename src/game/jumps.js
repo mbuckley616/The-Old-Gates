@@ -418,6 +418,9 @@ export const JUMPS = {
 
   ...mapJumps({ facing, leaper, seasoned, S, G, after }),   /* the towns' maps, open (Session 3975) */
   ...roadJumps({ blooded, seasoned, runner, leaper, facing, findDay, S, G, setFlag }),   /* eleven small things on the long roads (Session 3870): written in game/roadjumps.js */
+  /* the first valley's roads, with a little more on them by day and the uncleared on them by night (Session 4180; world/roadside-foes.js, world/roadside-night.js) */
+  'roads-day': { name: 'The road north, at noon', hour: 12, what: 'The road out of Ashenmoor to the north, in the first hour of the game. There is a little more to meet and to find along the roads than there was', say: 'Run north up the road, over the bridge.', at: facing(-30, 122, -22, 104), setup() { blooded(); S.w.day = 1; } },
+  'roads-night': { name: 'The road north, after dark', hour: 22, what: 'The same road at ten in the evening. The Uncleared are out. They are slow, and you can see their light from far off', say: 'Run north over the bridge. Fight them, or go round them over the grass.', at: facing(-30, 122, -22, 104), setup() { blooded(); S.w.day = 1; } },
   ...metalJumps({ blooded, at: GEAR_AT }),
   ...treasureJumps({ blooded, at: GEAR_AT, smith: before('bram') }),   /* the eight treasures, laid out (Session 3859): written in game/treasurejumps.js */
 
