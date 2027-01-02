@@ -132,3 +132,69 @@ Before round one the chair laid seven things on the table that the board had not
 6. The four dead on the isle are ordinary enemies today. No dead person in the game has ever spoken, had a name, or sat at a table.
 7. Varek’s best reason is that if the gates are undone the dead can stay. Nothing in the game lets a player see one who stayed.
 
+## Round one
+
+Each read all six, unsigned, and the seven facts.
+
+### Edmund
+**1. Best rival: E.** It gives the plainest answer to why you go in and what you carry out, and its choice is the only one you understand better after making it. The child warming her hands at your sword does more than a page of mine would. It must move its camp, though: those people are already in Hearthwick.
+
+**2. The others.**
+- **C:** Dorrie wants a hearth, and there is a smith a minute down the road. Mending gets you a breastplate, a friend and cake; taking gets you what you get tonight. That isn’t a choice, it’s a right answer.
+- **D:** the cups are the best image on the table, but five, one and two is a sum, and a tired player won’t remember it began at five. A lantern that makes the dead polite also spoils every later fight with them.
+- **F:** the first gate gives you a scratched picture, so Michael’s question about it goes unanswered. Nobody remembers a wall for six weeks.
+
+**3. Mine.**
+- **A:** a headless knight by the road will be hit with a sword. The good part, the suit in the wall, is where nobody has a reason to go back. And it is the same choice as tonight.
+- **B:** games teach you to pick up candles, and I punish you for it weeks later. I never said what happens if you skipped the first gate. It gives no reason to go in.
+
+**4. The facts.**
+- **Seven** changes most. The isle should show one dead person who stayed, loved and wrong, before Varek ever argues for it. D and F do that; my hooded woman doesn’t.
+- **Four and five** make E better than its author knew. Taken: a blade that never goes cold. Mended: a fire where any blade can be warmed again, in place of the silent filling at the door.
+- **Three:** the anvil at the end is Dunstan’s.
+- **One** finishes A. Hearthwick would have noticed the dead crossing at dusk.
+- **Six:** D and F are dearer than they say. A dead man at a table is new.
+
+**5. More: two, and no third.** E at the first gate, built now. Then the isle when the warm coast’s turn comes: D’s Bet and Col, without the lantern, and with two cups or one. The first asks what you’d keep for yourself. The second asks what you’d do for somebody who is wrong.
+
+### Rosa
+**1. Best rival: E.** A fire for everybody or a blade for you: I understood it in one breath. You can also go back and change it after you’ve met the child, when you know what it cost.
+
+**2. The others.**
+- **A:** Nobody in it wants anything. Ride by at noon and you miss the crossing. Mend the ring, and the boss you killed is standing at the roadside, which looks like a bug.
+- **B:** It’s a trap, not a choice. The price lands weeks later, and the chance to undo it ends before you know there was one. “It was whole last week” will need explaining twice.
+- **F:** My isle, with a better house. But a copied drawing is thin pay for twenty minutes and a boss. And how does the old man know that taking it brings her home? He has to say.
+
+**3. Mine.**
+- **C:** Mending gets the breastplate, the roofs and the cake; taking gets a sad kettle. That’s a prize and a telling-off. I fell for the kettle.
+- **D:** The lantern makes the walking dead harmless everywhere, which guts every crypt after it. Nobody tells you it’s down there. Bet asks you to do nothing, so the kind player does nothing and goes home. And taking brings Col back with no warning, so it’s a surprise, not a decision.
+
+**4. What the facts change.**
+- Bram’s neighbours are in Hearthwick, so my roofs go, and so does E’s camp. They can walk over for supper.
+- Dunstan finishes Dorrie. He’s a shy smith a minute away, with one good pair of tongs and nobody left to show them to. He’s the person E is missing. Let him work that forge, or E’s free bench robs him.
+- The sword runs down. So mended, his fire relights it; taken, it never goes cold.
+- No dead person here has ever had a name, so the first must be worth it. And a husband back in his chair is Varek’s best argument, seen before he makes it. I thought the isle was a side story. It isn’t.
+
+**5. Two.** E first, with Dunstan. It answers Michael’s question alone. Then the isle: F’s house and window, F’s begging, my “He was always at the back.” That door already stands there, opening on nothing. I’m biased, but one gives you a place and the other a person, and neither repeats the other.
+
+### Derek
+**1. Best rival: D.** You can count the consequence. Five cups, one, or two, on a path you walk anyway. Bet knows what’s right and asks you not to do it. Walking out is a real third answer. And the lantern gives the first gate a job at the second.
+
+**2. The others.**
+- **A:** Nobody is hurt, so the player can’t tell whether three dead crossing is bad, or six worse. The best image, your own suit in the fourth place, is at the bottom of a dungeon you’ve already emptied. Most will never see it.
+- **B:** It’s a trap. Players pick up candles. The deadline for putting it back is the first sight of the isle, and nobody tells you. That’s a twist you can’t affect.
+- **C:** The string that tugs back is the best minute in all six. But mending gets you a breastplate, a village and cake; taking gets you a dead lawn. Where is the decision?
+
+**3. Mine.**
+- **E:** The child is a guilt trip with an inn a minute away. A sword that glows for good beats every sword after it.
+- **F:** The scratched pictures are a clue, not a reward. Her lamp arrives after the one place you needed it. And I forgot to let the player walk out.
+
+**4. What the facts change.**
+- **1 and 2** kill my camp, and C’s neighbours with their three roofs.
+- **3** kills my ending. The tongs are Dunstan’s. If anyone lights that forge, it’s him.
+- **4 and 5** are the answer to “why go in?”, and they’re built. Your sword goes cold; the gate wakes it. We only have to say so. Half a piece.
+- **6** puts D’s price up, and mine. Col in a chair is the first dead man who ever sat down. Add a piece.
+- **7** is why it’s worth paying. When Varek says the dead could stay, the player has already met one who did, and the boarded house next door.
+
+**5. The pick: more. Exactly two.** D on the isle. At the first gate, the lantern, plus the sword waking at the door, noticed aloud. One gate can be made useful; the second makes the first matter, because you carry something from it and use it on somebody’s husband. About six and a half pieces. If that’s too many, build the sword and the lantern first. They stand on their own.
+
