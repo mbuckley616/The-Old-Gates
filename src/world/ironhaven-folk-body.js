@@ -69,6 +69,17 @@ function crown(w, big = 1, kid = null) {
    Laid on the figure's own bones, in the numbers of `humanShape` (actors/rig.js): the head is drawn `headScale` times its size about the neck */
 /* another region's own clothes, drawn after these: { key of `wear`: (B, its value, { L, HS, fig, head: onto the head's own size }) => draws it } (Session 4044) */
 export const WORE = {};
+/* An apron over a gown, from the belt (Session 4163). The figure's own (`apron`, actors/figure-wear.js) ends above the knee, so that one who sat with their knees up had it hidden behind them. This is that apron
+   as long again as the bib it is cut from, a hand below the knee: it goes over the knee and down the shin, and is seen whoever sits. Its points are the gown's own, row for row and fold for fold (`hang` and
+   `wLong`, there), a centimetre and more further out and on the same bones, or a lifted knee puts the gown through it: when the gown is cut otherwise, this is */
+const GOWN = [[1.05, 0.146, 0.101], [0.99, 0.168, 0.118], [0.945, 0.179, 0.1245], [0.9, 0.19, 0.131], [0.83, 0.1965, 0.1327], [0.76, 0.202, 0.134], [0.68, 0.207, 0.137], [0.6, 0.212, 0.14], [0.525, 0.221, 0.148], [0.45, 0.23, 0.156], [0.375, 0.24, 0.167]];   /* [height, half width, depth before] */
+function lap(B, hex, L, k) {
+  const pw = (v) => Math.sign(v) * Math.abs(v) ** (2 / 2.3), bell = (x, s) => Math.exp(-0.5 * (x / s) * (x / s)), mix = (a, b, t) => a + (b - a) * t, wo = L.woman ? 1 : 0, first = B.pos.length / 3, m = 3, n = 2 * m + 1, rows = GOWN.length;
+  const at = (j, a, out) => { const [y, hw, d] = GOWN[j], f = (1 + mix(0.02, 0.085, smooth(0.95, 0.2, y)) * Math.sin(a * 9 + 0.6 * Math.sin(a * 2)) + out) * (1 + wo * 0.07 * bell(y - 0.93, 0.1)) * k; return [pw(Math.sin(a)) * hw * f * (1 - wo * 0.14 * bell(y - 0.82, 0.08)), y, 0.004 - pw(Math.cos(a)) * d * f]; };
+  const bones = ([x, y, z]) => { const front = smooth(0.03, -0.05, z), low = smooth(0.56, 0.38, y), h = smooth(0.8, 1.02, y) + mix(0.3, 0.04, front) * low, r = smooth(-0.035, 0.035, x), s = mix(0.6, 0.92, front) * low, leg = 1 - h; return [['hips', h], ['thighR', leg * (1 - s) * r], ['thighL', leg * (1 - s) * (1 - r)], ['shinR', leg * s * r], ['shinL', leg * s * (1 - r)]].sort((a, b) => b[1] - a[1]).slice(0, 4).flat(); };
+  for (let j = 0; j < rows; j++) for (let i = 0; i < n; i++) { const a = (i - m) / 28 * Math.PI * 2, v = j / (rows - 1), p = at(j, a, 0.085 + 0.08 * v + (i === m ? 0.2 * v : 0)), /* (its middle fold furthest: in a stride the gown folds on itself between the legs) */ c = new THREE.Color(hex).multiplyScalar((j ? 0.93 + 0.07 * Math.sin((i - m) / m * 5 + v * 2) : 0.8) * (i === 0 || i === n - 1 || j === rows - 1 ? 0.84 : 1)); B.vert(...p, c, bones(at(j, a, 0))); }
+  for (let j = 0; j < rows - 1; j++) for (let i = 0; i < n - 1; i++) { const a = first + j * n + i, b = a + 1, c = a + n, d = c + 1; B.ind.push(a, b, c, b, d, c); }
+}
 /* (on a heavy body it is moved out as the body is; Session 4063) */
 export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); if (!fig) return B; yoked(B, L); return L.mass ? massed(B, L) : B; }
 function wornOn(L, w, HS, fig) {
@@ -104,6 +115,7 @@ function wornOn(L, w, HS, fig) {
     B.tube([{ p: [0, 1.05, 0], ru: 0.166 * k, rv: 0.126 * k, w: ['hips', 0.8, 'spine', 0.2], c: dark(w.bib, 0.8) }, { p: [0, 1.075, 0], ru: 0.163 * k, rv: 0.123 * k, w: ['hips', 0.6, 'spine', 0.4], c: dark(w.bib, 0.8) }], { seg: 12, cap: false });
     for (const s of [-1, 1]) B.box([0.06 * s, 1.42, -0.118 * k], [0.012, 0.07, 0.006], dark(w.bib, 0.8), ['chest', 1]);
   }
+  if (w.lap && fig) lap(B, w.lap, L, k);
   if (w.sash) { /* a length of cloth wound at the waist, its two ends hanging at the hip (the Coast's; Session 3736) */ const c = w.sash; B.tube([{ p: [0, 1.0, 0], ru: 0.178 * k, rv: 0.138 * k, w: ['hips', 1], c: dark(c, 0.8) }, { p: [0, 1.035, 0], ru: 0.18 * k, rv: 0.139 * k, w: ['hips', 0.8, 'spine', 0.2], c }, { p: [0, 1.075, 0], ru: 0.174 * k, rv: 0.134 * k, w: ['hips', 0.5, 'spine', 0.5], c: dark(c, 0.9) }, { p: [0, 1.115, 0], ru: 0.166 * k, rv: 0.127 * k, w: ['spine', 0.8, 'hips', 0.2], c }], { seg: 14, cap: false }); for (const [x, l] of [[0.1, 0.3], [0.135, 0.22]]) B.tube([{ p: [x * k, 1.05, -0.12 * k], ru: 0.021, rv: 0.012, w: ['hips', 1], c }, { p: [(x + 0.012) * k, 1.05 - l, -0.142 * k], ru: 0.025, rv: 0.008, w: ['hips', 0.6, 'thighR', 0.4], c: dark(c, 0.85) }], { seg: 6 }); }
   if (w.breech) for (const [s, T, K] of [[1, 'thighR', 'shinR'], [-1, 'thighL', 'shinL']]) { /* loose linen breeches to under the knee, the shin bare below (Session 3736). They begin under the tunic's skirt, narrower than it: from the belt down they were wider, and came through it in teeth (Session 3959) */ const c = w.breech, x = 0.097 * s; B.tube([{ p: [x, 0.84, 0], ru: 0.082 * k, rv: 0.112 * k, w: [T, 0.88, 'hips', 0.12], c }, { p: [x, 0.74, 0], ru: 0.091 * k, rv: 0.112 * k, w: [T, 0.94, 'hips', 0.06], c }, { p: [x, 0.53, 0.002], ru: 0.083 * k, rv: 0.088 * k, w: [T, 0.6, K, 0.4], c }, { p: [x, 0.4, 0.014], ru: 0.085 * k, rv: 0.096 * k, w: [K, 1], c }, { p: [x, 0.345, 0.02], ru: 0.07 * k, rv: 0.084 * k, w: [K, 1], c: dark(c, 0.75) }], { seg: 9, cap: false }); }
   /* a wide sleeve of thin linen (Session 3736). It comes out from under the armhole's rolled edge (`capC`, actors/figure-shape.js: 1.344 to 1.372, on the arm's own middle line), gathered there to the arm's
@@ -124,7 +136,7 @@ function wornOn(L, w, HS, fig) {
    near body and by `inks` for the far figure while the new bodies are on, so that the two agree */
 export function newLook(id, q) {
   const wf = { ...q.w }, also = {}, R = rng('iron:new:' + id), r1 = R(), r2 = R(), r3 = R(), r4 = R();
-  if (q.L.skirt === 'long' && wf.bib) { also.apron = wf.bib; wf.bib = 0; }
+  if (q.L.skirt === 'long' && wf.bib) { if (q.L.child) also.apron = wf.bib; else wf.lap = wf.bib; wf.bib = 0; }
   /* Sleeves (Session 3612; the new body alone, so that nobody's old body moves): half wear sleeves of the gown's or
      the tunic's own cloth, the rest the body's short sleeve over linen (actors/figure.js draws it wherever the two
      differ), the linen one of five natural shades. A smith's bare arm and a robe are left */
