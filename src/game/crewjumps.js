@@ -1,5 +1,6 @@
 // The jump-ins of the crew (Session 3953; game/crew.js), as rows of the sea's (game/shipjumps.js): the three errands at Portclare, each where it begins; coming in with Finn on the
 // quay; and the three of them aboard, by day under sail, at supper and asleep.
+import { showQueen } from '../actors/mildred-two.js';
 import { G } from './ctx.js';
 import { setFlag } from './state.js';
 import { Sail } from './sail.js';
@@ -11,7 +12,6 @@ import { equip, give, S } from './state.js';
 import { SHIP } from '../world/ship.js';
 import { THINGS } from '../world/seachart.js';
 import { HALF } from './homejumps.js';
-import { showQueens } from '../actors/mildred-two.js';
 import { KNEE, RAID_START, aboard, beaten, come, seaAt } from './raidjumps.js';
 
 const B = BERTHS.portclare.ship;
@@ -38,10 +38,11 @@ export const crewRows = (row) => ({
   'crew-beaten': deck(row, 0.4, -1.6, -Math.PI / 2, ALL, bunk(20), { name: 'Your crew: the raiders are beaten', hour: 22.7, what: 'The raiders have lost, and their captain, Mildred, is on one knee on your deck. Hear what she says. Then jump across to her boat and untie the man at the mast', say: 'Talk to Mildred, then go and look in her boat.', then() { const q = G.quayraid; q.begin(true); q.won = true; } }),
   'crew-six': below(row, 0.62, -1.9, 0, { name: 'Your crew: supper with two strangers', hour: 19.1, kit: kit(ALL, bunk(40)), what: 'Mildred, who tried to steal your ship, and Wilf, whom she robbed, are both at your table with your crew. There is one empty bunk, and both of them want it. Sit down and hear them', say: 'Your chair is this end of the table. Sit down.' }),
   'crew-choice': deck(row, 0.2, -4.2, -Math.PI / 2, ALL, bunk(50), { name: 'Your crew: who gets the last bunk', hour: 9.5, what: 'The morning after supper, on your ship at the quay in Portclare. Mildred the raider is at the right rail and Wilf the trader at the left. Tell one of them the bunk is theirs. The other goes ashore, and it cannot be changed', say: 'Talk to both, then give one of them the bunk.' }),
-  /* the two looks he chooses between (Session 4141), and nowhere else */
-  'mildred-two': deck(row, 1.6, -2.3, 0.94, [], null, { name: 'Mildred: which raider queen?', hour: 10.5, what: 'The deck of your ship at the quay in Portclare, by day. Two of Mildred stand side by side and turn slowly. Both wear chainmail and a broad belt: one has a wolf’s pelt over her shoulders, the other a bear’s. Walk round them', say: 'The wolf is A, the bear is B. Which is Mildred?', then() { showQueens(Sail.ship.deck, -0.5, SHIP.waist + 0.02, -5.5, -2.63); } }),
   'crew-stall': quay(row, [...ALL, 'mildred'], () => { bunk(50)(); setFlag('crew:refused', 0); setStage('last_bunk', 100); S.c.gold += 60; }, { name: 'Wilf’s stall', hour: 10.4, at: [590.6, 774.6, 0.67 + Math.PI + 0.35], y: 3.6, what: 'You gave the last bunk to Mildred, and Wilf has begun again with a small stall on the quay at Portclare. He is very polite about it', say: 'Talk to Wilf.' }),
   'ship-mildred': row('crewsea', MADE, { name: 'At sea with Mildred', hour: 11.6, kit: kit([...ALL, 'mildred'], () => setStage('last_bunk', 100)), what: 'Your ship under full sail with all four bunks filled. Mildred, who once tried to steal her, is hauling on the ropes. Let go of the wheel and ask her to sing', say: 'Talk to Mildred, by the ropes on the main deck.' }),
+  /* her as he chose her, to be walked round (Sessions 4141 and 4186); and at table, her wolf on its peg and the mail still on her */
+  'mildred-two': deck(row, 1.6, -2.3, 0.94, [], null, { name: 'Mildred, in the wolf', hour: 10.5, what: 'The deck of your ship at the quay in Portclare, by day. Mildred stands on it in her chainmail, with the wolf’s pelt over her shoulders, and turns slowly. Walk round her, close, then back away to the far rail', say: 'Walk round her. Then back away, and watch the wolf.', then() { showQueen(Sail.ship.deck, -0.5, SHIP.waist + 0.02, -5.5, -2.63); } }),
+  'mildred-supper': below(row, 1.05, -3.0, 0.27, { name: 'Supper, with Mildred at the table', hour: 19.1, kit: kit([...ALL, 'mildred'], () => setStage('last_bunk', 100)), what: 'Seven in the evening at sea, below in the bow of your ship, with Mildred in your last bunk. She eats in her chainmail, and has hung the wolf’s pelt on its peg by the bunks. Look at both, then sit down', say: 'Mildred is at the table. Her wolf is on the wall.' }),
   'ship-wilf': row('crewsea', MADE, { name: 'At sea with Wilf', hour: 11.6, kit: kit([...ALL, 'wilf'], () => setStage('last_bunk', 100)), what: 'Your ship under full sail with all four bunks filled. Wilf, the trader you untied, is hauling on the ropes and trying not to look up. Let go of the wheel and talk to him', say: 'Talk to Wilf, by the ropes on the main deck.' }),
   'crew-news': below(row, 0.62, -1.9, 0, { name: 'Your crew: a trader comes to supper', hour: 19.1, kit: kit([...ALL, 'wilf'], () => { setStage('last_bunk', 100); setFlag('crew:suppers', 2); }), what: 'Supper at sea with Wilf in your last bunk. A trader he knows has come aboard to eat, and has news of a strange place out at sea. Sit down and listen, and it is drawn on your chart', say: 'Your chair is this end of the table. Sit down.', then() { G.crewmates.expect(); } }),
   'raid-mildred': coming(row, 'trade', { name: 'Raiders, and Mildred knows them', what: 'You are at the wheel under full sail with Mildred aboard, and a raider is coming for you from the left. Half a minute before their harpoon flies she calls out what kind of raiders they are, and who she thinks leads them. These are a fair fight. When they come aboard, she and Sera fight beside you' }),

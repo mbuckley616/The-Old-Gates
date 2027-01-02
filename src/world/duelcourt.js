@@ -6,7 +6,7 @@
 // flags with the old masters' circle cut into it, a ring and the lines across it that the feet keep to, worn pale. Along the
 // north wall a walk under a lean-to roof on columns, where the ones whose turn it is not stand and look on; along the west wall
 // the racks the blades stood in, rusted; a hacked post to strike at; benches inside the gate. The way in is the gate in the south
-// wall, or the breach in the east. The fight itself is the systems builder's (backlog 1.14): the place has no enemies of its own.
+// wall, or the breach in the east. Three Duelists hold bouts in it (Session 4156; `SCHOOL`, below).
 // The way up is the ruin: in the north-east corner the walk's roof has come down at its end into a slope of rubble, which is
 // walked up onto the roof; along the roof west, where a stretch of it and of the wall behind it has fallen in (a running jump;
 // a walking one drops you into the walk, three metres, unhurt); then the door high in the corner tower's side, into its loft
@@ -14,6 +14,9 @@
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { rng, smooth } from '../core/util.js';
+import { G } from '../game/ctx.js';
+import { boutsOf } from './fieldkeep.js';   /* the tiltyard's bouts, which are held here as they are there */
+import { vary } from '../actors/duelist.js';
 
 const TAU = Math.PI * 2;
 /* The court's own frame: + x east, + z south, turned by `yaw`. `R`: how far its ground is dead level, `out`: where the land is its
@@ -47,6 +50,100 @@ export const courtY = () => (Y === null ? heightAt(C.x, C.z) : Y);
 export const roofY = (lz) => C.walk.yF + (C.walk.front - lz) / (C.walk.front + C.h - C.t) * (C.walk.yW - C.walk.yF);
 /* the rubble's top at z of the frame, from the ground at its foot to the roof's front */
 const rampY = (lz) => Math.max(0, Math.min(1, (C.ramp.foot - lz) / (C.ramp.foot - C.walk.front))) * (C.walk.yF + 0.02);
+
+/* ---- the three who hold the court (Session 4156). One stands in the round and the other two look on from the walk; each comes out when the one before him is down
+   (world/fieldkeep.js, `boutsOf`: every name here means what it means at the tiltyard). Lay a hand on one who is looking on, and all who are left come at once,
+   without a bow. They are back after a rest. The third grade (game/grades.js), built for a character of level 9 or so in studded leather with a steel sword. None is the fight before him:
+     0  the shield     one hand, and a shield he does not put down: a quick blow is turned aside and answered. A held one beats the shield down. He feints at nothing and
+                       gives no ground. Under half his health he leaves off hiding and comes on, blow after blow, and is open when he has done
+     1  the greatsword both hands from the first, and no guard at all: a long reach, and whoever trades blows with him loses. He is struck when a run of his is over
+     2  the master     bareheaded and grey, and a longsword: he reads you, feints, slips out of a blow and thrusts, and at half his health takes it in both hands
+   His blows are the Duelist's own (actors/duelist.js), so each is told and timed as one already met; what differs is which of them a man uses. `sight` is short, so that the way
+   up the rubble to the roof and the chest goes by behind them: it is stepping up to the round that begins it. The first two carry a small purse and a draught and no piece of gear, because
+   they are back after every rest and a Duelist on the road is not; the third pays as one on the road does, and is the only one who leaves a clasp (`noTrophy`; Session 4207). Every number is a first guess */
+const P2 = { within: 2.4, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 0.8, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2.4 };
+export const SCHOOL = {
+  ring: [0, 1], rail: [null, [3, -12], [-5, -12]], way: [[1, -6.5]], look: [0, 15], band: 'duelcourt',
+  beat: 3, pace: 2.2, sight: 8, call: 26, meet: 4, over: 45,
+  men: [
+    { weapon: 'sword', shield: true, noTrophy: true, hp: 200, power: 19, posture: 80, scale: 1.08, lead: 1, habits: ['answers'], fights: { sight: 26, gold: [20, 30], loot: [['draught', 1]] },
+      look: { helm: 'kettle', hood: 0x4a4030, tunic: 0x3a3022, surcoat: 0x5a4628, sleeve: 0x3a3022, skin: 0xc9a07a, hair: 0x4a3420, beard: false, bulk: 1.02 }, cloak: { color: 0x24502c, trim: 0x10200f, length: 1.0 } },
+    { weapon: 'greatsword', noTrophy: true, hp: 280, power: 25, posture: 110, scale: 1.2, lead: 1, habits: ['chops'], fights: { sight: 26, gold: [20, 30], loot: [['draught', 1]], parked: P2 }, way: [[1, -6.5]],
+      look: { helm: 'nasal', hood: 0x3a2428, tunic: 0x30181c, surcoat: 0x5c1c28, sleeve: 0x30181c, skin: 0xb48c6c, hair: 0x1a1512, beard: true, bulk: 1.14, shoulders: 1.08 }, cloak: { color: 0x1c1c22, trim: 0x8a6c2e, length: 1.05 } },
+    { weapon: 'longsword', hp: 310, power: 23, posture: 90, scale: 1.12, lead: -1, habits: ['feints', 'slips', 'answers', 'chains'], fights: { sight: 26, parked: P2 }, way: [[-5, -8.8], [-1, -6]],
+      look: { helm: undefined, hood: undefined, tunic: 0x20201e, surcoat: 0x18181a, sleeve: 0x20201e, skin: 0xd2ae8c, hair: 0x8c8880, beard: true, bulk: 0.96 }, cloak: { color: 0x2c4a7a, trim: 0x0f1826, length: 1.22 } },
+  ],
+};
+/* What makes a man of the Duelist's own fight: which blow stands in for which. The mind (actors/duelist.js) lays down each run of blows in `dm.seq`; his is changed as it is laid down.
+   `one`: the first's, who keeps one hand and a true blade through both halves of his fight; `two`: the second's, who does not lie with his sword */
+const ONE = { du_feint: 'du_cut', du_feint2: 'du_cut', du_mow: 'du_cut', du_mowback: 'du_back', du_crown: 'du_chop', du_drive: 'du_thrust' }, TWO = { du_feint2: 'du_mow' };
+/* the shield brought round before him and let fall to his side, a step back, as the other two take their swords in both hands: from now on he does not hide */
+const BARE = { name: 'du_bare', keys: [[0, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0], [0.3, 0.44, 1.5, 0.1, 0.5, 0.8, 0.3, -0.5, 0.06, 0.02], [0.62, 0.44, 1.5, 0.1, 0.5, 0.8, 0.3, -0.5, 0.06, 0.02], [0.9, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0.04]], dur: 0.9, hit: [9, 9], noHit: true, lunge: [0.04, 0.4, -1.8], slip: true };
+function manner(f) {
+  const i = f.boutN, m = f.dm, own = {}; for (const mv of f.k.moves) own[mv.name] = mv;
+  const len = (f.anim.item && f.anim.item.userData.len) || 1.1; f.edge = [[0, 0.03, -0.12, 0, 0, -len + 0.04, 0.075], [0, -0.03, -0.12, 0, 0, -len + 0.04, 0.075]];   /* the light on the edge runs as far as his blade does */
+  if (i === 2) return;
+  f.moves = f.moves.filter((q) => !!q.two === !!i);   /* (what the body itself throws when it is pressed: `pickMove`) */
+  const swap = i ? TWO : ONE, turned = (run) => {
+    const n = run.length ? run[0].name : '';
+    if (!i && n === 'du_stance') return [BARE];
+    if (n === 'du_slip' || n === 'du_slip2') return i ? [own.du_mowback] : [];   /* neither gives ground: the first has his shield, the second swings through you */
+    return run.map((q) => (swap[q.name] ? own[swap[q.name]] : q));
+  };
+  let run = m.seq; Object.defineProperty(m, 'seq', { get: () => run, set: (v) => { run = turned(v); } });
+  if (i) { Object.defineProperty(m, 'phase', { get: () => 2, set() {} }); Object.defineProperty(m, 'upT', { get: () => -9, set() {} }); }   /* both hands from the first, and his sword is never up for yours */
+}
+/* (when the terms are broken nobody bows) */
+const bouts = boutsOf(SCHOOL, courtAt, (f) => { f.dm.bowed = true; f.dm.bow = null; });
+export const schoolBroken = () => bouts.broken();
+function schoolAt(f, hour, out, dl, tg) {
+  const r = bouts(f, hour, out, dl, tg); if (!f.manner) { f.manner = true; manner(f); }
+  if (f.boutN < 2 && f.anim.item) f.anim.item.userData.great = f.boutN === 1;   /* (the mind's halves would have it otherwise) */
+  return r;
+}
+const faces = (at, to) => courtYaw(to[0] - at[0], to[1] - at[1]);
+/* their rows. `y` is asked as a row is used, when the Deepwood is the land loaded: a floor's height, or one who waits would be set on the roof over him */
+const ROWS = SCHOOL.men.map(({ look, cloak, lead, habits, scale, fights, way, ...o }, i) => {
+  const on = SCHOOL.rail[i] || SCHOOL.ring, [x, z] = courtAt(...on), v = vary('duelcourt:' + i), L = { ...v.look, ...look }; for (const k in L) if (L[k] === undefined) delete L[k];
+  return { id: 'duelcourt:' + i, kind: 'duelist', x, z, get y() { return courtY() + 0.1; }, yaw: faces(on, i ? SCHOOL.ring : SCHOOL.look), sight: i ? 0 : SCHOOL.sight, grade: 3, lead: i === 2, stay: true, route: [[x, z]], slot: [0, 0], at: schoolAt, band: SCHOOL.band, scale, look: L, vary: { ...v, look: L, cloak: { ...v.cloak, ...cloak }, scale, lead, habits }, ...o };
+});
+
+/* ---- the way to a mark in the court (the Deepwood's `via`; the vale's own is world/valefour.js, whose manner this is): points one can stand on, and from each which others can be walked to in a
+   straight line, found by walking it, once. Only for the three, and only when something stands between one and his mark. Round the walls by the corners, in at the gate and the breach,
+   up the rubble and along the roof as far as where it has fallen in: past that there is no way for them, and they do what any enemy does before a wall */
+const NODES = [[0, 18.5], [0, 15], [0, 12], [-8, 11], [8, 11], [-11, 4], [-11, -4], [-9.5, -8], [11.5, 10], [11.6, 5], [12, 1], [15.2, 1], [18.5, 1], [0, 2.5], [-6.5, 0], [6.5, 0], [0, -6.5], [-5, -8.6], [-1, -8.6], [3, -8.6], [7, -8.6], [-5, -12], [-1, -12], [3, -12], [7, -12], [9.3, -5],
+  [12.2, 0], [12.2, -3.5], [12.2, -7], [12.2, -11], [9, -12], [5, -12, 1], [2, -12, 1], [12.2, -12.5], [18.5, 18.5], [-18.5, 18.5], [18.5, -18.5], [0, -18.5], [-18.5, -18.5], [18.5, 9], [18.5, -9], [-18.5, 0], [9, 18.5], [-9, 18.5]];
+const WAY = { every: 0.35, off: 1.5, r: 46 }, _w = { x: 0, z: 0 };
+let N = null;
+/* the height one's feet come to who walks straight from a to b, or null where something is in the way */
+function walk(Z, ax, y, az, bx, bz, r, short = 0) {
+  const dx = bx - ax, dz = bz - az, l = Math.hypot(dx, dz) || 1, d = l - short, n = Math.max(1, Math.ceil(d / 0.3)); if (d <= 0) return y;
+  for (let i = 1; i <= n; i++) {
+    const x = ax + dx / l * d * i / n, z = az + dz / l * d * i / n, g = Z.groundAt(x, z, y); if (Math.abs(g - y) > 0.5) return null; y = g;
+    _w.x = x; _w.z = z; if (Z.resolve(_w, r, y, 1.6)) return null;
+  }
+  return y;
+}
+function graph(Z) {
+  const y0 = courtY(), P = NODES.map(([u, v, up]) => { const [x, z] = courtAt(u, v); return [x, z, Z.groundAt(x, z, y0 + (up || (u > 8 && v < C.walk.front) ? roofY(v) + 0.3 : u > C.ramp.x[0] && v < C.ramp.foot ? rampY(v) + 0.3 : 0.6))]; }), n = P.length;
+  const D = P.map((a, i) => P.map((b, j) => { if (i === j) return 0; const l = Math.hypot(a[0] - b[0], a[1] - b[1]); if (l > 24) return 1e9; const y = walk(Z, a[0], a[2], a[1], b[0], b[1], 0.4); return y !== null && Math.abs(y - b[2]) < 0.4 ? l : 1e9; }));
+  for (let k = 0; k < n; k++) for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) if (D[i][k] + D[k][j] < D[i][j]) D[i][j] = D[i][k] + D[k][j];
+  return { P, D };
+}
+export const courtGraph = (Z) => N || (N = graph(Z));
+function courtWay(Z, a, b, e) {
+  if (!e || e.band !== SCHOOL.band || (off(a.x, a.z) > WAY.r && off(b.x, b.z) > WAY.r)) return null;
+  const o = e.wayC || (e.wayC = { t: -9, x: 0, z: 0, on: false });
+  if (G.t - o.t < WAY.every && G.t >= o.t && !(o.on && Math.hypot(a.x - o.x, a.z - o.z) < 0.35)) return o.on ? o : null;
+  o.t = G.t; o.on = false; o.run = e.ai === 'fight' && Math.hypot(a.x - b.x, a.z - b.z) > 6;
+  const by = b.y === undefined ? e.homeY : b.y, y0 = walk(Z, a.x, a.y, a.z, b.x, b.z, e.radius, 0.5); if (y0 !== null && Math.abs(y0 - by) < WAY.off) return null;
+  const { P, D } = courtGraph(Z), end = [];
+  P.forEach((q, j) => { const l = Math.hypot(b.x - q[0], b.z - q[1]); if (Math.abs(q[2] - by) > 4 || l > 24) return; const y = walk(Z, q[0], q[2], q[1], b.x, b.z, e.radius, 0.5); if (y !== null && Math.abs(y - by) < WAY.off) end.push([j, l]); });
+  if (!end.length) return null;
+  const order = P.map((q, i) => { let c = 1e9; for (const [j, l] of end) c = Math.min(c, D[i][j] + l); return [q, c + Math.hypot(a.x - q[0], a.z - q[1])]; }).filter((q) => q[1] < 1e8).sort((p, q) => p[1] - q[1]);
+  for (const [q] of order) { if (Math.hypot(a.x - q[0], a.z - q[1]) < 0.4) continue; const y = walk(Z, a.x, a.y, a.z, q[0], q[1], e.radius); if (y !== null && Math.abs(y - q[2]) < 0.6) { o.x = q[0]; o.z = q[1]; o.on = true; return o; } }
+  return null;
+}
 
 const STONE = [0x7f7a71, 0x77736a, 0x858077, 0x6f6b63, 0x8a857b], MOSS = [0x66684f, 0x5e6249], DARK = [0x5a564f, 0x524e48], ROOF = [0x6a665e, 0x625e57, 0x716d65, 0x5b5750];
 const WOOD = [0x5a4c3d, 0x524536, 0x63543f], RUST = [0x6b4a33, 0x5c3f2c, 0x775237], FLAG = [0x8c867a, 0x847e72, 0x938d80, 0x7d776c];
@@ -227,7 +324,7 @@ export function duelCourt(def) {
     if (Y === null) Y = +raw0(C.x, C.z).toFixed(2);   /* (the near land's, whoever asks first: a neighbour's backdrop asks with `far`) */
     const d = off(x, z); return d >= C.out ? h : Y + (h - Y) * smooth(C.R, C.out, d);
   };
-  def.build = function* (g, zone) { const out = yield* build0(g, zone); yield; const mine = build(g, zone); out.chests = [...mine.chests, ...(out.chests || [])]; return out; };
+  def.build = function* (g, zone) { const out = yield* build0(g, zone); yield; const mine = build(g, zone); N = null; { const was = zone.via; zone.via = (a, b, e) => (was && was(a, b, e)) || courtWay(zone, a, b, e); } out.chests = [...mine.chests, ...(out.chests || [])]; return out; };
   def.paint = function* (g, T) {
     yield* paint0(g, T); yield;
     const [x, z] = courtAt(0, 0); T.disc(x, z, C.h + 3, '#004000', 3);                 /* the yard trodden, and no grass up the walls' feet */
@@ -241,6 +338,7 @@ export function duelCourt(def) {
     def.flora.town = (x, z) => (off(x, z) < 25 ? 0 : town0 ? town0(x, z) : 1e9);
     if (great0) def.flora.great = (x, z) => (off(x, z) < 34 ? 0 : great0(x, z));
   }
+  def.foes.push(...ROWS);
   def.names = [...(def.names || []), [C.x, C.z, 28, C.name]];
   return def;
 }

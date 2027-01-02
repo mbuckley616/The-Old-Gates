@@ -83,6 +83,32 @@ export const FIELDS = [
   { x: -18, z: 300, hx: 20, hz: 24, rot: 0.05, kind: 'wheat' },
 ];
 
+/* Ashenmoor's garden walls (Session 4193; raised by world/ashenmoor-walls.js, which says what each word means; the plan:
+   docs/regions/ashenmoor-finished.md). They are here because the ground is painted by them: no bush against a wall's foot, and a trodden way through each gate.
+   A `ring` runs round and back to where it began. Who walks where decides the gates: each stands where the village's own ways cross its wall */
+export const ASHEN = {
+  walls: [
+    { id: 'c3', ring: true, h: 1.1, pts: [[-58.2, 247], [-79, 245], [-80, 204], [-53.6, 201.5], [-55.6, 215.2], [-57, 231]] }, { id: 'c3-orchard', h: 0.95, pts: [[-56.3, 222.5], [-79.5, 224]] },
+    { id: 'c4', ring: true, h: 1.1, pts: [[-45.6, 247], [-43.9, 223], [-41.3, 203.5], [-12, 205], [-12, 246]] }, { id: 'c4-orchard', h: 0.95, pts: [[-44.5, 231.5], [-12, 232]] },
+    { id: 'mira', ring: true, h: 1.0, pts: [[-38.6, 201], [-37.4, 187], [-34.9, 177.7], [-23, 174.8], [-9, 183.5], [-13, 201]] },
+    { id: 'edna', ring: true, h: 1.05, pts: [[-62.5, 147], [-62, 122], [-118, 124], [-119, 153], [-106.2, 152], [-79.8, 149.2]] }, { id: 'edna-c2', h: 0.95, pts: [[-93, 150.6], [-93, 123.1]] },
+    { id: 'fold', h: 1.15, pts: [[-89.2, 174.7], [-68.5, 172.5], [-68, 160.5], [-96.8, 162.8], [-112, 164], [-112.4, 174.7]] },   /* its south side by the oratory is the churchyard's own wall */
+    { id: 'c1', ring: true, h: 1.05, pts: [[-38, 126.3], [-31, 110], [-26.3, 97], [-36, 88], [-61.7, 94], [-61.7, 121.7]] },
+    { id: 'paddock', h: 1.1, pts: [[-11.3, 131.3], [-9.5, 132.2], [5, 133], [26, 106], [13, 90.5], [-8.5, 109.3], [-17, 113.5]] },
+    { id: 'lane', h: 0.9, pts: [[-66, 246.4], [-66, 262]] },
+  ],
+  hurdles: [[[-89, 162.6], [-89, 174.5]], [[-1.5, 103.6], [8.5, 114], [13, 122.3]], [[-11.1, 120.7], [-11.1, 110.9]], [[-45.6, 124.6], [-46, 117], [-57, 112], [-61.3, 112]]],
+  /* `w` the clear way between its stones, `way` the path trodden through it, from the road in to the door */
+  gates: [
+    { wall: 'c3', x: -55.6, z: 215.2, w: 2.2, hinge: -1, way: [[-50.5, 216.1], [-55.6, 215.2], [-58.6, 214.7]] }, { wall: 'c4', x: -43.5, z: 220.1, w: 2.2, way: [[-47.5, 219.3], [-43.5, 220.1], [-31.8, 222.4]] },
+    { wall: 'c1', x: -30.7, z: 109.2, w: 2.2, hinge: -1, way: [[-28, 111.4], [-30.7, 109.2], [-36.5, 104.7]] }, { wall: 'mira', x: -37.4, z: 187, w: 2.8, way: [[-42.5, 186.9], [-37.4, 187], [-34, 187.6]] },
+    { wall: 'edna', x: -79.8, z: 149.2, w: 2.2, way: [[-79.4, 153.5], [-79.8, 149.2], [-80.7, 145.7]] }, { wall: 'edna', x: -106.2, z: 152, w: 2.2, hinge: -1, way: [[-106.4, 155.8], [-106.2, 152], [-105.7, 145.6]] },
+    { wall: 'paddock', x: -5.5, z: 106.7, w: 2.4, field: true, way: [[-19, 106], [-10.5, 104.6], [-5.5, 106.7], [-2.5, 109.5]] },
+    { wall: 'fold', x: -103.4, z: 163.3, w: 2.4, bare: true, way: [[-103.3, 159.5], [-103.4, 163.3], [-104, 176]] }, { wall: 'fold', x: -96.8, z: 162.8, w: 2, field: true, way: [[-96.5, 159.5], [-96.8, 162.8], [-97, 165]] }, { wall: 'fold', x: -78, z: 161.3, w: 2.4, field: true, shut: true },
+    { wall: 'c3-orchard', x: -71, z: 223.45, w: 1.5, bare: true }, { wall: 'c4-orchard', x: -31, z: 231.7, w: 1.5, bare: true },
+  ],
+};
+
 let heights = null;                      // the loaded region's, as every grid below: `use` sets them, `look` for as long as something is worked out
 let R = null;                            // the region that is loaded
 let riverDF = null, riverDT = null;
@@ -420,9 +446,18 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   for (const f of FIELDS) {
     if (f.kind !== 'wheat') continue;
     const e = Math.hypot(f.hx, f.hz);   /* (in a window of its own, as a disc is: `cut`; Session 3587) */
-    cut(X(f.x) - e, Z(f.z) - e, X(f.x) + e, Z(f.z) + e, 8, () => { g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(f.rot); g.filter = 'blur(1.2px)';
-      g.fillStyle = '#0000ff'; g.fillRect(-f.hx + 2, -f.hz + 2, f.hx * 2 - 4, f.hz * 2 - 4); g.restore(); });
+    cut(X(f.x) - e, Z(f.z) - e, X(f.x) + e, Z(f.z) + e, 8, () => { g.save(); g.translate(X(f.x), Z(f.z)); g.rotate(-f.rot); g.filter = 'blur(1.2px)';   /* (the canvas turns the other way from the walls, its y being z; Session 4198) */
+      g.fillStyle = '#0000ff'; g.beginPath(); g.rect(-f.hx + 1, -f.hz + 1, f.hx * 2 - 2, f.hz * 2 - 2); g.rect(-f.hx * 0.08 - 1.9, -f.hz + 1, 3.8, 6); g.fill('evenodd'); g.restore(); });   /* (none is sown in the gateway: the second square is left out of the first) */
   }
+  /* along every field's wall a strip too faint to see, in which no tree, bush or strewn rock stands (render/flora.js asks for less than 0.03), and at the gap in its
+     north wall (0.42 to 0.5 of the way along; world/build.js, `farm`) the ground worn by carts, a little way out and in (Session 4198) */
+  for (const f of FIELDS) {
+    const c = Math.cos(f.rot), s = Math.sin(f.rot), P = (lx, lz) => ({ x: f.x + lx * c + lz * s, z: f.z - lx * s + lz * c }), gx = -f.hx * 0.08;
+    stroke([P(-f.hx, -f.hz), P(f.hx, -f.hz), P(f.hx, f.hz), P(-f.hx, f.hz), P(-f.hx, -f.hz)], 8, '#0c0000', 0);
+    stroke([P(gx, -f.hz - 4), P(gx, -f.hz + 5.5)], 3, '#700000', 1.4); stroke([P(gx, -f.hz - 2), P(gx, -f.hz + 4.5)], 1.8, '#700000', 0.9);
+  }
+  /* Ashenmoor's garden walls (Session 4193): the same faint strip along each, and the way trodden through each gate, under the roads they come to */
+  { const L = (pts) => pts.map(([x, z]) => ({ x, z })); for (const w of ASHEN.walls) stroke(L(w.ring ? [...w.pts, w.pts[0]] : w.pts), 5, '#0c0000', 0); for (const q of ASHEN.gates) if (q.way) { stroke(L(q.way), 2.4, '#600000', 0.9); stroke(L(q.way), 1.5, '#a00000', 0.6); } }
   // roads (red): a soft shoulder and a worn core
   for (const k in ROADS) { stroke(ROADS[k], k === 'main' ? 6.5 : 5, '#700000', 2.2); stroke(ROADS[k], k === 'main' ? 3.4 : 2.6, '#900000', 0.8); }
   // the west road's last of the vale, from where it ended to the edge, onto the Deepwood road's beginning (Session 3333)
@@ -506,7 +541,7 @@ export function maskAt(x, z, ch) {
 
 // Where woods grow, 0..1. Trees are scattered from it, and the ground under them is shaded by it.
 export function forestAt(x, z) { return R.forest(x, z); }
-const TURN = FIELDS.flatMap((fd) => [Math.cos(-fd.rot), Math.sin(-fd.rot)]);
+const TURN = FIELDS.flatMap((fd) => [Math.cos(fd.rot), Math.sin(fd.rot)]);
 /* (`h`, the ground's height there, is handed in by a neighbour that asks while its own land is the one loaded) */
 function valeForest(x, z, h = heightAt(x, z)) {
   if (h < 0.9 || h > 235) return 0;

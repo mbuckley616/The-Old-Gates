@@ -72,6 +72,7 @@ import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 39
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { mapJumps } from './mapjumps.js';   /* the towns' maps (Session 3975) */
 import { waterJumps } from '../world/seawaters-jumps.js';   /* the five waters of the wide sea (Session 4173) */
+import { whaleJumps } from '../world/seawhales.js';   /* the whales' road (Session 4187) */
 import { squallJumps } from '../world/seasquall.js';   /* weather at sea that one can see coming (Session 4188) */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
@@ -1092,6 +1093,9 @@ export const JUMPS = {
     at: inside('edna', -0.8, -1.6, 3.4, -0.4), setup() { arrived(); } },
   'farm-room': { name: 'Inside Tom’s farmhouse', what: 'The farm kitchen at supper: the long table laid, the box bed in the corner behind its curtain, the dresser of plates, the churn by the fire and the tools by the door. Walk out of the door and back to see it swing.', hour: 19,
     at: [99.95, 243.45, -2.46], setup() { arrived(); } },
+  /* the walled fields from above (Session 4198; world/land.js, `FIELDS`): on the hill by the woodcutters' clearing, Tom's wheat below and the river field past his barn */
+  'farm-walls': { name: 'The farms from the hill', what: 'The hill south of Tom’s farm on a clear morning, over two walled wheat fields: the large one just below, and one behind the red barn by the river. The wheat now fills each field up to its wall and stops there. Walk down to the near one: its gate is in the far wall, standing open, with the ground worn bare in it.', hour: 10,
+    at: facing(96, 384, 92, 290), setup() { arrived(); } },
   'home-room': { name: 'Inside a village home', what: 'A family’s cottage at the top of the village: the parents’ bed and the children’s bunks either side of the window, a table for four, a spinning wheel, a cradle, a toy horse on the rug. Walk out of the door and back to see it swing.', hour: 8.5,
     at: [-27.7, 223.52, -2.44], setup() { arrived(); } },
   'forge-room': { name: 'Inside Bram’s forge', what: 'The smith’s room behind the forge: his arms on the rack and shields over it, the bench and its tools, an anvil, armour on stands, his cot by the hearth. Walk out of the door and back to see it swing.', hour: 11,
@@ -1127,6 +1131,8 @@ export const JUMPS = {
     at: facing(112.5, 253.6, 103, 261), setup() { arrived(); } },
   townsfolk: { name: 'The village at work', what: 'Mid-morning in the square: a woman washing at the well, a carrier by Barnaby’s stall, and the old man coming up from the oratory to stand in the square. Out on the farm road, field hands hoe the walled wheat south of the farm. Nobody has lines yet; walk close and they look up.', hour: 9.6,
     at: facing(-42.5, 157, -35, 163), setup() { arrived(); } },
+  'village-finished': { name: 'Ashenmoor’s garden walls', what: 'The road into Ashenmoor from the crypt at eleven in the morning, between stone walls. Each house has a walled garden with its gate standing open and a path to the door; the fold is by the inn and the paddock behind the forge. Walls can be jumped and stood on.', hour: 11,
+    at: facing(-51, 249, -47.6, 206), setup() { arrived(); } },
   'inn-evening': { name: 'The inn of an evening', what: 'The Hammer and Sheaf at half past eight: the field hands, the carrier and the washerwoman in from their day, at the bar, by the fire and at the tables. Stay and they go home to bed one by one, the last before eleven.', hour: 20.5,
     at: [-60.56, 176.92, 2.41], setup() { arrived(); } },
   'village-dusk': { name: 'Ashenmoor as work ends', what: 'The square a little after seven in the evening: Barnaby’s stall is covered, Bram’s forge fire is out and Mira’s shop is boarded, and the three of them are walking over to the inn as the last light goes. Follow them in, and talk to them there: they talk, and they do not sell.', hour: 19.1,
@@ -1353,8 +1359,12 @@ export const JUMPS = {
     say: 'Walk to the light in the fields, or walk on.',
     at: kilnLook(KILN.from), setup() { blooded(); carry('round_shield'); give('hunting_bow', 1, true); give('arrow', 40, true); } },
   /* the sword court (Session 4056; world/duelcourt.js), in the far north wood: at its gate, on the walk's roof before the gap, and in the tower's loft by the chest */
-  duelcourt: { name: 'The sword court', what: 'A new place in the close old wood at the far north of the Deepwood: a walled court of grey stone that was a school of the sword once. In its middle a round of flags with a circle cut into it, a ring and the lines across it, worn pale; along the north wall a walk under a roof of stone slabs on columns, for those who wait their turn; rusted blades in racks along the west wall, a hacked post, benches inside the gate. Nobody holds it yet. The way up: in the north-east corner the walk’s roof has come down into a slope of rubble. Walk up it onto the roof, go west along it, take the fallen stretch at a run, and go in at the door high in the corner tower to the chest in its loft. Jump short and you drop into the walk, unhurt.', hour: 10.5, zone: 'deepwood',
-    at: facing(...courtAt(...COURT.from), ...courtAt(0, 0)), setup() { blooded(); } },
+  duelcourt: { name: 'The sword court', what: 'A new place in the close old wood at the far north of the Deepwood: a walled court of grey stone that was a school of the sword once. In its middle a round of flags with a circle cut into it, a ring and the lines across it, worn pale; along the north wall a walk under a roof of stone slabs on columns, for those who wait their turn; rusted blades in racks along the west wall, a hacked post, benches inside the gate. Three Duelists hold it: one stands in the round and two wait on the walk. Step up to the round and he alone fights you; beat him and the next comes out. Strike one who is waiting, and all who are left come at once. The way up, which none of them minds: in the north-east corner the walk’s roof has come down into a slope of rubble. Walk up it onto the roof, go west along it, take the fallen stretch at a run, and go in at the door high in the corner tower to the chest in its loft. Jump short and you drop into the walk, unhurt.', hour: 10.5, zone: 'deepwood',
+    at: facing(...courtAt(...COURT.from), ...courtAt(0, 0)), setup() { cityward(); } },
+  /* and the last of its three bouts (Session 4156), the first two men already beaten */
+  'duelcourt-third': { name: 'The sword court, the third Duelist', what: 'The round of the sword court with two of its three Duelists already beaten. The third and best of them, grey and bareheaded, stands in the round before you. Walk up: a bow, and then the fight. He feints, steps back out of a blow to thrust, and at half his health takes his sword in both hands.', hour: 10.5, zone: 'deepwood',
+    say: 'Two of the three are beaten. Walk up to the last, and let him bow first.',
+    at: facing(...courtAt(0, 13.2), ...courtAt(0, 0)), setup() { cityward(); for (let i = 0; i < 2; i++) S.w.dead['duelcourt:' + i] = true; } },
   'duelcourt-roof': { name: 'The sword court, on the walk’s roof', what: 'On the stone roof of the walk along the sword court’s north wall, four metres up, looking west. Ahead the roof and the wall behind it have fallen in over three metres: a running jump clears it, a walking one drops you into the walk. Past it, the door high in the corner tower, and the chest in its loft.', hour: 10.5, zone: 'deepwood',
     at: facing(...courtAt(5.5, -12), ...courtAt(-6, -12)), get y() { return courtY() + roofY(-12); } /* on the roof: asked as the jump-in opens, when the Deepwood is the land loaded */, setup() { blooded(); } },
   'duelcourt-top': { name: 'The sword court, in the tower’s loft', what: 'In the loft of the sword court’s corner tower, the chest before you against its west wall; behind you the door out onto the walk’s roof, and the court below.', hour: 10.5, zone: 'deepwood',
@@ -1396,6 +1406,7 @@ export const JUMPS = {
   ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...waterJumps({ seasoned }),   /* the five waters (Session 4173): written in world/seawaters-jumps.js */
+  ...whaleJumps({ seasoned }),   /* the whales' road (Session 4187): written in world/seawhales.js */
   ...squallJumps({ seasoned }),   /* a squall (Session 4188): written in world/seasquall.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */

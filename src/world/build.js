@@ -41,6 +41,7 @@ import { buildTiltyard } from './tiltyard.js';   /* the old tiltyard in the west
 import { buildCliffStair } from './cliffstair.js';   /* the cliff stair in the north-east wood (Session 3883), on a line of its own */
 import { buildKeepworks } from './keepworks.js';   /* the unfinished keep on the far west heights (Session 3889), on a line of its own */
 import { buildDovecote } from './dovecote.js';   /* the old dovecote under the west rock face (Session 4109), on a line of its own */
+import { buildAshenWalls } from './ashenmoor-walls.js';   /* the village's garden walls and gates (Session 4193), on a line of its own */
 import { buildWayshrines, raiseShrine } from './wayshrines.js';   /* the vale's wayshrines (Session 3487), on a line of its own */
 import { under } from './under.js';   /* what is heard in the wolves' den (Session 3404, second follow-up), on a line of its own */
 import { buildStack } from './updraft.js';
@@ -78,11 +79,11 @@ function fence(M, ax, az, bx, bz) {
   for (let i = 0; i <= n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n, y = H(x, z); M.at(x, y, z, yaw).ink(C.woodD, SURF.wood).box(0, 0.5, 0, 0.055, 0.6, 0.055); if (i < n) { const x2 = ax + (bx - ax) * (i + 1) / n, z2 = az + (bz - az) * (i + 1) / n, y2 = H(x2, z2), l = L / n / 2, dy = (y2 - y) / 2; M.at((x + x2) / 2, y + dy, (z + z2) / 2, yaw).ink(C.wood, SURF.wood).box(0, 0.82, 0, l, 0.04, 0.03).box(0, 0.45, 0, l, 0.04, 0.03); } }
   Z.wall(ax, az, bx, bz, 0.2, H((ax + bx) / 2, (az + bz) / 2) - 2, H((ax + bx) / 2, (az + bz) / 2) + 0.95);
 }
-function stoneWall(M, ax, az, bx, bz, R, hgt = 0.95) {
+function stoneWall(M, ax, az, bx, bz, R, hgt = 0.95, gap = null) {   /* `gap`: from and to, as shares of its length: a piece whose middle lies between them is left out */
   const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.round(L / 3)), yaw = Math.atan2(-(bz - az), bx - ax);
   for (let i = 0; i < n; i++) {
-    const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = H(x, z), hh = hgt * R.range(0.85, 1.1);
-    M.at(x, y, z, yaw).ink(R.chance(0.5) ? C.stone : 0x7d7a70, SURF.stone, 0.12).box(0, hh / 2 - 0.3, 0, L / n / 2 + 0.03, hh / 2 + 0.3, 0.27);
+    const t = (i + 0.5) / n, x = ax + (bx - ax) * t, z = az + (bz - az) * t, y = H(x, z), hh = hgt * R.range(0.85, 1.1), stone = R.chance(0.5); if (gap && t > gap[0] && t < gap[1]) continue;
+    M.at(x, y, z, yaw).ink(stone ? C.stone : 0x7d7a70, SURF.stone, 0.12).box(0, hh / 2 - 0.3, 0, L / n / 2 + 0.03, hh / 2 + 0.3, 0.27);
     Z.box(x, z, L / n / 2, 0.3, yaw, y - 2, y + hh);
   }
 }
@@ -1325,6 +1326,21 @@ function oratory(scene) {
   scene.add(M.mesh('oratory'));
 }
 
+/* a field's gate standing open (Session 4198): a post at each side of the gap from `a` to `b`, and on each a leaf of five bars folded back along the wall's inner face.
+   `inx, inz` is the way into the field. Nothing of it reaches into the gap but the posts */
+function fieldGate(M, a, b, inx, inz) {
+  const L = Math.hypot(b[0] - a[0], b[1] - a[1]), ux = (b[0] - a[0]) / L, uz = (b[1] - a[1]) / L, yaw = Math.atan2(-uz, ux), leaf = Math.min(L / 2, 2.6);
+  for (const [p, d] of [[a, -1], [b, 1]]) {
+    const px = p[0] + inx * 0.12, pz = p[1] + inz * 0.12, y = H(px, pz); M.at(px, y, pz, yaw).ink(C.woodD, SURF.wood, 0.1).box(0, 0.45, 0, 0.13, 0.95, 0.13).box(0, 1.43, 0, 0.16, 0.04, 0.16); Z.box(px, pz, 0.14, 0.14, yaw, y - 1, y + 1.47);
+    const at = (k) => [p[0] + ux * d * k + inx * 0.5, p[1] + uz * d * k + inz * 0.5], q0 = at(0.15), q1 = at(0.15 + leaf), y0 = H(q0[0], q0[1]), y1 = H(q1[0], q1[1]), up = 0.12;   /* it hangs from its post and its bars lie along the ground's fall */
+    M.at(0, 0, 0).ink(C.wood, SURF.wood, 0.12); const bar = (A, ya, B, yb, h) => M.quad([A[0], ya + h, A[1]], [B[0], yb + h, B[1]], [B[0], yb - h, B[1]], [A[0], ya - h, A[1]]).quad([A[0], ya + h, A[1]], [A[0] + inx * 0.05, ya + h, A[1] + inz * 0.05], [B[0] + inx * 0.05, yb + h, B[1] + inz * 0.05], [B[0], yb + h, B[1]]).quad([B[0] + inx * 0.05, yb + h, B[1] + inz * 0.05], [A[0] + inx * 0.05, ya + h, A[1] + inz * 0.05], [A[0] + inx * 0.05, ya - h, A[1] + inz * 0.05], [B[0] + inx * 0.05, yb - h, B[1] + inz * 0.05]);
+    for (let i = 0; i < 5; i++) bar(q0, y0 + up + 0.1 + i * 0.24, q1, y1 + up + 0.1 + i * 0.24, 0.045);
+    bar(q0, y0 + up + 0.1, q1, y1 + up + 1.06, 0.04);
+    for (const q of [q0, q1]) { const yy = H(q[0], q[1]); M.at(q[0], yy, q[1], yaw).ink(C.woodD, SURF.wood, 0.1).box(0, up + 0.58, 0, 0.05, 0.6, 0.05); }
+    Z.box((q0[0] + q1[0]) / 2, (q0[1] + q1[1]) / 2, leaf / 2, 0.08, yaw, Math.min(y0, y1) - 1, Math.max(y0, y1) + 1.25);
+  }
+}
+
 function farm(scene) {
   const M = new Mesher(31), R = rng('farm');
   for (const h of HOUSES) if (h.kind === 'barn' || h.id === 'farm') house(M, h, R);
@@ -1334,7 +1350,9 @@ function farm(scene) {
     const k = [P(-f.hx, -f.hz), P(f.hx, -f.hz), P(f.hx, f.hz), P(-f.hx, f.hz)];
     for (let i = 0; i < 4; i++) {
       const a = k[i], b = k[(i + 1) % 4];
-      if (i === 0) { const m1 = [a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42], m2 = [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5]; stoneWall(M, a[0], a[1], m1[0], m1[1], R); stoneWall(M, m2[0], m2[1], b[0], b[1], R); }
+      if (i === 0) { const m1 = [a[0] + (b[0] - a[0]) * 0.42, a[1] + (b[1] - a[1]) * 0.42], m2 = [a[0] + (b[0] - a[0]) * 0.5, a[1] + (b[1] - a[1]) * 0.5]; stoneWall(M, a[0], a[1], m1[0], m1[1], R); stoneWall(M, m2[0], m2[1], b[0], b[1], R); fieldGate(M, m1, m2, s, c); }
+      /* the windmill's cart track comes into the pasture through its south wall: two lengths of it left out (Session 4198; the track: `millPaint`, world/mill.js) */
+      else if (i === 2 && f.kind === 'pasture') { const n = Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 3), at = (k) => [a[0] + (b[0] - a[0]) * k / n, a[1] + (b[1] - a[1]) * k / n]; stoneWall(M, a[0], a[1], b[0], b[1], R, 0.95, [10 / n, 12 / n]); fieldGate(M, at(10), at(12), -s, -c); }
       else stoneWall(M, a[0], a[1], b[0], b[1], R);
     }
     if (f.kind === 'wheat') for (let i = 0; i < 3; i++) { const q = P(R.range(-f.hx * 0.7, f.hx * 0.7), R.range(-f.hz * 0.7, f.hz * 0.7)); hay(M, q[0], q[1], R.range(0, 3)); }
@@ -2125,6 +2143,7 @@ export function* valeSteps(scene, unseen) {
   yield; out.dovecote = buildDovecote(g); out.chests.push(out.dovecote.chest);   /* the old dovecote under the west rock face (world/dovecote.js; Session 4109): its chest on the keeper's floor at the top of the potence, after the cliff stair's, for the order of the chests before it */
   yield; dressStage(g, out);   /* the marks of the theatre's audience and its lamp, and the tower archer's bed and arrows (world/towerstage.js; Session 3666) */
   yield; out.spots.push(...buildWayshrines(g, Z, 'vale').spots);   /* seven wayshrines to find, rest at and travel between (world/wayshrines.js; Session 3487) */
+  yield; out.walls = yield* buildAshenWalls(g, Z);   /* the walls, gates, fold and paddock of Ashenmoor (world/ashenmoor-walls.js; Session 4193) */
   yield; yield* topSteps(g, Z, TOPS);   /* and whatever of it is drawn and held nobody holds (world/tops.js; Session 4085): last of all */
   return out;
 }
