@@ -333,9 +333,9 @@ export function wireQuests() {
     if (a.id === 'warden') { setFlag('warden_dead'); if (q('strange_markings') === 10) setStage('strange_markings', 20); }
   });
   const oldPelt = (d) => d.k.startsWith('foe:alpha:') && d.id === 'wolf_pelt';
-  G.on('spill', (key, o) => { if (key.startsWith('foe:alpha:') && (o.loot || []).some((l) => l[0] === 'wolf_pelt')) setFlag('old_pelt', S.w.day + 1); });
+  G.on('spill', (key, o) => { const n = key.startsWith('foe:alpha:') ? (o.loot || []).filter((l) => l[0] === 'wolf_pelt').length : 0; if (n) { setFlag('old_pelt', S.w.day + 1); setFlag('old_pelts', n); } });
   G.on('inv', () => {
-    const fell = flag('old_pelt'); if (fell && !S.c.met.old_skin && S.w.day - (fell - 1) < 3 && count('wolf_pelt') && !(S.w.drops || []).some(oldPelt)) S.c.met.old_skin = true;
+    const fell = flag('old_pelt'); if (fell && !S.c.met.old_skin && S.w.day - (fell - 1) < 3 && count('wolf_pelt') && (S.w.drops || []).filter(oldPelt).length < flag('old_pelts')) S.c.met.old_skin = true;
     if (q('moonwort') === 10 && count('moonwort') >= 6) setStage('moonwort', 20);
     if (q('strongbox') <= 10 && count('strongbox')) { if (!q('strongbox')) setStage('strongbox', 10); setStage('strongbox', 20); }
   });
