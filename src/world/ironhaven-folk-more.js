@@ -12,6 +12,7 @@
 import { rng } from '../core/util.js';
 import { G } from '../game/ctx.js';
 import { LOOKS, MORE } from './ironhaven-folk-body.js';
+import { bare, onKnees } from '../actors/emptyhand.js';
 import { POSE, CARRY, BUSY, PROPS } from './ironhaven-folk-crowd.js';
 
 /* ---------------- what they wear ----------------
@@ -59,8 +60,8 @@ const once = (t, per, a, b, d, e) => { const u = (t / per) % 1, s = (x, y) => { 
 Object.assign(POSE, {
   /* bread, held at the chest and taken to the mouth now and then */
   eat(P, t, c) { const k = once(t + c.i * 1.7, 6.4, 0.3, 0.42, 0.55, 0.7); P.rw = P.lw = 1; P.rh.set(0.12 - 0.06 * k, 1.2 + 0.31 * k, -0.27 + 0.06 * k); P.lh.set(-0.13, 1.13, -0.27); P.rd.set(-0.6, 0.7, -0.2); P.lean = 0.08; P.head = -0.14 + 0.1 * k + Math.sin(t * 0.3 + c.i) * 0.03; },
-  rest(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.14, 1.165, -0.3); P.lh.set(-0.14, 1.165, -0.29); P.rd.set(-1, 0, -0.1); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.06; },
-  romp(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); P.crouch = 0.12 * (1 - k); },
+  rest(P, t, c) { onKnees(P); P.head = -0.03 + Math.sin(t * 0.31 + c.i) * 0.06; },
+  romp(P, t, c) { const k = Math.abs(Math.sin(t * 4 + c.i)); P.rw = P.lw = 1; P.rh.set(0.3, 1.25 + 0.4 * k, -0.12); P.lh.set(-0.3, 1.25 + 0.4 * k, -0.12); P.rd.set(0, 1, 0); bare(P, [-0.3, 0, -1], [0.3, 0, -1], 0.18); P.crouch = 0.12 * (1 - k); },
   /* the pole put up to the lamp */
   light(P, t) { P.rw = P.lw = 1; const k = Math.sin(t * 1.1) * 0.03; P.rh.set(0.1, 1.5 + k, -0.34); P.lh.set(-0.02, 1.12 + k, -0.26); P.rd.set(0, 1, -0.3); P.head = 0.3; P.lean = -0.04; },
   /* wares held out, one hand over them */

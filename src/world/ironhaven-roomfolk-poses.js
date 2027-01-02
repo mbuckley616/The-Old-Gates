@@ -8,7 +8,7 @@ import { HotIron, atFire, bringing } from '../actors/hotiron.js'; import { ANVIL
 import { lambert, RIM } from '../render/shared.js';
 import { G } from '../game/ctx.js';
 import { clamp, sat, smooth } from '../core/util.js';
-import { folded } from '../actors/anim.js';
+import { folded } from '../actors/anim.js'; import { bare, joined, onKnees } from '../actors/emptyhand.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 const PINE = 0x7a5a36, DARK = 0x4a3422, CLAY = 0x7d5a40, IRON = 0x4a4d52, PAPER = 0xcfc3a2;
@@ -28,6 +28,8 @@ export const REST = {
 const R = (P, c, x, y, z, w = 1) => { P.rw = w; P.rh.set(x, y + c.dy, z); }, L = (P, c, x, y, z, w = 1) => { P.lw = w; P.lh.set(x, y + c.dy, z); };
 /* and on a table, from its top */
 const Rt = (P, c, x, y, z) => { P.rw = 1; P.rh.set(x, c.T + y, z); }, Lt = (P, c, x, y, z) => { P.lw = 1; P.lh.set(x, c.T + y, z); };
+/* an empty hand laid on it, palm down */
+const DOWN = [0, -1, 0], flat = (P, c, x, z) => { Lt(P, c, x, 0.03, z); bare(P, null, DOWN, 0.28); };
 const mouth = (P, c, k, x, y, z) => { P.rh.x += (0.075 - P.rh.x) * k; P.rh.y += (1.535 + c.dy + y - P.rh.y) * k; P.rh.z += (-0.235 + z - P.rh.z) * k; };
 /* 0, then 1 and back, once in `per` seconds, `up` of it on the way, held to `hold` */
 const once = (t, per, a, b, d, e) => { const u = (t / per) % 1; return smooth(a, b, u) * (1 - smooth(d, e, u)); };
@@ -36,30 +38,30 @@ const once = (t, per, a, b, d, e) => { const u = (t / per) % 1; return smooth(a,
 export const TALKS = new Set(['talk', 'chat']);
 export const POSES = {
   /* ---- at a table ---- */
-  eat(P, t, c) { const k = once(t + c.ph, 4.6, 0.3, 0.45, 0.58, 0.76); Rt(P, c, 0.12, 0.09, -0.37); mouth(P, c, k, 0, -0.02, 0); P.rd.set(-1, 0.2, -0.1); Lt(P, c, -0.19, 0.055, -0.34); P.lean = 0.13 + 0.06 * (1 - k); P.head = -0.24 + 0.14 * k; c.spoon = 1; },
-  drink(P, t, c) { const k = once(t + c.ph, 13, 0.12, 0.2, 0.3, 0.4); Rt(P, c, 0.19, 0.075, -0.36); mouth(P, c, k, 0, 0, 0.02); P.rd.set(-0.12, 1, -0.1); Lt(P, c, -0.18, 0.05, -0.3); P.lean = 0.1 - 0.08 * k; P.head = -0.06 + 0.2 * k; c.tip = k; c.mug = 1; },
+  eat(P, t, c) { const k = once(t + c.ph, 4.6, 0.3, 0.45, 0.58, 0.76); Rt(P, c, 0.12, 0.09, -0.37); mouth(P, c, k, 0, -0.02, 0); P.rd.set(-1, 0.2, -0.1); flat(P, c, -0.19, -0.34); P.lean = 0.13 + 0.06 * (1 - k); P.head = -0.24 + 0.14 * k; c.spoon = 1; },
+  drink(P, t, c) { const k = once(t + c.ph, 13, 0.12, 0.2, 0.3, 0.4); Rt(P, c, 0.19, 0.075, -0.36); mouth(P, c, k, 0, 0, 0.02); P.rd.set(-0.12, 1, -0.1); flat(P, c, -0.18, -0.3); P.lean = 0.1 - 0.08 * k; P.head = -0.06 + 0.2 * k; c.tip = k; c.mug = 1; },
   talk(P, t, c) {
     const on = Math.sin(G.t * 0.37 + (c.pair || 0)) * (c.turn || 1) > -0.2; POSES.drink(P, on ? 11 - c.ph : t, c); if (!on) return;
-    const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; L(P, c, -0.26 + k2 * 0.08, 1.12 + k * 0.12, -0.32 - k * 0.05); P.twist = Math.sin(t * 0.7) * 0.05; P.head = Math.sin(t * 2.9) * 0.05;
+    const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; L(P, c, -0.26 + k2 * 0.08, 1.12 + k * 0.12, -0.32 - k * 0.05); bare(P, null, [0.72, 0.5, -0.4], 0.28); P.twist = Math.sin(t * 0.7) * 0.05; P.head = Math.sin(t * 2.9) * 0.05;
   },
-  read(P, t, c) { const k = once(t + c.ph * 2, 12, 0.02, 0.05, 0.06, 0.1); Rt(P, c, 0.18 - 0.2 * k, 0.05 + 0.07 * k, -0.35); Lt(P, c, -0.18, 0.05, -0.34); P.rd.set(-1, 0, -0.1); P.lean = 0.2; P.head = -0.46 + Math.sin(t * 0.23 + c.ph) * 0.05; },
-  write(P, t, c) { const u = (t / 7 + c.ph) % 1, dip = smooth(0.82, 0.87, u) * (1 - smooth(0.93, 0.99, u)); Rt(P, c, 0.06 + 0.12 * Math.min(1, u / 0.8) + 0.1 * dip, 0.075 + Math.sin(t * 17) * 0.004 * (1 - dip) + 0.05 * dip, -0.36 - 0.08 * dip); P.rd.set(-1, 0.35, 0); Lt(P, c, -0.17, 0.05, -0.32); P.lean = 0.2; P.head = -0.46; c.quill = 1; },
+  read(P, t, c) { const k = once(t + c.ph * 2, 12, 0.02, 0.05, 0.06, 0.1); Rt(P, c, 0.18 - 0.2 * k, 0.03 + 0.07 * k, -0.35); flat(P, c, -0.18, -0.34); P.rd.set(-1, 0, -0.1); bare(P, DOWN, null, 0.28); P.lean = 0.2; P.head = -0.46 + Math.sin(t * 0.23 + c.ph) * 0.05; },
+  write(P, t, c) { const u = (t / 7 + c.ph) % 1, dip = smooth(0.82, 0.87, u) * (1 - smooth(0.93, 0.99, u)); Rt(P, c, 0.06 + 0.12 * Math.min(1, u / 0.8) + 0.1 * dip, 0.075 + Math.sin(t * 17) * 0.004 * (1 - dip) + 0.05 * dip, -0.36 - 0.08 * dip); P.rd.set(-1, 0.35, 0); flat(P, c, -0.17, -0.32); P.lean = 0.2; P.head = -0.46; c.quill = 1; },
   copy(P, t, c) { POSES.write(P, t, c); },
   game(P, t, c) { const k = once(t + c.ph * 3, 17, 0.1, 0.15, 0.2, 0.27); L(P, c, -0.04, 1.44, -0.2); Rt(P, c, 0.17, 0.05 + 0.08 * k, -0.28 - 0.2 * k); P.rd.set(-1, 0, -0.1); P.lean = 0.24; P.head = -0.32; },
-  dice(P, t, c) { const u = (t / 6 + c.ph * 0.2) % 1, sh = u < 0.3 ? 1 : 0, go = smooth(0.3, 0.36, u) * (1 - smooth(0.5, 0.65, u)); Rt(P, c, 0.16 - 0.08 * go, 0.2 * (1 - go) * (u < 0.4 ? 1 : 0.35) + 0.06 + sh * Math.sin(t * 22) * 0.025, -0.3 - 0.18 * go); P.rd.set(-1, 0, -0.1); Lt(P, c, -0.2, 0.05, -0.3); P.lean = 0.18; P.head = -0.25; },
-  lap(P, t, c) { R(P, c, 0.15, 1.165, -0.3); L(P, c, -0.15, 1.165, -0.29); P.rd.set(-1, 0, -0.1); P.head = -0.05 + Math.sin(t * 0.31 + c.ph) * 0.05; },
-  doze(P, t, c) { R(P, c, 0.07, 1.16, -0.22); L(P, c, -0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); P.head = -0.5 + Math.sin(t * 0.9) * 0.025; P.lean = 0.02; P.bend = 0.05; },
-  pray(P, t, c) { R(P, c, 0.035, 1.3, -0.26); L(P, c, -0.035, 1.3, -0.26); P.rd.set(0, 1, -0.25); P.lean = 0.12; P.head = -0.42; },
-  warm(P, t, c) { const k = once(t + c.ph, 9, 0.5, 0.56, 0.74, 0.8), r = Math.sin(t * 9) * 0.03 * k; R(P, c, 0.15 - 0.1 * k, 1.2 + 0.02 * k + r, -0.44 + 0.08 * k); L(P, c, -0.15 + 0.1 * k, 1.2 + 0.02 * k - r, -0.44 + 0.08 * k); P.rd.set(-1, 0, 0); P.lean = 0.14; P.head = -0.1; },
+  dice(P, t, c) { const u = (t / 6 + c.ph * 0.2) % 1, sh = u < 0.3 ? 1 : 0, go = smooth(0.3, 0.36, u) * (1 - smooth(0.5, 0.65, u)); Rt(P, c, 0.16 - 0.08 * go, 0.2 * (1 - go) * (u < 0.4 ? 1 : 0.35) + 0.06 + sh * Math.sin(t * 22) * 0.025, -0.3 - 0.18 * go); P.rd.set(-1, 0, -0.1); flat(P, c, -0.2, -0.3); P.lean = 0.18; P.head = -0.25; },
+  lap(P, t, c) { onKnees(P); P.head = -0.05 + Math.sin(t * 0.31 + c.ph) * 0.05; },
+  doze(P, t, c) { R(P, c, 0.07, 1.16, -0.22); L(P, c, -0.08, 1.16, -0.21); P.rd.set(-1, 0.1, -0.1); bare(P, DOWN, DOWN); joined(P, 3); P.head = -0.5 + Math.sin(t * 0.9) * 0.025; P.lean = 0.02; P.bend = 0.05; },
+  pray(P, t, c) { R(P, c, 0.001, 1.3, -0.26); L(P, c, -0.001, 1.3, -0.26); P.rd.set(0, 1, -0.25); bare(P, [-1, 0, 0], [1, 0, 0], 0.03); P.lean = 0.12; P.head = -0.42; },
+  warm(P, t, c) { const k = once(t + c.ph, 9, 0.5, 0.56, 0.74, 0.8), r = Math.sin(t * 9) * 0.03 * k; R(P, c, 0.15 - 0.1 * k, 1.2 + 0.02 * k + r, -0.44 + 0.08 * k); L(P, c, -0.15 + 0.1 * k, 1.2 + 0.02 * k - r, -0.44 + 0.08 * k); P.rd.set(-1, 0, 0); bare(P, [-k, 0.3 * k - 0.3, k - 1], [k, 0.3 * k - 0.3, k - 1], 0.12); P.lean = 0.14; P.head = -0.1; },
   spin(P, t, c) { const u = (t * 0.22) % 1, k = u < 0.75 ? u / 0.75 : 1 - (u - 0.75) / 0.25; L(P, c, -0.2 - 0.18 * k, 1.22 + 0.12 * k, -0.34 + 0.16 * k); R(P, c, 0.17 + 0.05 * Math.sin(t * 5), 1.22 + 0.05 * Math.cos(t * 5), -0.42); P.rd.set(0, 0, -1); P.head = -0.2; },
   harp(P, t, c) { const a = Math.sin(t * 3.1), b = Math.sin(t * 2.3 + 1); R(P, c, 0.1, 1.42 + 0.06 * a, -0.44 - 0.04 * b); L(P, c, -0.1, 1.4 + 0.08 * b, -0.5 + 0.04 * a); P.rd.set(-1, 0.3, 0); P.lean = 0.14; P.head = -0.12; },
   mend(P, t, c) { const k = Math.sin(t * 1.6) * 0.5 + 0.5; R(P, c, 0.06 + 0.14 * k, 1.24 + 0.1 * k, -0.3); L(P, c, -0.08, 1.22, -0.3); P.rd.set(-1, 0.3, 0); P.lean = 0.14; P.head = -0.4; c.work = 1; },
   /* ---- on the feet ---- */
-  stand(P, t, c) { P.head = Math.sin(t * 0.3 + c.ph) * 0.04; if (c.i % 2) { folded(P); } else { R(P, c, 0.06, 1.0, -0.2); L(P, c, -0.05, 1.02, -0.215); P.rd.set(-0.8, -0.3, -0.5); } },
-  back(P) { P.rw = P.lw = 1; P.rh.set(0.07, 0.98, 0.2); P.lh.set(-0.07, 0.96, 0.21); P.rd.set(-0.8, -0.4, 0.3); },
-  chat(P, t, c) { const on = Math.sin(G.t * 0.37 + (c.pair || 0)) * (c.turn || 1) > -0.2; if (!on) { POSES.stand(P, t, c); return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; R(P, c, 0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05, 0.8); P.rd.set(0, 0.3, -1); P.twist = Math.sin(t * 0.7) * 0.06; },
-  rail(P, t, c) { Rt(P, c, 0.2, 0.06, -0.33); Lt(P, c, -0.2, 0.06, -0.33); P.rd.set(-1, 0, 0); P.lean = 0.2; P.head = -0.12 + Math.sin(t * 0.27) * 0.06; },
-  wipe(P, t, c) { const w = Math.sin(t * 0.35) * 0.12; Rt(P, c, 0.12 + w + 0.11 * Math.cos(t * 3.6), 0.05, -0.42 + 0.06 * Math.sin(t * 3.6)); Lt(P, c, -0.24, 0.05, -0.3); P.rd.set(-1, 0, 0); P.lean = 0.2; P.head = -0.36; c.rag = 1; },
+  stand(P, t, c) { P.head = Math.sin(t * 0.3 + c.ph) * 0.04; if (c.i % 2) { folded(P); } else { R(P, c, 0.06, 1.0, -0.2); L(P, c, -0.05, 1.02, -0.215); P.rd.set(-0.8, -0.3, -0.5); bare(P, [0, 0, 1], [0, 0, 1]); joined(P, 1); } },
+  back(P) { P.rw = P.lw = 1; P.rh.set(0.07, 0.98, 0.2); P.lh.set(-0.07, 0.96, 0.21); P.rd.set(-0.8, -0.4, 0.3); bare(P, [0, 0, 1], [0, 0, 1]); joined(P, 2); },
+  chat(P, t, c) { const on = Math.sin(G.t * 0.37 + (c.pair || 0)) * (c.turn || 1) > -0.2; if (!on) { POSES.stand(P, t, c); return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; R(P, c, 0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05, 0.8); P.rd.set(0, 0.3, -1); bare(P, [-0.72, 0.5, -0.4], null, 0.28); P.twist = Math.sin(t * 0.7) * 0.06; },
+  rail(P, t, c) { Rt(P, c, 0.2, 0.03, -0.33); Lt(P, c, -0.2, 0.03, -0.33); P.rd.set(-1, 0, 0); bare(P, DOWN, DOWN, 0.3); P.lean = 0.2; P.head = -0.12 + Math.sin(t * 0.27) * 0.06; },
+  wipe(P, t, c) { const w = Math.sin(t * 0.35) * 0.12; Rt(P, c, 0.12 + w + 0.11 * Math.cos(t * 3.6), 0.05, -0.42 + 0.06 * Math.sin(t * 3.6)); flat(P, c, -0.24, -0.3); P.rd.set(-1, 0, 0); P.lean = 0.2; P.head = -0.36; c.rag = 1; },
   /* a page of a ledger, and whatever it counts */
   tally(P, t, c) { const u = (t / 6 + c.ph) % 1, k = smooth(0.4, 0.48, u) * (1 - smooth(0.88, 0.97, u)); L(P, c, -0.1, 1.13, -0.3); R(P, c, 0.06 + 0.04 * Math.sin(t * 3) * k, 1.22 + (1 - k) * 0.02, -0.31); P.rd.set(-1, 0.35, 0); P.head = -0.42 * k + 0.04; P.lean = 0.05; c.ledger = 1; c.quill = 1; },
   shelve(P, t, c) { const u = (t / 9 + c.ph) % 1, k = smooth(0.1, 0.24, u) * (1 - smooth(0.44, 0.56, u)), y = c.reach || 1.5; R(P, c, 0.16 + 0.04 * k, 1.16 + (y - 1.16) * k, -0.3 - 0.2 * k); L(P, c, -0.13, 1.12, -0.26); P.rd.set(0, 1, 0); P.head = 0.25 * k - 0.32 * (1 - k); c.book = 1; },
@@ -80,7 +82,7 @@ export const POSES = {
   tray(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.19, 1.08, -0.33); P.lh.set(-0.19, 1.08, -0.33); P.rd.set(0, 1, 0); P.head = -0.03; },
   /* leaning over a table to set something down on it */
   serve(P, t, c) { const k = smooth(0.2, 0.9, c.here) * (1 - smooth(2.4, 3.2, c.here)); P.rw = P.lw = 1; P.lh.set(-0.17, 1.08, -0.3); P.rh.set(0.19 - 0.05 * k, 1.08 + (c.T + 0.09 - 1.08) * k, -0.33 - 0.2 * k); P.rd.set(0, 1, 0); P.lean = 0.26 * k; P.head = -0.2 * k; c.one = 1; },
-  start(P, t, c) { R(P, c, 0.2, 1.3, -0.34); L(P, c, -0.2, 1.26, -0.32); P.rd.set(0, 1, -0.2); P.lean = -0.1; P.crouch = c.dy ? 0 : 0.12; P.twist = 0; P.head = 0; },
+  start(P, t, c) { R(P, c, 0.2, 1.3, -0.34); L(P, c, -0.2, 1.26, -0.32); P.rd.set(0, 1, -0.2); bare(P, [0.1, -0.2, -1], [-0.1, -0.2, -1], 0.15); P.lean = -0.1; P.crouch = c.dy ? 0 : 0.12; P.twist = 0; P.head = 0; },
   none() {},
 };
 

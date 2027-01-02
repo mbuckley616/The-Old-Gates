@@ -5,6 +5,7 @@
    theirs. No one people of the real world is meant by any of it.
      Nothing here is taken from the Coast's file: a gesture it also has is named again here only where it has not been loaded (`own`) */
 import { LOOKS, MORE, WORE } from './ironhaven-folk-body.js';
+import { bare, onKnees } from '../actors/emptyhand.js';
 import { POSE, CARRY, BUSY, PAIRED, PROPS, SEATED } from './ironhaven-folk-crowd.js';
 import { markman } from './markmen.js';
 import { G } from '../game/ctx.js';
@@ -131,9 +132,9 @@ own({
 });
 Object.assign(POSE, {
   /* sitting at a fire: hands out to it a while, then on the knees; the talk goes on over it */
-  hearth(P, t, c) { const k = smooth(-0.2, 0.4, Math.sin(t * 0.23 + c.i * 2.1)), r = 0.018 * Math.sin(t * 9) * k; P.rw = P.lw = 1; P.rh.set(0.14, 1.165 + 0.1 * k + r, -0.3 - 0.16 * k); P.lh.set(-0.14, 1.165 + 0.1 * k - r, -0.29 - 0.16 * k); P.rd.set(-1 + 0.7 * k, 0.6 * k, -0.4); P.lean = 0.1 * k; P.head = -0.1 + Math.sin(t * 0.31 + c.i) * 0.06; P.twist = 0.12 * Math.sin(t * 0.17 + c.i); },
+  hearth(P, t, c) { const k = smooth(-0.2, 0.4, Math.sin(t * 0.23 + c.i * 2.1)), r = 0.018 * Math.sin(t * 9) * k; onKnees(P); P.rw = P.lw = k; P.rh.set(0.14, 1.265 + r, -0.46); P.lh.set(-0.14, 1.265 - r, -0.45); P.rd.set(-0.3, 0.6, -0.4); bare(P, [0, -0.35, -1], [0, -0.35, -1], 0.14); P.lean = 0.1 * k; P.head = -0.1 + Math.sin(t * 0.31 + c.i) * 0.06; P.twist = 0.12 * Math.sin(t * 0.17 + c.i); },
   /* standing at one with a horn of something hot */
-  ale(P, t, c) { const k = once(t + c.i * 2.3, 7, 0.5, 0.6, 0.7, 0.8); P.rw = 1; P.rh.set(0.18 - 0.1 * k, 1.12 + 0.34 * k, -0.33 + 0.1 * k); P.rd.set(-0.5, 0.6, -0.3); P.lw = 0.8; P.lh.set(-0.2, 1.02, -0.05); P.head = -0.04 + 0.18 * k; P.lean = -0.03 * k; P.twist = 0.08 * Math.sin(t * 0.4 + c.i); },
+  ale(P, t, c) { const k = once(t + c.i * 2.3, 7, 0.5, 0.6, 0.7, 0.8); P.rw = 1; P.rh.set(0.18 - 0.1 * k, 1.12 + 0.34 * k, -0.33 + 0.1 * k); P.rd.set(-0.5, 0.6, -0.3); P.lw = 0.8; P.lh.set(-0.2, 1.02, -0.05); bare(P, null, [1, -0.1, 0.25], 0.3); P.head = -0.04 + 0.18 * k; P.lean = -0.03 * k; P.twist = 0.08 * Math.sin(t * 0.4 + c.i); },
   /* a cod slit from the throat to the tail on the board, its back taken out, and thrown on the heap */
   split(P, t, c) { const u = ((t + c.i * 0.7) / 4.2) % 1, cut = smooth(0.12, 0.42, u) * (1 - smooth(0.5, 0.56, u)), toss = smooth(0.72, 0.82, u) * (1 - smooth(0.9, 1, u)); P.rw = P.lw = 1; P.lh.set(-0.1 - 0.22 * toss, 1.0 + 0.16 * toss, -0.42); P.rh.set(0.2 - 0.26 * cut, 1.03, -0.42 + 0.03 * Math.sin(cut * 9)); P.rd.set(-0.8, -0.35, -0.5); P.lean = 0.2; P.head = -0.34 + 0.12 * toss; P.twist = -0.16 * toss; },
   /* hung by the tails, two and two, over a pole as high as one can reach */

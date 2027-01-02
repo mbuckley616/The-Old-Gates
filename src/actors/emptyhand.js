@@ -9,7 +9,7 @@
 //     `lapOf`), once for each shape, off the near body: nobody far away is measured, and nothing is measured twice;
 //   - every hand was the same hand: each person's two arms hang a little differently now, and from the next person's (`ownOf`).
 // The fingers themselves are figure.js's.
-import { clamp, lerp, sat } from '../core/util.js';
+import { clamp, lerp } from '../core/util.js';
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
 /* rest: how far shut an easy hand is. roll, drop: how far a hanging hand is turned in and bent at the wrist (radians). bend: how far a wrist gives (the cosine). off: a palm's distance from the cloth it is beside. open: the widest an arm stands off for a skirt */
@@ -19,6 +19,9 @@ const TOP = 1.34, LOW = 0.66, STEP = 0.02, N = Math.round((TOP - LOW) / STEP) + 
 /* ---- what a pose says ---- */
 /* which way each palm looks, in the body's own space (x to the right hand, y up, −z before it); null for a hand that holds something. `c`: how far shut, 0 to 1 */
 export function bare(P, R, L, c = HAND.rest) { if (R) { P.er = 1; P.pr.set(R[0], R[1], R[2]); P.cr = c; } if (L) { P.el = 1; P.pl.set(L[0], L[1], L[2]); P.cl = c; } }
+/* a pose with a thing put in one of its hands after: the hand that goes to it is not empty */
+const _wr = new V3(), _wl = new V3();
+export function filled(P, k) { _wr.copy(P.rh); _wl.copy(P.lh); k.hand(P); if (!_wr.equals(P.rh)) P.er = P.kr = P.join = 0; if (!_wl.equals(P.lh)) P.el = P.kl = P.join = 0; }
 /* laid on the thigh under it, as one who sits with nothing to do lays both (`_onThigh`, anim.js) */
 export function onKnees(P, r = 1, l = 1) { if (r) { P.kr = r; P.rw = 0; } if (l) { P.kl = l; P.lw = 0; } }
 /* one hand laid in the other: before the belly (1), behind the back (2), or in the lap of one who sits (3) */
@@ -37,13 +40,14 @@ export function layBare(R, f0, n, qb, qf, to = f0) {
 }
 
 /* ---- what is worn, as it stands: at each height how far it comes out to either side (beside a hand that hangs, and anywhere), before and behind. Off the near body as it was made, once for each shape ---- */
-const CUT = new WeakMap(), near = (rig) => { const m = rig.person && rig.person.near; return m && m.isSkinnedMesh ? m : null; }, SKIP = /^(arm|fore|hand|fin|thumb|cap|head|neck|jaw|lid|brow|lip|corn|under)/;
+/* the near body and whatever else is put on over it (Mildred's mail); what was measured is kept by the last of them */
+const _on = [], worn = (rig) => { const e = rig.person, m = e && e.near; _on.length = 0; if (!m || !m.isSkinnedMesh) return null; _on.push(m); for (const o of rig.root.children) if (o.isSkinnedMesh && o !== m && o !== e.mid && o !== rig.mesh && !(e.fig && o === e.fig.far) && o.visible && o.geometry.index && o.geometry.attributes.skinIndex) _on.push(o); return _on; };
+const CUT = new WeakMap(), SKIP = /^(arm|fore|hand|fin|thumb|cap|head|neck|jaw|lid|brow|lip|corn|under)/;
 function mainBones(m) { const g = m.geometry; let d = g.userData.main; if (d) return d; const I = g.attributes.skinIndex, W = g.attributes.skinWeight; d = new Uint8Array(I.count); for (let i = 0; i < I.count; i++) { let b = 0; for (let q = 1; q < 4; q++) if (W.getComponent(i, q) > W.getComponent(i, b)) b = q; d[i] = I.getComponent(i, b); } return (g.userData.main = d); }
 export function cutOf(rig) {
-  const m = near(rig); if (!m) return null; const g = m.geometry; let o = CUT.get(g); if (o) return o;
-  const B = m.skeleton.bones, D = mainBones(m), skip = B.map((b) => SKIP.test(b.name)), P = g.attributes.position, X = g.index.array, F32 = () => new Float32Array(N);
+  const all = worn(rig); if (!all) return null; const key = all[all.length - 1].geometry; let o = CUT.get(key); if (o) return o; const F32 = () => new Float32Array(N);
   o = { side: [F32(), F32()], wide: [F32(), F32()], front: F32(), back: F32(), hang: [0, 0], swing: [0, 0] };
-  for (let t = 0; t < X.length; t += 3) {
+  for (const m of all) { const g = m.geometry, B = m.skeleton.bones, D = mainBones(m), skip = B.map((b) => SKIP.test(b.name)), P = g.attributes.position, X = g.index.array; for (let t = 0; t < X.length; t += 3) {
     if (skip[D[X[t]]] || skip[D[X[t + 1]]] || skip[D[X[t + 2]]]) continue;
     for (let e = 0; e < 3; e++) {
       const a = X[t + e], b = X[t + (e + 1) % 3], ya = P.getY(a), yb = P.getY(b), lo = Math.min(ya, yb), hi = Math.max(ya, yb); if (hi < LOW || lo > TOP || hi - lo < 1e-6) continue;
@@ -52,11 +56,11 @@ export function cutOf(rig) {
         if (w > o.wide[i][k]) o.wide[i][k] = w; if (z < -0.01 && z > -0.2 && w > o.side[i][k]) o.side[i][k] = w; if (w < 0.11) { if (-z > o.front[k]) o.front[k] = -z; if (z > o.back[k]) o.back[k] = z; }
       }
     }
-  }
+  } }
   /* how wide of the shoulder's line an arm hangs for its hand to be clear of it: standing, and swinging past the widest of it */
-  const at = B.findIndex((b) => b.name === 'armR'), y0 = _m.copy(m.skeleton.boneInverses[at]).invert().elements[13];
+  const m = all[0], at = m.skeleton.bones.findIndex((b) => b.name === 'armR'), y0 = _m.copy(m.skeleton.boneInverses[at]).invert().elements[13];
   for (let i = 0; i < 2; i++) { const xs = Math.abs(rig.bones[i ? 'armL' : 'armR'].position.x); for (const [to, w] of [[o.hang, o.side], [o.swing, o.wide]]) for (let s = 0.57; s < 0.71; s += 0.02) { const y = y0 - 0.28 - (s - 0.28) * 0.95, q = w[i][clamp(Math.round((y - LOW) / STEP), 0, N - 1)]; to[i] = Math.max(to[i], (q + HAND.off + (to === o.swing ? 0.016 : 0) - xs) / s); } to01(o.hang, i); to01(o.swing, i); }
-  CUT.set(g, o); return o;
+  CUT.set(key, o); return o;
 }
 function to01(a, i) { a[i] = Math.asin(clamp(a[i], 0, Math.sin(HAND.open))); }
 const read = (a, y) => { const u = clamp((y - LOW) / STEP, 0, N - 1.001), k = Math.floor(u); return lerp(a[k], a[k + 1], u - k); };
@@ -77,21 +81,23 @@ export function joinAt(where, cut, lap, y) {
 
 /* ---- and as it lies over the legs of one who sits: how far up off each thigh's bone the cloth is under the wrist and under the fingers, and how high and how far forward the lap is between them. Asked of the
    body once it has sat, once for each shape and each way of sitting (a thigh's slope, to a tenth) ---- */
-const LAPS = new WeakMap(), _a = new V3(), _p = new V3(), _r = new V3(), _M = [];
+const LAPS = new WeakMap(), _p = new V3(), _r = new V3(), _M = [];
 export function lapOf(rig, legs, sc) {
-  const m = near(rig); if (!m) return null; const g = m.geometry, slope = Math.round((legs[0].ky - legs[0].hy) / sc / 0.05); let all = LAPS.get(g); if (!all) LAPS.set(g, all = new Map()); let o = all.get(slope); if (o) return o;
-  const B = m.skeleton.bones, D = mainBones(m), skip = B.map((b) => SKIP.test(b.name) || /^(shin|foot|toe|chest|spine)/.test(b.name)), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, X = g.index.array, root = rig.root; root.updateWorldMatrix(true, true); _m.copy(root.matrixWorld).invert();
-  B.forEach((b, i) => (_M[i] || (_M[i] = new THREE.Matrix4())).multiplyMatrices(b.matrixWorld, m.skeleton.boneInverses[i]).premultiply(_m).multiply(m.bindMatrix));
-  const pos = new Float32Array(P.count * 3), done = new Uint8Array(P.count), skin = (i) => { if (done[i]) return; done[i] = 1; _r.set(0, 0, 0); for (let q = 0; q < 4; q++) { const w = W.getComponent(i, q); if (w) _r.addScaledVector(_p.fromBufferAttribute(P, i).applyMatrix4(_M[I.getComponent(i, q)]), w); } pos[i * 3] = _r.x; pos[i * 3 + 1] = _r.y; pos[i * 3 + 2] = _r.z; };
+  const on = worn(rig); if (!on) return null; const key = on[on.length - 1].geometry, slope = Math.round((legs[0].ky - legs[0].hy) / sc / 0.05); let all = LAPS.get(key); if (!all) LAPS.set(key, all = new Map()); let o = all.get(slope); if (o) return o;
+  const root = rig.root; root.updateWorldMatrix(true, true); _m.copy(root.matrixWorld).invert();
   /* the top of the cloth over a point of the floor, in the body's own space */
   const tops = [], ask = (x, z) => tops.push({ x, z, y: -1 }) - 1, leg = legs.map((l, i) => { const h = new V3(l.hx, l.hy, l.hz).applyMatrix4(_m), k = new V3(l.kx, l.ky, l.kz).applyMatrix4(_m), a = k.clone().sub(h); return { h, a, q: [0.5, 0.6, 0.7, 0.8, 0.9].map((u) => [-0.03, 0.03].map((e) => ask(h.x + a.x * u + e, h.z + a.z * u))), i }; }), mid = [-0.06, 0, 0.06].map((x) => [-0.2, -0.26, -0.32].map((z) => ask(x, z)));
+  for (const m of on) { const g = m.geometry, B = m.skeleton.bones, D = mainBones(m), skip = B.map((b) => SKIP.test(b.name) || /^(shin|foot|toe|chest|spine)/.test(b.name)), P = g.attributes.position, I = g.attributes.skinIndex, W = g.attributes.skinWeight, X = g.index.array;
+  B.forEach((b, i) => (_M[i] || (_M[i] = new THREE.Matrix4())).multiplyMatrices(b.matrixWorld, m.skeleton.boneInverses[i]).premultiply(_m).multiply(m.bindMatrix));
+  const pos = new Float32Array(P.count * 3), done = new Uint8Array(P.count), skin = (i) => { if (done[i]) return; done[i] = 1; _r.set(0, 0, 0); for (let q = 0; q < 4; q++) { const w = W.getComponent(i, q); if (w) _r.addScaledVector(_p.fromBufferAttribute(P, i).applyMatrix4(_M[I.getComponent(i, q)]), w); } pos[i * 3] = _r.x; pos[i * 3 + 1] = _r.y; pos[i * 3 + 2] = _r.z; };
   for (let t = 0; t < X.length; t += 3) {
     const a = X[t], b = X[t + 1], c = X[t + 2]; if (skip[D[a]] || skip[D[b]] || skip[D[c]]) continue; skin(a); skin(b); skin(c);
     const ax = pos[a * 3], az = pos[a * 3 + 2], bx = pos[b * 3], bz = pos[b * 3 + 2], cx = pos[c * 3], cz = pos[c * 3 + 2], det = (bz - cz) * (ax - cx) + (cx - bx) * (az - cz); if (Math.abs(det) < 1e-9) continue;
     for (const s of tops) { const u = ((bz - cz) * (s.x - cx) + (cx - bx) * (s.z - cz)) / det, v = ((cz - az) * (s.x - cx) + (ax - cx) * (s.z - cz)) / det; if (u < 0 || v < 0 || u + v > 1) continue; const y = u * pos[a * 3 + 1] + v * pos[b * 3 + 1] + (1 - u - v) * pos[c * 3 + 1]; if (y > s.y && y < 1.1) s.y = y; }
-  }
+  } }
   const top = (q) => Math.max(...q.map((k) => tops[k].y)); o = { up: [], lap: null };
   for (const l of leg) { const n = l.a.length(), flat = Math.hypot(l.a.x, l.a.z) / n, at = (j, u) => (top(l.q[j]) - (l.h.y + l.a.y * u)) * flat; o.up.push([Math.max(at(0, 0.5), at(1, 0.6)), Math.max(at(3, 0.8), at(4, 0.9), at(2, 0.7))]); }
   o.lap = [Math.max(...mid.map(top)), -0.26]; all.set(slope, o); return o;
 }
-export const easyCurl = (own, i, t) => HAND.rest + own.curl[i] + 0.045 * Math.sin(t * 0.37 + own.t + i * 2.1) * Math.sin(t * 0.13 + own.t); void sat; void _a;
+/* how far shut an easy hand is, now: never quite still */
+export const easyCurl = (own, i, t) => HAND.rest + own.curl[i] + 0.045 * Math.sin(t * 0.37 + own.t + i * 2.1) * Math.sin(t * 0.13 + own.t);

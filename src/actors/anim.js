@@ -15,7 +15,7 @@ import { carrierFor, strapFor, tie, fill, CASE } from './scabbard.js';   /* and 
 import { climbBody } from './climb.js';   /* hand over hand, and over an edge (Session 3905) */
 import { faced, turnOf, swungAbout, newRoll, rolled, gripped } from './facefirst.js';   /* and a weapon's face before the rest of it (Session 4019) */
 import { forging } from './hammering.js';   /* a hammer brought down square (Session 3973) */
-import { HAND, ownOf, layBare, cutOf, outOf, before, joinAt, lapOf, easyCurl } from './emptyhand.js';   /* a hand with nothing in it, and what is worn beside it (Session 4204) */
+import { HAND, bare, ownOf, layBare, cutOf, outOf, before, joinAt, lapOf, easyCurl } from './emptyhand.js';   /* a hand with nothing in it, and what is worn beside it (Session 4204) */
 import { swimBody, Flow } from './underwater-pose.js';   /* (Sessions 3614 and 3648) */
 
 const V3 = THREE.Vector3, QT = THREE.Quaternion;
@@ -124,6 +124,8 @@ const GIRTH = new WeakMap(); export const girthOf = (rig) => {
     if (b === at) { v.applyMatrix4(A); if (v.y < -ARM * 0.5 && v.y > -ARM * 0.86) a.push(Math.hypot(v.x, v.z)); } else if (b === fo) { v.applyMatrix4(F); if (v.y < -FORE * 0.15 && v.y > -FORE * 0.7) f.push(Math.hypot(v.x, v.z)); } else if (tr[b]) { v.applyMatrix4(A); if (v.y < -0.1 && v.y > -0.3) c.push(-v.z); } }
   const top = (l, d, k = 0.85) => (l.length > 5 ? l.sort((x, y) => x - y)[Math.floor(l.length * k)] : d); GIRTH.set(g, o = { arm: clamp(top(a, 0.054), 0.035, s && s.mass ? 0.12 : 0.1), fore: clamp(top(f, 0.046), 0.03, 0.075), chest: clamp(top(c, 0.12, 0.97), 0.09, s && s.mass ? 0.25 : 0.19) }); return o;
 };
+/* which way an empty palm looks (emptyhand.js): up and to whoever is spoken to, at the other, and to a fire */
+const OPEN = [-0.72, 0.5, -0.4], IN = [-1, 0, 0], OUT = [1, 0, 0], FIRE = [0, -0.3, -1];
 const mkFoot = (side) => ({ side, pos: new V3(), from: new V3(), sw: -1, st: 0, yaw: 0, fromYaw: 0, pitch: 0, lift: 0, ak: 0, an: new V3(), rn: false, fromPitch: 0 });
 
 export class HumanAnim {
@@ -455,8 +457,8 @@ export class HumanAnim {
     const torch = !!this.torch;
     if (torch) { P.lw = 0.95; P.lh.set(-0.34, 1.3 + Math.sin(ph * 2) * 0.012 * run, -0.3 + Math.sin(ph) * 0.03 * run); }
     if (s.gesture === 'hammer') { forging(P, (this.t * 0.9) % 1, s.mark, s.iron); }
-    else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(this.t * 0.7) * 0.06; }
-    else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.035, 1.28, -0.27); P.lh.set(-0.035, 1.28, -0.27); P.rd.set(0, 1, -0.2); P.head = -0.3; P.lean = 0.07; }
+    else if (s.gesture === 'talk') { const k = Math.sin(this.t * 2.1) * 0.5 + 0.5, k2 = Math.sin(this.t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); bare(P, OPEN, null, 0.28); P.twist = Math.sin(this.t * 0.7) * 0.06; }
+    else if (s.gesture === 'pray') { P.rw = 1; P.lw = 1; P.rh.set(0.001, 1.28, -0.27); P.lh.set(-0.001, 1.28, -0.27); P.rd.set(0, 1, -0.2); bare(P, IN, OUT, 0.03); P.head = -0.3; P.lean = 0.07; }
     else if (s.gesture === 'arms') { folded(P); }
     /* the townsfolk at work (Session 3314): a hoe raised and brought down into the ground in both hands, every 1.7 s, the
        back bent into it; and washing, bent low over the well's rim with both hands working */
@@ -464,7 +466,7 @@ export class HumanAnim {
     else if (s.gesture === 'scrub') { const k = Math.sin(this.t * 4.2), k2 = Math.sin(this.t * 4.2 + 1.7); P.rw = 1; P.lw = 1; P.rh.set(0.13, 0.86, -0.46 + k * 0.06); P.lh.set(-0.13, 0.86, -0.46 + k2 * 0.06); P.rd.set(0, -0.3, -1); P.lean = 0.42; P.head = -0.4; }
     /* a pose a scene asks for by itself (game/feast.js, Session 3431): a function that sets the hands */
     else if (typeof s.gesture === 'function') s.gesture(P, this.t);
-    else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); P.lean = 0.1; }
+    else if (s.gesture === 'warm') { P.rw = 1; P.lw = 1; P.rh.set(0.16, 1.08, -0.46); P.lh.set(-0.16, 1.08, -0.46); P.rd.set(0, 0.6, -0.8); bare(P, FIRE, FIRE, 0.12); P.lean = 0.1; }
     if (s.action) {
       const A = s.action;
       sampleMove(A.keys, A.stay ? Math.min(A.t, A.stay.key[0]) : A.t /* the last stroke of a chain, held (below) */, P.rh, P.rd, this.out); P.rw = 1; P.twist = this.out.twist; const ch = RN && RN.rush ? rk : 0 /* a charge runs as he runs (actors/stride.js; Session 4167) */; P.lean += this.out.lean + (A.pace || 0) * 0.022 * (1 - ch) /* into the charge (`rush`, actors/player.js) */; P.crouch += this.out.crouch * (1 - ch); P.rh.y += (this.out.crouch + 0.05) * ch /* (he runs at his height, and the weapon is held where it was before his shoulder) */; snap = A.snap || 30;

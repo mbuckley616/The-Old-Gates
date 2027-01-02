@@ -8,6 +8,7 @@
 import { G } from '../game/ctx.js';
 import { Input } from '../core/input.js';
 import { MOODS } from '../actors/mood.js';
+import { bare } from '../actors/emptyhand.js';
 import { POSES, NEEDS } from './ironhaven-roomfolk-poses.js';
 import { angDelta, clamp, damp, smooth } from '../core/util.js';
 
@@ -39,9 +40,9 @@ const ACT = {
 };
 POSES.supper = (P, t, c) => {
   const k = c.act || 0, b = c.bite || 0, w = Math.sin((c.actT || 0) * 4.6);
-  P.rw = P.lw = 1; P.rh.set(0.12, c.T + 0.09, -0.37); P.lh.set(-0.19, c.T + 0.055, -0.34); P.rd.set(-1, 0.2, -0.1);
+  P.rw = P.lw = 1; P.rh.set(0.12, c.T + 0.09, -0.37); P.lh.set(-0.19, c.T + 0.03, -0.34); P.rd.set(-1, 0.2, -0.1);
   P.rh.x += (0.075 - P.rh.x) * b; P.rh.y += (1.515 + c.dy - P.rh.y) * b; P.rh.z += (-0.235 - P.rh.z) * b;
-  P.lean = 0.1 + 0.05 * k + 0.03 * b; P.head = -0.08 * b + k * 0.045 * Math.sin((c.actT || 0) * 5.3); c.spoon = 1; if (k > 0) ACT[c.how || 'open'](P, c, k, w);
+  P.lean = 0.1 + 0.05 * k + 0.03 * b; P.head = -0.08 * b + k * 0.045 * Math.sin((c.actT || 0) * 5.3); c.spoon = 1; if (k > 0) ACT[c.how || 'open'](P, c, k, w); { const o = c.how === 'up' || c.how === 'open' || !c.how ? k : 0; bare(P, null, [0.72 * o, 1.5 * o - 1, -0.4 * o], 0.28); }   /* (on the table, palm down, till it has something to say) */
 };
 POSES.dine = POSES.eat; NEEDS.dine = NEEDS.supper = ['spoon'];   /* (their bowl is the one on the table, with what the cook made in it: world/crew-berths.js, drawLaid; Session 4105) */
 

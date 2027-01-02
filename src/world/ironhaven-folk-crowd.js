@@ -10,7 +10,7 @@
 import { IRON as BAR, Irons, atFire, onTop } from '../actors/hotiron.js'; import { ANVIL } from '../actors/hammering.js';   /* a street smith's iron (Session 4019) */
 import { G, say } from '../game/ctx.js';
 import { heldItem } from '../actors/rig.js';
-import { HumanAnim, folded } from '../actors/anim.js';
+import { HumanAnim, folded } from '../actors/anim.js'; import { bare, filled } from '../actors/emptyhand.js';
 import { heightAt } from './land.js';
 import { angDelta, clamp, damp, dampAngle, rng, sat, smooth, TAU } from '../core/util.js';
 import { Patrol } from './patrol.js';
@@ -28,9 +28,9 @@ const faceTo = (x, z, tx, tz) => Math.atan2(-(tx - x), -(tz - z));
 /* ---------------- what the hands do ----------------
    In the body's own frame (actors/anim.js): `P.rh`, `P.lh` where a hand is, `P.rw`, `P.lw` how much it is asked for */
 export const POSE = {
-  talk(P, t, c) { const on = Math.sin(G.t * 0.4 + c.pair) * c.turn > -0.25; if (!on) { if (c.i % 3) POSE.arms(P, t); else P.head = -0.06; return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); P.twist = Math.sin(t * 0.7) * 0.06; },
+  talk(P, t, c) { const on = Math.sin(G.t * 0.4 + c.pair) * c.turn > -0.25; if (!on) { if (c.i % 3) POSE.arms(P, t); else P.head = -0.06; return; } const k = Math.sin(t * 2.1) * 0.5 + 0.5, k2 = Math.sin(t * 1.3 + 1) * 0.5 + 0.5; P.rw = 0.8; P.rh.set(0.3 - k2 * 0.06, 1.02 + k * 0.14, -0.3 - k * 0.05); P.rd.set(0, 0.3, -1); bare(P, [-0.72, 0.5, -0.4], null, 0.28); P.twist = Math.sin(t * 0.7) * 0.06; },
   arms(P) { folded(P); },
-  look(P, t) { const k = smooth(0.35, 0.9, Math.sin(t * 0.45)); P.rw = k; P.rh.set(0.2, 1.02, -0.2 - 0.26 * k); P.rd.set(0, -0.1, -1); P.lean = 0.06 + 0.12 * k; P.head = -0.22; },
+  look(P, t) { const k = smooth(0.35, 0.9, Math.sin(t * 0.45)); P.rw = k; P.rh.set(0.2, 1.02, -0.2 - 0.26 * k); P.rd.set(0, -0.1, -1); bare(P, [-0.25, -1, 0], null, 0.3); P.lean = 0.06 + 0.12 * k; P.head = -0.22; },
   hang(P, t) { const k = 0.5 - 0.5 * Math.cos(t * 0.7); P.rw = P.lw = 1; const y = 1.0 + 0.62 * k; P.rh.set(0.26, y, -0.34); P.lh.set(-0.26, y, -0.34); P.rd.set(0, 0.3, -1); P.lean = 0.22 * (1 - k); P.head = -0.25 + 0.4 * k; },
   /* a box taken up off the ground, turned with, and set down */
   lift(P, t, c) {
@@ -40,7 +40,7 @@ export const POSE = {
   },
   sweep(P, t) { const k = Math.sin(t * 2.2); P.rw = P.lw = 1; P.rh.set(0.12 + 0.07 * k, 1.24, -0.22); P.lh.set(-0.09 + 0.2 * k, 0.95, -0.4); P.rd.set(-0.6, -0.5, -0.6); P.lean = 0.17; P.twist = 0.16 * k; P.head = -0.3; },
   read(P, t, c) { P.rw = P.lw = 1; P.rh.set(0.12, 1.24, -0.33); P.lh.set(-0.12, 1.24, -0.33); P.rd.set(-1, 0.3, 0); P.head = -0.34 + Math.sin(t * 0.23 + c.i) * 0.04; P.lean = 0.06; },
-  start(P) { P.rw = P.lw = 1; P.rh.set(0.2, 1.3, -0.34); P.lh.set(-0.2, 1.26, -0.32); P.rd.set(0, 1, -0.2); P.lean = -0.12; P.crouch = 0.12; },
+  start(P) { P.rw = P.lw = 1; P.rh.set(0.2, 1.3, -0.34); P.lh.set(-0.2, 1.26, -0.32); P.rd.set(0, 1, -0.2); bare(P, [0.1, -0.2, -1], [-0.1, -0.2, -1], 0.15); P.lean = -0.12; P.crouch = 0.12; },
 };
 /* and what they carry, laid over it: the hand that holds, and where the thing hangs */
 export const CARRY = {
@@ -299,7 +299,7 @@ export class Townsfolk {
     c.anim.onStep = (i, at) => { if (c.v < 0.4 || c.d > CROWD.heard || G.t - (this.stepT || 0) < 0.1 && G.t >= (this.stepT || 0)) return; this.stepT = G.t; this.steps = (this.steps || 0) + 1; say(G.surfaceAt ? G.surfaceAt(c.pos.x, c.pos.z) : 'step_stone', at, c.v > 1.8 ? 0.3 : 0.2); };
     c.things = []; for (const kind of [c.o.carry, c.o.lantern && 'lantern']) if (kind) { const m = thing(kind), k = CARRY[kind]; m.position.set(...k.at); if (k.rot) m.rotation.set(...k.rot); rig.root.add(m); c.things.push({ kind, m, k }); }
     for (const [w, kind] of [['lift', 'box'], ['hang', 'cloth']]) if (c.day.some((d) => d[2] === w)) { const m = thing(kind); m.visible = false; rig.root.add(m); if (w === 'lift') c.box = m; else c.cloth = m; }
-    c.hands = (P, t) => { const g = c.hand; if (g) { g(P, t, c); if (c.dy) { P.rh.y += c.dy; P.lh.y += c.dy; } } for (const q of c.things) if (q.held) q.k.hand(P); };
+    c.hands = (P, t) => { const g = c.hand; if (g) { g(P, t, c); if (c.dy) { P.rh.y += c.dy; P.lh.y += c.dy; } } for (const q of c.things) if (q.held) filled(P, q.k); };
     c.props = []; const does = new Set(c.stay ? [c.stay.does] : c.day.map((d) => d[2])); for (const k in PROPS) if (does.has(k)) { const m = thing(PROPS[k]); m.visible = false; rig.root.add(m); c.props.push({ k, m }); }
     rig.root.visible = false; this.root.add(rig.root); return c;
   }
