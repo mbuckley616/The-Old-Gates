@@ -158,9 +158,9 @@ void main(){
   if (wG > 0.0) {
     /* down through clear water to the sand (twice, for the reef's heads stand up out of it), with the sun's net moving on it; and the green that so much water is */
     vec3 dv = normalize(vW - cameraPosition), rf = refract(dv, normalize(vec3(N.x * 0.35, N.y, N.z * 0.35)), 0.75); float dn_ = max(-rf.y, 0.2), t = (vW.y - bedAt(at)) / dn_; t = (vW.y - bedAt(at + rf.xz * min(t, 26.0))) / dn_; vec2 b = at + rf.xz * min(t, 30.0); float deepness = vW.y - bedAt(b);
-    vec4 ink = bedInk(b, noiseTex); reef = ink.a; float fine_ = 1.0 - smoothstep(120.0, 600.0, dist); float net = pow(max(1.0 - abs(texture2D(noiseTex, b * 0.06 + uTime * vec2(0.009, 0.006)).r - texture2D(noiseTex, b * 0.052 - uTime * vec2(0.007, 0.01)).g) * 4.0, 0.0), 3.0);
-    vec3 thru = exp(-vec3(0.36, 0.034, 0.062) * (t * 0.75 + deepness * 0.5)), down = lit * (0.85 + 0.9 * net * fine_ * uSunDir.y);
-    vec3 g = ink.rgb * down * thru + vec3(0.006, 0.21, 0.185) * lit * (1.0 - exp(-0.085 * t)) ; body = mix(body, g, wG);
+    vec4 ink = bedInk(b, noiseTex); reef = ink.a; float fine_ = 1.0 - smoothstep(120.0, 600.0, dist); float net = pow(max(1.0 - abs(texture2D(noiseTex, b * 0.1 + uTime * vec2(0.012, 0.008)).r - texture2D(noiseTex, b * 0.087 - uTime * vec2(0.009, 0.013)).g) * 4.0, 0.0), 3.0);
+    vec3 thru = exp(-vec3(0.15, 0.032, 0.07) * (t * 0.75 + deepness * 0.5)), down = lit * (0.85 + 0.9 * net * fine_ * uSunDir.y);
+    vec3 g = ink.rgb * down * thru + vec3(0.012, 0.15, 0.105) * lit * (1.0 - exp(-0.07 * t)) ; body = mix(body, g, wG);
   }
 #endif
   // under cloud the water loses its blue and goes the grey-green of the sky over it (render/weather.js)
@@ -177,6 +177,7 @@ void main(){
 #ifdef ROUGH
   sky = mix(sky, mix(uHorizon, uZenith, 0.3), 0.8 * wH); fres *= 1.0 + 0.25 * wH;   /* (in the Hush it is a sheet of the sky itself) */
   if (uNorth > 0.0) sky += uNorth * vec3(0.03, 0.3, 0.16) * smoothstep(0.02, 0.3, R.y) * (0.5 + texture2D(noiseTex, R.xz * 0.35 + uTime * 0.004).r);
+  if (uWall > 0.0) sky *= 1.0 - 0.8 * uWall * wallOn(at, R);
   sky += uFlash * vec3(0.5, 0.56, 0.7);
 #endif
   vec3 col = mix(body, sky, fres);
@@ -199,7 +200,7 @@ void main(){
     float lip = smoothstep(from, from + 0.3, s) * mix(0.75, smoothstep(0.25, 0.6, fine + 0.25 * mid), near), lace = smoothstep(from - 0.45, from + 0.2, s) * smoothstep(0.5, 0.72, fine) * near * 0.45;
     foam = max(foam, clamp(lip + lace, 0.0, 1.0) * uSwell.x * 1.15 * smoothstep(0.32, 0.75, lee) /* none where it is calm: in the fog that stays (Session 3817) */ * (1.0 - wH) * (1.0 - 0.9 * wF) * (1.0 - 0.8 * wG) * (1.0 - 0.45 * wB) * (1.0 + 0.5 * wD));
     /* and where a reef's head comes near the top, a little surf that comes and goes with the swell */
-    if (wG > 0.0) { float hd = headsAt(at), ring = smoothstep(0.75, 0.97, hd + (fine - 0.5) * 0.3) * smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(uTime * 0.55 + big * 9.0 + high * 1.6)); foam = max(foam, wG * ring * smoothstep(0.42, 0.66, fine * 0.55 + mid * 0.5) * 0.9); }
+    if (wG > 0.0) { float hd = headsAt(at) + (fine - 0.5) * 0.35, ring = smoothstep(0.62, 0.78, hd) * smoothstep(1.02, 0.84, hd) * smoothstep(0.35, 0.95, 0.5 + 0.5 * sin(uTime * 0.55 + big * 9.0 + high * 1.6)); foam = max(foam, wG * ring * smoothstep(0.42, 0.66, fine * 0.55 + mid * 0.5) * 0.9); }
   }
 #endif
 #ifdef MAW
@@ -231,7 +232,7 @@ void main(){
     vec3 tx = texture2D(noiseTex, at * 0.021).rgb, ty = texture2D(noiseTex, at * 0.13).rgb; float ridge = smoothstep(0.06, 0.0, abs(tx.g - 0.5 + 0.12 * (ty.r - 0.5))) * far2, drift = (tx.r - 0.5) * 0.9 + (ty.b - 0.5) * 0.35;
     vec2 gs = vec2(texture2D(noiseTex, at * 0.021 + 0.004).r - tx.r, texture2D(noiseTex, at * 0.13 + 0.02).b - ty.b); vec3 iN = normalize(vec3(-gs.x * 5.0 - gs.y * 1.1, 1.0, gs.x * 3.0 + gs.y * 1.3));
     float sunOn = max(dot(iN, uSunDir), 0.0) * 1.15 + 0.16 * max(uSunDir.y, 0.0); vec3 snow = mix(vec3(0.84, 0.89, 0.95), vec3(0.62, 0.78, 0.88), clamp(0.5 - drift + 0.3 * (B.y - 0.5), 0.0, 1.0) * 0.6); snow = mix(snow, vec3(0.3, 0.6, 0.7), 0.55 * rim); snow *= mix(0.92 + 0.14 * A.y, 0.84, (1.0 - a1) * 0.6);
-    vec3 iL = snow * (uSkyColor * (1.02 - 0.3 * ridge) + uSunColor * (0.3 * sunOn) + uNorth * vec3(0.02, 0.2, 0.11)); iL += uSunColor * vec3(1.0, 0.95, 0.9) * 0.5 * pow(max(dot(reflect(-V, iN), uSunDir), 0.0), 24.0) * 0.12;
+    vec3 iL = snow * (uSkyColor * (1.02 - 0.3 * ridge) + uSunColor * (0.3 * sunOn) + uNorth * vec3(0.01, 0.06, 0.035)); iL += uSunColor * vec3(1.0, 0.95, 0.9) * 0.5 * pow(max(dot(reflect(-V, iN), uSunDir), 0.0), 24.0) * 0.12;
     col = mix(col, col * 0.5 + vec3(0.02, 0.17, 0.2) * lit, sunk_ * 0.75 * wF); col = mix(col, iL, ice); alpha = max(alpha, ice);
   }
 #endif

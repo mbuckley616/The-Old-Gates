@@ -28,13 +28,13 @@ const PAINT = {
   blue: { zen: [0.16, 0.55, 2.0], hor: [0.5, 0.92, 1.72], amb: [0.7, 0.98, 1.6], k: 0.9, sun: 1.06, amb_: 0.95, fog: 0.5, cover: 0.7, disc: 1, bank: 0.35 },
   drum: { zen: [0.42, 0.5, 0.56], hor: [0.5, 0.58, 0.56], amb: [0.6, 0.7, 0.74], glow: [0.1, 0.1, 0.1], cl: [0.3, 0.34, 0.36], cd: [0.34, 0.4, 0.46], k: 0.92, sun: 0.55, amb_: 0.72, fog: 0.9, cover: 0.3, disc: 0, bank: 0 },
   hush: { zen: [1.42, 1.5, 1.52], hor: [0.84, 0.87, 0.87], amb: [0.95, 1, 1.02], gnd: [1.5, 1.55, 1.5], glow: [0.16, 0.16, 0.155], cl: [0.6, 0.6, 0.6], cd: [1, 1, 1], sunc: [1, 1, 1], k: 1, sun: 0.13, amb_: 1.12, fog: 3.6, cover: 1.5, disc: 0, bank: 0 },
-  floes: { zen: [0.42, 0.98, 1.85], amb: [0.72, 1, 1.5], k: 0.7, sun: 1.15, amb_: 1.05, fog: 0.55, cover: 0.66, disc: 1.3, bank: 0.3 },
+  floes: { zen: [0.42, 0.98, 1.85], hor: [1.28, 1.0, 0.66], glow: [1.75, 0.95, 0.3], amb: [0.78, 1, 1.4], sunc: [1.5, 0.95, 0.42], cl: [1.3, 1, 0.75], k: 0.75, sun: 1.15, amb_: 1.05, fog: 0.55, cover: 0.66, disc: 1.3, bank: 0.3 },
 };
 const COL = { zen: 'zen', hor: 'hor', amb: 'amb', gnd: 'gnd', glow: 'glow', cl: 'cl', cd: 'cd', sunc: 'sun' };
 const own = { sun: 1, amb: 1, fog: 1, bank: 0, disc: 1 };
 
 /* ---------------- the wall of the Drum, and the lights of the north ---------------- */
-const UNI = { uFrom: { value: new THREE.Vector2(9, 0) }, uWall: { value: 0 }, uBolt: { value: new THREE.Vector4(1, 0, 0, 0) }, uStroke: { value: new THREE.Vector4(1, 0, 0.1, 0) }, uNorth: WATERS_U.uNorth };
+const UNI = { uFrom: { value: new THREE.Vector2(9, 0) }, uWall: WATERS_U.uWall, uBolt: { value: new THREE.Vector4(1, 0, 0, 0) }, uStroke: { value: new THREE.Vector4(1, 0, 0.1, 0) }, uNorth: WATERS_U.uNorth };
 const VERT = 'varying vec3 vDir; void main(){ vDir = position; vec4 p = projectionMatrix * viewMatrix * vec4(position * 5000.0 + cameraPosition, 1.0); gl_Position = p.xyww; }';
 const FRAG = MURK + /* glsl */`
 uniform sampler2D noiseTex; uniform float uTime, uWall, uNorth; uniform vec3 uHorizon, uCloudLit, uCloudDark, uSkyColor, uSunDir; uniform vec2 uFrom; uniform vec4 uBolt, uStroke; varying vec3 vDir;
@@ -44,15 +44,18 @@ void main(){
     /* the round of the storm, met by a line from the eye: how near its middle the line goes by, and how far off it enters */
     vec2 R = vec2(${WATERS.drum.rx.toFixed(1)}, ${WATERS.drum.rz.toFixed(1)}), o = uFrom, d = h2 / R; float A = dot(d, d), B = dot(o, d), C = dot(o, o) - 1.0, q = sqrt(max(dot(o, o) - B * B / A, 0.0)), t = (-B - sqrt(max(B * B - A * C, 0.0))) / A;
     if (B < 0.0) {
-      vec2 on = o + d * t; float phi = atan(on.y, on.x), high = up * t, rag = texture2D(noiseTex, vec2(phi * 0.9, 0.13 + uTime * 0.0002)).r;
-      vec2 uv = vec2(phi * 1.9 + uTime * 0.0006, high * 0.00042 - uTime * 0.0004); float big = texture2D(noiseTex, uv * 0.6).r, mid = texture2D(noiseTex, uv * 1.7 + 0.3).g, sml = texture2D(noiseTex, uv * 4.3 + 0.6).b, puff = big * 0.55 + mid * 0.3 + sml * 0.15;
-      vec2 tw = vec2(dot(uSunDir.xz, vec2(-h2.y, h2.x)) > 0.0 ? 0.02 : -0.02, 0.03); float puff2 = texture2D(noiseTex, (uv + tw) * 0.6).r * 0.55 + texture2D(noiseTex, (uv + tw) * 1.7 + 0.3).g * 0.3 + texture2D(noiseTex, (uv + tw) * 4.3 + 0.6).b * 0.15;
-      float top = 1500.0 + 1500.0 * rag, side = smoothstep(1.0, 0.86, q + (puff - 0.5) * 0.22 + 0.06 * (1.0 - smoothstep(300.0, 1500.0, high))), body = smoothstep(top, top - 420.0, high + (puff - 0.5) * 1700.0);
-      float foot = 1.0 - smoothstep(260.0, 620.0, high + (mid - 0.5) * 420.0), streak = texture2D(noiseTex, vec2(phi * 7.0 + high * 0.00022, 0.4 + uTime * 0.004)).g, lit = clamp((puff - puff2) * 6.0 + 0.42, 0.0, 1.0), crown = smoothstep(top * 0.45, top, high + (puff - 0.5) * 900.0);
-      vec3 dark = uCloudDark * vec3(0.12, 0.14, 0.17) + 0.0015, cloud = mix(dark, uCloudDark * vec3(0.44, 0.48, 0.54), lit * (0.25 + 0.75 * crown)); cloud += uCloudLit * 0.34 * crown * lit * lit; vec3 rain = mix(dark * 1.1, uSkyColor * 0.2, 0.25 + 0.5 * streak * streak);
-      col = mix(cloud, rain, foot); float gone = (1.0 - exp(-t / 15000.0)) * 0.75; col = mix(col, uHorizon * 0.8, gone * (0.55 + 0.45 * smoothstep(900.0, 0.0, high)));
+      /* drawn on a sheet through the storm's middle that faces the eye, in metres: along it, and up. It is wider aloft than at its foot */
+      float s = (o.x * d.y - o.y * d.x) / sqrt(A) * 2130.0, high = up * t; vec2 uv = vec2(s + uTime * 1.3, high - uTime * 0.9) * 0.00042; uv += 0.09 * (texture2D(noiseTex, uv * 0.8 + 0.2).rg - 0.5);
+      vec2 tw = vec2(uSunDir.x * h2.y - uSunDir.z * h2.x > 0.0 ? -0.035 : 0.035, 0.05);
+      float big = texture2D(noiseTex, uv * 0.55).r, mid = texture2D(noiseTex, uv * 1.5 + 0.3).g, sml = texture2D(noiseTex, uv * 4.1 + 0.6).b, puff = big * 0.62 + mid * 0.28 + sml * 0.1;
+      float puff2 = texture2D(noiseTex, (uv + tw) * 0.55).r * 0.62 + texture2D(noiseTex, (uv + tw) * 1.5 + 0.3).g * 0.28 + texture2D(noiseTex, (uv + tw) * 4.1 + 0.6).b * 0.1;
+      float aloft = smoothstep(450.0, 1900.0, high), slant = high * 0.00013, edge = 0.84 + 0.34 * aloft + (puff - 0.5) * (0.25 + 0.75 * aloft), top = 1750.0 + 2600.0 * (puff - 0.5) + 900.0 * (texture2D(noiseTex, vec2(s * 0.00016, 0.13)).r - 0.5) - 900.0 * smoothstep(0.55, 1.15, q);
+      float soft = mix(0.11, 0.05, aloft), side = smoothstep(edge + soft, edge - soft, q), body = smoothstep(top + 130.0, top - 260.0, high);
+      float foot = 1.0 - smoothstep(240.0, 620.0, high + (mid - 0.5) * 520.0), streak = texture2D(noiseTex, vec2(s * 0.0008 + slant, 0.4 + uTime * 0.004 + high * 0.00005)).g * 0.6 + texture2D(noiseTex, vec2(s * 0.0021 + slant * 2.0, 0.7 + uTime * 0.007 + high * 0.00012)).r * 0.4, lit = clamp((puff - puff2) * 7.0 + 0.4, 0.0, 1.0), crown = smoothstep(500.0, 2100.0, high + (puff - 0.5) * 800.0);
+      vec3 dark = uCloudDark * vec3(0.058, 0.058, 0.062) + 0.0012, cloud = mix(dark, uCloudDark * vec3(0.32, 0.36, 0.43), lit * (0.16 + 0.84 * crown)); cloud += uCloudLit * 0.4 * crown * lit * lit; vec3 rain = mix(dark, uSkyColor * vec3(0.07, 0.065, 0.06), smoothstep(0.3, 0.75, streak));
+      col = mix(cloud, rain, foot); col = mix(col, uHorizon * 0.5, (1.0 - exp(-t / 26000.0)) * (0.5 + 0.5 * smoothstep(700.0, 0.0, high)));
       a = side * body * uWall;
-      if (uBolt.w > 0.0) { float c = dot(h2, uBolt.xy), w = exp(-(1.0 - c) * 130.0), s = h2.x * uBolt.y - h2.y * uBolt.x; col += vec3(0.62, 0.7, 1.0) * uBolt.w * w * (0.08 + 1.5 * puff * puff) * (1.0 - 0.6 * foot); }
+      if (uBolt.w > 0.0) { float c = dot(h2, uBolt.xy), w = exp(-(1.0 - c) * 130.0), s = h2.x * uBolt.y - h2.y * uBolt.x; col += vec3(0.5, 0.6, 1.0) * uBolt.w * w * (0.05 + 1.1 * puff * puff) * (1.0 - 0.75 * foot); }
     }
   }
   if (uStroke.w > 0.0) {
@@ -86,11 +89,12 @@ function floor() {
 export const BERGS = [[-900, 260, 88, 46, 31, 0.5, 0.1], [520, -420, 60, 34, 40, 2.1, 0.7], [1380, 330, 112, 60, 26, 1.2, 0], [-1750, -250, 46, 30, 34, 0.1, 0.8], [2150, -180, 70, 40, 36, 2.7, 0.5], [60, 560, 30, 22, 17, 1.8, 0.9], [-300, -760, 130, 70, 33, 0.9, 0.05]];
 export function buildBergs(thing) {
   BERGS.forEach(([x, z, a, b, h, yaw, rough], n) => thing('berg' + n, WATERS.floes.x + x, WATERS.floes.z + z, (M, Z) => {
-    const R = rng('sea:berg:' + n), S = 20, c = Math.cos(yaw), s = Math.sin(yaw), cut = Array.from({ length: S }, () => R.range(0.8, 1.08)), L = [[-7, 1.03], [-0.6, 0.985], [0.7, 0.95], [1.1, 1.0], [h * 0.45, 0.985], [h * 0.8, 0.965], [h, 0.93], [h + 1.2, 0.72]];
+    const R = rng('sea:berg:' + n), S = 30, c = Math.cos(yaw), s = Math.sin(yaw), gully = (i) => (i * 7 + n * 3) % 10 === 0, cut = Array.from({ length: S }, (_, i) => R.range(0.9, 1.06) * (gully(i) ? 0.87 : 1)), L = [[-7, 1.05], [-0.8, 1.0], [0.8, 0.94], [1.3, 1.0], [h * 0.36, 0.985], [h * 0.7, 0.97], [h * 0.93, 0.945], [h + 0.6, 0.88], [h + 1.6, 0.6]];
     const lean = [R.range(-1, 1) * rough * h * 0.5, R.range(-1, 1) * rough * h * 0.5], top = (u, v) => 1 - rough * clamp(0.5 + 0.6 * (u * Math.cos(n) + v * Math.sin(n)), 0, 0.8);
-    const P = L.map(([y, k], j) => Array.from({ length: S }, (_, i) => { const w = i / S * Math.PI * 2, e = Math.pow(Math.abs(Math.cos(w)), 0.7) * Math.sign(Math.cos(w)), g = Math.pow(Math.abs(Math.sin(w)), 0.7) * Math.sign(Math.sin(w)), q = cut[i] * k * (1 + (j > 3 ? R.range(-0.03, 0.03) * (1 + 2 * rough) : 0)), u = e * a * q, v = g * b * q, Y = y > 1.2 ? y * top(e, g) : y, t = clamp(Y / h, 0, 1); return [u * c + v * s + lean[0] * t, Y, -u * s + v * c + lean[1] * t]; }));
-    const ICE = [[0x2f7f8c, 0.03], [0x3f9aa6, 0.03], [0x9fd0da, 0.04], [0xb4d6e2, 0.05], [0xc4dde8, 0.05], [0xd8e8f0, 0.04], [0xeaf1f6, 0.03]]; M.at(0, 0, 0);
-    for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < S; i++) { const k = (i + 1) % S; M.ink(j > 2 && j < 5 && (i * 7 + n) % 5 === 0 ? 0x7fbccc : ICE[j][0], SURF.plain, ICE[j][1]); M.quad(P[j][k], P[j][i], P[j + 1][i], P[j + 1][k]); }
+    const P = L.map(([y, k], j) => Array.from({ length: S }, (_, i) => { const w = i / S * Math.PI * 2, e = Math.pow(Math.abs(Math.cos(w)), 0.7) * Math.sign(Math.cos(w)), g = Math.pow(Math.abs(Math.sin(w)), 0.7) * Math.sign(Math.sin(w)), wall = j > 3 && j < 7, q = cut[i] * k * (1 + (j > 3 ? R.range(-0.022, 0.022) * (1 + 2 * rough) : 0)), u = e * a * q, v = g * b * q, Y = y > 1.5 ? (y + (wall ? R.range(-0.09, 0.09) * h : j === 7 ? R.range(-0.05, 0.03) * h * (0.4 + 2 * rough) : 0)) * top(e, g) : y, t = clamp(Y / h, 0, 1); return [u * c + v * s + lean[0] * t, Y, -u * s + v * c + lean[1] * t]; }));
+    /* blue where the sea has washed it and deep in its clefts, white above */
+    const ICE = [0x2f7f8c, 0x3f9aa6, 0x86c3d2, 0xa9d0de, 0xc3dce8, 0xd3e5ee, 0xe2edf4, 0xeef4f8]; M.at(0, 0, 0);
+    for (let j = 0; j < L.length - 1; j++) for (let i = 0; i < S; i++) { const k = (i + 1) % S; M.ink(j > 2 && j < 6 && gully(k) ? 0x9ccadb : ICE[j], SURF.plain, 0.03); M.quad(P[j][k], P[j][i], P[j + 1][i], P[j + 1][k]); }
     const T = P[L.length - 1], m = T.reduce((q, p) => [q[0] + p[0] / S, q[1] + p[1] / S, q[2] + p[2] / S], [0, 0, 0]); M.ink(0xf2f6f8, SURF.plain, 0.02); for (let i = 0; i < S; i++) M.tri(m, T[(i + 1) % S], T[i]);
     /* solid: as it is drawn, a stretch at a time along it */
     const W = 7; for (let i = 0; i < W; i++) { const u = (i + 0.5) / W * 2 - 1, half = b * 0.9 * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(u), 2.6)), 0.5), px = u * a * 0.93, H = h * top(u, 0), X = px * c + lean[0] * 0.8, Q = -px * s + lean[1] * 0.8; if (half < 4) continue; Z.box(X, Q, a * 0.93 / W + 0.5, half, yaw, -8, H); Z.floor(X, Q, a * 0.93 / W + 0.5, half, yaw, H + 0.3); }
