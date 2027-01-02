@@ -76,7 +76,7 @@ export function findDay(want, hour, from = 2) {
 // wraps it round the eye, so nothing is stepped on the CPU. How many fall is a share of them (aSeed.w under the rain).
 const RAIN_N = 7000, BOX = [44, 26, 44];
 const VERT = /* glsl */`
-uniform vec3 uEye; uniform vec3 uFall; uniform float uT; uniform float uRainAmt;
+uniform vec3 uEye; uniform vec3 uFall, uDrive, uDriven; uniform float uT; uniform float uRainAmt;
 attribute vec4 aSeed;
 varying float vA;
 ${GLOOM_HEAD}${SHELTER_HEAD}${CAVE_HEAD}
@@ -85,8 +85,8 @@ void main(){
   float sp = 0.85 + 0.3 * fract(aSeed.w * 7.31);
   vec3 vel = uFall * sp;
   vec3 o = uEye - box * 0.5;
-  vec3 p = mod(aSeed.xyz * box + vel * uT - o, box) + o;
-  vec3 v = normalize(vel), toEye = normalize(uEye - p), side = normalize(cross(v, toEye));
+  vec3 p = mod(aSeed.xyz * box + vel * uT + uDriven - o, box) + o;   /* (and as far as a harder wind has driven it: world/seasquall.js; Session 4188) */
+  vec3 v = normalize(vel + uDrive), toEye = normalize(uEye - p), side = normalize(cross(v, toEye));
   float d = length(uEye - p);
   // a streak is the way a drop moved in a sixtieth of a second and a little more, wider far off so it does not vanish
   vec3 w = p + side * position.x * (0.004 + d * 0.0006) - v * position.y * 0.62;
@@ -112,7 +112,7 @@ export class Weather {
     q.instanceCount = RAIN_N;
     this.mat = new THREE.ShaderMaterial({
       vertexShader: VERT, fragmentShader: FRAG, transparent: true, depthWrite: false,
-      uniforms: { ...GLOOM_U, ...SHELTER_U, uEye: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3(0, -9, 0) }, uT: { value: 0 }, uRainAmt: { value: 0 }, uLit: { value: new THREE.Color() } },
+      uniforms: { ...GLOOM_U, ...SHELTER_U, uEye: { value: new THREE.Vector3() }, uFall: { value: new THREE.Vector3(0, -9, 0) }, uDrive: { value: new THREE.Vector3() }, uDriven: { value: new THREE.Vector3() }, uT: { value: 0 }, uRainAmt: { value: 0 }, uLit: { value: new THREE.Color() } },
     });
     this.rain = new THREE.Mesh(q, this.mat);
     this.rain.frustumCulled = false; this.rain.renderOrder = 6; this.rain.visible = false; this.rain.name = 'rain';
@@ -126,6 +126,7 @@ export class Weather {
      seen (the ground stays wet under it). Call after the sky has set the frame's light. */
   update(dt, camera, sky, day, hour, outdoors, roofed) {
     const w = this.now = this.force ? { rain: 0, cloud: 0, mist: 0, wet: 0, ...this.force } : weatherAt(day, hour);
+    if (this.over) this.over(w);   /* what is not the day's but a place's: a squall at sea, while one is under it (world/seasquall.js; Session 4188) */
     U.uWet.value = w.wet; U.uRain.value = outdoors ? w.rain : 0; U.uCloud.value = outdoors ? w.cloud : 0; U.uFogFlat.value = 0.22;
     // the colour goes out of a grey day (the grade's saturation is the weather's alone)
     if (this.post) this.post.final.uniforms.uSat.value = 1.12 + (outdoors && sky.fair ? sky.fair.sat : 0) - (outdoors ? w.cloud * 0.24 + w.mist * 0.1 : 0);
@@ -151,6 +152,7 @@ export class Weather {
     const u = this.mat.uniforms;
     u.uEye.value.copy(camera.position); u.uT.value = U.uTime.value; u.uRainAmt.value = w.rain;
     u.uFall.value.set(U.uWind.value.x * 1.6, -8.6, U.uWind.value.y * 1.6);
+    if (this.drive) u.uDriven.value.addScaledVector(this.drive(u.uDrive.value), dt);
     u.uLit.value.copy(U.uSkyColor.value).multiplyScalar(0.9).add(c.copy(U.uFogColor.value).multiplyScalar(0.25));
   }
 }

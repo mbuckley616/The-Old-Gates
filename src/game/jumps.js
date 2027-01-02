@@ -72,6 +72,7 @@ import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 39
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { mapJumps } from './mapjumps.js';   /* the towns' maps (Session 3975) */
 import { waterJumps } from '../world/seawaters-jumps.js';   /* the five waters of the wide sea (Session 4173) */
+import { squallJumps } from '../world/seasquall.js';   /* weather at sea that one can see coming (Session 4188) */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
@@ -1136,6 +1137,9 @@ export const JUMPS = {
     at: facing(-39.6, 188.6, -34.6, 185.4), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
+  /* the road onto An Dearg's bridge (Session 4150) */
+  'north-bridge': { name: 'The road to the bridge', what: 'On the road north of Ashenmoor, twenty metres short of the bridge over An Dearg: the road runs onto the bridge down its middle, and off it at the far end.', hour: 11,
+    say: 'Walk ahead, over the bridge.', at: facing(76, 41.3, 112, 30), setup() { arrived(); } },
   door: { quest: true, name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
     at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
   /* the cave troll (Session 3400; actors/troll.js): a boss in the open, shown and fought here alone until Michael has
@@ -1392,6 +1396,7 @@ export const JUMPS = {
   ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
   ...waterJumps({ seasoned }),   /* the five waters (Session 4173): written in world/seawaters-jumps.js */
+  ...squallJumps({ seasoned }),   /* a squall (Session 4188): written in world/seasquall.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */
