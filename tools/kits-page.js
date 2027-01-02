@@ -40,7 +40,8 @@ function one(kit, p) {
   const y0 = at[1], low = o.hang ? b.min.y : Math.max(b.min.y, Math.min(y0, b.max.y - 0.01)), size = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - low];
   b.min.y = Math.max(b.min.y, y0 - (o.under || 0.02)); if (b.max.y <= b.min.y) b.max.y = b.min.y + 0.02;
   const up = o.hang ? [b.min.y - at[1], b.max.y - at[1]] : null; /* (read before the picture trims it) */
-  return { g, b, y0, up: lone ? lone.up : up, call: asked(p), size: lone ? lone.size : size, solid: lone ? lone.solid : touch(zone), name, what, o, back: !!(o.back ?? kit.back) };
+  const zs = [b.min.z - at[2], b.max.z - at[2]], off = Math.abs(zs[0] + zs[1]) > 0.03 ? zs : null;   /* its place is not its middle: how far it goes to either side of it */
+  return { g, b, y0, up: lone ? lone.up : up, off: lone ? lone.off : off, call: asked(p), size: lone ? lone.size : size, solid: lone ? lone.solid : touch(zone), name, what, o, back: !!(o.back ?? kit.back) };
 }
 
 function shoot(r, t) {
@@ -76,7 +77,7 @@ window.kitSheets = function kitSheets(id, most) {
       const dx = (i % cols) * TW, dy = HEAD + Math.floor(i / cols) * (TH + LABEL);
       try { shoot(r, (el) => x.drawImage(el, dx + 2, dy, TW - 4, TH)); } catch (e) { bad.push(`${id}: ${r.name}: drawn: ${e.message}`); }
       const s = r.size.map(m2).join(' × '); x.fillStyle = '#f0e8d6'; x.font = 'bold 15px Georgia, serif'; x.fillText(r.name, dx + 6, dy + TH + 16, TW - 12); x.fillStyle = '#bdb29c'; x.font = '12.5px Georgia, serif'; x.fillText(s + (r.solid === 'no' ? '' : '   ·   ' + r.solid), dx + 6, dy + TH + 33, TW - 12);
-      rows.push({ name: r.name, what: r.what, size: s, solid: r.solid, call: r.call, up: r.up && r.up.map((v) => v.toFixed(2)) });
+      rows.push({ name: r.name, what: r.what, size: s, solid: r.solid, call: r.call, up: r.up && r.up.map((v) => v.toFixed(2)), off: r.off && r.off.map((v) => v.toFixed(2).replace('-', '−')) });
     });
     let q = 0.86, url; do { url = c.toDataURL('image/jpeg', q); q -= 0.06; } while (url.length * 0.75 > most && q > 0.4); sheets.push(url);
   }
