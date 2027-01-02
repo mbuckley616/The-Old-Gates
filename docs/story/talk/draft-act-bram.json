@@ -1,0 +1,644 @@
+{
+ "name": "Bram, the first act",
+ "title": "Draft, 1 Jan. The smith, as you come down from the crypt. Outlaws have robbed him, he let them, and he wants someone to do what he couldn’t.",
+ "kind": "draft",
+ "order": 200,
+ "build": "",
+ "at": "2027-01-02T01:00:00.000Z",
+ "src": "docs/story/talk/draft-act-bram.json",
+ "starts": [
+  {
+   "when": "The first time",
+   "to": "first"
+  },
+  {
+   "when": "You put him off, or left before he asked",
+   "to": "offer"
+  },
+  {
+   "when": "The four are not all dead",
+   "to": "wait"
+  },
+  {
+   "when": "The four are dead, but the tongs are still lying there",
+   "to": "tools"
+  },
+  {
+   "when": "All four are dead, and you have the tongs",
+   "to": "done"
+  },
+  {
+   "when": "He has paid you, and you left before the hammer",
+   "to": "hammer"
+  }
+ ],
+ "nodes": {
+  "first": {
+   "tell": [
+    {
+     "when": "at the forge, as today",
+     "text": "The hammer stops in the air. He sets it down on the anvil without a sound."
+    },
+    {
+     "when": "in the inn, of an evening",
+     "text": "The mug stops in the air. He sets it down on the table without a sound."
+    }
+   ],
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "You came down off the crypt hill. Nobody comes down off the crypt hill. They get carried up it. I’ve had the feet end of—\n\nAre you cold?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "No.",
+     "to": "hand",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I woke up there. I don’t know how I came to it.",
+     "to": "woke",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Where is this?",
+     "to": "where",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hand": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He takes hold of your wrist the way he’d touch iron he wasn’t sure had cooled."
+    }
+   ],
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Warm. Right.\n\nI don’t know your face. I’ve been stood here trying to."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I woke up there. I don’t know how I came to it.",
+     "to": "woke",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Where is this?",
+     "to": "where",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "where": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Ashenmoor. Last hearth before An Bealach Mór and the north door. My grandfather lit the first forge here and the village grew round it like moss round a stone."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I woke up on that hill. I don’t know how I came to it.",
+     "to": "woke",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m not cold.",
+     "to": "hand",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What’s the north door?",
+     "to": "door",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "door": {
+   "say": [
+    {
+     "when": "New",
+     "text": "The old gate, at the head of the valley. It’s cut into the cliff, it’s taller than anything we’ve ever built, and nobody knows who made it. The Crown keeps a camp in front of it. A captain and his soldiers."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I woke up on that hill. I don’t know how I came to it.",
+     "to": "woke",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "woke": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He cuts a piece of bread, and then another, and forgets to give you either."
+    }
+   ],
+   "say": [
+    {
+     "when": "Changed",
+     "text": "Then you know less than I do, and I know little enough.\n\nEdna will want a look at you. She’s our healer. She washes the dead here as well, and I do the carrying."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Did you carry me up there?",
+     "to": "carry",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Should I go to her now?",
+     "to": "later",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’ve no money and nowhere to go. Is there any work here?",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "carry": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at the bread."
+    }
+   ],
+   "say": [
+    {
+     "when": "New",
+     "text": "I’ve carried everybody we’ve buried since my father got too old for it. I’d remember a face.\n\nI’d have said I would."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ve no money and nowhere to go. Is there any work here?",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "later": {
+   "say": [
+    {
+     "when": "New",
+     "text": "She’ll keep. She’ll look in your eyes and tell you you’re alive, and you know that.\n\nI could do with somebody first. If you’d hear me out."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you need?",
+     "to": "ask",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "ask": {
+   "say": [
+    {
+     "when": "Changed · you woke with the sword",
+     "text": "There’s one job, and it’s a fight. Can you use that sword?"
+    },
+    {
+     "when": "Changed · the bow",
+     "text": "There’s one job, and it’s a fight. Can you use that bow?"
+    },
+    {
+     "when": "Changed · the staff",
+     "text": "There’s one job, and it’s a fight. That staff. Is it only for walking on, or can you use it?"
+    },
+    {
+     "when": "Changed · the wand",
+     "text": "There’s one job, and it’s a fight. That stick. Is it the kind that does something?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I can fight.",
+     "to": "able",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I don’t know. I woke up with it.",
+     "to": "unsure",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "able": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Good. I make weapons for a living, and I’ve never been any use with one."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the job?",
+     "to": "errand",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "unsure": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Hold it as if I’d come at you.\n\nThere. Look at your feet. Nobody stands like that by accident. Somebody taught you, whether you remember it or not."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s the job?",
+     "to": "errand",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "errand": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "There are four outlaws living at the burnt farm, south-west over the fields. You’ll see their smoke. First they took a hen. Then it was a sack of flour. Last week they walked into the forge and took my grandfather’s tongs off the wall, and I stood there and let them.\n\nGet rid of them, and bring me the tongs. I’ll give you fifty gold, and a better weapon than the one you woke up with."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll see to them.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Why ask me?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "All this for a pair of tongs?",
+     "to": "tongs",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Isn’t there a guard for that?",
+     "to": "crown",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "why": {
+   "say": [
+    {
+     "when": "New",
+     "text": "Because you walked in with a weapon, and you haven’t taken anything. The last four couldn’t manage that.\n\nAnd because I had a hammer in my hand when they came, and I was too frightened to lift it. I’d sooner pay a stranger than feel like that again."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll see to them.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tongs": {
+   "say": [
+    {
+     "when": "New",
+     "text": "My grandfather made those first, and then he made everything else with them. Every hinge in this village. Every nail.\n\nAnd if they can walk in and take those, they can take anything. It’ll be somebody’s cow next, and that’s somebody’s winter."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll see to them.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "crown": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "There’s Sera. That’s one guard, for all of us. The Crown has a whole camp of soldiers up at the north door, but they’re there for the door, not for us. I walked up and told their captain we were being robbed. He wrote it down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll see to them.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "go": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "One of them has a bow.\n\nAnd come back on your own feet. I’m tired of that hill."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "offer": {
+   "say": [
+    {
+     "when": "Changed",
+     "text": "I’ve still got four outlaws at the burnt farm, south-west over the fields, and they’ve still got my grandfather’s tongs. They took them off the forge wall, and I let them.\n\nIt’s fifty gold and a good weapon for whoever gets rid of them and brings the tongs back."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll see to them.",
+     "to": "go",
+     "when": "",
+     "does": [
+      "The errand begins"
+     ],
+     "act": false
+    },
+    {
+     "label": "Why ask me?",
+     "to": "why",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "All this for a pair of tongs?",
+     "to": "tongs",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Isn’t there a guard for that?",
+     "to": "crown",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not yet.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "wait": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Four. I’ll know if it’s three. You’re at [how many], by the look of your sleeves."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Farewell.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "tools": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at your hands first."
+    }
+   ],
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "You didn’t see a pair of tongs."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go back for them.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They’re only tongs.",
+     "to": "only",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "only": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "They are."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’ll go back for them.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "done": {
+   "tell": [
+    {
+     "when": "at the forge, as today",
+     "text": "He takes the tongs and hangs them on the wall, and stands with his back to you until they stop swinging."
+    },
+    {
+     "when": "in the inn, of an evening",
+     "text": "He takes the tongs and lays them across his knees, and it is a while before he looks up."
+    }
+   ],
+   "say": [
+    {
+     "when": "Changed · you fight with the sword",
+     "text": "Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity — it was owed the moment you walked back. And your fifty gold."
+    },
+    {
+     "when": "Changed · the bow",
+     "text": "Four. Hm. You don’t look it.\n\nHere. I don’t make bows. This was my father’s, for deer. The heads on the arrows are mine, and it was owed the moment you walked back. And your fifty gold."
+    },
+    {
+     "when": "Changed · the staff",
+     "text": "Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. I don’t understand a staff, so I did the parts I do: a foot on it, and four bars round the head. The marks I left alone. I didn’t like to touch them. And your fifty gold."
+    },
+    {
+     "when": "Changed · the wand",
+     "text": "Four. Hm. You don’t look it.\n\nHere. That’s my work, not my charity. There’s iron on both ends of it now. What the middle does is between you and the middle. And your fifty gold."
+    }
+   ],
+   "does": [
+    "He gives you the weapon, and 50 gold"
+   ],
+   "opts": [
+    {
+     "label": "I’m obliged.",
+     "to": "hammer",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I said I’d see to them.",
+     "to": "hammer",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "hammer": {
+   "say": [
+    {
+     "when": "As it is today",
+     "text": "Take this as well. It’s a forge hammer and it’s never been anything else. But things walk by night. The uncleared, we call them. They’re old mail with nothing left inside to bleed, and an edge only skates on them. Break them.\n\nNow go and see Edna. She won’t take my word for it that you’re alive."
+    }
+   ],
+   "does": [
+    "You have the smith’s hammer. First Blood ends"
+   ],
+   "opts": [
+    {
+     "label": "I’ll go to her.",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  }
+ }
+}
