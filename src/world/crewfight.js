@@ -17,7 +17,7 @@ import { G, say } from '../game/ctx.js';
 import { feel } from '../actors/mood.js';
 import { Foe, KINDS } from '../actors/foes.js';
 import { Ally } from '../actors/ally.js';
-import { ANSWER, BACK, CHOP, CUT } from '../actors/mildred.js'; import { wear } from '../actors/mildred-wear.js';
+import { ANSWER, BACK, CHOP, CUT } from '../actors/mildred.js'; import { wear } from '../actors/mildred-queen.js';
 import { LOOKS, SCALE } from '../actors/folk.js';
 import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';

@@ -24,7 +24,7 @@ import { HARBOURS, SMALL, THINGS } from './seachart.js';
 import { PLACES } from './seaplaces.js';
 import { ashore, atPot, said, wakes } from './crew-ashore.js';
 import { Beside } from './crewfight.js';   /* what they do when raiders come aboard (Session 4068) */
-import { hung, wear } from '../actors/mildred-wear.js';
+import { ahead, hung, queenLook, wear } from '../actors/mildred-queen.js'; import { nextInSpareTime } from '../core/idle.js';
 import { swing, lifted, SMALL as TACK } from '../actors/hammering.js';
 import { REST } from './ironhaven-roomfolk-poses.js';
 import { lambert } from '../render/shared.js';
@@ -34,6 +34,8 @@ const V3 = THREE.Vector3, _v = new V3(), E = -Math.PI / 2, W = Math.PI / 2, D = 
 LOOKS.gervase_crew = LOOKS.gervase; SCALE.gervase_crew = SCALE.gervase; LOOKS.renaud_crew = LOOKS.renaud; LOOKS.finn_quay = LOOKS.finn; SCALE.finn_quay = SCALE.finn;
 /* what she wore, with the village's badge gone and a season's weather in it */
 LOOKS.sera_crew = { ...LOOKS.sera, armed: undefined };
+/* and what is Mildred's own under the mail and the wolf (Session 4186), as a raider and as one of yours: her row is world/quayraid.js's, and the raiders' table has the same one in it */
+Object.assign(LOOKS.mildred_crew, queenLook(LOOKS.mildred_crew));
 LOOKS.idir_crew = { fair: 0.4, faceSeed: 17, skin: 0x7a4e30, hair: 0x17110d, hairStyle: 'short', beard: 0x1c1511, tunic: 0x9a4a2c, sleeve: 0xd8cba8, trousers: 0x3c3a34, boots: 0x3a2618, leather: 0x4a3018, apron: 0xcabf9f, trim: 0xb08a3c, bulk: 1.12, shoulders: 1.0, skirt: 'tunic' };
 
 /* ---- what the hands do that nothing else has */
@@ -103,16 +105,16 @@ const own = { sera: () => (hers('sera') ? 'Lookout' : 'Of Ashenmoor'), mildred: 
 function body(id) {
   const [name, title] = NAMES[id], here = () => (hers(id) || staying(id) || (id === 'gervase' && round())) && !!shipOf();
   const f = shipmate(id + '_crew', { name, title: own[id] ? own[id]() : title, plan: () => { if (own[id]) f.title = own[id](); const w = lost(id); if (w !== undefined) return w; if (here()) { const q = Beside.place(id, P.bed.fourth, G_.hold, I_.stove); if (q !== undefined) return q; } if (here()) return fight() && !round() && !(id === 'sera' && quay()) ? chair(id) : who[id](G.sky.hour); return id === 'gervase' || !ashore[id] ? null : ashore[id](); }, during: id === 'idir' ? (n, c, g) => { if (n === 'which') { g.face = 0.67 + Math.PI; return 'back'; } if (n === 'yes' || n === 'no1') return 'eat'; return null; } : id === 'gervase' ? (n) => (n === 'home' || n === 'bunk' ? flat : null) : null, muted: id === 'idir' ? () => atPot() : null });
-  f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; if (id === 'mildred') coated(f); F[id] = f; return f;
+  f.wakes = id === 'sera' ? wakes : null; if (id === 'gervase') f.after = (c) => { c.at = f.aboard && !!f.place() && !!f.place().hits && !f.busy() && Talk.npc !== f; inHand(c); }; if (id === 'mildred') furred(f); F[id] = f; return f;
 }
-/* Mildred's coat (Session 4061): off at the table and in bed, on a peg over the foot of the last bunk, and on her everywhere else. She puts it on and takes it off as she goes by the peg */
+/* Mildred's wolf (Session 4186; a coat till then, 4061): off at the table and in bed, on a peg over the foot of the last bunk, and on her everywhere else. She puts it on and takes it off as she goes by the peg; the mail stays till she is under her blanket */
 const PEG = { x: -(wide(-6.55, LF + 0.7) - SKIN - 0.12), y: LF + 1.62, z: -6.55, by: 1.7 };
-function coated(f) {
+function furred(f) {
   const m = wear(f.rig, LOOKS.mildred_crew); let on = true;
-  f.after = () => { const at = f.aboard && f.place(), off = !!at && (at === P.bed.fourth || at === GUEST.bed || at === P.chair.fourth || at === P.chair.guest); if (off === on && (!f.busy() && at && f.l.y < LF + 0.5 || Math.hypot(f.l.x - PEG.x, f.l.z - PEG.z) < PEG.by || G.player.pos.distanceTo(f.pos) > 25)) on = !off; m.visible = on; };
-  f.coat = () => !on;
+  f.after = () => { const at = f.aboard && f.place(), off = !!at && (at === P.bed.fourth || at === GUEST.bed || at === P.chair.fourth || at === P.chair.guest); if (off === on && (!f.busy() && at && f.l.y < LF + 0.5 || Math.hypot(f.l.x - PEG.x, f.l.z - PEG.z) < PEG.by || G.player.pos.distanceTo(f.pos) > 25)) on = !off; m.pelt = on; m.visible = !(f.asleep && f.aboard); };
+  f.bare = () => !on;
 }
-const peg = () => { const g = new THREE.Group(), k = new THREE.Mesh(hung(LOOKS.mildred_crew), lambert({ vertexColors: true })), w = new Mesher(39547); w.at(0, 0, 0).ink(0x3d2a1a, SURF.wood, 0.05).box(-0.24, -0.005, 0, 0.26, 0.018, 0.02).box(0.02, 0.02, 0, 0.012, 0.03, 0.016); k.rotation.y = -Math.PI / 2; k.scale.setScalar(SCALE.mildred_crew); k.castShadow = k.receiveShadow = true; k.name = 'ship:coat'; g.add(k, w.mesh('ship:peg')); g.position.set(PEG.x, PEG.y, PEG.z); return g; };
+const peg = () => { const g = new THREE.Group(), k = new THREE.Mesh(hung(LOOKS.mildred_crew), lambert({ vertexColors: true })), w = new Mesher(39547); w.at(0, 0, 0).ink(0x3d2a1a, SURF.wood, 0.05).box(-0.24, -0.005, 0, 0.26, 0.018, 0.02).box(0.02, 0.02, 0, 0.012, 0.03, 0.016); k.rotation.y = -Math.PI / 2; k.scale.setScalar(SCALE.mildred_crew); k.castShadow = k.receiveShadow = true; k.name = 'ship:wolf'; g.add(k, w.mesh('ship:peg')); g.position.set(PEG.x, PEG.y, PEG.z); return g; };
 const extra = { finn: () => shipmate('finn_quay', { name: 'Finn', title: 'On Leave', plan: () => ashore.finn(), muted: () => !!(G.crewAshore && G.crewAshore.w.step === 'gone') }), renaud: () => shipmate('renaud_crew', { name: 'Renaud', title: 'Harbour Master', plan: () => ashore.renaud(), muted: () => true }) };
 function passenger(id) { const R = RIDERS[id], key = 'rider_' + id; if (R.look && !LOOKS[key]) LOOKS[key] = typeof R.look === 'string' ? LOOKS[R.look] : R.look; return shipmate(key, { name: R.name || '', title: R.title || 'Passenger', plan: () => { const w = lost(id); if (w !== undefined) return w; if (!flag('rider:' + id) || !shipOf()) return R.ashore ? R.ashore() : null; const h = G.sky.hour; return (R.where && R.where(h)) || (abed(h) ? GUEST.bed : atSupper() ? P.chair.guest : GUEST.day); }, during: R.during || null, muted: R.mute ? () => true : null }); }
 
@@ -137,7 +139,7 @@ function set() {
   }
   /* the two ropes the fourth of them hauls on, down from the yards to the deck by the rail */
   { const S = G.sail.ship.root, on = !!fourth(); if (on && (!T.halyards || T.halyards.parent !== S)) { const m = new Mesher(39991); m.ink(0x8a7148, SURF.cloth, 0.06); for (const q of [M_.rope, M_.fore]) { const x = q.x - Math.sin(q.yaw) * 0.33, z = q.z - Math.cos(q.yaw) * 0.33; line(m, [x, D + 0.02, z], [x * 0.55, 11.5, z], 0.016); m.drum(x, D, z, 0.17, 0.15, 0.05, 12); } T.halyards = m.mesh('ship:halyards'); S.add(T.halyards); } if (T.halyards) T.halyards.visible = on; }
-  { const m = F.mildred, on = !!m && m.aboard && m.coat(); if (on && !T.peg) root.add(T.peg = peg()); if (T.peg) T.peg.visible = on; }
+  { const m = F.mildred, on = !!m && m.aboard && m.bare(); if (on && !T.peg) root.add(T.peg = peg()); if (T.peg) T.peg.visible = on; }
   for (const id of [...CREW, ...FOURTH]) { let q = T.own[id]; if (!q) { q = T.own[id] = drawOwn(id).mesh('ship:own:' + id); root.add(q); } q.visible = hers(id); let c = T.cover[id]; if (!c) { c = T.cover[id] = drawCover(id).mesh('ship:cover:' + id); c.receiveShadow = true; root.add(c); } c.visible = !!F[id] && F[id].asleep && F[id].aboard; }
   const eat = any && atSupper() && !gone(), whom = ['you', ...hands(), ...(hers('idir') && hands().length === 3 || staying('wilf') ? ['fourth'] : []), ...(has('guest') ? ['guest'] : [])], meal = G.meals ? G.meals.next() : null, key = whom.join('+') + ':' + meal; for (const k in T.laid) T.laid[k].visible = eat && k === key; if (eat && !T.laid[key]) { T.laid[key] = drawLaid(whom, meal).mesh('ship:laid'); root.add(T.laid[key]); }
 }
@@ -199,13 +201,14 @@ function hits() { const f = F.gervase; if (!f || !f.aboard || !f.place() || !f.p
 const smoke = { x: 0, y: 0, z: 0, zone: 'none', k: 0.8 };
 function stove() { const d = shipOf(), f = F.idir, on = !!d && !!f && f.aboard && f.place() === I_.stove, i = G.fx.smokes.indexOf(smoke); if (on) { const [x, z, y] = AT.pipe; d.world(x, y + 0.1, z, _v); smoke.x = _v.x; smoke.y = _v.y; smoke.z = _v.z; smoke.zone = d.zone; if (i < 0) G.fx.smokes.push(smoke); } else if (i >= 0) G.fx.smokes.splice(i, 1); }
 
-let once = false, world = null;
+let once = false, cut = false, world = null;
 function tick(dt) {
   if (!G.started || !S.w || !G.crew) return; if (world !== S.w) { world = S.w; for (const k in called) delete called[k]; settle(); drop(); supper.done = 0; }
   Beside.tick(dt); if (G.region === 'coast' && G.sitters && !once) { once = true; G.crew.wire(); }
   for (const k in F) F[k].wake();
   const d = shipOf(), some = aboard().length > 0 || G.region === 'coast'; if (!some || !G.crew.afloat()) { if (seated.on) getUp(); drop(); return; }
   if (d) Nav.ready(d, G.Below && G.Below.bar ? [G.Below.bar] : []);
+  if (d && !cut && !(hers('wilf') && flag('crew:rematch'))) { cut = true; nextInSpareTime(ahead(LOOKS.mildred_crew)); }   /* (Mildred may come by any night now: what she wears is made before she does) */
   const far = G.region !== 'coast'; const about = (id) => hers(id) || staying(id) || (id === 'gervase' ? round() : id === 'mildred' ? false : id === 'wilf' ? !far && hers('mildred') : !far); for (const id of [...CREW, ...FOURTH]) if (!F[id] && about(id)) { body(id); return; }
   for (const k in extra) if (!F[k] && !far && (k === 'renaud' ? G.crewAshore.watching() : true)) { F[k] = extra[k](); return; }
   for (const id of Object.keys(RIDERS)) if (!F['rider:' + id] && (flag('rider:' + id) || (RIDERS[id].ashore && RIDERS[id].ashore()))) { F['rider:' + id] = passenger(id); return; }
