@@ -1,6 +1,6 @@
 # Ashenmoor, finished: two ways
 
-**Waiting for Michael's choice** (Session 4177, brief 4177). His note, 30 Dec 2026: "Compared to our cities that we now have, Ashenmoor
+**Michael chose A, 2 January 2027** (briefs 4193, 4194, 4195): the houses stay as they are. Drawn in Session 4177. His note, 30 Dec 2026: "Compared to our cities that we now have, Ashenmoor
 feels somewhat lackluster and bare. I feel like we could polish it a bit and make it look more of a finished product."
 
 The sheet is `docs/look/places/ashenmoor-finished-4177.jpg`: four places a player stands, each as it is now, as A and as B, at 11 in the morning, at High.

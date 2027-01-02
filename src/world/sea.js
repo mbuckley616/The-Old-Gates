@@ -27,6 +27,7 @@ import { Island } from './seaisle-live.js';   /* the island that breathes (Sessi
 import { buildPerch } from './seaperch.js'; import { Perch } from './seaperch-live.js';   /* the ship on the rock (Session 3838) */
 import { Waters, buildBergs } from './seawaters-live.js';   /* the five waters of the wide sea (Session 4173) */
 import { WhaleRoad } from './seawhales.js';   /* (Session 4187) */
+import { Squall } from './seasquall.js';   /* weather one can see coming (Session 4188) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 
 export const SEA = {
@@ -111,7 +112,7 @@ export const Seas = {
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
-    buildBergs(thing); Waters.build(root);   /* (Session 4173) */ WhaleRoad.build(root);   /* the whales' road (world/seawhales.js; Session 4187) */
+    buildBergs(thing); Waters.build(root);   /* (Session 4173) */ Squall.build(root);   /* (Session 4188) */ WhaleRoad.build(root);   /* the whales' road (world/seawhales.js; Session 4187) */
   },
   /* the sea seen from the sea, or from a region whose shore a ship lies off (`region`, whose own square is then left out). Nobody sailing: nothing */
   show(zone) {
@@ -126,8 +127,8 @@ export const Seas = {
     Fog.settle(); Island.settle();
   },
   update(t) {
-    WhaleRoad.step(this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1), SEA.origin);   /* (Session 4187) */
-    Waters.step(this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1), SEA.origin); this.at0 = t;   /* (Session 4173) */
+    const since = this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1); Waters.step(since, SEA.origin); Squall.step(since, SEA.origin) /* after the waters, whose waves it stirs (Session 4188) */; this.at0 = t;   /* (Session 4173) */
+    WhaleRoad.step(since, SEA.origin);   /* (Session 4187) */
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
       if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7)) * (G.sail && G.sail.on ? smooth(26, 60, Math.hypot(G.sail.x - q.x + o[0], G.sail.z - q.z + o[1])) : 1);   /* up to breathe, and down; and down it stays with a ship over it, which it stopped dead under full sail with nothing to be seen there (Session 3860) */
