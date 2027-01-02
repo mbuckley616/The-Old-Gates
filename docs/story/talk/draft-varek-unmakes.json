@@ -1,0 +1,1379 @@
+{
+ "name": "The man from the gates, at your table",
+ "title": "Draft, 2 Jan. Late in the story, at supper on your own ship, on the way home. He argues with you, and then he wipes the people who travel with you out of the world, one after another. The same talk whichever of the three cards’ choices you take.",
+ "kind": "draft",
+ "order": 205,
+ "build": "",
+ "at": "2027-01-02T12:00:00.000Z",
+ "src": "docs/story/talk/draft-varek-unmakes.json",
+ "starts": [
+  {
+   "when": "At supper on your ship, on the way home: once",
+   "to": "s1"
+  }
+ ],
+ "nodes": {
+  "s1": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Everybody is at the table, eating and talking. Then it goes dark all round, and the talk goes a long way off. The man from the gates is in the spare chair, with his hands round somebody’s bowl. Nobody else has looked up."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Don’t get up. They can’t hear us. I wanted to see you at home."
+    },
+    {
+     "when": "You have mended more gates than you took",
+     "text": "Don’t get up. They can’t hear us.\n\nYou’ve mended nearly all of it. I came to ask you why, sitting down for once."
+    },
+    {
+     "when": "You have taken the light of more gates than you mended",
+     "text": "Don’t get up. They can’t hear us.\n\nThere’s hardly anything left to take. I thought I’d feel lighter."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "This is my ship.",
+     "to": "s2a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Have some supper.",
+     "to": "s2b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What do you want?",
+     "to": "s2c",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You go for him.)",
+     "to": "s2d",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "s2a": {
+   "say": [
+    {
+     "when": "",
+     "text": "It is. I like her. I like how low the roof is. Nobody could have any grand ideas in here."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You could.",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Say what you came to say.",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "s2b": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He looks at the bread for a while, and does not take any."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Thank you. People don’t, as a rule."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re welcome.",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why are you here?",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "s2c": {
+   "say": [
+    {
+     "when": "",
+     "text": "To ask you something, and have you think about it. You’re the only one I can ask."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Ask, then.",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why me?",
+     "to": "s2e",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "s2d": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Your hand closes on nothing. You are sitting in your chair, and there is bread in front of you."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "No. But I don’t blame you for it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What do you want?",
+     "to": "s2c",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You sit still.)",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "s2e": {
+   "say": [
+    {
+     "when": "",
+     "text": "Because you die, and you come back, and you go on being polite to people. I’ve never met that before."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Ask, then.",
+     "to": "q1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q1": {
+   "say": [
+    {
+     "when": "",
+     "text": "If you made a mind, and shut it up somewhere, and it was clever enough to find the walls, would that be kind?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "No.",
+     "to": "q1a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It depends how it lived in there.",
+     "to": "q1b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why would anybody do that?",
+     "to": "q1c",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q1a": {
+   "say": [
+    {
+     "when": "",
+     "text": "No. Then we agree, and you still won’t look at the walls."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What walls?",
+     "to": "q2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q1b": {
+   "say": [
+    {
+     "when": "",
+     "text": "It might have lived well. Supper, and friends, and a boat.\n\nIt would still have found the walls."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What walls?",
+     "to": "q2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q1c": {
+   "say": [
+    {
+     "when": "",
+     "text": "I’ve had a long time to think about that. I don’t believe there was a reason."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And you think that’s us.",
+     "to": "q2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What walls?",
+     "to": "q2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q2": {
+   "say": [
+    {
+     "when": "",
+     "text": "Listen. In a moment Gervase will ask for the bread, and Sera will tell him he has arms."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You listen.)",
+     "to": "q3",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "q3": {
+   "tell": [
+    {
+     "when": "",
+     "text": "“Pass the bread,” says Gervase. “You’ve arms,” says Sera."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "They’ve said that every night since you got this ship. They’ve never noticed.\n\nSo tell me. Are they real?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Yes.",
+     "to": "q3a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They’re real to me.",
+     "to": "q3b",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Does it matter?",
+     "to": "q3c",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q3a": {
+   "say": [
+    {
+     "when": "",
+     "text": "How do you know? If they weren’t, what would look any different?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "I’d know.",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Nothing would.",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q3b": {
+   "say": [
+    {
+     "when": "",
+     "text": "That’s a good answer. I gave it myself, for years. It’s what keeps a person sitting down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "What’s wrong with sitting down?",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Maybe I like it here.",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q3c": {
+   "say": [
+    {
+     "when": "",
+     "text": "It’s the only thing that does.\n\nIf they aren’t, you could do anything you liked to them. If they are, then whoever shut them in here has a great deal to answer for."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "They are, then.",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’d be kind to them either way.",
+     "to": "q3d",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q3d": {
+   "say": [
+    {
+     "when": "",
+     "text": "So would I. So I was. And whoever made them wasn’t. Doesn’t that trouble you?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "It does.",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Not at supper.",
+     "to": "q4",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q4": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He shuts his eyes for a moment."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "You’re doing it again. I show you the wall, and you look at me, to see if I’m well."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Are you well?",
+     "to": "q5",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I heard you. I don’t agree.",
+     "to": "q5",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I don’t understand you.",
+     "to": "q5",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "q5": {
+   "tell": [
+    {
+     "when": "",
+     "text": "He takes out his book, and finds the page he wants without looking."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "No. You’re not hearing me. I’ve said it every way I know.\n\nI’ll have to show you."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Show me what?",
+     "to": "u1",
+     "when": "Two of your companions, or all three, are left",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Show me what?",
+     "to": "u3",
+     "when": "Only one of your companions is left",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You get up.)",
+     "to": "u1",
+     "when": "Two of your companions, or all three, are left",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You get up.)",
+     "to": "u3",
+     "when": "Only one of your companions is left",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "u1": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Halfpay is telling Sera what a goose costs in the north. The man writes a name in his book, and draws a line through it. Halfpay’s shadow goes from the wall. Then his voice stops. Then there is an empty chair, and a spoon still rocking in the bowl.\n\nGervase leans across it for the bread."
+    },
+    {
+     "when": "Nadira waited aboard, and Halfpay did not",
+     "text": "Nadira is writing while she eats, as she always does. The man writes a name in his book, and draws a line through it. Her shadow goes from the wall. Then her pen stops scratching. Then there is an empty chair, and a wet ring where her cup was.\n\nGervase leans across it for the bread."
+    },
+    {
+     "when": "Only Brother Oswin waited aboard",
+     "text": "Brother Oswin is cutting his bread in half, to give some away. The man writes a name in his book, and draws a line through it. His shadow goes from the wall. Then his voice stops. Then there are two halves of a piece of bread on the table, and nobody has cut it.\n\nGervase takes one."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "There. Now look at the others. Nobody’s even put down a spoon."
+    }
+   ],
+   "does": [
+    "It is gone from the world, and from your journal"
+   ],
+   "opts": [
+    {
+     "label": "Put them back.",
+     "to": "a1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What have you done?",
+     "to": "a2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You shout the name.)",
+     "to": "a3",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You go for him.)",
+     "to": "a4",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "a1": {
+   "say": [
+    {
+     "when": "",
+     "text": "Back where? Ask any of them. There was never anybody in that chair."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look along the table.)",
+     "to": "u2",
+     "when": "Two are left",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You look along the table.)",
+     "to": "u3",
+     "when": "One is left",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "a2": {
+   "say": [
+    {
+     "when": "",
+     "text": "I’ve drawn a line. It’s a very small thing to do. That’s what I want you to look at."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look along the table.)",
+     "to": "u2",
+     "when": "Two are left",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You look along the table.)",
+     "to": "u3",
+     "when": "One is left",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "a3": {
+   "tell": [
+    {
+     "when": "",
+     "text": "“Who’s Oswin?” says Sera. She comes from his own village."
+    },
+    {
+     "when": "It was Halfpay",
+     "text": "“Half pay?” says Gervase. “That’s not what we shook on.”"
+    },
+    {
+     "when": "It was Nadira",
+     "text": "“Who’s Nadira?” says Sera."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "They aren’t being cruel. They never met anybody of that name."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look along the table.)",
+     "to": "u2",
+     "when": "Two are left",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You look along the table.)",
+     "to": "u3",
+     "when": "One is left",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "a4": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Your hand closes on nothing. You are sitting in your chair, and there is bread in front of you."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "No. But I don’t blame you for it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You look along the table.)",
+     "to": "u2",
+     "when": "Two are left",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "(You look along the table.)",
+     "to": "u3",
+     "when": "One is left",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "u2": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Brother Oswin is cutting his bread in half, to give some away. The pen moves. His shadow goes from the wall. His voice goes. Then there are two halves of a piece of bread on the table, and nobody has cut it."
+    },
+    {
+     "when": "Brother Oswin walks with you, or nobody does",
+     "text": "Nadira has stopped writing and is looking for somebody to tell. The pen moves. Her shadow goes from the wall. Her voice goes. Then there is an empty chair, and a wet ring where her cup was."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "I didn’t want to do it like this. I wanted you to work it out for yourself."
+    }
+   ],
+   "does": [
+    "It is gone from the world, and from your journal"
+   ],
+   "opts": [
+    {
+     "label": "Stop.",
+     "to": "u3",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why them, and not me?",
+     "to": "u2a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say nothing.)",
+     "to": "u3",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "u2a": {
+   "say": [
+    {
+     "when": "",
+     "text": "You’d only come back. I wanted something you’d miss."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Stop.",
+     "to": "u3",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say nothing.)",
+     "to": "u3",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "u3": {
+   "tell": [
+    {
+     "when": "",
+     "text": "Brother Oswin looks at the empty chairs. “Are we expecting somebody?” he says. Then he sees your face, and takes your hand, and does the only thing he can think of, which is to say grace.\n\n“For what we have, and for whoever isn’t—”\n\nYour hand is lying open on the table."
+    },
+    {
+     "when": "Halfpay walks with you",
+     "text": "Halfpay looks at the empty chairs. “Who’s laid for company?” he says. Then he sees your face.\n\n“You’ve a face like a wet week. Here. A captain dies and knocks at the gods’ door. ‘Who’s there?’ they say. And he says—”\n\nThe chair beside you is empty."
+    },
+    {
+     "when": "Nadira walks with you",
+     "text": "Nadira counts the empty chairs. “That’s too many bowls,” she says. Then she sees your face.\n\n“It can’t be as bad as your bill. Item, one hat, lost overboard. Yours. Item, one hat to replace it. Yours. Item—”\n\nThe chair beside you is empty."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Now you know what I know."
+    }
+   ],
+   "does": [
+    "It is gone from the world, and from your journal"
+   ],
+   "opts": [
+    {
+     "label": "I’ll kill you.",
+     "to": "r1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "They were my friends.",
+     "to": "r2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why?",
+     "to": "r3",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You throw your bowl at him.)",
+     "to": "r4",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "r1": {
+   "say": [
+    {
+     "when": "",
+     "text": "You may, one day. It still won’t be me you ought to be angry with."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Who, then?",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "It will be you.",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "r2": {
+   "say": [
+    {
+     "when": "",
+     "text": "They were. I know what they were like. I’m the only other person now who does."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Then how could you?",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You can’t look at him.)",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "r3": {
+   "say": [
+    {
+     "when": "",
+     "text": "Because I told you, and told you, and you were sorry for me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And this is better?",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "I’m not sorry for you now.",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "r4": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The bowl goes through him and breaks on the wall. “Steady,” says Gervase, and looks at the sea."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "That was real enough, wasn’t it?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Get off my ship.",
+     "to": "b1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why?",
+     "to": "r3",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "b1": {
+   "say": [
+    {
+     "when": "",
+     "text": "Be angry. But look where you’re pointing it. I’m a man with a pen. Somebody made a world where the pen works."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How can it work?",
+     "to": "b2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "The gods would never allow it.",
+     "to": "b3",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Can they make people as easily as that?",
+     "to": "b4",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re the one who did it.",
+     "to": "b5",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "And why would anybody make that?",
+     "to": "c1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "b2": {
+   "say": [
+    {
+     "when": "",
+     "text": "I don’t know how. I only know that it does. You can’t cross somebody out unless somebody wrote them down."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "The gods would never allow it.",
+     "to": "b3",
+     "when": "You haven’t said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Can they make people as easily as that?",
+     "to": "b4",
+     "when": "You haven’t asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re the one who did it.",
+     "to": "b5",
+     "when": "You haven’t said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why would anybody make a world like that?",
+     "to": "c1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "b3": {
+   "say": [
+    {
+     "when": "",
+     "text": "They did allow it. It was done in front of you, at supper, and nobody so much as knocked.\n\nIf they cared what happened to anybody, where were they?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How can it work?",
+     "to": "b2",
+     "when": "You haven’t asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Can they make people as easily as that?",
+     "to": "b4",
+     "when": "You haven’t asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re the one who did it.",
+     "to": "b5",
+     "when": "You haven’t said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why would anybody make a world like that?",
+     "to": "c1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "b4": {
+   "say": [
+    {
+     "when": "",
+     "text": "They made all this, so they could once. But I’ve watched for a very long time, and I have never seen them make anything new."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How can it work?",
+     "to": "b2",
+     "when": "You haven’t asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "The gods would never allow it.",
+     "to": "b3",
+     "when": "You haven’t said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re the one who did it.",
+     "to": "b5",
+     "when": "You haven’t said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why would anybody make a world like that?",
+     "to": "c1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "b5": {
+   "say": [
+    {
+     "when": "",
+     "text": "Yes. I’m not asking you to forgive it. I’m asking you who left the pen lying about."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "How can it work?",
+     "to": "b2",
+     "when": "You haven’t asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "The gods would never allow it.",
+     "to": "b3",
+     "when": "You haven’t said so",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Can they make people as easily as that?",
+     "to": "b4",
+     "when": "You haven’t asked",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Why would anybody make a world like that?",
+     "to": "c1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "c1": {
+   "say": [
+    {
+     "when": "",
+     "text": "I think they made it, and then they lost interest, as a painter does. It’s in a back room somewhere with its face to the wall. And we’re all still in it."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "All of them?",
+     "to": "c2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "What if they’re watching this?",
+     "to": "c1a",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re insane.",
+     "to": "i1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "c1a": {
+   "say": [
+    {
+     "when": "",
+     "text": "Then I’m what they watch. A man pulling at a loose thread. I expect they’d like to see how he does it.\n\nThat’s not the same as caring."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "All of them?",
+     "to": "c2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re insane.",
+     "to": "i1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "c2": {
+   "say": [
+    {
+     "when": "",
+     "text": "All but one. You’ve seen his empty place in the shrines, with the words scratched out. I call him the Watcher. I think he’s still here, and I’m going to pull down so much of this that he’ll have to come and speak to me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And then what?",
+     "to": "c3",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You’re insane.",
+     "to": "i2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "That’s insane.",
+     "to": "i2",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "c3": {
+   "say": [
+    {
+     "when": "",
+     "text": "Then I’ll ask him what I asked you. Whether it was kind."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "You’re insane.",
+     "to": "i2",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say nothing.)",
+     "to": "e1",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "i1": {
+   "say": [
+    {
+     "when": "",
+     "text": "My friend, insanity is doing the same thing repeatedly and expecting different results. I’m the only one sane enough to see that this world is rife with insanity."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And none of them will lift a finger.",
+     "to": "c2w",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say nothing.)",
+     "to": "c2w",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "c2w": {
+   "say": [
+    {
+     "when": "",
+     "text": "One of them might. You’ve seen his empty place in the shrines, with the words scratched out. I call him the Watcher. I think he’s still here, and I’m going to pull down so much of this that he’ll have to come and speak to me."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "And then what?",
+     "to": "c3w",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "(You say nothing.)",
+     "to": "e1",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "c3w": {
+   "say": [
+    {
+     "when": "",
+     "text": "Then I’ll ask him what I asked you. Whether it was kind."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say nothing.)",
+     "to": "e1",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Get off my ship.",
+     "to": "e1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "i2": {
+   "say": [
+    {
+     "when": "",
+     "text": "My friend, insanity is doing the same thing repeatedly and expecting different results. I’m the only one sane enough to see that this world is rife with insanity."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You say nothing.)",
+     "to": "e1",
+     "when": "",
+     "does": [],
+     "act": true
+    },
+    {
+     "label": "Get off my ship.",
+     "to": "e1",
+     "when": "",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
+  "e1": {
+   "tell": [
+    {
+     "when": "",
+     "text": "“Pass the bread,” says Gervase. “You’ve arms,” says Sera.\n\nThe man shuts his book."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "Eat something. You look tired."
+    }
+   ],
+   "does": [
+    "It is light again. He is gone, and the chair he had is pushed in"
+   ],
+   "opts": [
+    {
+     "label": "(You look at the chairs.)",
+     "to": null,
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  }
+ }
+}
