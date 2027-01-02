@@ -142,7 +142,7 @@ const Hail = {
   tick(dt, R) {
     this.calls = Math.max(0, this.calls - dt); if (!R || !R.on || !R.q || !hers('mildred') || (G.hull && G.hull.sink.down)) { this.st = 0; if (R) R.hush = false; return; }
     if (this.q !== R.q) {
-      const w = CALLS[(R.cap || {}).id]; if (w && (R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) {
+      const w = !Captain.none && CALLS[(R.cap || {}).id]; if (w && (R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) {
         const m = G.crewmates && G.crewmates.F.mildred; this.q = R.q; this.st = 1; this.calls = 3.5; shout('Mildred', 'you', w, 7); if (m) { feel(m, 'wary', 7); if (G.sound) G.sound.play('seaship_hail2', { at: m.pos, vol: 0.8, pitch: 1.2, carry: FAR.hail }); }
       }
     } else if (this.st && !Shouts.on) this.st = 0;

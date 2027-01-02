@@ -103,9 +103,9 @@ export const Captain = {
   /* ---------------- before and during the fight (world/crewfight.js, each frame of a raid) ---------------- */
   /* whose ship she is, if the one who was rolled for her is dead or was let go: another of the five, off a stream of the ship and the day; or the mate alone */
   lead(R) {
-    if (this.q === R.q) return; this.q = R.q; if (R.men.length || !FIVE.includes(R.cap.id) || !flag('raid:captain:' + R.cap.id)) return;
+    if (this.q === R.q) return; this.q = R.q; this.none = false; if (R.men.length || !FIVE.includes(R.cap.id) || !flag('raid:captain:' + R.cap.id)) return;
     const L = FIVE.filter((id) => !flag('raid:captain:' + id)), T = rng('raid:next:' + R.q.id + ':' + S.w.day + ':' + (S.w.seed || 0)); let n = T() * L.reduce((a, id) => a + CAPTAINS[id].often, 0);
-    if (!L.length) { R.gone.add(CREW.findIndex((o) => o.captain)); R.hailed = true; return; } R.cap = CAPTAINS[L.find((id) => (n -= CAPTAINS[id].often) < 0) || L[0]]; R.strong = strengthOf(R.cap, R.more);
+    if (!L.length) { this.none = true; /* (and Mildred has nobody to name) */ R.gone.add(CREW.findIndex((o) => o.captain)); R.hailed = true; return; } R.cap = CAPTAINS[L.find((id) => (n -= CAPTAINS[id].often) < 0) || L[0]]; R.strong = strengthOf(R.cap, R.more);
   },
   /* one shot down to nothing on their own deck before the ships have met gives up as soon as they have */
   watch(R) { if ((R.phase === 'hook' || R.phase === 'lashed') && !R.broken && !R.refused && FIVE.includes(R.cap.id)) { const w = R.men.find((f) => f.captain && f.cap && !f.dead && !f.gone); if (w && !w.cross && w.hp <= 1) R.give(); } },
