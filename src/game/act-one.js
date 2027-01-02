@@ -185,7 +185,7 @@ export const Steps = {
   /* what he owes you, in the shape of whatever you fight with (game/actwith.js); and the forge hammer, for what does not bleed */
   bramPaid() { if (stage(SPINE.bram) !== 20) return; take(TONGS); const w = ironStep(); give(w); if (w === 'hunting_bow') give('arrow', 40); earn(50); setStage(SPINE.bram, 100); setStage(SPINE.marks, 5); },
   hammerLent() { if (S.c.met.bram_hammer) return; S.c.met.bram_hammer = true; if (!count('smith_hammer')) give('smith_hammer'); },
-  rathGiven() { if (stage(SPINE.marks) >= 10) return; setStage(SPINE.marks, 10); if (!count('torch')) give('torch'); },
+  rathGiven() { if (stage(SPINE.marks) >= 10) return; setStage(SPINE.marks, 10); if (count('torch')) S.c.met.had_torch = true; else give('torch'); },
   marksSeen() { if (stage(SPINE.marks) === 10) setStage(SPINE.marks, 15); },
   account() { if (stage(SPINE.marks) !== 20) return; give('edna_account'); earn(80); give('yarrow', 2); setStage(SPINE.marks, 100); setStage(SPINE.merchant, 10); G.emit('save'); },
   /* the small gate spoken of, after the account, so that it is never first on the compass. A ring already seen to is one she is told of */

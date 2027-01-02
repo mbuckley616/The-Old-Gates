@@ -100,6 +100,7 @@ function words(K) {
     /* a captain's token, its shard, and who stands in the ring (world/mark-mine-folk.js, mark-captains.js; Session 4103) */
     const RING = { 'may()': 'with a captain’s token', '!may()': 'without a captain’s token', '!refused()': 'with a captain’s token, at the level adamant asks for, or over', '!may() || S.c.level < LEVEL': 'without a captain’s token, or under the level', 'C.anyLeft()': 'while any captain is left to beat', 'C.broke()': 'when your shard broke',
       '!count(SHARD)': 'with no shard', '(C.heard() || may() || C.beaten().length > 0)': 'once you know about the ring', 'C.owed()': 'with a token you have not shown at the weight', 'many(last)': 'for gauntlets or greaves', 'C.tokens().length': 'with a token already shown at the weight' }; if (RING[a]) return RING[a];
+    for (const [re, w] of WHEN) if ((m = re.exec(a))) return typeof w === 'function' ? w(m) : w;   /* the game's own trees: the words written out in act-talk.mjs */
     unknown.add('when: ' + a); return 'in some cases';
   };
   const when = (src) => src.replace(/(!!?)\(G\.act && G\.act\.on\)/g, (m, n) => (n === '!!' ? 'inAct' : '!inAct')).split('&&').map((a) => atom(a.trim())).filter(Boolean).join(', and ');
@@ -146,6 +147,7 @@ function words(K) {
     if (/^(const p = G\.player|recalc\(\)|G\.fx\??\.heal\(p\)|say\('heal'\))$/.test(s)) return null;
     if (/^rentPage\('[\w-]+'\)$/.test(s)) return 'Opens the page for renting the room';
     if (s === 'C.hear()') return 'You now know about the ring of shields';
+    if (Object.hasOwn(DOES, s)) return DOES[s];
     unknown.add('does: ' + s); return 'Something else changes';
   };
   const does = (fn) => { if (!fn) return []; const b = body(fn), src = b.stmts !== undefined ? b.stmts : b.expr, out = []; let at = 0; const cut = []; scan(src, (i, c) => { if (c === ';') cut.push(i); return false; }); for (const c of [...cut, src.length]) { for (const w of [one(src.slice(at, c))].flat()) if (w && !out.includes(w)) out.push(w); at = c + 1; } return out; };
