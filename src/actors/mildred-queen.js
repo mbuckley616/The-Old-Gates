@@ -66,7 +66,7 @@ function* mail(B, G, { body, arms }, V) {
   const slit = (y) => 0.16 * sm(0.84, HEM, y), [N, down] = V.skirt, row = (v) => down[Math.round(v * (down.length - 1))];
   for (const s of [1, -1]) ringed(B, up(s), () => sheet(B, N, down.length, (U, j) => { const v = row(j), u = s > 0 ? 1 - U : U, i = Math.round(u * (N - 1)), y = lerp(1.05, HEM, v) - (v > 0.97 ? (V.far ? 0.011 : i & 1 ? 0.022 : 0) : 0), a = s * lerp(slit(y), Math.PI - slit(y), u); return at(a, R(a, y), y); }, (U, j) => (row(j) > 0.9 ? shade(BRONZE, 1.05) : worn([U * 0.3 * s, lerp(1.05, HEM, row(j)), U * 0.2])), wS));
   /* her dark red below the mail, a band woven in its hem: cut in the same strips as the mail and as far in from it all the way, so that neither comes through the other. Of the same stuff to the shader, but no rings in it */
-  for (const s of [1, -1]) { const gap = (y) => 0.1 * sm(0.72, WOOL_HEM, y); ringed(B, () => [0, -9], () => sheet(B, N, V.wool, (U, v) => { const u = s > 0 ? 1 - U : U, y = lerp(0.775, WOOL_HEM, v), a = s * lerp(gap(y), Math.PI - gap(y), u); return at(a, R(a, y) - 0.013 + 0.012 * sm(HEM - 0.025, WOOL_HEM, y), y); }, (u, v) => (v > 0.84 ? (V.far ? 0x624019 : Math.round(u * (N - 1)) >> 1 & 1 ? 0x8a6428 : 0x3a1410) : shade(WOOL, 0.75 + 0.12 * Math.sin(u * 40))), wS)); }
+  for (const s of [1, -1]) { const gap = (y) => 0.1 * sm(0.72, WOOL_HEM, y); ringed(B, () => [0, -9], () => sheet(B, N, V.wool, (U, v) => { const u = s > 0 ? 1 - U : U, y = lerp(0.775, WOOL_HEM, v), a = s * lerp(gap(y), Math.PI - gap(y), u); return at(a, R(a, y) - 0.013 + 0.012 * sm(HEM - 0.025, WOOL_HEM, y), y); }, (u, v) => (v > 0.84 ? (V.far ? 0x5c2a15 : Math.round(u * (N - 1)) >> 1 & 1 ? 0x8a6428 : 0x3a1410) : shade(WOOL, 0.75 + 0.12 * Math.sin(u * 40))), wS)); }
   return R;
 }
 
@@ -94,13 +94,15 @@ const HEAD = [-0.185, 1.512, -0.055];   /* where the beast's head lies */
 /* the wolf. `low`: how far down the arm; `hem`, `half`: how far down her back and how far round it, from the middle; `n`: how many locks to the square metre */
 const K = { low: 1.35, thick: 0.024, len: 0.082, wid: 0.0098, n: 5400, hem: 0.88, half: 0.86, hang: 0.03, base: 0x4c4b4a,
   fur: (p, R) => { const back = sm(-0.02, 0.1, p[2]), dark = back * sm(0.15, 0.04, Math.abs(p[0]) + 0.03 * R()), g = mix(mix(0x8a8a88, 0xb5ada0, 0.7 * (1 - back) * R()), 0x26272b, 0.9 * dark), k = 0.72 + 0.5 * R(); return [shade(g, 0.45 * k), shade(mix(g, 0xd8d2c4, 0.28 * (1 - dark) * R()), k)]; } };
+/* what the hairs of a place come to, seen from far off: what lies under them is that there, where there are too few to hide it */
+const tone = (p) => { const [a, b] = K.fur(p, () => 0.5); return mix(a, b, 0.5); };
 /* `Bs`: a builder for each of the three; `near` and `far`: her surface, as it is close by and far off */
 function* pelt(Bs, G, near, far) {
   const R = rng('queen:wolf'), top = []; let total = 0, count = 0;
   /* on the shoulders it is her own surface, a finger and more out, so it goes with every bone she has: from the neck to below the cap of the arm, open before */
   const edge = (p) => { const a = turn(p); return lerp(1.5, 1.375, sm(0.25, 0.95, a)) - 0.09 * sm(1.4, 2.2, a); };
   const out = (e) => K.thick * sm(-0.004, 0.05, e);
-  const over = (Q, T, f) => { const H = cut(cut(T, (p) => NECK(p[2]) - 0.012 - p[1] + 0.1 * sm(0.1, 0.14, Math.abs(p[0]))), f); if (H.length < 3) return; for (const B of Q) lay(B, H, (p) => 0.014 + out(f(p)), () => K.base); if (Q.length > 1) for (let i = 1; i < H.length - 1; i++) { const t = [H[0], H[i], H[i + 1]], x = X(t[1].p.map((v, k) => v - t[0].p[k]), t[2].p.map((v, k) => v - t[0].p[k])), l = Math.hypot(...x) / 2; if (l > 1e-8) { top.push([total += l, t, f]); } } };
+  const over = (Q, T, f) => { const H = cut(cut(T, (p) => NECK(p[2]) - 0.012 - p[1] + 0.1 * sm(0.1, 0.14, Math.abs(p[0]))), f); if (H.length < 3) return; for (const B of Q) lay(B, H, (p) => 0.014 + out(f(p)), Q.length > 1 ? () => K.base : tone); if (Q.length > 1) for (let i = 1; i < H.length - 1; i++) { const t = [H[0], H[i], H[i + 1]], x = X(t[1].p.map((v, k) => v - t[0].p[k]), t[2].p.map((v, k) => v - t[0].p[k])), l = Math.hypot(...x) / 2; if (l > 1e-8) { top.push([total += l, t, f]); } } };
   for (const [Q, S] of [[Bs.slice(1), near], [Bs.slice(0, 1), far]]) { for (const T of S.body) over(Q, T, (p) => p[1] - edge(p)); for (const T of S.arms) over(Q, T, (p) => p[1] - K.low - 0.02 * Math.sin(p[2] * 40)); }
   const hair = (p, n, d, w, k = 1, f = 1) => { const [c0, c1] = K.fur(p, R), L = K.len * k * [0.65, 1, 1, 1.4][Math.floor(R() * 4)] * (0.8 + 0.4 * R()), r = () => (R() - 0.5) * 0.5, D = lies(n, [d[0] + r(), d[1] + r() * 0.5, d[2] + r()], 0.22 * f), wid = f * K.wid * (0.75 + 0.5 * R()), side = (R() - 0.5) * L * 0.35; count++; Bs.forEach((B, i) => { if (count % LV[i].of === 0) lock(B, LV[i], p, n, D, L, wid, c0, c1, w, 0.16, side); }); };
   yield; for (let i = 0, n = Math.round(total * K.n); i < n; i++) { if (i % 300 === 299) yield;
@@ -112,11 +114,11 @@ function* pelt(Bs, G, near, far) {
   const back = (a, y) => { let r = 0; for (const Y of [y, y + 0.06, y + 0.12, y + 0.2, 1.3]) if (Y <= 1.34) r = Math.max(r, G.trunk(a, Math.max(0.86, Y)) - 0.1 * Math.max(0, Y - y)); return r + K.hang + (y < 1.1 ? 0.006 : 0); };
   const wB = (x, y, z) => { if (y > 1.02) return wT(x, y, z); const t = 0.9 * sm(1.02, 0.78, y); return ['hips', 1 - t, 'tail', t]; };
   const fall = (u, v) => { const y = lerp(1.4, hem(u), v), a = Math.PI + u * half(y); return at(a, back(a, y) - 0.02 * sm(0.8, 1, Math.abs(u)), y); };
-  Bs.forEach((B, i) => sheet(B, ...LV[i].back, fall, () => K.base, wB));
+  Bs.forEach((B, i) => sheet(B, ...LV[i].back, fall, LV[i].far ? (u, v) => tone(fall(u, v)) : () => K.base, wB));
   for (let i = 0, n = Math.round(K.n * 0.36 * (1.42 - K.hem) * K.half / 0.9); i < n; i++) { if (i % 300 === 299) yield; const u = R() * 2 - 1, v = Math.pow(R(), 0.85), p = fall(u, v), a = Math.PI + u * half(p[1]); hair(p, norm([Math.sin(a), 0.12, -Math.cos(a)]), [0.25 * u, -1, 0.05], wB(...p), 1.05); }
   /* its edges, so that nobody sees it is a sheet */
   for (let i = 0; i < 70; i++) { const s = i & 1 ? 1 : -1, p = fall(s * 0.98, (i + R()) / 70), a = Math.PI + s * half(p[1]); hair(p, norm([Math.sin(a + s * 0.5), 0, -Math.cos(a + s * 0.5)]), [s * 0.3, -1, 0], wB(...p)); }
-  { const z = (y) => back(Math.PI, Math.max(0.86, y)) + 0.012, q = [0.98, 0.86, 0.74, 0.62, 0.53], rr = [0.022, 0.036, 0.042, 0.034, 0.006], ring = q.map((y, i) => ({ p: [0.01 * Math.sin(i * 1.3), y, z(y)], ru: rr[i], rv: rr[i], w: wB(0, y, 0.2), c: K.base })); Bs.forEach((B, i) => B.tube(ring, { seg: few(LV[i], 7) }));
+  { const z = (y) => back(Math.PI, Math.max(0.86, y)) + 0.012, q = [0.98, 0.86, 0.74, 0.62, 0.53], rr = [0.022, 0.036, 0.042, 0.034, 0.006], ring = q.map((y, i) => ({ p: [0.01 * Math.sin(i * 1.3), y, z(y)], ru: rr[i], rv: rr[i], w: wB(0, y, 0.2), c: K.base })); Bs.forEach((B, i) => B.tube(LV[i].far ? ring.map((r) => ({ ...r, c: tone(r.p) })) : ring, { seg: few(LV[i], 7) }));
     for (let i = 0; i < 90; i++) { const t = R() * 3.9, j = Math.floor(t), e = t - j, a = R() * TAU, r = lerp(rr[j], rr[j + 1], e), y = lerp(q[j], q[j + 1], e), n = norm([Math.cos(a), 0.1, Math.sin(a)]); hair([n[0] * r, y, z(y) + n[2] * r], n, [0, -1, 0], wB(0, y, 0.2), 0.9); } }
   return hair;
 }
