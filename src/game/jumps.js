@@ -1132,6 +1132,9 @@ export const JUMPS = {
     at: facing(-39.6, 188.6, -34.6, 185.4), setup() { arrived(); } },
   mist: { name: 'Mist at dawn', what: 'Early morning by the bridge over An Dearg, on a day the mist lies in the vale: the hills stand up out of it. It burns off by mid-morning.', hour: 6.4,
     at: facing(104, 54, 118, 10), setup() { arrived(); S.w.day = findDay('mist', 6.4); } },
+  /* the road onto An Dearg's bridge (Session 4150) */
+  'north-bridge': { name: 'The road to the bridge', what: 'On the road north of Ashenmoor, twenty metres short of the bridge over An Dearg: the road runs onto the bridge down its middle, and off it at the far end.', hour: 11,
+    say: 'Walk ahead, over the bridge.', at: facing(76, 41.3, 112, 30), setup() { arrived(); } },
   door: { quest: true, name: 'The North Door', what: 'Under the cliff, past the Crown’s camp, with Bram’s five still to put down inside and his forge hammer in your pack.', hour: 13,
     at: [SITES.gate.x, SITES.gate.z + 15, 0], setup() { arrived(); met('bram', 'captain'); upTo('first_blood', 10); give('smith_hammer', 1, true); } },
   /* the cave troll (Session 3400; actors/troll.js): a boss in the open, shown and fought here alone until Michael has
