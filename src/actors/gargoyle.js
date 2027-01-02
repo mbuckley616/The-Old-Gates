@@ -160,7 +160,7 @@ function weather(geo, seed = 0) {
 }
 /* `burnt`: the one that comes to the widow's fire (Session 4203). Both its horns are whole, the spines stand long down its back, and light the colour of an
    ember runs out along every finger of its wings; its stone is scorched near black (`tone`, which `GargAnim` lays on), and it is a head taller */
-const EMBER = [2.5, 0.5, 0.06];
+const EMBER = [1.7, 0.3, 0.03];
 export function buildGargoyle({ burnt = false } = {}) {
   const veins = [];
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Zv = [0, 0, 1], H = ['head', 1], J = ['jaw', 1], CH = ['chest', 1];
@@ -186,7 +186,7 @@ export function buildGargoyle({ burnt = false } = {}) {
   }
   { const T = (y) => trunkAt(y).front - 0.012; rod(B, [{ p: [0, 1.76, T(1.76)], r: 0.045, r2: 0.022, w: CH, c: LIGHT }, { p: [0, 1.6, T(1.6)], r: 0.04, r2: 0.02, w: CH, c: LIGHT }, { p: [0, 1.46, T(1.46) + 0.01], r: 0.022, r2: 0.016, w: CH, c: STONE }], 5); }
   /* the knobs of the spine, nape to tail, with a blunt spine standing on every other one */
-  for (let i = 0; i < 10; i++) { const y = 0.98 + i * 0.092, z = trunkAt(y).back; B.ellipsoid([0, y, z], [0.045, 0.04, 0.05], i % 2 ? LIGHT : STONE, boneAt(y), { ws: 5, hs: 3 }); if (i % 2 === 0 || i > 6) spike(B, [0, y, z + 0.01], burnt ? [0, y + 0.2, z + 0.3 + i * 0.012] : [0, y + 0.07, z + 0.12 + (i > 5 ? 0.03 : 0)], burnt ? 0.05 : 0.04, boneAt(y), DARK, HORN); }
+  for (let i = 0; i < 10; i++) { const y = 0.98 + i * 0.092, z = trunkAt(y).back; B.ellipsoid([0, y, z], [0.045, 0.04, 0.05], i % 2 ? LIGHT : STONE, boneAt(y), { ws: 5, hs: 3 }); if (i % 2 === 0 || i > 6) spike(B, [0, y, z + 0.01], burnt ? [0, y + 0.26, z + 0.36 + i * 0.014] : [0, y + 0.07, z + 0.12 + (i > 5 ? 0.03 : 0)], burnt ? 0.05 : 0.04, boneAt(y), DARK, HORN); }
   spike(B, [0, 1.98, -0.16], [0, 2.03, -0.06], 0.045, ['neck', 1], DARK, HORN);
   /* the neck, carried forward; the skull long, with a heavy brow, a blunt snout and a jaw of its own that hangs open */
   B.tube([
@@ -323,12 +323,12 @@ export function buildGargoyle({ burnt = false } = {}) {
   [[0.035, 1.71, 0.05], [-0.04, 1.62, 0.055], [0.03, 1.5, 0.045], [-0.01, 1.41, 0.04]].forEach(([x, y, hy]) => lw([x, y, Math.min(trunkAt(y).front - 0.012, y > 1.56 ? -0.378 : 9)], [0.012, hy, 0.01], CH, 0));
   for (let i = 0; i < 4; i++) { const y = 1.655 - i * 0.066, T = trunkAt(y); lw([-(T.ru + 0.004), y, T.cz], [0.012, 0.013, 0.1 - i * 0.012], i > 1 ? ['spine', 0.6, 'chest', 0.4] : CH); }
   lw([-0.16, 1.93, 0.31], [0.045, 0.06, 0.012], CH); lw([-0.705, 1.02, -0.26], [0.01, 0.09, 0.014], ['aRL', 1]); lw([0, 0.445, 2.2], [0.012, 0.012, 0.12], ['t4', 1]); lw([0, 1.945, -0.58], [0.035, 0.008, 0.1], J);
-  if (burnt) { for (const v of veins) rod(L, v.map((q) => ({ ...q, r: q.r * 0.62, c: 0x8a8a8a })), 4); for (let i = 0; i < 9; i++) { const y = 1.0 + i * 0.092; lw([0, y + 0.045, trunkAt(y + 0.045).back + 0.03], [0.02, 0.022, 0.014], boneAt(y)); } for (const sx of [1, -1]) lw([0.1 * sx, 2.098, -0.71], [0.036, 0.022, 0.014], H); }
+  if (burnt) { for (const v of veins) rod(L, v.map((q) => ({ ...q, r: q.r * 1.15, c: 0xffffff })), 4); for (let i = 0; i < 9; i++) { const y = 1.0 + i * 0.092; lw([0, y + 0.045, trunkAt(y + 0.045).back + 0.03], [0.02, 0.022, 0.014], boneAt(y)); } for (const sx of [1, -1]) lw([0.1 * sx, 2.098, -0.71], [0.036, 0.022, 0.014], H); }
   const lm = new THREE.MeshBasicMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, fog: false });
   const seams = new THREE.SkinnedMesh(L.geometry(), lm); seams.bind(mesh.skeleton, mesh.bindMatrix); seams.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.add(seams); root.rotation.order = 'YXZ';
   if (burnt) root.scale.setScalar(1.12);
-  return { root, mesh, seams, bones: skel.bones, list: skel.list, glow: burnt ? EMBER : SEAM, tone: burnt ? [0.38, 0.33, 0.32] : null };
+  return { root, mesh, seams, bones: skel.bones, list: skel.list, glow: burnt ? EMBER : SEAM, tone: burnt ? [0.13, 0.115, 0.12] : null };
 }
 
 // ---- how it moves. Every part's turn is one number of a pose; a pose is damped toward, never set
