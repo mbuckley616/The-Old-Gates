@@ -318,3 +318,43 @@ Three versions came out of round one, and all three writers had them: F, with th
 - **My pick for Michael:** ONE, at supper, with Halfpay’s lost joke in Tobin’s mouth.
 - **The strongest thing against my own pick:** you end the evening having done to a harmless man the very thing you shouted at Varek for. If Michael winces, give him TWO.
 
+### Rosa
+1. Edmund’s right. Supper.
+2. Right order, cold ending. By then the last one has forgotten the other two, sees your face, and tries to cheer you up. “You’ve a face like a wet week. Here. A captain dies and knocks at the gods’ door. ‘Who’s there?’ they say. And he says—”
+
+   **The minute after.** You may shout his name.
+   - Gervase: “Half pay? That’s not what we shook on.” (For the others: “Who’s Oswin?”)
+   - Sera: “Nobody’s gone anywhere. I’d have seen.”
+   - Idir: “I’ve done too many bowls. Somebody eat that, it’s a sin.”
+   - Mildred: “I keep budging up. Who for?” Or Wilf: “Sorry, is somebody sitting here? Only I’m all squashed up.”
+3. Edmund’s right.
+4. Right, plus shouting the name.
+5. His needs a diagram. “You’d only come back. I wanted something you’d miss.”
+6. Right on both. “Eat something. You look tired” is his best line tonight.
+7. Not a door; a player sailing straight there may not meet one. Tobin is on the shore wherever you first land, catching the rope, and the crew shout his name.
+   - “There you are. You’ve bread in your hair. No, leave it, it suits you.”
+   - “I’ll go first. People say it’s manners. I think I’m just nosy.”
+   - “Did you see that? Tell me you saw that. I’m not doing it twice.”
+   - “I’ve bought a goat. Don’t tell Gervase, he’ll want to build it something.”
+   - “Best day I’ve ever had, this.”
+
+   He’s only had the one, and only you know. Keep Edmund’s boots and the lost joke, but leave the goat. Breakfast, three loud people, and a goat nobody remembers buying.
+8. Halfpay’s is right. Heard once, they’d lose it: so twice before, stopped by a door and a wolf, then to your face. And the end must work cold: “‘Depends,’ says the captain. ‘Is it about the money?’”
+
+   Oswin’s grace beats mine. Nadira’s sum is flat; nobody ever loved a sum. She’s reading you your bill: “Item, one hat, lost overboard. Yours. Item, one hat to replace it. Yours. Item—” “—one fool, flat on the floor. Mine. Up.”
+
+   **TWO, all through.** Mildred: “I keep budging up. Who for?”
+   - **“Halfpay.”** “Never met him. Anything bad?”
+     - **“Yes. His captain cheated him.”** He comes back whole, with the end of the joke.
+     - **“Yes, but I’d take it off him if I could.”** She names the price before you pay it: “Then what’s he got to joke about?” (Oswin: “Then why’s he so keen on doors?” Nadira: “Then what’s she at sea for?”) You may change your mind. If not, he hauls you up beaming, and when you start the joke he says, “Go on. What does the captain say?” He’s just as good in a fight; THREE should drop its fine for kindness.
+   - **“Nobody.”** “Suit yourself.” She leaves the gap. At the last gate a hand hauls you up, and there’s nobody on the end of it. Say his name then, and there is.
+
+   The other two come in behind him, arguing about who’s late.
+9. The gap on the bench, inside a minute, in all three. Varek’s line is too neat for a man in a temper.
+10. Edmund’s three, yes. For good: Mildred never stops budging up. In ONE, the goat.
+11. Edmund’s right. In TWO, the empty hand.
+12. Right. Also, three people who never finish a sentence is a pattern: interrupt only whoever walks with you.
+
+- **My pick for Michael:** TWO, because you get your friend back by telling somebody who he was, and it ends in a laugh.
+- **The strongest thing against it:** it costs you nothing. Nina put Tobin first because getting them back cost her something, and a name over supper is cheap. And if the joke isn’t funny there’s no scene, so try it on her first.
+
