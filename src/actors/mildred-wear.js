@@ -52,10 +52,10 @@ export function bell(B, R, seg = 12) { const a = -0.85, y = 0.88, r = R(a, y) + 
 export const TAIL = [0, 1.0, 0], DEFS = HUMAN_BONES.concat([['tail', 'hips', ...TAIL]]);
 const SWING = { k: 34, c: 5.2, turn: 0.16, go: 0.055, most: 0.5 };
 /* her own body with the shirt left out where it is covered, shoulder and sleeve: a lifted arm folds the shirt up through anything cut this close. The same corners, fewer triangles */
-/* (`covered(x, y, z)`: whether what is there is, `x` on either side; a table for each thing worn) */
-const WHOLE = new WeakMap();
+/* (`covered(x, y, z, arm)`: whether what is there is, `x` on either side, `arm` if it is of her arm and not of the trunk beside it; a table for each thing worn) */
+const WHOLE = new WeakMap(), ARMS = new Set(HUMAN_BONES.map((d, i) => (/^(arm|fore|hand)/.test(d[0]) ? i : -1)));
 export const hides = (covered) => { const UNDER = new WeakMap(); return (g) => {
-  let u = UNDER.get(g); if (u) return u; const P = g.attributes.position.array, I = g.index.array, out = []; for (let t = 0; t < I.length; t += 3) { let hid = true; for (let q = 0; q < 3; q++) { const x = Math.abs(P[I[t + q] * 3]), y = P[I[t + q] * 3 + 1]; if (!covered(x, y, P[I[t + q] * 3 + 2])) hid = false; } if (!hid) out.push(I[t], I[t + 1], I[t + 2]); }
+  let u = UNDER.get(g); if (u) return u; const P = g.attributes.position.array, I = g.index.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, out = [], arm = (k) => { let a = 0; for (let q = k * 4; q < k * 4 + 4; q++) if (ARMS.has(J[q])) a += W[q]; return a > 0.5; }; for (let t = 0; t < I.length; t += 3) { let hid = true; for (let q = 0; q < 3; q++) { const x = Math.abs(P[I[t + q] * 3]), y = P[I[t + q] * 3 + 1]; if (!covered(x, y, P[I[t + q] * 3 + 2], arm(I[t + q]))) hid = false; } if (!hid) out.push(I[t], I[t + 1], I[t + 2]); }
   u = new THREE.BufferGeometry(); for (const n in g.attributes) u.setAttribute(n, g.attributes[n]); u.setIndex(out); u.boundingSphere = g.boundingSphere; u.boundingBox = g.boundingBox; UNDER.set(g, u); WHOLE.set(u, g); return u;
 }; };
 /* put on her: `rig` is whatever body she is given, `mat` what it is drawn in, `under` what is not drawn of her own beneath it. Its sleeves go in with her arms, which are two centimetres nearer her on the drawn body than on these

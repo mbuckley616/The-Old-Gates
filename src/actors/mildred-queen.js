@@ -193,7 +193,7 @@ function held() { if (kept || !GAME.post || GAME.noDraw) return; kept = new THRE
 /* (what is neither ring nor wool, and has the light of her body on it) */
 const PLAIN = [0, -30];
 /* under the mail her shirt is not drawn, trunk or arm, or a lifted arm folds it up through the rings; nor what hung at her old belt */
-const under = hides((x, y, z) => (y > 0.93 && y < 1.1 && x < 0.2 && z < -0.05) || (y > 1.09 && y < 1.5 && (x < 0.16 || y > CUFF + 0.03)) || (y > 0.885 && y <= 1.12 && x < 0.174));
+const under = hides((x, y, z, arm) => (y > 0.93 && y < 1.1 && x < 0.2 && z < -0.05) || (y > 1.09 && y < 1.5 && (x < 0.16 && !arm || y > CUFF + 0.03)) || (y > 0.885 && y <= 1.12 && x < 0.174 && !arm));
 /* metres from the eye, as through a lens of fifty-eight degrees: nearer than the second it is whole, and further than the first it is the least of it */
 export const AT = [9, 3];
 /* put on her: `rig` is whatever body she is given */
