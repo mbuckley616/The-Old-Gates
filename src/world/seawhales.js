@@ -224,7 +224,7 @@ export const WhaleRoad = {
       else { const q = onRoad(this.s), l = Math.hypot(q.x - this.x, q.z - this.z); if (l > 30 && !this.held) { const k = Math.min(1, 0.8 * dt / l); this.x += (q.x - this.x) * k; this.z += (q.z - this.z) * k; } }
       this.s = nearRoad(this.x, this.z);
       /* the end of it: they go down together, and it is the far end of the road again when nobody is by to see */
-      if (this.s > LONG - 40) { this.fled = 1; this.ended = true; for (const w of this.all) { if (w.cy !== 'dive') { w.cy = 'dive'; w.t = 0; w.long = 27 * w.size / Math.max(w.v, 1.6) + 2.5; w.deep = 46; } } }
+      if (this.s > LONG - 40 && !this.ended) { this.fled = 1; this.ended = true; for (const w of this.all) { if (w.cy !== 'dive') { w.cy = 'dive'; w.t = 0; w.long = 27 * w.size / Math.max(w.v, 1.6) + 2.5; w.deep = 46; } } }
     }
     if (this.fled) { this.fled += dt; if (this.fled > 34) { this.fled = 0; this.live = false; this.held = null; if (this.ended) { this.ended = false; S.w.taken['sea:whales'] = S.w.day || 1; } } }
   },
