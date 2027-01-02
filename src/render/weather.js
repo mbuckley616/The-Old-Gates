@@ -126,6 +126,7 @@ export class Weather {
      seen (the ground stays wet under it). Call after the sky has set the frame's light. */
   update(dt, camera, sky, day, hour, outdoors, roofed) {
     const w = this.now = this.force ? { rain: 0, cloud: 0, mist: 0, wet: 0, ...this.force } : weatherAt(day, hour);
+    if (this.over) this.over(w);   /* what is not the day's but a place's: a squall at sea, while one is under it (world/seasquall.js; Session 4188) */
     U.uWet.value = w.wet; U.uRain.value = outdoors ? w.rain : 0; U.uCloud.value = outdoors ? w.cloud : 0; U.uFogFlat.value = 0.22;
     // the colour goes out of a grey day (the grade's saturation is the weather's alone)
     if (this.post) this.post.final.uniforms.uSat.value = 1.12 + (outdoors && sky.fair ? sky.fair.sat : 0) - (outdoors ? w.cloud * 0.24 + w.mist * 0.1 : 0);
