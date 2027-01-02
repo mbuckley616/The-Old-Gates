@@ -29,8 +29,9 @@ const HOODED = { ...LOOKS[NELL], hood: 0x4c5670 };
 /* where she stands by it, where she gets down when it comes, the foot of the stair up to her, and how near is near */
 const BY = { x: 61.7, z: -82.2, yaw: 0.6 }, DOWN = { x: 66.6, z: -80.6 }, FOOT = { x: 47.4, y: 233, z: -85.6, yaw: -PI / 2 };
 const NEAR = 120, HIGH = T.y - 2.4, BACK = 20;   /* (one who rolls off down the stair has this many seconds to climb back before it goes to its stone and mends) */
-/* the fight, held to one who has just come to the city: what it has, and how hard it strikes (measured: docs/devlog/4168.md) */
-export const HIT = { hp: 125, power: 11 };
+/* the fight, held to one who has just come to the city. These are the third grade's own numbers (game/grades.js), which every gargoyle is given: fewer written here would
+   be raised to them. They were measured and are fair (docs/devlog/4168.md); what is its own up here is the `gg` of its court */
+export const HIT = { hp: 190, power: 19 };
 
 const off = (p, o) => Math.hypot(p.x - o.x, p.z - o.z), kit = () => G.chaseKit;
 const onTop = (p) => p.y > HIGH && off(p, T) < T.r + 1.2;
