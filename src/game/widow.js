@@ -76,7 +76,7 @@ export const HAIL = () => (open() ? '\n\n' + /* DRAFT 1 */ 'There is one small t
 export const ANY = ['What small thing?', 'w_ask', open], ELSE = ['Is there anything else, Captain?', 'w_ask', open];
 const why = ['Why does a fire matter?', 'w_why'], who = ['Do you know who it is?', 'w_who'];
 export const BRYNN_FIRE = (name) => ({
-  w_hail: [/* DRAFT 1 */ 'No orders. There is still that one small thing, if you’re ever up late.', [ANY, bye]],
+  w_hail: [/* DRAFT 1 */ 'No orders. There is one small thing, if you’re ever up late.', [ANY, bye]],
   w_ask: [/* DRAFT 2 */ 'Somebody lights a fire on my wall. The tower over the lake, along from this gate. The baskets up there are kept low, by my order. That one gets built up at night until you could see it from the mountains.', [why, who, ['I’ll find out.', 'w_go', open, Widow.taken], ['Not tonight.', null]]],
   w_why: [/* DRAFT 3 */ 'Because something comes to it. Two of my men have seen it go over the roofs, and neither of them will tell me what it was. I want that fire out before it lands.', []],
   w_who: [/* DRAFT 4 */ 'No. They come after midnight, over the roofs at the top of the King’s Way, with a lantern. My men wear mail. They tried the roofs once.', []],
