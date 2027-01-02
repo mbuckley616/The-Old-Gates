@@ -8,11 +8,12 @@
 //   A BLOW by hand does not cross it, from either side (`between`, asked by `strike`); what is cast or shot is told by where it flies.
 //   A SHOT of an enemy's that comes to the stones falls there, and can be picked up. Yours goes through: the stone in its way goes down for it.
 //   HOW TO SHUT OUT AND HOW TO SHUT IN: it comes up round you, until Arcana 50. From then on it comes up where the middle of the screen points, at most `away` metres off; round the
-//     enemy you are locked on to; and about the two of you, if they are close.
+//     enemy you are locked on to; and about the two of you, if they are close. With nobody locked and one who fights you that close, it comes up round you (Session 4202): one pressed on all sides, who looked
+//     ahead, had it rise twelve metres off.
 //   PRESSED AGAIN IT IS THROWN DOWN (Session 4202; Michael, 2 January 2027: "You throw the stones down"), from the first and whatever your Arcana: the stones lean, go over outward, and land one
 //     after another from before you round to behind (`thrown down`, below). Each strikes whoever is in its way, as it comes to them and as far as `blast` metres out; they hold what they held until the first is down. It is
 //     what the spell is for, so an enemy is worth waiting for: one at the stones is under them, one still coming is not. The writing on a stone burns brighter while it has somebody under it (`under`). What is as big as a person goes off its feet and lies past the stones' ends,
-//     what is lighter goes further, a beast reels, a troll or a bear reels where it stands, and a boss is only hurt and pushed. One who was shut in with you is under none of them: the ground jumps, and it reels.
+//     what is lighter goes further, a beast reels, a troll or a bear reels where it stands, and a boss is only hurt and pushed. One who was shut in with you is under none of them, but the ground goes with the stones: it is thrown down too, and little hurt.
 //     None falls on you or on whoever fights beside you (it goes down into the ground instead), none reaches through a wall, and one that holds something up (`stands`) stays where it is.
 //     At the last of Arcana they get up again (`twice`), and may be thrown a second time.
 //   Whoever cannot come at you for the stones waits for them, and does not give the fight up (`waits`).
@@ -29,8 +30,8 @@ import { angDelta, clamp, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), TAU = Math.PI * 2;
 export const STONE = { n: 16, thick: 0.34 /* half through, as a body meets it */, high: 2.3, up: 0.4 /* seconds to come up */, BIG: 2.2, near: 5 /* an enemy this close is shut in with you */ };
-/* thrown down: seconds from the key to the first stone's landing, and from that to the last one's; how long they lie before they get up again, if they do, and how long they then stand at least; how long one inside reels */
-export const DOWN = { land: 0.62, wave: 0.2, lie: 0.9, again: 7, reel: 1.2, half: 0.3 /* radians each way that one stone covers */ };
+/* thrown down: seconds from the key to the first stone's landing, and from that to the last one's; how long they lie before they get up again, if they do, and how long they then stand at least; what one inside takes of the harm, and how long it lies */
+export const DOWN = { land: 0.62, wave: 0.2, lie: 0.9, again: 7, within: 0.25, flat: 0.9, half: 0.3 /* radians each way that one stone covers */ };
 const RISE = { name: 'ring', spell: true, dmg: 0.25, post: 2.2, big: true, stop: 0.04, unblockable: true }, FALL = { name: 'ring', spell: true, dmg: 2, post: 3, big: true, stop: 0.05, unblockable: true };
 /* the arms that throw them: up, and everything brought down and apart */
 const HEAVE = { name: 'ring_throw', dur: 0.95, noHit: true, left: [-0.5, 0.95, -0.5], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.24, 0.34, 1.78, -0.2, 0.1, 1, -0.1, 0, -0.14, 0], [0.38, 0.36, 1.7, -0.3, 0.1, 1, -0.2, 0, -0.1, 0.02], [0.58, 0.62, 0.72, -0.5, 0.5, -0.1, -0.85, 0, 0.42, 0.4], [0.76, 0.62, 0.74, -0.5, 0.5, -0.1, -0.85, 0, 0.36, 0.36], [0.95, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] };
@@ -52,7 +53,7 @@ const at = (x, z) => { const a = Math.atan2(x - L.x, z - L.z); return ((Math.rou
 
 /* where it comes up */
 function where(q) {
-  const p = G.player, t = p.target && alive(p.target) ? p.target : null; q.x = p.pos.x; q.z = p.pos.z; q.y = p.pos.y; if (!q.away) return;
+  const p = G.player, t = p.target && alive(p.target) ? p.target : null; q.x = p.pos.x; q.z = p.pos.z; q.y = p.pos.y; if (!q.away || (!t && G.foes.some((f) => alive(f) && f.ai === 'fight' && targetOf(f) === p && Math.hypot(f.pos.x - p.pos.x, f.pos.z - p.pos.z) < STONE.near && Math.abs(f.pos.y - p.pos.y) < 3))) return;
   if (t && Math.hypot(t.pos.x - p.pos.x, t.pos.z - p.pos.z) < STONE.near) { q.x = (p.pos.x + t.pos.x) / 2; q.z = (p.pos.z + t.pos.z) / 2; }
   else { const m = t ? _a.copy(t.pos) : aimPoint(_a) || _a, dx = m.x - p.pos.x, dz = m.z - p.pos.z, d = Math.hypot(dx, dz) || 1, k = Math.min(d, q.away) / d; q.x += dx * k; q.z += dz * k; }
   /* on ground that goes with yours, and not behind a wall: as far along the way to it as that is so */
@@ -106,9 +107,9 @@ function falls(l, i, t) {
 }
 /* and one of them down */
 function lands(l) {
-  if (!l.open) {   /* the first: what they held is let go, and whoever was shut in has the ground jump under them */
+  if (!l.open) {   /* the first: what they held is let go, and whoever was shut in has the ground go from under them */
     l.open = true; const Z = Zones[l.zone]; if (Z.ring === Wall) Z.ring = null; G.cam?.shake(0.55); if (G.sound) G.sound.play('boulder_break', { at: _a.set(l.x, l.y, l.z), vol: 1, pitch: 0.62 });
-    for (const f of G.foes) if (alive(f) && !f.boss && f.radius <= STONE.BIG && far(f.pos) < l.r - 0.2 && Math.abs(f.pos.y - l.y) < 2 && f.grounded !== false && !f.bowled && f.mode !== 'stagger') f.onStagger?.(DOWN.reel);
+    const p = G.player; if (!p.dead) for (const f of [...G.foes]) { const d = far(f.pos) || 1; if (!alive(f) || l.struck.has(f) || f.radius > STONE.BIG || d >= l.r - 0.2 || Math.abs(f.pos.y - l.y) > 2) continue; l.struck.add(f); if (strike(p, f, FALL, { n: l.n, charge: l.hurt * DOWN.within }, f.centre(new V3()), l.x, l.z) === 'hit' && !f.dead) thrown(f, (f.pos.x - l.x) / d, (f.pos.z - l.z) / d, d + 1.2, DOWN.flat); }
   } else G.cam?.shake(0.05);
 }
 /* an enemy the stones keep from the one it wants: it waits, and the fight is not given up for it */
@@ -130,13 +131,13 @@ export const RING = {
   school: 'cloch', name: 'The Ring', gloss: 'fáinne', line: 'Standing stones rise in a circle. Who is in stays in, and who is out stays out. Press again, and they fall on everyone round them.', cost: 30, wait: 30, secs: 10, r: 4, away: 0, look: true,
   blast: 2.8 /* how far past the circle they fall: a stone's own length */, hurt: 1 /* their harm, over the first cast's */, lie: 1.5,
   steps: [
-    [25, { secs: 12, hurt: 1.2 }, 'It stands for 12 seconds, and the stones hit harder as they fall.'],
-    [50, { away: 12, hurt: 1.4 }, 'You choose where it rises, up to 12 metres off: where you look, or round the enemy you are locked on to. The stones hit harder.', 'It rises where you look, up to 12 metres off, or round the enemy you are locked on to. One who is close is shut in with you.'],
+    [25, { secs: 12, hurt: 1.15 }, 'It stands for 12 seconds, and the stones hit harder as they fall.'],
+    [50, { away: 12, hurt: 1.3 }, 'You choose where it rises, up to 12 metres off: where you look, or round the enemy you are locked on to. The stones hit harder.', 'It rises where you look, up to 12 metres off, or round the enemy you are locked on to. One who is close is shut in with you.'],
     [75, { wait: 24, throws: true, blast: 4 }, 'The stones throw down whoever stands where they rise, and are flung further as they fall. A shorter wait.', 'The stones throw down whoever stands where they rise.'],
     [100, { wait: 20, twice: true }, 'Once thrown down, the stones get up again, and you can throw them a second time. A shorter wait.', 'Once thrown down, the stones get up again, and you can throw them a second time.'],
   ],
   ways: { mend: 'You can walk through it, and so can whoever fights beside you.', take: 'Nobody can walk through it, and that includes you, until you throw it down.' },
-  facts: (q) => `${q.r * 2} metres wide, for ${q.secs} seconds. Then a wait of ${q.wait}. No blade reaches across it. Enemy arrows stop at it, and yours do not. Press the key again and the stones fall outward: whoever is within ${Math.round(q.blast)} metres of them is hit hard and knocked down. One who is inside with you only stumbles.`,
+  facts: (q) => `${q.r * 2} metres wide, for ${q.secs} seconds. Then a wait of ${q.wait}. No blade reaches across it. Enemy arrows stop at it, and yours do not. Press the key again and the stones fall outward: whoever is within ${Math.round(q.blast)} metres of them is hit hard and knocked down. One who is inside with you is knocked down too, and hardly hurt.`,
   /* both hands down to the ground, and up */
   move: { dur: 1.05, fire: 0.5, noHit: true, left: [-0.24, 0.5, -0.42], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.3, 0.34, 0.72, -0.2, 0.1, 0.3, -0.95, 0, 0.46, 0.46], [0.5, 0.42, 1.3, -0.36, 0.1, 0.8, -0.5, 0, 0.1, 0.1], [0.76, 0.42, 1.36, -0.36, 0.1, 0.85, -0.5, 0, 0.04, 0.04], [1.05, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] },
   press: (l) => (l.fell === null ? 'again to throw the stones down' : l.twice ? 'the stones will get up again' : 'down they go'),
