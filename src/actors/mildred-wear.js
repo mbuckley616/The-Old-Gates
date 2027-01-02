@@ -110,10 +110,10 @@ let CUT = null, FLAT = null;
 export function coat(look) { if (!CUT) { const B = new Builder(DEFS); const her = figureGeometry(look, 'A'); B.own = []; sail(B, girth(her), her); her.dispose(); CUT = B.geometry(); { const N3 = CUT.attributes.normal; for (const [k, n] of B.own) N3.setXYZ(k, n[0], n[1], n[2]); } CUT.computeBoundingSphere(); } return CUT; }
 const SWING = { k: 34, c: 5.2, turn: 0.16, go: 0.055, most: 0.5 };
 /* her own body with the shirt left out where the coat covers it, shoulder and sleeve: a lifted arm folds the shirt up through any coat cut this close. The same corners, fewer triangles */
-/* (`hid(x, y)`: whether what is there is covered; a table for each thing worn) */
+/* (`covered(x, y, z)`: whether what is there is, `x` on either side; a table for each thing worn) */
 const WHOLE = new WeakMap();
 export const hides = (covered) => { const UNDER = new WeakMap(); return (g) => {
-  let u = UNDER.get(g); if (u) return u; const P = g.attributes.position.array, I = g.index.array, out = []; for (let t = 0; t < I.length; t += 3) { let hid = true; for (let q = 0; q < 3; q++) { const x = Math.abs(P[I[t + q] * 3]), y = P[I[t + q] * 3 + 1]; if (!covered(x, y)) hid = false; } if (!hid) out.push(I[t], I[t + 1], I[t + 2]); }
+  let u = UNDER.get(g); if (u) return u; const P = g.attributes.position.array, I = g.index.array, out = []; for (let t = 0; t < I.length; t += 3) { let hid = true; for (let q = 0; q < 3; q++) { const x = Math.abs(P[I[t + q] * 3]), y = P[I[t + q] * 3 + 1]; if (!covered(x, y, P[I[t + q] * 3 + 2])) hid = false; } if (!hid) out.push(I[t], I[t + 1], I[t + 2]); }
   u = new THREE.BufferGeometry(); for (const n in g.attributes) u.setAttribute(n, g.attributes[n]); u.setIndex(out); u.boundingSphere = g.boundingSphere; u.boundingBox = g.boundingBox; UNDER.set(g, u); WHOLE.set(u, g); return u;
 }; };
 const under = hides((x, y) => x >= 0.115 && y >= 1.1 && y <= 1.52);
@@ -130,6 +130,8 @@ export function hang(rig, list, under, near) {
   const s = { t: null, yaw: 0, x: 0, z: 0, wy: 0, wx: 0, wz: 0, ay: 0, ax: 0, az: 0, vx: 0, vz: 0 }, up = m.updateMatrixWorld.bind(m);
   m.updateMatrixWorld = (force) => {
     const n_ = near && rig.person ? rig.person.inX || 0 : 0; if (n_ !== inX) { inX = n_; for (const [M, k, x] of arms) M.elements[12] = x + k * inX; }
+    /* and the loop her axe rides in hangs outside what is worn, not in it */
+    if (near) for (const o of rig.bones.hips.children) if ((o.userData.carrier || o.userData.kind) && o.position.x < -0.1 && o.position.x > -0.2) { o.position.x -= 0.026; o.updateMatrixWorld(true); }
     up(force); for (const o of rig.root.children) { if (!o.isSkinnedMesh) continue; if (worn.includes(o)) { o.visible = m.visible; continue; }   /* (each of the bodies she is given by how far off you are: actors/people.js) */
       const b = o.geometry, whole = WHOLE.get(b); if (m.visible && !whole && b.index && !b.groups.length) o.geometry = under(b); else if (!m.visible && whole) o.geometry = whole; }
     if (!m.visible || G.t === s.t) return; const e = rig.root.matrixWorld.elements, yaw = Math.atan2(e[8], e[0] === undefined ? 1 : e[10]), dt = s.t === null ? 0 : G.t - s.t; s.t = G.t;

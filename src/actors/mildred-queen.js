@@ -164,5 +164,5 @@ function made(look, kind) {
   goods(B, G, R); const P = pelt(B, G, her, kind); beast(B, kind, P, front); her.dispose(); return (CUT[kind] = [done(M), done(B)]);
 }
 /* under the mail her shirt is not drawn, trunk or arm, or a lifted arm folds it up through the rings; nor what hung at her old belt */
-const under = hides((x, y) => (y > 1.09 && y < 1.5 && (x < 0.16 || y > CUFF + 0.03)) || (y > 0.885 && y <= 1.12 && x < 0.174));
+const under = hides((x, y, z) => (y > 0.93 && y < 1.1 && x < 0.2 && z < -0.05) || (y > 1.09 && y < 1.5 && (x < 0.16 || y > CUFF + 0.03)) || (y > 0.885 && y <= 1.12 && x < 0.174));
 export const queen = (kind) => (rig, look) => { const [m, b] = made(look, kind); return hang(rig, [[m, mailMaterial(rig.mesh.material), 'mail:mildred'], [b, null, 'pelt:mildred']], under, true); };
