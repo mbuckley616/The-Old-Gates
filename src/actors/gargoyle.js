@@ -83,7 +83,7 @@ export const MOVES = {
      `hit[0]` of drawing itself up, then fire down a cone of `arc` for as long as `hit` lasts, which turns after its mark by `turn` a second and no
      faster, so that one who keeps going round is ahead of it; what stands in it is burned every `tick`. A shield holds that too */
   wrench: { name: 'gg_wrench', pose: 'buffet', dur: 1.35, hit: [0.62, 0.76], noHit: true, reach: 4.6, arc: Math.PI, dmg: 0.8, post: 1.5, big: true, parry: false, stop: 0.06 },
-  breath: { name: 'gg_breath', pose: 'breath', dur: 3.0, hit: [0.7, 2.6], noHit: true, reach: 7.2, arc: 0.34, turn: 1.0, tick: 0.5, dmg: 0.75, post: 0.7, parry: false, spell: true, stop: 0 },
+  breath: { name: 'gg_breath', pose: 'breath', dur: 3.0, hit: [0.7, 2.6], noHit: true, reach: 7.2, arc: 0.34, turn: 0.45, tick: 0.5, dmg: 0.75, post: 0.7, parry: false, spell: true, stop: 0 },
   rise: { name: 'gg_rise', pose: 'rise', dur: 1.05, noHit: true, armor: true, up: 0.45 },
 };
 
@@ -160,7 +160,7 @@ function weather(geo, seed = 0) {
 }
 /* `burnt`: the one that comes to the widow's fire (Session 4203). Both its horns are whole, the spines stand long down its back, and light the colour of an
    ember runs out along every finger of its wings; its stone is scorched near black (`tone`, which `GargAnim` lays on), and it is a head taller */
-const EMBER = [2.7, 0.78, 0.12];
+const EMBER = [2.5, 0.5, 0.06];
 export function buildGargoyle({ burnt = false } = {}) {
   const veins = [];
   const B = new Builder(BONES), X = [1, 0, 0], Y = [0, 1, 0], Zv = [0, 0, 1], H = ['head', 1], J = ['jaw', 1], CH = ['chest', 1];
@@ -328,7 +328,7 @@ export function buildGargoyle({ burnt = false } = {}) {
   const seams = new THREE.SkinnedMesh(L.geometry(), lm); seams.bind(mesh.skeleton, mesh.bindMatrix); seams.frustumCulled = false;
   const root = new THREE.Group(); root.add(mesh); root.add(seams); root.rotation.order = 'YXZ';
   if (burnt) root.scale.setScalar(1.12);
-  return { root, mesh, seams, bones: skel.bones, list: skel.list, glow: burnt ? EMBER : SEAM, tone: burnt ? [0.5, 0.43, 0.4] : null };
+  return { root, mesh, seams, bones: skel.bones, list: skel.list, glow: burnt ? EMBER : SEAM, tone: burnt ? [0.38, 0.33, 0.32] : null };
 }
 
 // ---- how it moves. Every part's turn is one number of a pose; a pose is damped toward, never set
@@ -869,7 +869,7 @@ const wantsPerch = (f) => { const g = f.gg; return f.hp < f.hpMax * GG.half && G
 function think(f, dt, tg, d) {
   const g = f.gg, Z = Zones[f.zone], p = f.pos; g.st += dt;
   /* its hide: stone asleep, stone mending, cracked open while it is spent or its footing is gone, and hard otherwise */
-  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || (G.t < g.spentT && !sated(f))) ? GG.bare : GARGOYLE.armor;   /* one whose dive has landed on its mark comes down whole: spent, and its hide with no crack in it (Session 3596) */
+  f.armor = g.state === 'stone' ? GG.asleep : g.state === 'perch' && g.perchT >= GG.perch.turn ? 1 - GG.perch.take : g.state === 'ground' && (f.mode === 'stagger' || !f.grounded || (G.t < g.spentT && !sated(f))) ? GG.bare : f.act && f.act.def === MOVES.wrench ? 0.75 : GARGOYLE.armor;   /* one whose dive has landed on its mark comes down whole: spent, and its hide with no crack in it (Session 3596) */
   if (g.state === 'stone') {
     f.vel.set(0, 0, 0); f.yaw = f.home.yaw;
     /* it wakes to one who comes as near the middle plinth as woke it when it sat there, and no nearer the gate than that */
@@ -969,12 +969,12 @@ function think(f, dt, tg, d) {
   }
   if (g.state === 'breathe') {
     const df = a.def, h = court.hearth; a.t += dt; f.vel.set(0, 0, 0); const on = a.t >= df.hit[0] && a.t < df.hit[1]; h.sink(1); g.full = on ? 1 - 0.7 * sat((a.t - df.hit[0]) / (df.hit[1] - df.hit[0])) : a.t < df.hit[0] ? 1 : 0;
-    /* drawn up, it comes round quickly to face its mark; once the fire is out of it, only at its own pace */
-    const to = f.yawTo(tg), dy = angDelta(f.yaw, to); f.yaw += Math.sign(dy) * Math.min(Math.abs(dy), (on ? df.turn : a.t < df.hit[0] ? 6 : 0) * dt);
+    /* drawn up, it comes round quickly to face its mark, and stops a quarter of a second before the fire: once that is out of it, it turns only at its own pace */
+    const to = f.yawTo(tg), dy = angDelta(f.yaw, to); f.yaw += Math.sign(dy) * Math.min(Math.abs(dy), (on ? df.turn : a.t < df.hit[0] - 0.25 ? 6 : 0) * dt);
     if (on) {
       const fx0 = -Math.sin(f.yaw), fz0 = -Math.cos(f.yaw); f.anim.head(_a);
       if (!a.did) { a.did = true; G.cam?.shake(0.25); say('ember_throw', p, 1); } if (a.t > (g.roarT || 0)) { g.roarT = a.t + 0.32; say('flame_lash', p, 0.8); }
-      if (G.fx) for (let i = 0; i < 5; i++) { const an = f.yaw + (Math.random() - 0.5) * df.arc * 1.5, sp = 12 + Math.random() * 5, k = Math.random(), x = _a.x + fx0 * 0.5, z = _a.z + fz0 * 0.5; G.fx.glow.emit(x, _a.y - 0.05, z, -Math.sin(an) * sp, -2.4 - Math.random() * 1.6, -Math.cos(an) * sp, 0.5 + k * 0.2, 0.22 + k * 0.2, 2.8, 0.75 + k * 0.5, 0.1 + k * 0.12, 0.85, -1.5, 1.1, 0.9); if (i === 0) G.fx.soft.emit(x + fx0 * 3, _a.y - 0.6, z + fz0 * 3, -Math.sin(an) * 6, 1.2, -Math.cos(an) * 6, 0.9, 0.5, 0.12, 0.1, 0.09, 0.3, -0.6, 1, 1.2); }
+      if (G.fx) for (let i = 0; i < 5; i++) { const an = f.yaw + (Math.random() - 0.5) * df.arc * 1.5, sp = 12 + Math.random() * 5, k = Math.random(), x = _a.x + fx0 * 0.5, z = _a.z + fz0 * 0.5; G.fx.glow.emit(x, _a.y - 0.05, z, -Math.sin(an) * sp, -2.4 - Math.random() * 1.6, -Math.cos(an) * sp, 0.5 + k * 0.2, 0.18 + k * 0.16, 2.6, 0.5 + k * 0.4, 0.06 + k * 0.08, 0.8, -1.5, 1.1, 0.9); if (i === 0) G.fx.soft.emit(x + fx0 * 3, _a.y - 0.6, z + fz0 * 3, -Math.sin(an) * 6, 1.2, -Math.cos(an) * 6, 0.9, 0.5, 0.12, 0.1, 0.09, 0.3, -0.6, 1, 1.2); }
       if (a.t >= g.tick) { g.tick = a.t + 0.1; for (const o of targets(f)) {
         if (o.dead || o.zone !== f.zone || G.t < ((a.burnt ||= new Map()).get(o) || 0)) continue; const dx = o.pos.x - p.x, dz = o.pos.z - p.z, l = Math.hypot(dx, dz) || 1;
         if (l > df.reach + o.radius || Math.abs(o.pos.y - p.y) > 2.2 || (l > 1.4 && Math.abs(angDelta(f.yaw, Math.atan2(-dx, -dz))) > df.arc + o.radius / l) || (dx * fx0 + dz * fz0) < 0) continue;

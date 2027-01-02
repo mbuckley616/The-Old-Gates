@@ -5,8 +5,9 @@
 //   the lantern   after midnight somebody stands on the roof's edge at the top of the King's Way with a lantern held up: game/chase.js, with a quest of its
 //                 own (`Q`). A roofer's ladder leans in the lane under it, for the roofs are not to be climbed to from the street
 //   the tower     she runs there, by the long way round. Her fire is built up over the watch's low basket, and can be seen across the city
-//   the thing     comes in over the roofs from the north as her words stop, whichever you chose. It is the gargoyle of actors/gargoyle.js in a court
-//                 eleven metres wide, held to a player as they first come to Ironhaven (`HIT`, and `gg` below)
+//   the thing     comes in over the roofs from the north as her words stop, whichever you chose. It is a gargoyle (actors/gargoyle.js) in a court
+//                 eleven metres wide, and no ordinary one: scorched black, lit like embers; it will not lie still to be killed, and it drinks her fire and breathes
+//                 it out (`HIT`, and `gg` and `hearth` below; Session 4203)
 //   a death       up there wakes you at the foot of the tower's stair, and nowhere else you have slept is forgotten
 import { G, say } from './ctx.js';
 import { S, flag } from './state.js';
@@ -29,9 +30,10 @@ const HOODED = { ...LOOKS[NELL], hood: 0x4c5670 };
 /* where she stands by it, where she gets down when it comes, the foot of the stair up to her, and how near is near */
 const BY = { x: 61.7, z: -82.2, yaw: 0.6 }, DOWN = { x: 66.6, z: -80.6 }, FOOT = { x: 47.4, y: 233, z: -85.6, yaw: -PI / 2 };
 const NEAR = 120, HIGH = T.y - 2.4, BACK = 20;   /* (one who rolls off down the stair has this many seconds to climb back before it goes to its stone and mends) */
-/* the fight, held to one who has just come to the city. These are the third grade's own numbers (game/grades.js), which every gargoyle is given: fewer written here would
-   be raised to them. They were measured and are fair (docs/devlog/4168.md); what is its own up here is the `gg` of its court */
-export const HIT = { hp: 400, power: 23 };
+/* the fight, held to one who has just come to the city. It was the third grade's own numbers (190, 19; docs/devlog/4168.md), and one dive turned aside was the
+   whole of it. Now no one opening is worth more than a fifth of it or so, and it has the health for five (Session 4203, measured there): what it will bear, and its
+   fire, are the `gg` of its court. Each is over what game/grades.js would raise it to */
+export const HIT = { hp: 660, power: 29 };
 
 const off = (p, o) => Math.hypot(p.x - o.x, p.z - o.z), kit = () => G.chaseKit;
 const onTop = (p) => p.y > HIGH && off(p, T) < T.r + 1.2;
@@ -118,7 +120,7 @@ function court() {
   let b = null; for (let a = -2.2; a <= -0.9; a += 0.06) { const x = T.x + Math.cos(a) * 6, z = T.z + Math.sin(a) * 6, y = Zones[ZONE].groundAt(x, z, T.y + 4); if (!b || y > b.y + 0.05) b = { x, y, z, out: [-Math.cos(a) * 2, -Math.sin(a) * 2] }; }
   return (COURTS[THING] = { top: T.y, pillars: [], show() {}, mend() {}, seat: b, keep, low: () => T.y,
     gg: { ring: 7.5, alt: 5.2, arena: 9, leash: 40, push: 4, spent: 2, spent2: 1.6, circle: [2.6, 4.2], circle2: [1.8, 3],
-      wrench: 0.2, bare: 0.1, down: 2.2, feed: { first: 9, every: 22, every2: 16, draw: 2.2, knock: 3, spent: 1.6 } },
+      wrench: 0.13, bare: 0.1, down: 2.2, feed: { first: 9, every: 22, every2: 16, draw: 2.2, knock: 3, spent: 1.6 } },
     look: { burnt: true }, hearth: { x: T.x, y: T.y, z: T.z, up: 2.9, by: 1.75, lit: () => !!fire, sink(k) { low = Math.max(low, k); } },
     lost: (f, t) => down > BACK || off(t.pos, T) > 38, wakes: (f, t) => onTop(t.pos) });
 }
