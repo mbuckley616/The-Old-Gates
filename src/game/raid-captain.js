@@ -14,8 +14,7 @@ import { G, say } from './ctx.js';
 import { S, flag, setFlag } from './state.js';
 import { TALK, Talk } from './quests.js';
 import { MOVES } from './moves.js';
-import { stopFor } from './waylay.js';
-import { fadeTo } from './play.js';
+import { fadeTo, startTalk } from './play.js';
 import { downTalk } from './raid-talk.js';
 import { feel } from '../actors/mood.js';
 import { Zones } from '../world/collide.js';
@@ -30,7 +29,7 @@ export const DOWN = { asks: 1.5, hands: 2.4, near: 6, far: 18, call: 4, again: 6
 /* (they go down at a fifth of their health and not at nothing, so they are given a quarter more of it: as many blows as before) */
 for (const id of FIVE) { const c = CAPTAINS[id]; c.lives = c.talks = true; c.fight.hp = Math.round((c.fight.hp || 170) * DOWN.share); }
 
-const V3 = THREE.Vector3, _a = new V3();
+const V3 = THREE.Vector3, _a = new V3(), _b = new V3();
 /* on one knee, a hand to the planks, and the other on the knee that is up */
 const knee = () => ({ kind: 'knee', k: 0, h: 0, pose(P, an, e, h, hy) { const br = Math.sin(an.t * 2.6) * 0.02; an.f0.set(0.12, 0.12, 0.34); an.f1.set(-0.16, 0.085, -0.3); P.lw = P.rw = 1; P.lh.set(-0.2, 0.66, -0.4); P.rh.set(0.3, 0.3, -0.24); P.rd.set(0.1, -0.8, -0.5); P.twist = 0; P.lean = lerp(P.lean, 0.3 + br, e); P.head = lerp(P.head, -0.16, e); return lerp(hy, 0.5 + br * 0.2, e); } });
 /* and on their feet again: not the kneeling of those who have given up, and nothing in their hands (`job`, world/raidcrew.js) */
@@ -44,7 +43,7 @@ export const Captain = {
   due(R) { return !!R && !R.refused && !R.broken && !!R.cap && FIVE.includes(R.cap.id) && R.cap.talks && R.men.some((f) => f.captain && f.cap && !f.dead && !f.gone); },
   /* they have given up (`turned`, game/raidyield.js): true if it is for the captain to speak here, or nobody is to */
   takes(R) {
-    if (!R || !R.cap || R.refused || !FIVE.includes(R.cap.id)) return false; if (!this.due(R)) return true;
+    if (!R || !R.on || !R.cap || R.refused || !FIVE.includes(R.cap.id)) return false; if (!this.due(R)) return true;
     this.on = true; this.R = R; this.w = R.men.find((f) => f.captain && f.cap); this.said = ''; this.knee = knee(); this.go('down'); this.w.hp = Math.max(1, this.w.hp); feel(this.w, 'pain', 4); say('body_land', this.w.pos, 0.7); return true;
   },
   go(st) { this.st = st; this.t = 0; },
@@ -67,8 +66,15 @@ export const Captain = {
     if (w.on !== at && !this.asked) { /* to where you are, by the nearest place there is */ const L = R.over(at); w.knee = null; if (L && L.length) { const z = at.deck.local(p.pos, _a).z; w.hurry = true; crossTo(w, at, at === R.mine ? R.side : -R.side, L.reduce((a, b) => (Math.abs(b - z) < Math.abs(a - z) ? b : a))); } if (this.t < DOWN.gives) return; }
     w.job = 'beaten'; w.knee = this.knee; this.knee.k = Math.min(1, this.knee.k + dt / 0.45);
     const d = w.dist(p), busy = this.t < DOWN.hands ? p.mode !== 'move' || !!p.act : p.mode !== 'move' && p.mode !== 'attack';
-    if (this.t > DOWN.asks && this.knee.k >= 1 && d < (this.t > DOWN.call ? DOWN.far : DOWN.near) && !busy && p.grounded && !p.dead && !p.down && !p.rapt && !(p.wet > 0.5) && G.control && !G.paused && !G.talking && !Talk.id && !G.panelOpen && !G.cinematic) { this.asked = true; this.go('talk'); w.talkId = 'raid:down'; stopFor('raid:down', w); return; }
+    if (this.t > DOWN.asks && this.knee.k >= 1 && d < (this.t > DOWN.call ? DOWN.far : DOWN.near) && !busy && p.grounded && !p.dead && !p.down && !p.rapt && !(p.wet > 0.5) && G.control && !G.paused && !G.talking && !Talk.id && !G.panelOpen && !G.cinematic) { this.asked = true; this.go('talk'); w.talkId = 'raid:down'; w.yaw = w.yawTo(p); startTalk('raid:down', w); this.look(); return; }
     if (this.t > DOWN.gives) this.mercy();
+  },
+  /* the view for the whole of this talk: all of them, down on the planks, from beside you, and over the page. (Other talks that are begun for you leave the view where it was, game/waylay.js; here whoever has
+     come to speak is below it, and behind your own back.) Where there is no clear place for it, the view on their face that any talk has */
+  look() {
+    if (!Talk.id) return; const w = this.w, p = G.player, Z = Zones[p.zone], a0 = Math.atan2(p.pos.x - w.pos.x, p.pos.z - w.pos.z); let best = null;
+    for (const da of [0.7, -0.7, 1, -1, 0.45, -0.45, 1.5, -1.5]) for (const r of [3, 2.5]) { if (best) break; const s = Math.sin(a0 + da), c = Math.cos(a0 + da); let clear = true; for (let q = 0.8; q <= r + 0.3; q += 0.25) if (Z.blocked(w.pos.x + s * q, w.pos.y + 0.7 + 0.75 * q / r, w.pos.z + c * q, 0.14)) { clear = false; break; } if (clear) best = [s * r, c * r]; }
+    if (best) G.cam.frame(_a.set(w.pos.x + best[0], w.pos.y + 1.45, w.pos.z + best[1]), _b.set(w.pos.x, w.pos.y + 0.47, w.pos.z), 40, 0.6);
   },
   mercy() {
     const w = this.w; this.settle('spared'); this.go('home'); feel(w, 'calm', 6); if (w.cap.voice) say('seaship_hail2', w.pos, 0.6);

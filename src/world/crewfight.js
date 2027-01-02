@@ -169,6 +169,7 @@ function ask() { if (G.crownMark && G.crownMark !== asked) { const was = G.crown
 const AT_ONCE = /harpoon|coming aboard|take up their axes/;
 function told(t) { if (!G.player.dead && !(this.phase === 'yield' && !Captain.on && Captain.due(this))) tell(t, AT_ONCE.test(t)); }
 function quiet() { for (const R of [G.raid, G.quayraid]) if (R && R.note !== told) R.note = told; }
+quiet();
 
 /* ---- the whole of it, each frame */
 export const Beside = {
