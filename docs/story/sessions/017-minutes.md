@@ -475,7 +475,7 @@ Three choices go to him. The page is [varek-unmakes-your-companions.md](../varek
 - **Mildred asks once.** It was every supper. And in B everybody gets the hand with nobody on the end of it.
 - **Everybody the cast has goes at once,** those who had already left you too: they never existed. When the others come back, so do they, to wherever they had gone.
 - **The names do not go back in the journal in your own hand.** Derek’s idea was a fair one, but Michael wrote that every mention is gone. You say the names yourself, out loud, to Mildred.
-- **Three things are the chair’s own,** and no writer’s: that he tells you the crew will ask for the bread before they do, and that they ask again as he goes; the innkeeper’s “That sounds like a joke”; and Tobin having buried the village’s dead in Oswin’s place, which puts Rosa’s Edna into Derek’s F.
+- **Three things are the chair’s own,** and no writer’s, beside the joining of the talk: that he tells you the crew will ask for the bread before they do, and that they ask again as he goes; the innkeeper’s “That sounds like a joke”; and Tobin having buried the village’s dead in Oswin’s place, which puts Rosa’s Edna into Derek’s F.
 
 **What was dropped, and why:**
 - *The blank book* (A) *and the old woman who writes him down* (D): found by two writers who had not seen each other’s, and given up by both. “It’s a form about grief, filled in off the road.” Everybody who reads novels gives the one right answer.
@@ -490,7 +490,7 @@ Three choices go to him. The page is [varek-unmakes-your-companions.md](../varek
 - All three writers would now drop the other way to lose a companion, the death on the night two towns fail. He was “Unsure” of it on 21 Dec, and it is his to strike. “Two losses, and each makes the other cheaper.”
 - His line about insanity stands word for word. Nina knew it already, and put it down to a fridge magnet and *Far Cry 3*. The talk now proves it a second after he says it: the crew ask for the bread again.
 
-**The chair’s mistakes.** The first bill had a death or a rest putting your companion back, and the chair had passed it on; the code does not do that once nobody is beside you (Derek, round one). And the first draft of the talk had five questions in a row just after the worst moment in the game.
+**The chair’s mistakes.** The first bill had a death or a rest putting your companion back, and the chair put it in these minutes before looking; the code does not do that once nobody is beside you (Derek, round one). And the first draft of the talk had five questions in a row just after the worst moment in the game.
 
 **To Michael:** one card, which the producer numbers.
 
