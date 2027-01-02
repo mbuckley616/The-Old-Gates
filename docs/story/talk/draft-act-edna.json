@@ -32,12 +32,8 @@
    "to": "ring"
   },
   {
-   "when": "You have mended her ring, and come to tell her",
-   "to": "mended"
-  },
-  {
-   "when": "You have taken what was in it, and come to tell her",
-   "to": "taken"
+   "when": "You have been to the ring of marks in the small gate, and have not told her",
+   "to": "ringback"
   },
   {
    "when": "She has asked about her ring: any other time",
@@ -158,8 +154,8 @@
   "given": {
    "say": [
     {
-     "when": "As it is today",
-     "text": "I see.\n\nDon’t tell Finn that one. He’ll want it to be a ghost, and he’ll want to go up there."
+     "when": "Changed",
+     "text": "I see.\n\nDon’t tell Finn that one. He’s nine. He’ll want it to be a ghost, and he’ll want to go up there."
     }
    ],
    "does": [],
@@ -191,7 +187,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "Finish with Bram first. He’s been robbed, and he hates asking anybody for anything. Then come back to me, because I need somebody too."
+     "text": "See to Bram first, the smith. He’s been robbed, and he hates asking anybody for anything. Then come back to me, because I need somebody too."
     }
    ],
    "does": [],
@@ -389,7 +385,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "You can see the great gate burning from here. Everyone can. Tell me what was down there."
+     "text": "The great gate’s burning. There’s nobody here who hasn’t seen it. Tell me what was down there."
     }
    ],
    "does": [],
@@ -444,7 +440,7 @@
    "does": [],
    "opts": [
     {
-     "label": "Marks. Not letters. Cut this year.",
+     "label": "Marks. Not letters. The cuts were still white.",
      "to": "show",
      "when": "",
      "does": [],
@@ -511,8 +507,8 @@
   "told": {
    "say": [
     {
-     "when": "As it is today",
-     "text": "Bram would have gone up there with a hammer. I had only just got him well."
+     "when": "Changed",
+     "text": "Bram would have gone up there with a hammer. And then I’d have been washing Bram."
     }
    ],
    "does": [],
@@ -530,7 +526,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "Because that gate is burning, and everybody I know lives under it. I kept quiet for thirty years and it did no good at all.\n\nYou’ve seen one this year. All I have is a drawing. Wait while I write."
+     "text": "Because that gate is burning, and everybody I know lives under it. I kept quiet, and it did no good at all.\n\nYou’ve seen them with your own eyes. All I have is a drawing. Wait while I write."
     }
    ],
    "does": [],
@@ -554,7 +550,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "There. Four pages. The rubbing stays with me. And there’s your eighty gold.\n\nThis goes to Corwin, at the east edge by the fields. He is not what he sells himself as. He’ll know where it should go — and you’ll tell him exactly what you saw down there, because he will know anyway."
+     "text": "There. Four pages. The rubbing stays with me. And there’s your eighty gold.\n\nThis goes to Corwin, at the east edge by the fields. He’ll tell you he’s only a merchant. He isn’t. He knows everyone from here to Ironhaven, and he’ll know who ought to read this. Tell him exactly what you saw down there."
     }
    ],
    "does": [
@@ -574,7 +570,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone changed my ring?\n\nIt’s at the bottom of the small gate, in the Deepwood. Corwin will send you north, and the road goes right past the door. If the marks are still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Don’t walk past it. Please."
+     "text": "There’s one thing I couldn’t put in the letter, because I don’t know it. Has anyone been at the marks I drew?\n\nThey’re at the bottom of the small gate, in the Deepwood. Corwin will send you north, and the road goes right past the door. If they’re still as I drew them, then the trouble’s here, with one gate. If they’ve been cut again, somebody is going round all of them. Whoever reads that letter needs to know which. Please go there before you do anything else."
     }
    ],
    "does": [
@@ -608,7 +604,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Thank you. I’ve wanted to ask somebody that for thirty years, and you’re the first I thought would really go."
+     "text": "Thank you. I’ve wanted to ask somebody that for a long time, and you’re the first I thought would really go."
     }
    ],
    "does": [],
@@ -626,7 +622,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "Then I kept quiet too long, and I’ll have to live with it. But they’ll have been warned, and that’s more than I ever did for anyone."
+     "text": "Then I kept quiet too long, and I’ll have to live with it. But whoever reads my letter will have been warned, and that’s more than I ever did for anyone."
     }
    ],
    "does": [],
@@ -662,7 +658,7 @@
    "say": [
     {
      "when": "New",
-     "text": "My ring, at the bottom. I need to know if anyone’s cut the marks again since I drew them. If they have, it isn’t only our gate that’s in trouble.\n\nIt’s in the Deepwood, right beside the road north."
+     "text": "The marks I drew, in the floor at the bottom. I need to know if anyone’s cut them again since. If they have, it isn’t only our gate that’s in trouble.\n\nIt’s in the Deepwood, right beside the road north."
     }
    ],
    "does": [],
@@ -683,11 +679,36 @@
     }
    ]
   },
+  "ringback": {
+   "say": [
+    {
+     "when": "New",
+     "text": "You’ve been down there. I can always tell.\n\nWell? Had anyone been at the marks I drew?"
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Yes. Somebody had cut them again. I put them back.",
+     "to": "mended",
+     "when": "you mended the ring",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "Yes. Somebody had cut them again. I took what was in them.",
+     "to": "taken",
+     "when": "you took what was in the ring",
+     "does": [],
+     "act": false
+    }
+   ]
+  },
   "mended": {
    "say": [
     {
-     "when": "As it is today",
-     "text": "You mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind. Take this, and this."
+     "when": "Changed",
+     "text": "Then it isn’t only our gate. Somebody’s going round all of them.\n\nAnd you mended it.\n\nI stood in front of that ring at twenty-two and did not know it could be mended. I thought it was a thing you looked at. Thirty years.\n\nNo — don’t say anything kind. Take this, and this."
     }
    ],
    "does": [
@@ -695,7 +716,7 @@
    ],
    "opts": [
     {
-     "label": "It noticed me, Edna.",
+     "label": "Something noticed me down there, Edna.",
      "to": "noticed",
      "when": "",
      "does": [],
@@ -714,7 +735,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "The marks are changed. Don’t tell me they aren’t; I can see the sky from here.\n\nYou took from it. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how.\n\nHere. Take what you’re owed."
+     "text": "Then it isn’t only our gate. Somebody’s going round all of them.\n\nAnd you took from it. So that’s what happened to the sky. I won’t say I wouldn’t have, at twenty-two. I will say I’m glad I didn’t know how.\n\nHere. Take what you’re owed."
     }
    ],
    "does": [
@@ -722,7 +743,7 @@
    ],
    "opts": [
     {
-     "label": "It noticed me, Edna.",
+     "label": "Something noticed me down there, Edna.",
      "to": "noticed",
      "when": "",
      "does": [],

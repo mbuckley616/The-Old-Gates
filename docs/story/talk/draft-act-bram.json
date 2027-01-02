@@ -142,7 +142,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The old gate, at the head of the valley. It’s cut into the cliff, it’s taller than anything we’ve ever built, and nobody knows who made it. The Crown keeps a camp in front of it. A captain and his soldiers."
+     "text": "That’s what we call the great gate, at the head of the valley. It’s cut into the cliff, it’s taller than anything we’ve ever built, and nobody knows who made it. The Crown keeps a camp in front of it. A captain and his soldiers."
     }
    ],
    "does": [],
@@ -361,7 +361,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Because you walked in with a weapon, and you haven’t taken anything. The last four couldn’t manage that.\n\nAnd because I had a hammer in my hand when they came, and I was too frightened to lift it. I’d sooner pay a stranger than feel like that again."
+     "text": "Because you walked up to me with a weapon, and you haven’t taken anything. The last four couldn’t manage that.\n\nAnd because I had a hammer in my hand when they came, and I was too frightened to lift it. I’d sooner pay a stranger than feel like that again."
     }
    ],
    "does": [],
@@ -623,8 +623,8 @@
   "hammer": {
    "say": [
     {
-     "when": "As it is today",
-     "text": "Take this as well. It’s a forge hammer and it’s never been anything else. But things walk by night. The uncleared, we call them. They’re old mail with nothing left inside to bleed, and an edge only skates on them. Break them.\n\nNow go and see Edna. She won’t take my word for it that you’re alive."
+     "when": "Changed",
+     "text": "Take this as well. It’s a forge hammer and it’s never been anything else. But things walk by night. The uncleared, we call them. They’re old armour with nothing left inside to bleed, and an edge only skates on them. Break them.\n\nNow go and see Edna. She won’t take my word for it that you’re alive."
     }
    ],
    "does": [

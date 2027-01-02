@@ -52,7 +52,7 @@
      "act": false
     },
     {
-     "label": "Do you watch the north door, Brother?",
+     "label": "What do you do with your days, Brother?",
      "to": "record",
      "when": "",
      "does": [],
@@ -78,7 +78,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Six of them. The Sea, the Sky, the Stone, the Beasts, the Hearth and the Weaver. Each has a shrine in the oratory.\n\nYou’ve met most of them already. You woke on stone, you walked down under the sky, and you’ll be glad of a hearth tonight. We say thank you for that. It’s most of what we do."
+     "text": "Six of them. The Sea, the Sky, the Stone, the Beasts, the Hearth and the Weaver. Each has a shrine in the oratory.\n\nYou’ve met three already. I’m told you woke on stone. You walked down under the sky. And you’ll be glad of a hearth tonight. We say thank you for that. It’s most of what we do."
     }
    ],
    "does": [],
@@ -91,7 +91,7 @@
      "act": false
     },
     {
-     "label": "Is that all six shrines?",
+     "label": "Just the six?",
      "to": "seventh",
      "when": "",
      "does": [],
@@ -121,7 +121,7 @@
    "say": [
     {
      "when": "New",
-     "text": "There’s a seventh, and it’s empty. It was made for a god called the Guest. The great church in Aurenne says there’s no such god, and that whoever carved it made a mistake.\n\nI dust it all the same. It seems rude not to."
+     "text": "There’s a seventh shrine, and it’s empty. It was made for a god called the Guest. The great church in Aurenne says there’s no such god, and that whoever carved it made a mistake.\n\nI dust it all the same. It seems rude not to."
     }
    ],
    "does": [],
@@ -139,7 +139,7 @@
    "say": [
     {
      "when": "New",
-     "text": "That the world was made, and made with care, so we should take care of it. Mend what’s broken. Bury people properly, and say their names. And open the door to whoever knocks.\n\nThere are longer answers, and I’ve read them. That last one is the only one I’ve never had to think about."
+     "text": "That the world was made, that something is holding it together, and that we should look after our corner of it. So I bury people properly, and I say their names. And I open the door to whoever knocks.\n\nThere are longer answers, and I’ve read them. That last one is the only one I’ve never had to think about."
     }
    ],
    "does": [],
@@ -175,7 +175,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "I’ve written about it for eleven years. Not as a mage — I’ve no gift for it — as a clerk. Someone ought to write down what a thing looked like before it changed.\n\nThat’s eleven books, and nobody has ever asked to read one. Would you? Take the eleventh. I have it by heart."
+     "text": "I bury people, I bless them, and I write. I’ve kept a book on the great gate for eleven years. Not as a mage — I’ve no gift for it — as a clerk. Someone ought to write down what a thing looked like before it changed.\n\nThat’s eleven books, and nobody has ever asked to read one. Would you? Take the eleventh. I have it by heart."
     }
    ],
    "does": [
@@ -220,7 +220,7 @@
    "say": [
     {
      "when": "New",
-     "text": "The marks inside the north door. A line is longer than it was. A ring is closed that used to be open. It was this spring, and I don’t know who did it.\n\nIt’s all in the book, and I put it better there."
+     "text": "The marks in the great gate. A line is longer than it was. A ring is closed that used to be open. It was this spring, and I don’t know who did it.\n\nIt’s all in the book, and I put it better there."
     }
    ],
    "does": [],

@@ -85,7 +85,7 @@
    "say": [
     {
      "when": "New",
-     "text": "Here’s the line, then. Don’t look down till it’s tied. You’ll want to, and it won’t help."
+     "text": "Here’s the line, then. Tie it off before you look down. You’ll want to do it the other way round. Don’t."
     }
    ],
    "does": [],
@@ -175,7 +175,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "Nobody goes in without Captain Ronan’s leave. If you want the door, talk to him. I just stand here."
+     "text": "Nobody goes in without Captain Ronan’s leave. If you want to go in, talk to him. I just stand here."
     }
    ],
    "does": [],

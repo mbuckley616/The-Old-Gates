@@ -197,7 +197,7 @@
    "say": [
     {
      "when": "Changed",
-     "text": "No. The wheat by the crypt’s coming up grey. In the ear. It mills fine and bakes like ash. I showed Barnaby and he asked what I wanted for it.\n\nBut I can’t pay anybody to fight wheat."
+     "text": "No. The wheat by the crypt’s coming up grey. In the ear. It mills fine and bakes like ash. I showed it to Barnaby at the shop, and he asked what I wanted for it.\n\nBut I can’t pay anybody to fight wheat."
     }
    ],
    "does": [],
@@ -242,7 +242,7 @@
    "say": [
     {
      "when": "New",
-     "text": "You will? Thank you.\n\nGo over the bridge and north along the road. When the great door fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him. Then I might sleep."
+     "text": "You will? Thank you.\n\nGo over the bridge and north along the road. When the great gate fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him. Then I might sleep."
     }
    ],
    "does": [],
@@ -260,11 +260,11 @@
    "say": [
     {
      "when": "New · you took the errand from his notice, and have not met him",
-     "text": "You’re the one who’s going after the wolf? I’m Tom, I wrote the notice. Thank you. He’s the old one, half as big again as the others.\n\nGo over the bridge and north along the road. When the great door fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him."
+     "text": "You’re the one who’s going after the wolf? I’m Tom, I wrote the notice. Thank you. He’s the old one, half as big again as the others.\n\nGo over the bridge and north along the road. When the great gate fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him."
     },
     {
      "when": "Changed · any other time",
-     "text": "He was out there again last night.\n\nGo over the bridge and north along the road. When the great door fills the sky ahead of you, turn east into the trees, where the oaks go yellow. You’ll hear them before you see them.\n\nAnd bring me his skin, if you can. I’d like to see for myself that it’s him."
+     "text": "He was out there again last night.\n\nOver the bridge, north along the road, then east into the trees where the oaks go yellow. And bring me his skin, if you can."
     }
    ],
    "does": [],
@@ -301,7 +301,7 @@
     {
      "label": "He’s dead. This is his skin.",
      "to": "skin",
-     "when": "you have a wolf’s skin in your pack",
+     "when": "you took the skin off the old wolf himself",
      "does": [],
      "act": false
     },
