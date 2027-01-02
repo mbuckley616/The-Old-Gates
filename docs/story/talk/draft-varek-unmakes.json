@@ -1,6 +1,6 @@
 {
  "name": "The man from the gates, at your table",
- "title": "Draft, 2 Jan. Late in the story, at supper on your own ship, on the way home. He argues with you, and then he wipes the people who travel with you out of the world, one after another. The same talk whichever of the three cards’ choices you take.",
+ "title": "Draft, 2 Jan. Late in the story, at supper on your own ship, on the way home. He argues with you, and then he wipes the people who travel with you out of the world, one after another. The talk is the same whichever choice is taken for what comes after it.",
  "kind": "draft",
  "order": 205,
  "build": "",
@@ -374,13 +374,13 @@
    "say": [
     {
      "when": "",
-     "text": "That’s a good answer. I gave it myself, for years. It’s what keeps a person sitting down."
+     "text": "That’s a good answer. I gave it myself, for years. It’s the answer that keeps you here."
     }
    ],
    "does": [],
    "opts": [
     {
-     "label": "What’s wrong with sitting down?",
+     "label": "What’s wrong with here?",
      "to": "q4",
      "when": "",
      "does": [],
@@ -449,7 +449,7 @@
    "tell": [
     {
      "when": "",
-     "text": "He shuts his eyes for a moment."
+     "text": "While he is talking he has taken out his book, and found the page he wants without looking."
     }
    ],
    "say": [
@@ -484,16 +484,10 @@
    ]
   },
   "q5": {
-   "tell": [
-    {
-     "when": "",
-     "text": "He takes out his book, and finds the page he wants without looking."
-    }
-   ],
    "say": [
     {
      "when": "",
-     "text": "No. You’re not hearing me. I’ve said it every way I know.\n\nI’ll have to show you."
+     "text": "You’re not hearing me. I’ve said it every way I know.\n\nSo I’ll show you."
     }
    ],
    "does": [],
@@ -514,17 +508,41 @@
     },
     {
      "label": "(You get up.)",
+     "to": "g1",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "g1": {
+   "tell": [
+    {
+     "when": "",
+     "text": "You are on your feet. Then you are sitting in your chair, and there is bread in front of you."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "No. Not this time."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Show me what?",
      "to": "u1",
      "when": "Two of your companions, or all three, are left",
      "does": [],
-     "act": true
+     "act": false
     },
     {
-     "label": "(You get up.)",
+     "label": "Show me what?",
      "to": "u3",
      "when": "Only one of your companions is left",
      "does": [],
-     "act": true
+     "act": false
     }
    ]
   },
@@ -751,7 +769,7 @@
    "say": [
     {
      "when": "",
-     "text": "You’d only come back. I wanted something you’d miss."
+     "text": "You’d only get up again. You always do.\n\nI wanted something you’d miss."
     }
    ],
    "does": [],
@@ -779,8 +797,12 @@
      "text": "Brother Oswin looks at the empty chairs. “Are we expecting somebody?” he says. Then he sees your face, and takes your hand, and does the only thing he can think of, which is to say grace.\n\n“For what we have, and for whoever isn’t—”\n\nYour hand is lying open on the table."
     },
     {
+     "when": "Brother Oswin is the only one of your companions left",
+     "text": "Brother Oswin sees your face. The man writes a name in his book, and draws a line through it. Oswin takes your hand, and does the only thing he can think of, which is to say grace.\n\n“For what we have, and for whoever isn’t—”\n\nYour hand is lying open on the table."
+    },
+    {
      "when": "Halfpay walks with you",
-     "text": "Halfpay looks at the empty chairs. “Who’s laid for company?” he says. Then he sees your face.\n\n“You’ve a face like a wet week. Here. A captain dies and knocks at the gods’ door. ‘Who’s there?’ they say. And he says—”\n\nThe chair beside you is empty."
+     "text": "Halfpay looks at the empty chairs. “Who are these for?” he says. Then he sees your face.\n\n“You’ve a face like a wet week. Here. A captain dies and knocks at the gods’ door. ‘Who’s there?’ they say. And he says—”\n\nThe chair beside you is empty."
     },
     {
      "when": "Nadira walks with you",
@@ -957,22 +979,8 @@
      "act": false
     },
     {
-     "label": "Can they make people as easily as that?",
-     "to": "b4",
-     "when": "",
-     "does": [],
-     "act": false
-    },
-    {
      "label": "You’re the one who did it.",
      "to": "b5",
-     "when": "",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "And why would anybody make that?",
-     "to": "c1",
      "when": "",
      "does": [],
      "act": false
@@ -989,32 +997,18 @@
    "does": [],
    "opts": [
     {
-     "label": "The gods would never allow it.",
-     "to": "b3",
-     "when": "You haven’t said so",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "Can they make people as easily as that?",
+     "label": "Can they make people as easily as you cross them out?",
      "to": "b4",
-     "when": "You haven’t asked",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "You’re the one who did it.",
-     "to": "b5",
-     "when": "You haven’t said so",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "Why would anybody make a world like that?",
-     "to": "c1",
      "when": "",
      "does": [],
      "act": false
+    },
+    {
+     "label": "(You say nothing.)",
+     "to": "b4",
+     "when": "",
+     "does": [],
+     "act": true
     }
    ]
   },
@@ -1028,71 +1022,18 @@
    "does": [],
    "opts": [
     {
-     "label": "How can it work?",
-     "to": "b2",
-     "when": "You haven’t asked",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "Can they make people as easily as that?",
+     "label": "Can they make people as easily as you cross them out?",
      "to": "b4",
-     "when": "You haven’t asked",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "You’re the one who did it.",
-     "to": "b5",
-     "when": "You haven’t said so",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "Why would anybody make a world like that?",
-     "to": "c1",
      "when": "",
      "does": [],
      "act": false
-    }
-   ]
-  },
-  "b4": {
-   "say": [
-    {
-     "when": "",
-     "text": "They made all this, so they could once. But I’ve watched for a very long time, and I have never seen them make anything new."
-    }
-   ],
-   "does": [],
-   "opts": [
-    {
-     "label": "How can it work?",
-     "to": "b2",
-     "when": "You haven’t asked",
-     "does": [],
-     "act": false
     },
     {
-     "label": "The gods would never allow it.",
-     "to": "b3",
-     "when": "You haven’t said so",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "You’re the one who did it.",
-     "to": "b5",
-     "when": "You haven’t said so",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "Why would anybody make a world like that?",
-     "to": "c1",
+     "label": "(You say nothing.)",
+     "to": "b4",
      "when": "",
      "does": [],
-     "act": false
+     "act": true
     }
    ]
   },
@@ -1106,28 +1047,39 @@
    "does": [],
    "opts": [
     {
-     "label": "How can it work?",
-     "to": "b2",
-     "when": "You haven’t asked",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "The gods would never allow it.",
-     "to": "b3",
-     "when": "You haven’t said so",
-     "does": [],
-     "act": false
-    },
-    {
-     "label": "Can they make people as easily as that?",
+     "label": "Can they make people as easily as you cross them out?",
      "to": "b4",
-     "when": "You haven’t asked",
+     "when": "",
      "does": [],
      "act": false
     },
     {
-     "label": "Why would anybody make a world like that?",
+     "label": "(You say nothing.)",
+     "to": "b4",
+     "when": "",
+     "does": [],
+     "act": true
+    }
+   ]
+  },
+  "b4": {
+   "say": [
+    {
+     "when": "",
+     "text": "I can’t make anybody. I only cross out.\n\nThey could, once, or none of us would be here. But I’ve watched for a very long time, and I have never seen them make anything new."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why would they stop?",
+     "to": "c1",
+     "when": "",
+     "does": [],
+     "act": false
+    },
+    {
+     "label": "You talk as if they’d gone.",
      "to": "c1",
      "when": "",
      "does": [],
@@ -1139,7 +1091,7 @@
    "say": [
     {
      "when": "",
-     "text": "I think they made it, and then they lost interest, as a painter does. It’s in a back room somewhere with its face to the wall. And we’re all still in it."
+     "text": "I think they made all this, and then they lost interest, as a painter does. It’s in a back room somewhere with its face to the wall. And we’re still in it."
     }
    ],
    "does": [],
@@ -1196,7 +1148,7 @@
    "say": [
     {
      "when": "",
-     "text": "All but one. You’ve seen his empty place in the shrines, with the words scratched out. I call him the Watcher. I think he’s still here, and I’m going to pull down so much of this that he’ll have to come and speak to me."
+     "text": "All but one. You’ve seen his empty place in the shrines, with the words scratched out. I call him the Watcher, and I think he’s still here.\n\nThat’s why I want the gates dark. If enough of this comes down, he’ll have to come and speak to me."
     }
    ],
    "does": [],
@@ -1278,7 +1230,7 @@
    "say": [
     {
      "when": "",
-     "text": "One of them might. You’ve seen his empty place in the shrines, with the words scratched out. I call him the Watcher. I think he’s still here, and I’m going to pull down so much of this that he’ll have to come and speak to me."
+     "text": "One of them might. You’ve seen his empty place in the shrines, with the words scratched out. I call him the Watcher, and I think he’s still here.\n\nThat’s why I want the gates dark. If enough of this comes down, he’ll have to come and speak to me."
     }
    ],
    "does": [],

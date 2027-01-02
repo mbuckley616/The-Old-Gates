@@ -424,3 +424,74 @@ He read the code and ran nothing. The pieces are guesses.
 - **My pick:** ONE, with Halfpay’s lost joke in Tobin’s mouth, because it’s the only one where you do something you can’t take back.
 - **The strongest thing against it:** it hangs on liking a new man within an hour, and if you don’t, it’s eleven pieces for a button. So give the nameless soldier Tobin’s lines first, one piece, and play half an hour. If nobody minds losing him, build TWO.
 
+## Nina again
+
+She had one way through the written talk (`talk/draft-varek-unmakes.json`, drafted by the chair from the writers’ lines) and the three versions in plain steps, unsigned: X is the man who was always there, Y is half a joke, Z is Derek’s half-price version.
+
+**1. The talk**
+- Up to the empty chairs I’m in. The bread trick is brilliant: he tells me, then it happens. I wobbled at “It’s what keeps a person sitting down.”
+- I start pressing at “They made all this, so they could once.” My friends are dead and I’ve got a help menu. Two questions, then out.
+- Stopped believing him: “insanity is doing the same thing repeatedly and expecting different results.” That’s a fridge magnet. It’s *Far Cry 3*. It’s also the one showing off.
+- Did I get why? Mostly. He gives two reasons, though: to make me see, and to make the Watcher look. Pick which comes first.
+- Stayed with me: “I’m the only other person now who does.” Then “Eat something. You look tired.” Horrible. Good.
+- Could I have saved them? For a second, yes. I asked “Are you well?” and he said I wasn’t hearing him, so I’d wonder if “I heard you” was the right answer. I’d reload once. And if I get up or go for him, show me it not working.
+
+**2. What he wants.** He thinks whoever made the world got bored and left. One might still be about. He’s smashing things till that one turns up, so he can ask why. Also he’s lonely and wants me to say he’s right.
+
+**3. Best to worst: X, Y, Z**
+- **X.** “That wasn’t me. I only cross out” made me sit up. So somebody else made Tobin! Nobody told me, I worked it out. But if I never ask whether they can make people, I miss the set-up. Make sure everyone hears it. I’d cross him out. I’d be fond of him by the goat, and “Best day I’ve ever had” would hurt. An evening’s enough to feel rotten, not enough to choose him over three friends. Fine by me: it’s a crime, not a puzzle. Don’t stretch it. Have him do one real thing for me first.
+- **Y.** I’d say “Halfpay”, then “His captain cheated him.” A choice the first time, a chore by the third supper. And your best moment, the hand with nobody on the end of it, is hidden behind “Nobody”, which I’d never pick. Give that to everyone.
+- **Z.** Not enough. Gone at supper, back by breakfast, and I did nothing. He’s a conjuror.
+
+**4. The joke.** Funny enough. A dad joke, and it’s him all over. I remembered the first half because I read it five minutes ago. Three nights later, no. Have someone say “Who’s there?” just before the end.
+
+**5. Miserable, not sad?** Mildred asking every single supper. Once is heartbreaking, four times is nagging. “You’ve always drunk alone” straight after her is one kick too many. I’d put it down if I lost them for good without realising that’s what I’d picked. Offering the pen again at the end fixes that. Keep it.
+
+**6. Explain, please**
+- “The man from the gates”, then “Varek”. Same bloke? The talk never names him.
+- “His empty place in the shrines, with the words scratched out.” Have I seen that? Show me that week.
+- “You’d only come back.” Took me a second. Because I get up when I die? Clever, if so.
+- “Who’s laid for company?” Never heard anyone say it.
+
+# 4. The cut (Ruth)
+
+Three choices go to him. The page is [varek-unmakes-your-companions.md](../varek-unmakes-your-companions.md). The talk is one talk, whichever he takes: [draft-varek-unmakes.json](../talk/draft-varek-unmakes.json).
+
+**A. The man who was always there.** Derek’s F, at Edmund’s supper table, with Rosa’s Tobin. About eleven pieces. **The room’s pick,** by Edmund, Derek and Nina. Rosa is for B.
+
+**B. Half a joke.** Rosa’s C without the bed, with “Anything bad?” out of her D. About ten pieces.
+
+**C. One bad night.** Derek’s half price. About five pieces. Nobody’s pick, and Nina had it last.
+
+**The strongest objection to the pick.** Either way somebody decent is rubbed out (Rosa), and if you take the pen, you have done to a harmless man the very thing you shouted at Varek for (Edmund, whose own pick it is). It may be too sad for a game that is never to be depressing. Derek’s is the second: it hangs on liking a new man within an evening, “and if you don’t, it’s eleven pieces for a button.” So Tobin’s lines are given to the nameless soldier first, for one piece, and played for half an hour. If nobody minds losing him, B is built.
+
+**What I settled, where they did not:**
+- **Supper aboard, for all three.** Everybody’s by round two. It comes at any hour, on the first crossing home, or before any gate that would make six alike (Derek). The mist off the coast does not lift until you have eaten.
+- **Struck out and not torn out.** Edmund gave up his stubs: he has struck your name out many times, and here you are.
+- **Only Varek strikes, and nobody says who made Tobin.** All three said that he may not make a man. “I only cross out.” Nina worked the rest out by herself and was pleased, so it is never explained.
+- **The book is out before you answer him.** Nina thought that a better answer might have saved them. Now he has found his page before you pick, and if you get up you are sitting down again.
+- **Two questions after it and not five,** and everybody hears that the gods have never been seen to make anything new, because A hangs on it.
+- **One reason for the wiping, and one for everything else.** He wipes them out because you will not hear him. The Watcher is why he wants the gates dark.
+- **Mildred asks once.** It was every supper. And in B everybody gets the hand with nobody on the end of it.
+- **Everybody the cast has goes at once,** those who had already left you too: they never existed. When the others come back, so do they, to wherever they had gone.
+- **The names do not go back in the journal in your own hand.** Derek’s idea was a fair one, but Michael wrote that every mention is gone. You say the names yourself, out loud, to Mildred.
+- **Three things are the chair’s own,** and no writer’s: that he tells you the crew will ask for the bread before they do, and that they ask again as he goes; the innkeeper’s “That sounds like a joke”; and Tobin having buried the village’s dead in Oswin’s place, which puts Rosa’s Edna into Derek’s F.
+
+**What was dropped, and why:**
+- *The blank book* (A) *and the old woman who writes him down* (D): found by two writers who had not seen each other’s, and given up by both. “It’s a form about grief, filled in off the road.” Everybody who reads novels gives the one right answer.
+- *The places laid for them* (B), *and the crew going too:* the best first minute, and then a manual; and it takes your ship’s supper and its repairs. Its supper is kept.
+- *“It wasn’t me. It was Oswin”* (E): everybody gives away the deed they care least about, and the shameful one is only spite. Nina had never seen it before, and the line is worth keeping for something else.
+- *The mother and the spare bed* (from C): it punished a kindness, and never told you.
+- *Lower strength for a friend who is spared his hurt* (from A): put it in the fighting and players do sums.
+- *The third night* (from F): “two nights too many”.
+- *Gone for good, whatever you do:* nobody in the room wanted it. Nina: “If one’s gone for good, I have to have chosen it.”
+
+**For him, and not for the card:**
+- All three writers would now drop the other way to lose a companion, the death on the night two towns fail. He was “Unsure” of it on 21 Dec, and it is his to strike. “Two losses, and each makes the other cheaper.”
+- His line about insanity stands word for word. Nina knew it already, and put it down to a fridge magnet and *Far Cry 3*. The talk now proves it a second after he says it: the crew ask for the bread again.
+
+**The chair’s mistakes.** The first bill had a death or a rest putting your companion back, and the chair had passed it on; the code does not do that once nobody is beside you (Derek, round one). And the first draft of the talk had five questions in a row just after the worst moment in the game.
+
+**To Michael:** one card, which the producer numbers.
+
+**Next, in the room’s order:** the rest of the main cast.
