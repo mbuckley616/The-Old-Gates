@@ -15,16 +15,17 @@ try {
   // a save of the player's own, to prove that no jump reads or writes it
   await page.evaluate((m) => { localStorage.setItem('og2.save.c', m[0]); localStorage.setItem('og2.save.w', m[1]); }, MINE);
 
-  /* a page still drawing on software GL holds up the one that comes after it, a minute and more on GitHub's machines (Session 4088): it is stopped first */
+  /* a page still drawing on software GL holds up the one that comes after it, a minute and more on GitHub's machines (Session 4088): it is stopped first. And from the moment the list is up
+     (Session 4180): asked for after the list had been read, it let one more frame through, and that one held the next page up for 37 to 119 s of its 120, and twice for all of them */
   await page.evaluate(() => { G.noDraw = true; });
   await page.goto(game.url + '?jumps');
-  await page.waitForFunction(() => window.G && G.Panels && G.Panels.current === 'jumps', null, { timeout: 120000 });
+  await page.waitForFunction(() => window.G && G.Panels && G.Panels.current === 'jumps' && (G.noDraw = true), null, { timeout: 120000 });
   const list = await page.evaluate(() => ({ ids: G.jumps, links: [...document.querySelectorAll('.pn-jump')].map((a) => a.getAttribute('href')), started: G.started }));
   t.check('?jumps lists every jump-in as a link', !list.started && list.ids.length >= 10 && list.links.length === list.ids.length && list.ids.every((id) => list.links.some((l) => l.endsWith('?jump=' + id))), JSON.stringify(list.links));
 
   await page.evaluate(() => { G.noDraw = true; });
   await page.goto(game.url + '?jump=nowhere');
-  await page.waitForFunction(() => window.G && G.Panels && G.Panels.current === 'jumps', null, { timeout: 120000 });
+  await page.waitForFunction(() => window.G && G.Panels && G.Panels.current === 'jumps' && (G.noDraw = true), null, { timeout: 120000 });
   const lost = await page.evaluate(() => ({ said: document.querySelector('.pn-jumps .pn-tlost').textContent, started: G.started }));
   t.check('an unknown jump shows the list and says so', !lost.started && /nowhere/.test(lost.said), JSON.stringify(lost));
 
