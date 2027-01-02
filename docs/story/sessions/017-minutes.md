@@ -254,3 +254,37 @@ Mine is now the first. Its danger is “never depressing”: Tobin must be good 
 
 Tell the truth, give up the credit, or rub out a man.
 
+### Derek
+**1. Best rival: C.** The joke is set up for hours, goes off at the last gate, and needs no explaining. It also works for the player who sails straight there.
+
+**2. What’s wrong**
+- **A:** Writing him without his hurt is a real decision, the best outside F. But nothing tells you he’ll be less use afterwards.
+- **B:** Best first minute, then “lay a meal each” is fetch-ten in a tablecloth. It also takes the crew, and so the ship’s supper and repairs.
+- **C:** The spare bed. A choice you can’t see isn’t one, and it punishes kindness.
+- **D:** A, plus an errand, for a piece more.
+- **E (mine):** Everyone gives away the deed they care least about. The decision is only in the shameful version, and few will pick it. The empty talk box looks like a crash. Cut it.
+- **F (mine):** You lose a friend and get a full party ten seconds later, which blunts the punch. “Third night” is two nights too many.
+
+**3. The nine things**
+- **No. 2:** The third night is dead. Varek comes the first time you rest, or at the last gate’s door, whichever is first. Same scene, same lines. Nobody can miss it, and anybody can refuse it.
+- **No. 3:** No, he may not make a man. He only strikes out. Tobin walks up, and Varek stares: “That wasn’t me.” Somebody had to have walked with you, so the world found somebody. Who did that stays unanswered, and he wants the Watcher more, not less. Yes, you may be unmaking a second person. That is the decision. Afterwards, on some quay, a hired soldier holds a door for you and doesn’t know you. Nobody warns you of that beforehand.
+- **No. 4:** He strikes, he never tears. You can still read a struck name, so it can be undone. That’s Nina’s sign in the first ten minutes: he shows you the page. It costs him his pride, because he keeps names and has now spoiled some. He remembers them. Only you two do, so the one man you can talk to about Oswin is the man who did it.
+- **No. 7:** Cut the death on the worst night. I liked it. Two losses, and each makes the other cheaper. Tell Michael this scene replaces it.
+
+**4. To Michael: three**
+- **F,** mended as above. Mine.
+- **C,** without the bed.
+- **A,** with its price shown.
+
+Drop B and D. I withdraw E. If A wants its best line, “It wasn’t me. It was Oswin”, take it.
+
+**The code: “the chair is right and I was wrong.”** His list had said that a death or a rest puts your companion back. `syncAlly` makes whoever `S.c.beside` names and nobody if it names nobody, so after `setBeside(null)` nothing brings them back. “Strike my ‘shut that off’.” Four other things remain:
+1. **It is instant.** The body is removed on that call. Call it last, after the vanishing has been seen.
+2. **It doesn’t save,** nor ask for one. The game also saves by itself about every 75 seconds outside a fight, so hold that during the scene, then save once at the end.
+3. **It knows one person.** Nothing in the save says who else travels with you. The two aboard need the list of who is gone, and whatever offers “come with me” must ask that list.
+4. **Oswin is also a villager.** `src/world/burned.js` stands him in the oratory without looking at `beside`. Wipe him with `setBeside(null)` alone and he could still be standing in his church.
+
+## Round two
+
+Three versions came out of round one, and all three writers had them: F, with the third night gone and no man made by Varek; C, without the bed; A and D as one, with its price shown. B is out by everybody’s word, and its first minute is kept. E is out by its author’s.
+
