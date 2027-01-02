@@ -198,3 +198,50 @@ Each read all six, unsigned, and the seven facts.
 
 **5. The pick: more. Exactly two.** D on the isle. At the first gate, the lantern, plus the sword waking at the door, noticed aloud. One gate can be made useful; the second makes the first matter, because you carry something from it and use it on somebody’s husband. About six and a half pieces. If that’s too many, build the sword and the lantern first. They stand on their own.
 
+## Round two
+
+The chair put two versions on the table, the forge (the only one) and the forge with the isle (two), and nine questions: why go in the first time; the kettle on the string; what you get for taking; the child; the lantern; whose house stands by the isle; how they
+know that taking brings the dead one home; what makes it not *Pet Sematary*; and the line on screen before each choice. Edmund answered first, Rosa had his answers, and Derek had both, with the code open for the bill.
+
+### Edmund
+1. **Yes, ask for the line.** It gives you somebody to go for, and after the burn it is the saddest thing Edna ever said.
+2. **Keep the string and give it to Dunstan.** He’s free from dusk. A smith would know a chimney in a field, and he’s too shy to use the door. By day you find a peg in the grass and a string going down. In the forge a lantern hangs on it, with a note: “Sorry to trouble you. Is that an anvil? Dunstan, Hearthwick.” At dusk he’s lying there himself, and if you tug, it tugs back. Now you know who the fire is for before you choose.
+3. **Any weapon in your hand, bow and staff included.** The heat is a fixed amount, so better steel overtakes it, and you can go back and move it. Drop the twenty magicka and the three levels: one gift a side. Shrink the lost colour to the meadow. If a small gate greys the whole country, the great ones have nothing left to say.
+4. **Out. I praised her, and I was wrong.** Not knowing where those children got to is worth more than finding one. Dunstan shows the cost. He asks to see your sword, warms his hands at it, says it’s beautiful work, and gives it back.
+5. **No lantern.** The first gate gives the second nothing you can carry. It gives you knowing what a ring does.
+6. **Bet.** Keep the old man’s lit window, so you see in as you pass at night. Two cups, always, until you mend it. Then one.
+7. **She has seen half of it.** “Somebody was down there in the spring. I didn’t ask who. That night he got as far as my gate.” Wet footprints come up the path and stop there. Half the job, half the way home.
+8. **He comes back harmless.** He’s kind, he’s Col, and he never dries. And nobody boards up a window. Next door has put out a second cup, and asks whether you could fetch hers.
+9. **Forge.** *Mend:* The forge lights. Hearthwick’s smith can work here, and warm any blade. *Take:* The weapon in your hand never goes cold. The forge stays dark. **Isle.** *Mend:* All four lie down and rest. Bet goes home alone. *Take:* Col walks home to Bet. The others walk on. Nothing for you.
+
+Neither side pays on the isle. Put a good chest in the room, so nobody is bribed.
+
+- **My pick for Michael:** both, the forge now and the isle when the warm coast’s turn comes, because the player should meet one of the dead who stayed before anybody argues for it.
+- **The strongest thing against my own pick:** the forge answers his question by itself, and the isle is the dearer half, for a scene many will ride past.
+
+### Rosa
+1. Yes, ask. Finish the line, though: “…and I’ve never told him, because he’d ask how I knew.”
+2. Dunstan, and keep Edmund’s note word for word. Not a lantern on the string: a horseshoe. He’s tapping, and listening for an anvil. By day, straight down the door:
+   - Clink. Clink. Somebody hammering, in the dark ahead.
+   - A cold forge, a square of daylight, a horseshoe on a string swinging against an anvil.
+   - It stops. The armour gets up.
+   - After the fight, the note. Tug, and by day nothing happens. At dusk it tugs back, then the whole string falls down the chimney, because he’s run.
+   - The ring, and its two lines.
+
+   When you find him in Hearthwick: “I’d have come in by the door, only nobody asked me. Sorry.” “It sounded like an anvil. Bram would know. I only think so.”
+3. Edmund’s right on all of it. But the village and the herald already have lines about the grey sky, and those go too. Tell Michael.
+4. Out. Edmund’s sword scene is good, but the real cost comes before it. Dunstan asks, “Was it an anvil?” and you have to answer him.
+5. Right, no lantern. It takes Edna’s new line with it. I’ll live.
+6. Bet, the lit window, two cups, then one. Yes. Her words, for this and for 7:
+   “That’s my Col, at the back. He was always at the back.”
+   “Somebody went down there in the spring, and that night he got as far as my gate. I’ve left it open since.”
+   “If you finished what they started, he’d reach the door. I know what’s right. I’m asking you anyway.”
+7. Right, wet footprints and all. What he missed is the open gate. That’s her asking, before she asks.
+8. Yes to next door’s second cup; it’s better than my boards. But Col shouldn’t speak, or be “kind”. Every dusk he gets up and walks round the table, as he walked round the stones. She’s moved the chairs to make room. Nobody is punished. She’s happy, and it isn’t right.
+9. **Forge, mend:** Lights the forge, for Dunstan and any blade that goes cold. **Forge, take:** Your weapon never goes cold again. Dunstan’s forge stays dark. **Isle, mend:** All four can rest. Bet puts one cup away. **Isle, take:** Col goes home to Bet. The other three keep walking.
+
+Edmund’s “Nothing for you” is a scolding. If you get nothing, the button shouldn’t say Take. Call it *Finish it*, which is Bet’s word.
+
+- **My pick for Michael:** both, the forge first, because it gives the first gate somebody to go in for, and the isle gives the story its first dead man with a name.
+- **The strongest thing against my own pick:** the isle waits for the warm coast’s turn, so “both” really means the forge and a promise.
+
