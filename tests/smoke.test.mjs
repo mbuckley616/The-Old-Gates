@@ -1105,6 +1105,22 @@ try {
       return out; });
     t.check('every stage of every quest has a mark or is named as having none, the followed one leads, and the two settings clear the world and leave the compass', o.n > 60 && !o.lost.length && !o.idle.length && o.lead === 'first_blood' && o.chosen === 'moonwort' && o.on > 0 && o.doors > 0 && o.off === 0 && o.compass === 2, JSON.stringify(o)); }
 
+  /* who has work for you, and what has been found (Session 4144): no quest without somebody known to give it or a word on why nobody does; the mark is there, and gone with the taking; no chest of the vale that no mark of a find is near */
+  { const o = await page.evaluate(async () => {
+      const Q = await import('./src/game/quests.js'), M = await import('./src/game/questmarks.js'), J = await import('./src/game/journal.js'), A = await import('./src/game/act-one-talk.js') /* (which brings the quests of Ironhaven’s people with it) */, St = await import('./src/game/state.js'), S = St.S, F = S.w.flags, out = { nobody: [], dead: [], bare: [], idle: [] }, kept = JSON.stringify([S.c, F, S.w.sigil]), nd = G.noDraw; G.noDraw = true;
+      const T = { ...Q.TALK, ...G.sitters.PEOPLE }, says = new Set(); delete T.board; for (const id in T) for (const n of Object.values(T[id].nodes)) for (const fn of [n[2], ...(n[1] || []).map((a) => a[3])]) for (const q of G.questmarks.begins(fn)) says.add(q);
+      const rows = Object.entries(M.GIVES).flatMap(([id, L]) => L.map((r) => [id, ...r])); for (const q in Q.QUESTS) if (!says.has(q) && !M.ALONE[q] && !rows.some((r) => r[1] === q)) out.nobody.push(q); for (const q in M.ALONE) if (!Q.QUESTS[q]) out.idle.push(q);
+      try {
+        for (const [id, q, line] of rows) { F.act = true; delete F.burned; F.ship = true; S.c.quests = {}; S.w.sigil = null; const t = A.talkFor(id) || G.sitters.talk(id) || Q.TALK[id], n = t && t.nodes[line]; try { if (n && n[2]) n[2](); else if (n) for (const m of Object.values(t.nodes)) for (const a of m[1] || []) if (a[1] === line && a[3]) a[3](); /* (begun by the answer that leads to the line) */ } catch (e) { out.dead.push(line + ': ' + e.message); } if (!Q.stage(q)) out.dead.push(id + ' ' + line + ' does not begin ' + q); }
+        S.c.quests = { out_of_dark: { s: 100, n: 0 } }; S.c.met = {}; delete F.ship; G.sky.hour = S.w.hour = 10.5; if (G.zone !== 'vale') (await import('./src/game/play.js')).showZone('vale'); G.foes.forEach((f) => { if (f.zone === 'vale') f.dead = true; }); G.go(-37, 196, 0); const face = G.folk.find((f) => f.id === 'mira').pos, p = G.player; G.cam.yaw = p.yaw = Math.atan2(p.pos.x - face.x, p.pos.z - face.z); G.settings.quests = true; G.run(75, 1 / 30);
+        const who = () => M.offers(M.marks()).map((m) => m.words).join(), seal = () => G.WorldMarks.news.filter((r) => r.a > 0.3).length; out.who = who(); out.seal = seal(); out.bram = M.marks().some((m) => m.words === 'Bram' && m.story); Q.setStage('moonwort', 10); out.taken = who(); G.run(30, 1 / 30); out.gone = seal();
+        const near = (x, z, L, r) => L.some((f) => Math.hypot(f[0] - x, f[1] - z) < (r || f[2])); for (const c of G.chests.filter((q) => q.zone === 'vale').map((q) => q.def)) if (!J.LEFT[c.id] && !near(c.x, c.z, J.FINDS.vale.map((f) => [f[2], f[3]]), 60) && !near(c.x, c.z, G.valeNames)) out.bare.push(c.id);
+        S.c.seen.places = {}; S.w.taken = {}; out.none = J.finds('vale').length; J.lookAbout('vale', -400, 205); S.w.taken['chest:mill'] = 1; out.found = J.finds('vale').map((f) => f.kind).sort().join();
+      } finally { const [c, f, sig] = JSON.parse(kept); for (const k in S.c) delete S.c[k]; Object.assign(S.c, c); for (const k in F) delete F[k]; Object.assign(F, f); S.w.sigil = sig; G.noDraw = nd; G.hud.trackDirty = true; }
+      return out; });
+    t.check('every quest has somebody whose mark says so, or a word on why not (GIVES and ALONE, game/questmarks.js); the mark goes with the taking', !o.nobody.length && !o.dead.length && !o.idle.length && o.who === 'Mira' && o.seal === 1 && o.bram && o.taken === '' && o.gone === 0, JSON.stringify(o));
+    t.check('every place of the vale with a chest has a mark for the map once it is found, or is named as left out (FINDS and LEFT, game/journal.js), and a save from before knows one by its opened chest', !o.bare.length && o.none === 0 && o.found === 'field,mill', o.bare.join(' ') + ' ' + o.found); }
+
   const errs = await page.evaluate(() => G.errs);
   t.check('nothing was thrown', errs.length === 0 && start.errs.length === 0, errs.concat(start.errs).join(' | ').slice(0, 400));
 } catch (e) {

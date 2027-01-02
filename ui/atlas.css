@@ -30,6 +30,13 @@
 .at-map .pn-mark:not(.is-main):not(.pn-rest):not(.is-hot) b{opacity:.8}
 .at-map .pn-mark.at-area:not(.is-hot) b{opacity:0}
 .at-map .pn-mark.is-main b{font-size:calc(var(--ms)*.044)}
+/* the main quest's: its own sign, and lapis (ui/hud.css, `.storysign`) */
+.pn-mark.is-story b,.pn-errand.is-story .pn-star,.pn-key .pn-k-story{color:#1f4e9c}.pn-mark.is-story .p{fill:rgba(246,232,192,.92)}.at-map .pn-mark.is-story:not(.is-hot) b{opacity:1}
+.at-rings .is-story{fill:rgba(40,90,170,.12);stroke:#1f4e9c}.pn-errand.is-story b,.pn-errand.is-story.is-main b{color:#1f4e9c}.pn-key .pn-k-story{font-size:1em;height:1.05em;line-height:1}
+/* what you have found, in the map's own ink */
+.pn-find{z-index:1}.pn-find b{width:calc(var(--ms)*.027);height:calc(var(--ms)*.027);font-size:0;text-shadow:none}.at-map .pn-find:not(.is-hot) b{opacity:1}
+.pn-find svg,.pn-k-find svg{display:block;width:100%;height:100%;overflow:visible;stroke-linejoin:round;stroke-linecap:round}.pn-find .h{fill:rgba(236,220,178,.85);stroke:rgba(236,220,178,.85);stroke-width:4.4}.pn-k-find .h{display:none}
+.pn-find .i,.pn-k-find .i{fill:#2e1c0c}.pn-find .l,.pn-k-find .l{fill:none;stroke:#2e1c0c;stroke-width:1.2}.pn-key .pn-k-find{width:1.3em;height:1.3em;margin:0 auto}
 /* where one may travel to, from a rest */
 .at-map .is-road{cursor:pointer;z-index:4}
 .at-map .is-road b::before{content:'';position:absolute;inset:-35% -30%;border-radius:50%;box-shadow:0 0 0 1.5px var(--rubric),0 0 0 4px rgba(243,228,189,.6);background:rgba(255,240,190,.55);z-index:-1}

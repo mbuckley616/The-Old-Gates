@@ -10,7 +10,7 @@ RARITY.forEach((r, i) => { if (r.ink) { const s = document.documentElement.style
 import { tintOf } from '../game/brew.js';
 G.on('mendStopped', () => G.emit('note', 'The mending stops.'));
 import { QUESTS, active, objective, stage, Talk, SPELLS } from '../game/quests.js';
-import { marks, followed } from '../game/questmarks.js';
+import { marks, followed, isStory, STORY } from '../game/questmarks.js';
 import { mapOf, LETTERED } from '../world/mapmarks.js';   /* what a region's map marks (Session 3492), on a line of its own */
 import { angDelta, clamp, damp } from '../core/util.js';
 import { watched } from '../actors/foes.js';
@@ -236,14 +236,14 @@ export const HUD = {
     this.cMarks.forEach((e, i) => {
       const m = marks[i]; if (!m) { set(e, 'opacity', '0'); return; }
       const x = clamp(-angDelta(cy, Math.atan2(-(m.x - p.pos.x), -(m.z - p.pos.z))) * K, -W / 2 + 12, W / 2 - 12), d = Math.hypot(m.x - p.pos.x, m.z - p.pos.z);
-      set(e, 'transform', `translateX(${x.toFixed(1)}px)`); set(e, 'opacity', d < (m.r || 4) /* (within an area it has nothing more to say) */ ? '0' : '1'); e.classList.toggle('main', !!m.main);
+      set(e, 'transform', `translateX(${x.toFixed(1)}px)`); set(e, 'opacity', d < (m.r || 4) /* (within an area it has nothing more to say) */ ? '0' : '1'); e.classList.toggle('main', !!m.main); if (e._story !== !!m.story) { e._story = !!m.story; e.classList.toggle('story', e._story); e.innerHTML = e._story ? STORY : '◆'; }
     });
     if (G.WorldMarks) G.WorldMarks.update(dt, marks);   /* and in the world (ui/worldmarks.js) */
     if (this.placeT > 0) { this.placeT -= dt; set(this.place, 'opacity', String(clamp(Math.min(this.placeT, 4.5 - this.placeT) * 1.5, 0, 1))); } else set(this.place, 'opacity', '0');
     // ---- small map
     this.pt -= dt; if (this.pt <= 0 || (this.pt <= 0.067 && Math.abs(angDelta(this.turned || 0, G.cam.yaw)) > 0.012) /* (it is turned with the view, and as smoothly; Session 3975) */) { this.pt = 0.1; this.drawMini(marks); }
     if (this.trackZone !== G.zone) { this.trackZone = G.zone; this.trackDirty = true; }   /* (an errand may say the next leg of its road by where one stands: game/act-one.js; Session 3822) */
-    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().filter((q) => objective(q)) /* (a stage may ask nothing yet) */.reverse(); { const f = S.c.follow && followed(), i = a.indexOf(f); if (i > 0) { a.splice(i, 1); a.unshift(f); } if (a.length > 3) a.length = 3; } /* (the one you follow first, then the newest; Session 3977) */ const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq"><b>${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq"><b>${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
+    if (this.trackDirty) { this.trackDirty = false; const a = this.quiet ? [] /* a jump-in that is about no quest (game/play.js, `startJump`) */ : active().filter((q) => objective(q)) /* (a stage may ask nothing yet) */.reverse(); { const f = S.c.follow && followed(), i = a.indexOf(f); if (i > 0) { a.splice(i, 1); a.unshift(f); } if (a.length > 3) a.length = 3; } /* (the one you follow first, then the newest; Session 3977) */ const row = !this.quiet && G.act && G.act.row(); this.track.innerHTML = (row ? `<div class="tq story"><b>${STORY}${row.name}</b><span>${row.obj}</span></div>` : '') + a.map((q) => `<div class="tq${isStory(q) ? ' story' : ''}"><b>${isStory(q) ? STORY : ''}${QUESTS[q].name}</b><span>${objective(q)}</span></div>`).join(''); }
     // ---- banner
     if (this.bt > 0) { this.bt -= dt; if (this.bt <= 0) this.banner.classList.remove('on'); }
     else if (this.bq.length && this.bt <= -0.5 && !Talk.id && !G.panelOpen) { const [a, b] = this.bq.shift(); txt(this.bTitle, a || ''); txt(this.bSub, b || ''); this.banner.classList.toggle('minor', !a); this.banner.classList.add('on'); this.bt = Math.max(a ? 3.6 : 2.8, Math.min(7, (b || '').length / 16)); /* (two sentences stay up long enough to be read; Session 4131) */ }
@@ -318,7 +318,8 @@ export const HUD = {
     if (open && !sea && G.rest) for (const m of G.rest.marks(G.region)) { if (Math.abs(m.x - p.pos.x) > span || Math.abs(m.z - p.pos.z) > span) continue; const q = P(m.x, m.z); g.fillStyle = '#e0b040'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.fillRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); g.strokeRect(q[0] - 2.6, q[1] - 2.6, 5.2, 5.2); }
     if (M && !sea) { M.over(g, P, r, open); M.north(g, turn, r); }
     for (const m of marks) {
-      let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (m.on === 'area' && m.r && d < lim) { g.strokeStyle = m.main ? '#b8860b' : '#7a6a4a'; g.lineWidth = 1.8; g.beginPath(); g.arc(q[0], q[1], Math.max(6, m.r * k), 0, 7); g.stroke(); continue; } /* somewhere about here: the ground it may be on (game/questmarks.js) */ if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
+      let q = P(m.x, m.z); const dx = q[0] - r, dy = q[1] - r, d = Math.hypot(dx, dy), lim = r - 9; if (m.on === 'area' && m.r && d < lim) { g.strokeStyle = m.story ? '#1f4e9c' : m.main ? '#b8860b' : '#7a6a4a'; g.lineWidth = 1.8; g.beginPath(); g.arc(q[0], q[1], Math.max(6, m.r * k), 0, 7); g.stroke(); continue; } /* somewhere about here: the ground it may be on (game/questmarks.js) */ if (d > lim) q = [r + dx / d * lim, r + dy / d * lim];
+      if (m.story) { for (const [s, c] of [[7.4, '#f0e0b8'], [6, '#1f4e9c'], [4.2, '#f0e0b8'], [2.7, '#1f4e9c']]) { g.fillStyle = c; g.beginPath(); g.moveTo(q[0], q[1] - s * 1.25); g.lineTo(q[0] + s, q[1]); g.lineTo(q[0], q[1] + s * 1.25); g.lineTo(q[0] - s, q[1]); g.closePath(); g.fill(); } continue; }   /* the main quest's: a lozenge in a lozenge, lapis (game/questmarks.js, `STORY`; Session 4144) */
       g.fillStyle = m.main ? '#b8860b' : '#7a6a4a'; g.strokeStyle = '#2e1c0c'; g.lineWidth = 1; g.beginPath(); g.moveTo(q[0], q[1] - 5); g.lineTo(q[0] + 4, q[1]); g.lineTo(q[0], q[1] + 5); g.lineTo(q[0] - 4, q[1]); g.closePath(); g.fill(); g.stroke();
     }
     if (G.Anchors) G.Anchors.mini(g, P, r, marks, turn);   /* a place to tie up (ui/anchors.js; Session 3987) */
