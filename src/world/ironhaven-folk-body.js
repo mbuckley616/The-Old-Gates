@@ -81,7 +81,15 @@ function lap(B, hex, L, k) {
   for (let j = 0; j < rows - 1; j++) for (let i = 0; i < n - 1; i++) { const a = first + j * n + i, b = a + 1, c = a + n, d = c + 1; B.ind.push(a, b, c, b, d, c); }
 }
 /* (on a heavy body it is moved out as the body is; Session 4063) */
-export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); if (!fig) return B; yoked(B, L); return L.mass ? massed(B, L) : B; }
+export function worn(L, w, HS, fig) { const B = wornOn(L, w, HS, fig); if (!fig) return B; fitted(B, L); if (L.hairStyle === 'long' && !L.child && w.fur) under(B, fitted(wornOn({ ...L, bulk: 0.85 * Math.min(1, L.bulk) }, w, HS, true), { ...L, mantle: 0 })); return B; }
+const fitted = (B, L) => { yoked(B, L); return L.mass ? massed(B, L) : B; };
+/* Long loose hair lies on a fur, and not in it (Session 4163). A fur over a shawl stands off the back to clear the shawl (`laidOver`, actors/figure-shape.js), and a big man's is cut full: both are further out than the hair hangs. Under
+   the hair it is pressed down to where one cut closer would lie with no shawl, `A`, and `OVER` more for the shawl */
+const OVER = (y) => 0.012 + 0.006 * smooth(1.49, 1.53, y);   /* (more at the nape, where a shawl stands up) */
+function under(B, A) {
+  const P = B.pos, Q = A.pos; if (P.length !== Q.length) return;
+  for (let i = 0; i < P.length; i += 3) { const y = P[i + 1], z = P[i + 2]; if (z < 0.02 || y < 1.4 || y > 1.6) continue; const k = smooth(0.13, 0.09, Math.abs(P[i])) * smooth(1.4, 1.44, y), o = 1 + OVER(y) / (Math.hypot(Q[i], Q[i + 2]) || 1), to = [Q[i] * o, Q[i + 1], Q[i + 2] * o]; if (k > 0 && Math.hypot(to[0], to[2]) < Math.hypot(P[i], z)) for (let a = 0; a < 3; a++) P[i + a] += (to[a] - P[i + a]) * k; }
+}
 function wornOn(L, w, HS, fig) {
   const B = new Builder(HUMAN_BONES), H = ['head', 1], k = L.bulk, sh = L.shoulders, dark = (c, f) => new THREE.Color(c).multiplyScalar(f).getHex();
   const brow = fig ? 1.768 : 1.748, face = (x, y, z) => !(z < -0.03 && y < brow - Math.abs(x) * 0.12);   /* (on the new body it sits back from the brow, and the hairline shows) */
