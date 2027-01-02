@@ -32,7 +32,7 @@ const V3 = THREE.Vector3, _a = new V3(), TAU = Math.PI * 2;
 export const STONE = { n: 16, thick: 0.34 /* half through, as a body meets it */, high: 2.3, up: 0.4 /* seconds to come up */, BIG: 2.2, near: 5 /* an enemy this close is shut in with you */ };
 /* thrown down: seconds from the key to the first stone's landing, and from that to the last one's; how long they lie before they get up again, if they do, and how long they then stand at least; what one inside takes of the harm, and how long it lies */
 export const DOWN = { land: 0.62, wave: 0.2, lie: 0.9, again: 7, within: 0.25, flat: 0.9, half: 0.3 /* radians each way that one stone covers */ };
-const RISE = { name: 'ring', spell: true, dmg: 0.25, post: 2.2, big: true, stop: 0.04, unblockable: true }, FALL = { name: 'ring', spell: true, dmg: 2, post: 3, big: true, stop: 0.05, unblockable: true };
+const RISE = { name: 'ring', spell: true, dmg: 0.25, post: 2.2, big: true, stop: 0.04, unblockable: true }, FALL = { name: 'ring', spell: true, dmg: 1.5 /* a strong blow's, on everyone at once */, post: 3, big: true, stop: 0.02 /* (time stands a moment as the first of them lands, and not at every body on the way down) */, unblockable: true };
 /* the arms that throw them: up, and everything brought down and apart */
 const HEAVE = { name: 'ring_throw', dur: 0.95, noHit: true, left: [-0.5, 0.95, -0.5], keys: [[0, 0.3, 1.0, -0.24, 0, 0.2, -1, 0, 0, 0], [0.24, 0.34, 1.78, -0.2, 0.1, 1, -0.1, 0, -0.14, 0], [0.38, 0.36, 1.7, -0.3, 0.1, 1, -0.2, 0, -0.1, 0.02], [0.58, 0.62, 0.72, -0.5, 0.5, -0.1, -0.85, 0, 0.42, 0.4], [0.76, 0.62, 0.74, -0.5, 0.5, -0.1, -0.85, 0, 0.36, 0.36], [0.95, 0.3, 1.0, -0.24, -0.18, 0.5, -0.85, 0, 0, 0]] };
 const alive = (f) => !f.dead && !f.gone && f.zone === G.zone && f.team === 'foe';
@@ -101,14 +101,14 @@ function throwDown(l) {
 function falls(l, i, t) {
   if (l.ys[i] === null || l.spare[i] || G.player.dead) return; const p = G.player, tip = over(l, i, t), down = t >= l.land[i]; if (tip < 0.1) return;
   beneath(l, i, l.reach[i], (f, d) => {
-    if (l.struck.has(f) || (!down && tip < Math.atan2(Math.max(0.1, d - l.r - f.radius * 0.5), Math.min(f.height, STONE.high)))) return; l.struck.add(f); const kx = (f.pos.x - l.x) / d, kz = (f.pos.z - l.z) / d;
+    if (l.struck.has(f) || (!down && tip < 0.16 + Math.atan2(Math.max(0.1, d - l.r - f.radius * 0.3), Math.min(f.height, STONE.high)))) return; l.struck.add(f); const kx = (f.pos.x - l.x) / d, kz = (f.pos.z - l.z) / d;
     if (strike(p, f, FALL, { n: l.n, charge: l.hurt }, f.centre(new V3()), l.x, l.z) === 'hit' && !f.dead) thrown(f, kx, kz, l.r + l.blast + 1.1, l.lie);
   });
 }
 /* and one of them down */
 function lands(l) {
   if (!l.open) {   /* the first: what they held is let go, and whoever was shut in has the ground go from under them */
-    l.open = true; const Z = Zones[l.zone]; if (Z.ring === Wall) Z.ring = null; G.cam?.shake(0.55); if (G.sound) G.sound.play('boulder_break', { at: _a.set(l.x, l.y, l.z), vol: 1, pitch: 0.62 });
+    l.open = true; const Z = Zones[l.zone]; if (Z.ring === Wall) Z.ring = null; G.cam?.shake(0.55); G.hitstop = Math.max(G.hitstop, 0.07); if (G.sound) G.sound.play('boulder_break', { at: _a.set(l.x, l.y, l.z), vol: 1, pitch: 0.62 });
     const p = G.player; if (!p.dead) for (const f of [...G.foes]) { const d = far(f.pos) || 1; if (!alive(f) || l.struck.has(f) || f.radius > STONE.BIG || d >= l.r - 0.2 || Math.abs(f.pos.y - l.y) > 2) continue; l.struck.add(f); if (strike(p, f, FALL, { n: l.n, charge: l.hurt * DOWN.within }, f.centre(new V3()), l.x, l.z) === 'hit' && !f.dead) thrown(f, (f.pos.x - l.x) / d, (f.pos.z - l.z) / d, d + 1.2, DOWN.flat); }
   } else G.cam?.shake(0.05);
 }
@@ -132,7 +132,7 @@ export const RING = {
   blast: 2.8 /* how far past the circle they fall: a stone's own length */, hurt: 1 /* their harm, over the first cast's */, lie: 1.5,
   steps: [
     [25, { secs: 12, hurt: 1.15 }, 'It stands for 12 seconds, and the stones hit harder as they fall.'],
-    [50, { away: 12, hurt: 1.3 }, 'You choose where it rises, up to 12 metres off: where you look, or round the enemy you are locked on to. The stones hit harder.', 'It rises where you look, up to 12 metres off, or round the enemy you are locked on to. One who is close is shut in with you.'],
+    [50, { away: 12, hurt: 1.35 }, 'You choose where it rises, up to 12 metres off: where you look, or round the enemy you are locked on to. The stones hit harder.', 'It rises where you look, up to 12 metres off, or round the enemy you are locked on to. One who is close is shut in with you.'],
     [75, { wait: 24, throws: true, blast: 4 }, 'The stones throw down whoever stands where they rise, and are flung further as they fall. A shorter wait.', 'The stones throw down whoever stands where they rise.'],
     [100, { wait: 20, twice: true }, 'Once thrown down, the stones get up again, and you can throw them a second time. A shorter wait.', 'Once thrown down, the stones get up again, and you can throw them a second time.'],
   ],
