@@ -118,6 +118,7 @@ function words(K) {
     if (s.startsWith('if')) { const p = s.indexOf('('); let d = 0, j = p; for (; j < s.length; j++) { if (s[j] === '(') d++; else if (s[j] === ')' && !--d) break; } s = s.slice(j + 1).trim(); once = ' (the first time only)'; }
     let m;
     if ((m = /^Steps\.(\w+)(?:\(\))?$/.exec(s)) && DOES[m[1]]) return DOES[m[1]];
+    if ((m = /^Steps\.(\w+)\('(\w+)'\)$/.exec(s)) && DOES[m[1] + '_' + m[2]]) return DOES[m[1] + '_' + m[2]];
     if (/^(heard\('[\w:]+'\)|saw\('\w+'\))$/.test(s)) return null;   /* only that it was said */
     if (s === 'give_()') return 'The bars go up, and you may go in';
     if ((m = /^setStage\('(\w+)', (.+)\)$/.exec(s))) {

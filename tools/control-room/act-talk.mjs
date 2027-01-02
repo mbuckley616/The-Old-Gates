@@ -48,6 +48,7 @@ export const WHEN = [
   [/^!!S\.c\.want$/, 'if you answered the voice on the glass'], [/^open\(\)$/, 'before you have the rubbing'],
 ];
 export const DOES = {
+  say_out: 'She remembers that you asked her to put it out. The gargoyle comes', say_keep: 'She remembers that you said you would keep her secret. The gargoyle comes',
   farmGiven: ['The errand begins'], rathGiven: ['The errand begins', 'You get: Torch, if you have none'], bramPaid: ['You hand over: Bram’s tongs', 'You get: a better weapon of your own kind', 'You get 50 coins'], hammerLent: ['You get: Smith’s hammer'],
   account: ['You get: Edna’s Account', 'You get 80 coins', 'You get: Yarrow ×2'], ringAsked: ['The errand to the small gate begins (you need not go)'], roadGiven: ['The road to Ironhaven is yours to take'], ringTold: ['You get 80 coins', 'You get: Yarrow ×2', 'You get: a charm, if you mended it'],
   marksTold: ['You hand over: Edna’s Account', 'You get 60 coins', 'You get: his book'], toCrypt: ['The Crypt of Embers is marked on your map'], helped: ['You get: the paper for Captain Ronan, if the door is still shut'], cryptTold: ['You get 100 coins', 'Ashenmoor burns while he speaks'],
