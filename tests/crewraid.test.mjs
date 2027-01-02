@@ -69,9 +69,9 @@ try {
   await begin('raid-surrender');
   const end2 = await page.evaluate(() => {
     const R = G.raid, p = G.player, W = window.T, out = [], keep = (s, end) => { for (let i = 0; i < s * 30 && !(end && end()); i++) { p.hp = p.hpMax; G.step(1 / 30); } }; keep(9, () => R.phase === 'yield'); const c = R.men.find((f) => f.captain); for (const f of R.men) if (f !== c && !f.dead && !f.gone) { f.iframe = false; f.hp = 0; f.onDie(p, 0, 0); } keep(9, () => W.id);
-    out.push(W.nid, c.iframe); const o = W.view.options.join('/'); talk('I’ll make it quick.'); out.push(c.dead, W.view.options.length); talk('(You strike, once.)'); keep(6); out.push(o, c.dead, c.hp <= 0, R.broken, R.phase, p.rapt, St.S.w.flags['raid:captain:trade']); return out.join(',');
+    out.push(W.nid, c.iframe); const o = W.view.options.join('/'); talk('I’ll make it quick.'); out.push(c.dead, W.view.options.includes('No. Get up, and go home.')); talk('(You strike, once.)'); keep(6); out.push(o, c.dead, c.hp <= 0, R.broken, R.phase, p.rapt, St.S.w.flags['raid:captain:trade']); return out.join(',');
   });
-  t.check('asked for, a quick death is one blow, and yours; nobody takes up an axe over it, and it is kept', end2 === 'alone,true,false,2,Why did you come after my ship?/Go home./I’ll make it quick.,true,true,false,yield,false,dead', end2);
+  t.check('asked for, a quick death is one blow, and yours; nobody takes up an axe over it, and it is kept', end2 === 'alone,true,false,true,Why did you come after my ship?/Go home./I’ll make it quick.,true,true,false,yield,false,dead', end2);
   await begin('raid-crew');
   const aim = await page.evaluate(() => {
     const B = G.beside_crew, R = G.raid, p = G.player, keep = (s, end) => { for (let i = 0; i < s * 30 && !(end && end()); i++) { p.hp = p.hpMax; G.step(1 / 30); } }, out = []; keep(25, () => R.men.some((f) => !f.dead && f.on === R.mine && !f.cross && f.ai === 'fight')); const f = R.men.find((q) => !q.dead && q.on === R.mine && !q.cross && q.ai === 'fight'), h = B.hands[0], m = () => { f.act = null; return G.crownMark(f, p, null); };

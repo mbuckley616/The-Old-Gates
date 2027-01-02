@@ -44,7 +44,7 @@ export const Captain = {
   due(R) { return !!R && !R.refused && !R.broken && !!R.cap && FIVE.includes(R.cap.id) && R.cap.talks && R.men.some((f) => f.captain && f.cap && !f.dead && !f.gone); },
   /* they have given up (`turned`, game/raidyield.js): true if it is for the captain to speak here, or nobody is to */
   takes(R) {
-    if (R.refused || !FIVE.includes(R.cap.id)) return false; if (!this.due(R)) return true;
+    if (!R || !R.cap || R.refused || !FIVE.includes(R.cap.id)) return false; if (!this.due(R)) return true;
     this.on = true; this.R = R; this.w = R.men.find((f) => f.captain && f.cap); this.said = ''; this.knee = knee(); this.go('down'); this.w.hp = Math.max(1, this.w.hp); feel(this.w, 'pain', 4); say('body_land', this.w.pos, 0.7); return true;
   },
   go(st) { this.st = st; this.t = 0; },
