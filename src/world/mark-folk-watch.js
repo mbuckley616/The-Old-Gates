@@ -9,7 +9,8 @@ import './mark-ways.js';   /* the places one may ask the way to (Session 4102) *
 import { G } from '../game/ctx.js';
 import { heldItem, HUMAN_BONES, Builder } from '../actors/rig.js';
 import { HumanAnim } from '../actors/anim.js';
-import { yoked, massed } from '../actors/figure-shape.js';
+import { yoked, massed, figureBones } from '../actors/figure-shape.js';
+import { halfway } from '../actors/figure-lay.js';
 import { lambert, RIM } from '../render/shared.js';
 import { Zones } from './collide.js';
 import { addRound, Patrol, PATROL } from './patrol.js';
@@ -102,11 +103,34 @@ class Sentry {
 }
 
 /* ---------------- those who walk, and one who has to fight ---------------- the same things hung bone by bone on a body somebody else made (world/patrol.js, actors/crown.js) */
-const BITS = { head: (B, l, hs) => ironCap(B, l.iron, (x, y, z) => [x * hs, 1.548 + (y - 1.56) * hs, z * hs]), chest: (B, l) => WORE.fur(B, l.fur, { L: l }) }, made = {};
-function deckOut(rig, l, key) {
-  if (rig.decked) return; rig.decked = true; for (const part in BITS) { const k = part + key, i = HUMAN_BONES.findIndex((b) => b[0] === part); if (!made[k]) { const B = new Builder(HUMAN_BONES); BITS[part](B, l, 1.1); yoked(B, l); if (l.mass) massed(B, l);   /* (as `worn` does; Session 4116) */ const g = B.geometry(); g.applyMatrix4(rig.mesh.skeleton.boneInverses[i]); for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n); made[k] = g; } const m = new THREE.Mesh(made[k], mat()); m.castShadow = true; rig.mesh.skeleton.bones[i].add(m); }
+const made = {}, UP = new THREE.Vector3(1, 1, 1);
+/* the cap is iron, one stiff thing on the head. The fur is skinned, and goes with the arms (Session 4163: it was hung on the chest in one piece, and an arm that was raised came out through it). Its bones are
+   the wearer's own, and two of its own for the shoulders, which go half way with the arm as the body's do (`capR`, `capL`, figure.js): a body that is undressed loses those, and the fur stays on */
+function shoulder(arm, sx) {
+  const b = new THREE.Bone(), d = new THREE.Vector3(); b.name = 'fur' + (sx > 0 ? 'R' : 'L');
+  b.updateMatrix = function () { d.set(0, -1, 0).applyQuaternion(arm.quaternion); const h = halfway(d.x, d.y, d.z, sx); this.quaternion.setFromUnitVectors(DOWN, d.fromArray(h)); this.position.copy(arm.position); this.matrix.compose(this.position, this.quaternion, UP); this.matrixWorldNeedsUpdate = true; };
+  arm.parent.add(b); return b;
 }
-const plain = (i, id) => { const g = GUARDS[i], q = lookOf('mark:round:' + id, 'mark:guard' + i), { mantle, hood, ...L } = q.L; void mantle; void hood; return { look: { ...L, iron: g[2], fur: dark(g[1], 0.62), kindOf: 'mark' + i }, scale: q.h }; };
+const DOWN = new THREE.Vector3(0, -1, 0), SPHERE = new THREE.Sphere(new THREE.Vector3(0, 1, 0), 2.6);
+function cut(l, draw) { const B = new Builder(HUMAN_BONES); draw(B); yoked(B, l); if (l.mass) massed(B, l);   /* (as `worn` does; Session 4116) */ return B.geometry(); }
+/* it follows by how far out it lies: the chest's at the neck, and the shoulder's at the point of it, its hem a little with the arm itself (all of it, and the hem turned over when an arm was raised). The coat under it goes the same way and is drawn in there (`cloak` on the look, `stowed` in figure-shape.js), and the fur stands a finger's breadth further off it. `N`: where its own two bones come in the list */
+function hung(g, N) {
+  const P = g.attributes.position, O = g.attributes.normal, X = g.attributes.skinIndex, W = g.attributes.skinWeight, sm = THREE.MathUtils.smoothstep, B = (n) => HUMAN_BONES.findIndex((b) => b[0] === n), C = B('chest'), R = B('armR'), L = B('armL');
+  for (let i = 0; i < P.count; i++) { const x = P.getX(i), a = sm(Math.abs(x), 0.06, 0.27), q = 0.4 * (1 - sm(P.getY(i), 1.34, 1.5)); X.setXYZW(i, C, x < 0 ? L : R, x < 0 ? N + 1 : N, 0); W.setXYZW(i, 1 - a, a * q, a * (1 - q), 0); P.setXYZ(i, x + 0.014 * O.getX(i), P.getY(i) + 0.014 * O.getY(i), P.getZ(i) + 0.014 * O.getZ(i)); }
+  g.userData.own = true;
+}
+function deckOut(rig, l, key) {
+  if (rig.decked) return; rig.decked = true; const bones = rig.mesh.skeleton.bones, H = HUMAN_BONES.findIndex((b) => b[0] === 'head');
+  if (!made['head' + key]) { const hs = 1.1, g = made['head' + key] = cut(l, (B) => ironCap(B, l.iron, (x, y, z) => [x * hs, 1.548 + (y - 1.56) * hs, z * hs])); g.applyMatrix4(rig.mesh.skeleton.boneInverses[H]); for (const n of ['skinIndex', 'skinWeight']) g.deleteAttribute(n); }
+  const cap = new THREE.Mesh(made['head' + key], mat()); cap.castShadow = true; bones[H].add(cap);
+  /* where the bones stood when it was cut, which for a woman is not where the old body has them (`inX`, people.js) */
+  const defs = figureBones((l.shoulders || 1) * (l.span || 1)), fur = made['fur' + key] || (made['fur' + key] = cut(l, (B) => WORE.fur(B, l.fur, { L: l }))), at = {}; defs.forEach((d, i) => { at[d[0]] = i; });
+  const N = HUMAN_BONES.length; if (!fur.userData.own) hung(fur, N);
+  const stood = (i) => new THREE.Matrix4().makeTranslation(-defs[i][2], -defs[i][3], -defs[i][4]), sk = new THREE.Skeleton([...HUMAN_BONES.map((d) => rig.bones[d[0]]), shoulder(rig.bones.armR, 1), shoulder(rig.bones.armL, -1)], [...HUMAN_BONES.map((d, i) => stood(i)), stood(at.capR), stood(at.capL)]);
+  const m = new THREE.SkinnedMesh(fur, rig.mesh.material); m.bind(sk, new THREE.Matrix4()); m.castShadow = m.receiveShadow = true; m.boundingSphere = SPHERE; m.name = 'fur'; rig.root.add(m);
+  rig.mesh.material.addEventListener('dispose', () => sk.dispose());   /* (whoever lets the body go lets its stuff go: `dispose`, actor.js) */
+}
+const plain = (i, id) => { const g = GUARDS[i], q = lookOf('mark:round:' + id, 'mark:guard' + i), { mantle, hood, ...L } = q.L; void mantle; void hood; return { look: { ...L, iron: g[2], fur: dark(g[1], 0.62), cloak: true, kindOf: 'mark' + i }, scale: q.h }; };
 function arm(sol, m) { if (!sol || !sol.rig) return; const l = plain(+m.kind.slice(10), m.id).look; deckOut(sol.rig, l, 'mark' + m.kind.slice(10)); sol.anim.hold(...(m.great ? greatAxe() : [heldItem('axe'), shield(m.i)])); }
 const man = (i, id, torch) => { const { look, scale } = plain(i, id); return { look, scale, torch, armed: true, items: (lit) => items(i, lit), pose(w) { w.ph = w.ph || i * 1.7; w.nodT = w.nodT || -9; return bearing(w); }, after(w) { deckOut(w.rig, look, 'mark' + i); w.rig.mesh.frustumCulled = true; } }; };
 /* a day of there and back, as many times as fit, a halt at each end */
