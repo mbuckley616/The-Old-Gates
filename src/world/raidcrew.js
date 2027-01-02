@@ -11,6 +11,7 @@ import { MOVES } from '../game/moves.js';
 import { Shots } from '../game/shots.js';
 import { HumanAnim } from '../actors/anim.js';
 import { heldItem } from '../actors/rig.js';
+import { enemyBow } from '../actors/arms.js';
 import { dressed, LOOKS } from './ironhaven-folk-body.js';
 import { person } from '../actors/people.js';
 import { carry, caught, crossing, crossOver, landed, posed, toRail } from './boarding.js';
@@ -41,7 +42,7 @@ export const HANDS = {
 const REAVER = {
   ...KINDS.bandit, hp: 60, power: 12, posture: 45, armor: 0.08, walk: 1.6, run: 4.4, fight: 2.3, sight: 600, leash: 1e9, gap: [0.9, 1.9], gold: [6, 16], loot: [['bread', 0.3], ['draught', 0.22], ['arrow', 0.5, 4]], idle: 'stand', name: 'Raider',
   attach(f, T) {
-    /* his own weapon in his hand: a captain's is their own (world/raidcaptains.js) */ f.arm = () => { const L = f.cap; f.anim.hold(heldItem(f.bow ? 'roguebow' : L ? L.grip : f.row.great ? 'irongreataxe' : 'rogueaxe'), null); f.edge = f.bow ? null : L ? L.edge : f.row.great ? GREAT : AXE; };
+    /* his own weapon in his hand: a captain's is their own (world/raidcaptains.js) */ f.arm = () => { const L = f.cap; f.anim.hold(enemyBow(heldItem(f.bow ? 'roguebow' : L ? L.grip : f.row.great ? 'irongreataxe' : 'rogueaxe')), null); f.edge = f.bow ? null : L ? L.edge : f.row.great ? GREAT : AXE; };
     const o = f.row; f.rig = o.cap && CAPTAINS[o.cap].dress ? person(LOOKS[o.look]) /* (one who is met again is the same to a hair) */ : dressed(f.id, o.look).rig; f.anim = new HumanAnim(f.rig, { scale: f.scale, r: T }); f.bow = !!o.bow; f.job = 'post'; f.doing = null; f.farLock = 90; f.cap = o.cap ? CAPTAINS[o.cap] : null; f.arm(); if (f.cap) { f.voice = f.cap.voice; if (f.cap.dress) f.cap.dress(f.rig, LOOKS[o.look]); }   /* (what a captain has that nobody else does: Mildred's coat, Session 4061) */
     /* what his hands are at is put in as his pose is handed over; and in a crossing the body is where the crossing has it, whatever a step would do */
     const up = f.anim.update.bind(f.anim); f.anim.update = (dt, s) => { s.rest = f.knee || null; if (!f.dead && !posed(f, s) && f.doing && !f.act && f.mode === 'move') { s.gesture = f.doing; s.armed = f.job === 'ring' || f.job === 'back' || !!f.doing.armed; } return up(dt, s); };
