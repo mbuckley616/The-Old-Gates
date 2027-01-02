@@ -11,7 +11,7 @@ export const ACT = {
     ['hammer', 'You have not had the forge hammer from him yet'], ['street', 'The great gate is burning'], ['parting', 'Corwin has given you the road'], ['after', 'Any other time']] },
   edna: { name: 'Edna: the first act', title: 'Steps 3 and 4: Bram sent you to the healer; later you come back to her from the ring fort, with the gate burning.', starts: [
     ['look', 'The first time'], ['early', 'You have not finished with Bram'], ['send', 'Bram is done and she has looked at you'], ['wait', 'You have not been down yet'], ['back', 'You have been down, and the gate is burning'],
-    ['ring', 'She has written it, and has not asked about the small gate yet'], ['mended', 'You mended the ring in the small gate'], ['taken', 'You took from the ring in the small gate'], ['parting', 'Corwin has given you the road'], ['after', 'Any other time']] },
+    ['ring', 'She has written it, and has not asked about the small gate yet'], ['ringback', 'She has asked about the small gate, you have been to its ring, and you have not told her'], ['mended', 'You mended the ring in the small gate'], ['taken', 'You took from the ring in the small gate'], ['parting', 'Corwin has given you the road'], ['after', 'Any other time']] },
   street: { name: 'The street, as the gate burns', title: 'Step 4: you come home from the ring fort. The writing on the great gate is burning over the valley and nobody is indoors. One line each.', starts: [
     ['mira', 'You speak to Mira'], ['tom', 'Tom'], ['finn', 'Finn'], ['sera', 'Sera'], ['oswin', 'Brother Oswin'], ['barnaby', 'Barnaby'], ['nessa', 'Nessa'], ['ronan', 'Captain Ronan, if you walk up to the door'], ['sheep', 'Tom, before the gate burns, if you ask about his sheep']] },
   corwin: { name: 'Corwin: the road to Ironhaven', title: 'Step 4: you bring Edna’s four pages to the merchant at the east edge of the village. The gate is still burning.', starts: [
@@ -36,6 +36,9 @@ export const ACT = {
 /* a rule of the act's, as it stands in the game's source, in plain words. Joined by && they are asked for one at a time */
 const STEP = { bram: 'Bram’s errand', marks: 'Edna’s errand to the ring fort', ring: 'the small gate', merchant: 'the errand to Corwin', crypt: 'the Crypt of Embers', home: 'the road home', wind: 'the great gate', order: 'Brynn’s order' };
 export const WHEN = [
+  [/^someDead\(\)$/, 'once any of the four is dead'], [/^S\.c\.met\.had_torch$/, 'if you had a torch already'], [/^seen\(\)$/, 'if you have been to her ring before she asks'], 
+  [/^heardTom\(\)$/, 'once Tom has asked you'], [/^heardTom\(\) \|\| S\.c\.met\.wolf_notice$/, 'once Tom has asked you, or you took the notice'], [/^!!S\.c\.met\.old_skin$/, 'once you have taken the old wolf’s skin'], [/^count\('wolf_pelt'\) > 0$/, 'with a wolf’s skin in your pack'],
+  [/^S\.w\.flags\.ronan_beaten\b/, 'once you have beaten Captain Ronan'], [/^atInn\(\)$/, 'where he sits at the inn'], [/^!S\.w\.sigil$/, 'before you have mended or broken a ring'],
   [/^at\(\) < 50$/, ''], [/^!asked\(\)$/, 'until you have said you will find out'], [/^ANY\[2\]\(\)$/, 'until you have said you will find out'],   /* the fire on the tower (game/widow.js) */
   [/^at\('bram'\) < 100$/, 'before Bram’s errand is done'], [/^at\('bram'\) >= 100$/, 'after Bram’s errand is done'],
   [/^at\('merchant'\) >= 20$/, 'once Corwin has told you of him'], [/^at\('merchant'\) === (10|20)$/, 'while you carry Edna’s pages'], [/^at\('marks'\) === 10$/, 'once Edna has asked you'],
@@ -48,6 +51,9 @@ export const WHEN = [
   [/^!!S\.c\.want$/, 'if you answered the voice on the glass'], [/^open\(\)$/, 'before you have the rubbing'],
 ];
 export const DOES = {
+  /* whole statements of the game's own trees, as they are written (talk.mjs asks for them when nothing else has words) */
+  'Talk.atClose = () => G.emit(\'ending\')': 'The last page opens when the talk is shut', '/* (the last page once he has had his word) */': null, 'return': null,
+  'S.c.met.tom_skin = true': 'Tom has asked you for the skin', 'S.c.met.tom_ask = true': 'Tom has asked you', 'S.c.met.wolf_notice = true': 'You took the errand from the notice',
   say_out: 'She remembers that you asked her to put it out. The gargoyle comes', say_keep: 'She remembers that you said you would keep her secret. The gargoyle comes',
   farmGiven: ['The errand begins'], rathGiven: ['The errand begins', 'You get: Torch, if you have none'], bramPaid: ['You hand over: Bram’s tongs', 'You get: a better weapon of your own kind', 'You get 50 coins'], hammerLent: ['You get: Smith’s hammer'],
   account: ['You get: Edna’s Account', 'You get 80 coins', 'You get: Yarrow ×2'], ringAsked: ['The errand to the small gate begins (you need not go)'], roadGiven: ['The road to Ironhaven is yours to take'], ringTold: ['You get 80 coins', 'You get: Yarrow ×2', 'You get: a charm, if you mended it'],

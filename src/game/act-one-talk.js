@@ -69,7 +69,7 @@ const BRAM = {
   road: ['The great road. West through the wood, and north to Ironhaven. The Crown’s clerks write it “the Ballagh,” because they can’t be bothered with the rest. I can be bothered.', [['Thank you.', 'after']]],
 };
 /* she has not asked you yet, and you have been to her ring and done something to it: the two answers of `ringback` are hers to hear */
-const seen = () => !!S.w.sigil && !S.c.met.ring_told, unseen = () => !seen();
+const seen = () => !!S.w.sigil && !S.c.met.ring_told, unseen = () => !S.w.sigil;   /* (by the ring alone: once she has been told, asking you to go there must not come back) */
 const EDNA = {
   look: ['So you’re the one from the hill. Hold still. Look up. Now at me.', [['Well?', 'oil']], null, 'She puts two fingers under your jaw, and counts.'],
   oil: ['You’re alive. I’ll look again tomorrow and see if you still are.\n\nThere’s oil in your hair. Somebody laid you out, and did it properly. It wasn’t me, and in this village it’s always me.\n\nWhat do you remember?', [['A stone, and getting up off it.', 'nothing'], ['Somebody asked me my name.', 'name', () => !!S.c.want]]],
