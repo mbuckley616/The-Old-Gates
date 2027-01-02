@@ -291,3 +291,25 @@ All three sent up the same three evenings: **a laugh, a choice and a shiver.** F
 7. **Z: one more strange ship.** There are eleven empty ones in the fog, one on a rock, one to come in the ice and an empty boat next door. What does this one have that they have not? And is it an errand, if you decide nothing?
 8. **Names,** for the mother and the girl of Y, and of their two ships: drafts, out of the warm island, easy to say at nine in the evening. Taken already: Idir, Nadira, Tid, Sera, Edna, Orla, Wen, Nell, Nessa, Mira, Hild, Oda, Aoife, Sorcha, Úna, Marren, Síle, Svala.
 9. **Which is the room’s pick?** One letter, and the strongest thing to be said against it.
+
+### Edmund
+**1.** One. Two jokes told together are each half heard, and the second needs a confession. But take Rosa’s oak ship and leave out the sale. The sister has always sailed a shabby one, and they have always differed about it. “I offered her the paint.” That makes two women of them, and saves the half session.
+
+**2.** You say, “She’s behind you.” The merchant looks round, then back at the light. “Then whose is that?” There is the choice.
+- Shrug, and the next clear night she is after it again, until you tell her.
+- Say it is a star, and she says, “Who else knows?” She never chases it again, and sells to you cheaply while you keep quiet.
+- Tell the sister, any day you like. Then there is a gold star on the oak stern, and you pay what everybody pays.
+
+**3.** Both ships are the mother’s. The girl has the wheel of the second. “If I take her to Redmouth I’ve stolen a ship. If I go in yours I’ve only left home.” The old mate stays out in the clouds with the ship, since he would sooner face the weather than her mother.
+
+**4.** Nineteen, and she says so before you can ask. “Nineteen. I’ve had this wheel since I was sixteen.” At twenty-two she would have gone already.
+
+**5.** The mother believes, from first to last, that the girl is sitting in a cloud on purpose. Before you go: “She isn’t lost. She’s in *that.* She can see me perfectly well.” After you lie: “Then she’s in the next one.” She is right about the ship and wrong about the girl, which is the sore part. She is never frightened. One sentence mends it, any day: “She’s at Redmouth, mending boats.” A pause. “In those shoes?” The boots are already wrapped.
+
+**6.** Yes, if the girl agrees. She is a passenger, not a parcel. “She’ll be kind, you know.” She is. “You’ll be hungry. Sit down.” The girl stays, as she said she would. Next time she is at her mother’s rail. “Are you going anywhere near Redmouth?” So that is not shut either.
+
+**7.** It has a crew who will talk to you, and it is the only one that got home. That is a difference to me. I doubt it is one to somebody meeting his fifth strange ship. And no, it is not an errand. You carry a message, and nothing turns on you. Don’t send Z as an evening. Send the roof, in two lines at the foot of the page: a house in Redmouth under a ship’s hull, smoke coming out of it, and a woman at the door who says, “Gran came in on her. There should have been two.” No ghost and no errand. Let him wonder.
+
+**8.** The mother, Yamina. The girl, Kenza. The mother sails the *Patience.* The girl has been given the *Obedience.* Nobody should remark on it.
+
+**9.** X. Against it: Nina liked X best, but it was Y she would have thought about on the drive to work.
