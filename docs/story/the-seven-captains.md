@@ -219,7 +219,7 @@ off the cliffs. Home from each is a fade.
 
 **The ring as the fights are now cannot be won in a row.** By `docs/devlog/4103.md`, a careful fighter who does not know the habits won 6 of 10 against Osk, 5 of 10 against Svala, 1 of 3 against Inga, and none of two against Gunnar or Eirik. Multiplied, that is nought; with Gunnar at his own session’s 6 in 10 and
 Eirik left out, 3 in 100. One who knows every habit won nearly all. Seven fights at nine in ten are 48 in 100; at eight in ten, 21. So: health and flasks fill between fights; each captain is brought to about nine in ten for somebody who has done the tasks and plays to the habit; about twelve minutes in all.
-**Since his answer of 2 January** nobody gives in early the second time, so this is the whole of what makes the ring fair; that health and flasks fill between fights is the one thing left that he might call a shortcut, and the ring’s brief asks him.
+**Since his answer of 2 January** nobody gives in early the second time, so this is the whole of what makes the ring fair; that health and flasks fill between fights is the one thing left that he might call a shortcut, and the ring’s brief asks him. **He was asked, and chose that nothing fills up** (2 January, 08:03 UTC): “What you lose to the first captain stays lost.” So the sum above is no longer the one to tune by; brief 4205 has the new one.
 The habits are taught by the tasks (Osk hits every rock; Eirik waits) and by what the beaten shout.
 
 **What the game says today that this changes**
