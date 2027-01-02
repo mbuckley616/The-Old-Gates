@@ -8,6 +8,7 @@
 //                   once, with the keeper's own fight (`KINDS.warden`) in a man's body. Beaten, he is not dead: he stands aside
 //   the first ring  in the Deepwood's small gate (world/gate2.js), cut level in the floor of its last room, behind that room's keeper.
 //                   What is done to it is what was done to the hall's (`chooseSigil`): the word, the light, Edna's errand
+//   the marks       in the floor of the ring fort's cellar: what is seen when a hand is laid on them (`tickMarks`, Session 4138)
 //   the hall        its own guard and the Sky Leviathan (two flags of theirs, set by `begin`), no dead and no Warden (`keep`). Its ring,
 //                   once the Leviathan is down, gives the light, which wakes the stones in the world, and teaches no move (his rule, 27
 //                   Dec: a gate gives its element; "each move is earned at a place of its own")
@@ -30,6 +31,10 @@ import { FARMSTEAD, farmAt } from './farmstead.js';
 import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
 import { rng } from '../core/util.js';
+import { GLOW } from './glow.js';
+import { GLOWS } from './cavedark.js';
+import { SIGNS } from './oldstone.js';
+import { U } from '../render/shared.js';
 import { Wake } from './gateawake.js';   /* the hall as it is once its seal is mended */
 
 const PI = Math.PI, X = SITES.gate.x, V3 = THREE.Vector3, _a = new V3();
@@ -180,6 +185,94 @@ function kneeling(rows) {
   for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z), sight: 5, alone: true, knees: true /* (of 12.5, and deaf to its neighbours: its face is to a wall and it is at its prayers. Go quietly and they are met one or two at a time) */ }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false, sight: 5, alone: true, knees: true }); } else out.push(o); }
   return out;
 }
+// ---- the marks in the ring fort's cellar, touched (Session 4138). Michael: "When you touch the marks on the floor, it seems like it triggers the great
+// gate to 'begin burning'. It doesn't feel like touching it is a big deal / there is no animation or anything. I'm not understanding what is meant by this
+// happening." So the thing is shown from end to end. You go down on a knee and lay a hand on the floor; the ring takes light from under it, both ways
+// round; and out of the ring a line of the same writing runs along the floor, round the turn, up the stair and out over the green toward the great gate,
+// no faster than you can go after it. Come up, and there the gate takes fire (world/act-stir.js). It stays lit, its light always going the one way, until Edna has
+// written it down. Nothing of it is saved: the errand's own stage says whether it is lit. The view is never turned
+const HAND = { hold: 1.5, down: 0.32, off: 1.05, ring: [0.3, 1.15], from: 1.2, pace: 6.5, wide: 0.26 };
+const KNEE = { crouch: 0.74, lean: 1.1, head: -0.55, twist: 0.6 };   /* as at a stone that lies (fx/awaken.js) */
+let lit = null, touchT = -1, stood = null, held = null, turn = 0;
+const ramp = (t, a, b) => { const k = Math.max(0, Math.min(1, (t - a) / (b - a))); return k * k * (3 - 2 * k); };
+const kneel = (P) => { const t = touchT, k = ramp(t, 0, HAND.down) * (1 - ramp(t, HAND.off, HAND.hold)); P.rw = k; P.rd.set(0.1, -0.6, -0.75); P.rh.set(0.16, 0.07, -0.62); P.lw = k * 0.9; P.lh.set(-0.2, 0.27, -0.16); P.crouch = KNEE.crouch * k; P.lean = KNEE.lean * k; P.head = KNEE.head * k; P.twist = KNEE.twist * k; };
+const letUp = () => { if (!held) return; held.rapt = false; if (held.pose === kneel) held.pose = null; held = null; };
+/* the way the light goes: points a step apart, [x, y, z], from the ring's edge to the land before the gap; on the stair up each riser and along each tread */
+function lightWay() {
+  const C = RATH.chamber, W = RATH.well, S = RATH.stair, D = RATH.F - RATH.deep + 0.05, r = 1.5, gx = S.x, z0 = C.z, z1 = W.z, L = [], to = (x, z, y) => L.push([x, y, z]);
+  const line = (ax, az, bx, bz, y) => { const n = Math.max(1, Math.round(Math.hypot(bx - ax, bz - az) / 0.3)); for (let i = 0; i < n; i++) { const x = ax + (bx - ax) * i / n, z = az + (bz - az) * i / n; to(x, z, y); } }, arc = (x, z, a0, a1, y) => { for (let i = 0; i < 9; i++) { const a = a0 + (a1 - a0) * i / 9; to(x + Math.cos(a) * r, z + Math.sin(a) * r, y); } };
+  line(C.x - 0.55 - 1.5, z0, gx + r, z0, D); arc(gx + r, z0 - r, PI / 2, PI, D); line(gx, z0 - r, gx, z1 + r, D); arc(gx + r, z1 + r, PI, PI * 1.5, D); line(gx + r, z1, W.x + W.tread - 0.1, z1, D);
+  for (let m = 1; m <= W.n; m++) { const x = W.x + m * W.tread - 0.05, y = D + (m - 1) * W.rise; to(x, z1, y); to(x, z1, y + W.rise); }
+  const top = L.length, x1 = RATH.x + RATH.counter[2] + 1, go = Math.atan2(SLIT.z - z1, X - x1); line(W.x + W.n * W.tread + 0.3, z1, x1, z1, null);
+  for (let i = 0; i < 90; i++) { const k = Math.min(1, i / 25) * go; const q = L[L.length - 1]; to(q[0] + Math.cos(k) * 0.3, q[2] + Math.sin(k) * 0.3, null); }
+  return { L, top };
+}
+function light() {
+  const { L, top } = lightWay(), n = L.length, P = [], A = [], I = [], at = [0]; let dx = -1, dz = 0;
+  for (let i = 0; i < n; i++) if (L[i][1] === null) { L[i][1] = heightAt(L[i][0], L[i][2]) + 0.07; L[i].land = true; }
+  for (let i = 1; i < n; i++) at.push(at[i - 1] + Math.hypot(L[i][0] - L[i - 1][0], L[i][1] - L[i - 1][1], L[i][2] - L[i - 1][2]));
+  for (let i = 0; i < n; i++) {
+    const a = L[Math.max(0, i - 1)], b = L[Math.min(n - 1, i + 1)], l = Math.hypot(b[0] - a[0], b[2] - a[2]); if (l > 0.02) { dx = (b[0] - a[0]) / l; dz = (b[2] - a[2]) / l; }
+    for (const s of [-1, 1]) { const x = L[i][0] - dz * s * HAND.wide, z = L[i][2] + dx * s * HAND.wide; P.push(x, L[i].land ? heightAt(x, z) + 0.07 : L[i][1], z); A.push(at[i], s, i >= top ? 1 : 0); }
+    if (i) { const k = i * 2; I.push(k - 2, k - 1, k, k - 1, k + 1, k); }
+  }
+  const un = { uTime: U.uTime, noiseTex: U.noiseTex, uC: { value: new V3(...GLOW.wind) }, uRun: { value: 0 }, uEnd: { value: at[n - 1] }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) } }, opt = { uniforms: un, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, fog: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 };
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('way', new THREE.Float32BufferAttribute(A, 3)); g.setIndex(I);
+  const line = new THREE.Mesh(g, new THREE.ShaderMaterial({ ...opt, vertexShader: 'attribute vec3 way; varying vec3 vW; void main(){ vW = way; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`uniform sampler2D noiseTex; uniform float uTime; uniform float uRun; uniform float uEnd; uniform vec3 uC; varying vec3 vW;
+${SIGNS}
+      void main(){
+        float s = vW.x, y = vW.y * 0.5 + 0.5, front = uRun - s; if (front < 0.0) discard;
+        float px = clamp(fwidth(s) / 0.34, 0.01, 1.0), e = clamp(px * 0.7, 0.03, 0.4), sign = mix(signAt(vec2(s / 0.34, clamp((y - 0.16) / 0.68, 0.0, 1.0)), e, 5.0), 0.3, smoothstep(0.35, 0.9, px));
+        float pw = fwidth(y), rw = max(0.022, pw * 0.8), rim = (smoothstep(rw + pw, rw, abs(y - 0.1)) + smoothstep(rw + pw, rw, abs(y - 0.9))) * clamp(0.05 / rw, 0.3, 1.0), halo = exp(-abs(y - 0.5) * 7.0);
+        float lead = exp(-front * 1.1), beat = fract(uTime * 0.7 - s * 0.085), go = beat * beat * beat;   /* (what moves in it moves one way: out) */
+        float k = (sign * 1.1 + rim * 0.6) * (0.42 + 1.5 * go + 2.2 * lead) + halo * (0.04 + 0.1 * go + 0.55 * lead);
+        k *= (1.0 - 0.6 * smoothstep(0.3, 0.9, px)) * smoothstep(uEnd, uEnd - 30.0, s) * smoothstep(0.0, 0.3, s) * (1.0 + 0.5 * vW.z) * (0.72 + 0.56 * texture2D(noiseTex, vec2(s * 0.11, y * 0.06)).r); gl_FragColor = vec4(uC * k, 1.0);
+      }` }));
+  /* the ring's own cuts, lit from under the hand both ways round: the same shape as is cut there, laid over it */
+  const cut = G.scene.getObjectByName('act:marks'), ring = cut && new THREE.Mesh(cut.geometry, new THREE.ShaderMaterial({ ...opt, vertexShader: 'varying vec3 vQ; void main(){ vQ = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`uniform float uTime; uniform vec4 uRing; uniform vec3 uC; varying vec3 vQ;
+      void main(){ vec2 d = vQ.xz - uRing.xy; float a = abs(mod(atan(d.x, d.y) - uRing.z + 9.42477796, 6.2831853) - 3.14159265) / 3.14159265, f = uRing.w * 1.15 - a; if (f <= 0.0) discard;
+        gl_FragColor = vec4(uC * (0.85 + 2.6 * exp(-f * 7.0) * step(uRing.w, 0.999) + 0.35 * sin(uTime * 2.2 - a * 5.0)), 1.0); }` }));
+  /* and the floor about it, lit by it: brightest along the ring, gone a metre off */
+  const hg = new THREE.PlaneGeometry(6, 6); hg.rotateX(-PI / 2); hg.translate(RATH.chamber.x - 0.55, RATH.F - RATH.deep + 0.045, RATH.chamber.z);
+  const pool = new THREE.Mesh(hg, new THREE.ShaderMaterial({ ...opt, vertexShader: 'varying vec3 vQ; void main(){ vQ = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+    fragmentShader: /* glsl */`uniform sampler2D noiseTex; uniform float uTime; uniform vec4 uRing; uniform vec3 uC; varying vec3 vQ;
+      void main(){ vec2 d = vQ.xz - uRing.xy; float r = length(d), a = abs(mod(atan(d.x, d.y) - uRing.z + 9.42477796, 6.2831853) - 3.14159265) / 3.14159265, f = smoothstep(0.0, 0.12, uRing.w * 1.15 - a), e = abs(r - 1.28);
+        gl_FragColor = vec4(uC * f * (0.5 * exp(-e * 5.0) + 0.1 * exp(-e * 1.6)) * smoothstep(3.0, 2.0, r) * (0.7 + 0.6 * texture2D(noiseTex, vQ.xz * 0.35).r) * (1.0 + 0.15 * sin(uTime * 1.9)), 1.0); }` }));
+  const out = new THREE.Group(); out.name = 'act:touched'; for (const m of [line, ring, pool]) if (m) { m.frustumCulled = false; m.renderOrder = 6; m.castShadow = false; out.add(m); } G.scene.add(out);
+  const C = RATH.chamber, y = RATH.F - RATH.deep;
+  /* and its light on the walls: it goes with the front of the line, and when that is out on the land it lies in the ring */
+  const lamp = { zone: 'vale', x: C.x - 0.55, y: y + 0.5, z: C.z, glow: true, dark: 1, r: 0, reach: 9, color: GLOW.wind, of: null, took(l) { this.of = l; } }; GLOWS.push(lamp);
+  return { out, un, lamp, L, at, n, top, home: [lamp.x, lamp.y, lamp.z] };
+}
+function begin(p) {
+  touchT = 0; const C = RATH.chamber, cx = C.x - 0.55, dx = p.pos.x - cx, dz = p.pos.z - C.z, d = Math.hypot(dx, dz);
+  /* to the nearest of it: outward for one who stands within the ring */
+  const s = d < 1.28 ? -1 : 1, yaw = d > 0.05 ? Math.atan2(dx * s, dz * s) : p.yaw; held = p; p.rapt = true; p.pose = kneel; turn = yaw; p.vel.x = p.vel.z = 0; p.sneak = false; if (p.armed) { p.armed = false; p.keepOut = false; } p.upT = Math.max(p.upT || 0, G.t + HAND.hold);
+  lit.un.uRing.value.set(cx, C.z, Math.atan2(p.pos.x - Math.sin(yaw) * 0.62 - cx, p.pos.z - Math.cos(yaw) * 0.62 - C.z), 0); lit.did = 0;
+}
+function tickMarks(dt) {
+  const p = G.player, k = acting() && G.zone === 'vale' && G.built ? stage(SPINE.marks) : -1, by = k >= 10 && k < 100 && Math.hypot(p.pos.x - RATH.x, p.pos.z - RATH.z) < 160, near = by && k >= 15;
+  if (held && (held !== p || p.dead || !near || touchT >= HAND.hold)) letUp();
+  if (by && !lit && G.scene.getObjectByName('act:marks')) lit = light();
+  if (near && lit && stood === 10 && k === 15 && Math.hypot(p.pos.x - lit.home[0], p.pos.z - lit.home[2]) < 3 && p.pos.y < RATH.F - 2) begin(p); else if (near && touchT < 0) touchT = 1e3;   /* (a game taken up again finds it lit from end to end) */
+  if (k >= 0) stood = k; if (k >= 0 && k < 15) touchT = -1;
+  if (!lit) return; lit.out.visible = by; if (!near) { lit.un.uRun.value = lit.un.uRing.value.w = lit.lamp.r = 0; return; }   /* (drawn dark before the touch, so that its shaders are ready when the hand comes down) */
+  if (held) { p.vel.x = p.vel.z = 0; const d = Math.atan2(Math.sin(turn - p.yaw), Math.cos(turn - p.yaw)); p.yaw += d * Math.min(1, dt * 11); }
+  const was = touchT, t = (touchT += dt), { un, lamp, L, at } = lit, run = t > 900 ? 1e3 : Math.max(0, t - HAND.from) * HAND.pace, c = (a) => was < a && t >= a;
+  un.uRun.value = run; un.uRing.value.w = t > 900 ? 1 : ramp(t, HAND.ring[0], HAND.ring[1]);
+  if (c(HAND.ring[0])) { say('sigil_seal', p.pos, 0.9); G.cam.shake?.(0.16); }
+  if (c(HAND.from)) {
+    say('gate_call', p.pos, 0.8); G.cam.shake?.(0.3); const C = RATH.chamber, f = G.fx && G.fx.soft;   /* the old roof feels it: dust out of its joints, all down the way */
+    if (f) for (let i = 0; i < 150; i++) { const a = Math.random() * 6.283, in_ = i < 90, r = 1 + Math.random() * 2.2; f.emit(in_ ? C.x + Math.cos(a) * r : RATH.stair.x + Math.random() * 8 - 1, RATH.F - 1.2 - Math.random() * 0.4, in_ ? C.z + Math.sin(a) * r : C.z + Math.random() * 3 - 1.5, 0, -0.4 - Math.random() * 0.5, 0, 1.0 + Math.random() * 0.6, 0.018 + Math.random() * 0.03, 0.34, 0.3, 0.25, 0.5, 1.4, 1.5); }
+  }
+  /* where the front of it is */
+  let [x, y, z] = lit.home; const out = run > at[lit.top] + 6;
+  if (run > 0 && !out) { let i = 1; while (i < lit.n - 1 && at[i] < run) i++; [x, y, z] = L[i]; y += 0.45; if (G.fx && G.fx.glow && Math.random() < dt * 60) G.fx.glow.emit(x + Math.random() * 0.5 - 0.25, y - 0.35, z + Math.random() * 0.5 - 0.25, 0, 0.5 + Math.random() * 0.8, 0, 0.7, 0.04, 0.8, 0.86, 0.9, 1, 0, 0.6); }
+  lamp.x = x; lamp.y = y; lamp.z = z; lamp.r = un.uRing.value.w * (run > 0 && !out ? 0.62 : t < 900 && run === 0 ? 0.8 : 0.42); const l = lamp.of; if (l && l.of === lamp) l.position.set(x, y + 0.5, z);
+}
+G.on('continue', () => { letUp(); touchT = -1; stood = null; });
 /* The new order brings you to each of the great fights younger than the old one did, so in the act each is made to your measure: the
    same count of blows to bring it down and the same share of your health in each of its own, as when it was last found fair (Session
    3799; the entry has the figures). Of its health, and of its strength */
@@ -190,7 +283,7 @@ const CROWD = /^embers:(ash|stair|wet|drip|dark):/;
 function ease() { if (acting()) for (const f of G.foes) { const k = EASE[f.id] || (CROWD.test(f.id) ? [1, 0.75] : null); if (!k || f.eased) continue; f.eased = true; f.hpMax = Math.round(f.hpMax * k[0]); f.hp = f.hpMax; f.power *= k[1]; } }
 G.on('foes', ease);
 function tick(dt) {
-  tickMan(dt); tickDoor(dt); Wake.update(dt); if (acting()) spotsOnce();
+  tickMan(dt); tickDoor(dt); tickMarks(dt); Wake.update(dt); if (acting()) spotsOnce();
   const on = acting() && G.zone === 'gate2'; if (on && (!ring || ring.userData.how !== S.w.sigil)) { if (ring) { G.scene.remove(ring); ring.geometry.dispose(); } ring = circle(S.w.sigil); } if (ring) ring.visible = on;
 }
 G.on('death', (a) => { if (a.id === KEEPER) errand(true); /* (told before the world's row has it) */ }); G.on('quest', errand);
