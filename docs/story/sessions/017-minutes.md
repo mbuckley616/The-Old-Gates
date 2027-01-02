@@ -202,3 +202,31 @@ Before round one the chair laid nine things on the table that came out of the pi
 8. **Edna** is alive in the burned village, and does not leave it.
 9. **Derek’s five pieces** are owed under any choice, and his rule for the journal (every entry says who it is about) is worth having before the first companion’s first line is written.
 
+## Round one
+
+Each read all six, unsigned, with Derek’s bill, Nina’s reading and the nine things.
+
+### Edmund
+**1. Best rival: F.** Mine has a right answer: anybody who reads novels writes Oswin down truly. F has none. And a stranger who opens every door first and can’t say why is a wrong date on a gravestone.
+
+**2. The others.**
+- **A (mine):** homework with one good answer. It needs D’s Edna to ask it aloud.
+- **B (mine):** one good minute, then a manual. It takes the crew, and so the ship. Withdrawn.
+- **C:** the joke is the best thing here. The bed punishes kindness, and nobody would know they had chosen.
+- **D:** mine, better asked. Cut the shrine.
+- **E:** a fine sentence, but it brings a friend back as a false record, and the shameful deed is mere cruelty.
+
+**3. The nine things.**
+- **No. 2:** the way back is offered the first night you rest or, if you never rest, on the last gate’s threshold before the fight. Asked plainly. Nobody loses a friend by not knowing.
+- **No. 3:** no. He strikes out; he can’t make. Tobin simply walks up, and Varek looks at him longer than you do. “I didn’t write that.” Somebody may be watching after all; we never say who. Striking Tobin out is a second person unmade, by you. That is the price, and you are told it before you take the pen.
+- **No. 4:** he remembers them; only you two do. They hadn’t died, so for the first time his book is wrong, and he keeps running his thumb down the three stubs. He has kept the leaves. Strike Tobin, and he puts them back.
+- **No. 6:** they go too. Sparing them was my cleverness.
+- **No. 7:** not wanted. Two losses make each smaller, and this is the better one. Let the worst night cost towns. Michael’s to strike.
+
+**4. To Michael, three:**
+1. **F, mended:** the world fills the gap, not Varek; one evening, not three; all your friends for one man, no sums.
+2. **A and D as one:** wiped in the burned church, Edna outside. “What was he like, then?” “Anything bad?” A knock that night.
+3. **C without the bed:** half a joke, and the hand at the last gate.
+
+Mine is now the first. Its danger is “never depressing”: Tobin must be good company, and must never beg.
+
