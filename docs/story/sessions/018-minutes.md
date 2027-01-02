@@ -382,3 +382,120 @@ If you bring Kenza back, Yamina says line 1 to her, word for word.
 She’s wrong about that. It’s the shoes.
 
 “**Whose is whose:** the cloud that left one, and the glass, lemons and daughter, are Derek’s. ‘In those shoes?’ and the boots already wrapped are Edmund’s, and her giving her age before you ask. I’ve only tidied.”
+
+### Derek
+**1, 3, 4, 7, 8.** Agreed.
+
+**2.** Agreed, all three ends. But Edmund’s star, lamp-yellow and low over the land from the first night, is a false signpost. Every other low light in this game is a place. Show it over the sea and the coast only.
+
+**6.** Agreed, but nobody walks the plank with you. Fade, and she’s there.
+
+**9. Y.** Against it: it all hangs on one moving cloud. Get that wrong and it’s two ships in the sun a mile apart, and no story.
+
+**5, and the rules Y is missing:**
+- **Finding her.** In that rain a hull is gone past about 70 metres. Her lamps aren’t, and her bell carries 700. She keeps the exact middle, 620 metres at most from the rain’s edge. Steer for the middle.
+- **The cloud leaves.** She stops for you and it doesn’t. In 60 to 90 seconds you’re both in sunshine, in her mother’s sight. So while you’re tied together, both ships drift along with it.
+- **Its life.** The errand needs twelve minutes. A morning cloud has ten or eleven, full and in daylight. So it stops ageing when you say “I’ll look”, for fifteen minutes at most.
+- **The mother.** If she waits, it’s five kilometres back against the wind: eight minutes. So she follows, a mile behind the cloud. Then it’s under three.
+- **Night.** Morning squalls only. Dark after you’ve found her is harmless.
+- **Raiders.** None hunts you until it’s over.
+- **Nothing found, or you skip the crossing.** The cloud dies, both ships go, and she asks again at another.
+- **You sail off with Kenza.** She lives aboard until you tie up at Redmouth. That’s built.
+- **“I only saw rain”, with Kenza on your deck.** She’d be standing in plain view of her mother’s rail. So she goes below before the *Patience* is 900 metres off. The lie holds, and it’s worse.
+- **No squall that day.** Never choose the day. Choose the squall, and put her mother behind it.
+- **Never met one.** You must have seen one before, not entered it. Yamina says, “It’s only wet.”
+
+### The bill (Derek)
+Read, not run. Sizes are in sessions and they are his sums. ★ is paid once and shared.
+
+**Y, the cloud and the daughter: 4½.** “I said 4. The extra half is the cloud, which I hadn’t timed.”
+
+| Line | Under `src/` | State | Size |
+|---|---|---|---|
+| The squall, its wind and rain | `world/seasquall.js` | ready | 0 |
+| Both hulls, the hail, the plank | `world/seaships.js`, `seaships-kinds.js`, `seaships-trade.js` | ready | 0 |
+| A passenger’s deck place, supper, bed, going ashore | `game/crew.js`, `world/crew-aboard.js` | ready | 0 |
+| ★ The kept ship: saved, put back after skipped hours, other traders kept off her | `world/seakept.js`; `world/seaships.js`, `seaships-course.js` | new | 1 |
+| ★ A master with her own face and talk | `world/seaships-crew.js`, `game/seamasters.js` | changed | ¼ |
+| ★ Keeping pace with a cloud or a ship, at a set distance | `world/seaships-helm.js` | changed | ½ |
+| The cloud stops ageing | `world/seasquall.js` | changed | ¼ |
+| Lamps lit by day in rain, and her bell | `world/seaships.js`, `sealamps.js` | changed | ¼ |
+| Two tied ships drift with the cloud | `game/sail.js`, `world/seaships-trade.js` | changed | ¼ |
+| Two talks, the ends, the one sentence that mends it | `game/sister-words.js` | new | ½ |
+| Kenza aboard by a fade, and below when her mother’s near | `game/crew.js`, `world/crew-aboard.js` | changed | ¼ |
+| Kenza at Redmouth: mallet, boots, your hull mended free | `world/hullyard.js` | new | ½ |
+| Later squalls: her mother in them, or Kenza at the rail | `world/seakept.js`, `seaships-crew.js` | new | ¼ |
+| Bringing her to her mother | `game/sister-words.js`, `world/seaships-crew.js` | new | ¼ |
+| Her row in the draw, two test links, a check | `world/seachance.js`, `game/jumps.js` | new | ¼ |
+
+**X, the steady lamp: 3½.**
+
+| Line | Under `src/` | State | Size |
+|---|---|---|---|
+| Painted ship and oak ship, both crewed; lamps at night | `world/seaships.js`, `seaships-crew.js` | ready | 0 |
+| ★ The kept ship | as in Y | new | 1 |
+| ★ A master of her own | as in Y | changed | ¼ |
+| ★ Keeping pace: the oak, 800 metres astern | as in Y | changed | ½ |
+| The star, and a look at it from every shore | `render/sky.js` | new | ½ |
+| Two talks, three ends | `game/sister-words.js` | new | ½ |
+| Meeting her again, selling cheap | `game/seatrader.js`, `world/seakept.js` | changed | ¼ |
+| The gold star on the oak stern | `world/seaships-kinds.js` | new | ¼ |
+| Her row, links, a check | `world/seachance.js`, `game/jumps.js` | new | ¼ |
+
+One thing for the builder to check: she runs seven kilometres in a night. Hang the star where that’s all open water.
+
+***A Bit of Quiet:* 2¾, not two.**
+
+| Line | Under `src/` | State | Size |
+|---|---|---|---|
+| The Hush, two painted ships, the merchant’s bell | `world/seawaters-live.js`, `seaships.js` | ready | 0 |
+| ★ The kept ship | as in Y | new | 1 |
+| ★ A master of her own | as in Y | changed | ¼ |
+| Where the partner lies; the Hush’s own bells silenced | `world/seakept.js`, `seawaters-live.js` | changed | ¼ |
+| The bad piping, and a voice right across the Hush | `core/seashipsounds.js` | new | ¼ |
+| A box to sit on beside her | `world/seaships-crew.js`, `seaships-climb.js` | new | ¼ |
+| Two talks, three ends, next time | `game/sister-words.js` | new | ½ |
+| Her row, links, a check | `world/seachance.js`, `game/jumps.js` | new | ¼ |
+
+- **Is it smaller?** To play, yes: about ten minutes. To build, only after X or Y has paid. Then it’s 1½.
+- **The pipe doesn’t stand.** The one we have is the Crown’s whistle: two notes and a fall.
+- **The Hush rings bells of its own.** You’d follow the wrong one.
+- **No direction.** “Sail out of range and stop” could be any way at all. Mend: she’s put where you stop, 1,900 metres off in the grey, and the piping carries that far.
+- **Where.** Two and a half minutes of the way to the Mark, where you can’t tie up yet. Hold it until you can.
+
+**The roof at Redmouth: 1.**
+
+| Line | Under `src/` | State | Size |
+|---|---|---|---|
+| The shore and its people | `world/hamlet.js`, `redmouth.js` | ready | 0 |
+| Four walls and a ship’s bow, keel up | `world/hamlet.js`, `layout.js` | new | ½ |
+| Ground, trees kept off, solid walls, smoke | `world/land.js`, `build.js` | changed | ¼ |
+| The woman at the door, one line | `world/redmouth.js` | new | ¼ |
+
+- It was two. The second was the room indoors, and that’s gone.
+- It shares nothing with the others. He has passed that shore, so he sees a picture first.
+
+**What is paid once:** the kept ship, 1 (X, Y and *Quiet*); a master of her own, ¼ (X, Y and *Quiet*); keeping pace, ½ (X and Y).
+
+| | Built first | Built after Y |
+|---|---|---|
+| Y | 4½ | |
+| X | 3½ | 1¾ |
+| *Quiet* | 2¾ | 1½ |
+| The roof | 1 | 1 |
+
+Y and then X: 6¼. All four: 8¾. If X goes first, Y after it is 2¾, and the total is the same.
+
+**Brief 4189: one system, not two**
+- 4189 makes `world/seachance.js`: one draw a crossing, never the same twice running, called out by your crew. **The merchant is a row in that list.** Nothing else ever draws her.
+- A row needs three words 4189 doesn’t ask for. Put them in now, while it’s still in the queue:
+  - **when:** a morning squall (Y), a clear night (X), inside the Hush (*Quiet*).
+  - **once:** settled, she’s never drawn again.
+  - **holds:** while her errand is open, nothing else is drawn.
+- A row’s place may be worked out. The bottle’s comes from the day and the crossing. Hers comes from the cloud.
+- **The split:** `seachance.js` decides whether you meet her. `seakept.js` knows where she is after that. Later meetings come from the saved row, and that crossing has no other.
+- **One passenger at a time.** The man on the hatch cover and Kenza would get the same place on deck and the same bed.
+- **X and the empty boat with its lamp lit** must never share a night. “Holds” sees to it.
+- The roof leans on none of this.
+
+**Y in two sessions.** What stays: two ships that exist only while the cloud does (½), two masters of their own (¼), the cloud stops ageing (¼), the two ships drift with it (¼), lamps and bell in the rain (¼), two talks at half length with two ends (¼), her row, a link, a check (¼). What goes: the passenger; Redmouth, the mallet and the boots; the free mending; bringing her to her mother. “Kenza is hiding until she’s worked out how to say it. ‘Say you saw rain.’ Tell, and next time the two ships sail side by side. Lie, and her mother is in every black cloud until you tell her. What it costs him: the passenger he asked for, and ‘In those shoes?’ It doesn’t pay for X either. X after it is still 3¼. If two sessions is all there is, build it. The lie survives, and the lie is what Nina would have gone back for.”
