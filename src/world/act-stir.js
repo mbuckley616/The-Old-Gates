@@ -174,5 +174,5 @@ export function errands(dt = 0) {
   if (iron) { iron.m.visible = !!on && (lies() || stage(SPINE.bram) < 10); marks.visible = !!on; }
   swing(on, dt); if (!on || spots) return; spots = true;
   addSpot({ id: 'act:tongs', zone: 'vale', x: iron.x, z: iron.z, r: 1.9, label: 'Take the tongs', when: lies, act: () => { say('pickup', G.player.pos); Steps.tongs(); } });
-  addSpot({ id: 'act:marks', zone: 'vale', x: RATH.chamber.x - 0.55, z: RATH.chamber.z, y: RATH.F - RATH.deep, r: 2.0, label: 'Look at the marks', when: () => acting() && stage(SPINE.marks) === 10, act: () => { say('ui_page'); G.emit('note', 'Marks, cut in the floor. They are not letters. The edges are still white.'); Steps.marksSeen(); } });
+  addSpot({ id: 'act:marks', zone: 'vale', x: RATH.chamber.x - 0.55, z: RATH.chamber.z, y: RATH.F - RATH.deep, r: 2.0, label: 'Touch the marks', when: () => acting() && stage(SPINE.marks) === 10, act: () => { say('ui_page'); G.emit('note', 'Marks, cut in the floor. They are not letters. The edges are still white.'); Steps.marksSeen(); } });
 }

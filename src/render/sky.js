@@ -126,19 +126,20 @@ export class Sky {
     this.hour = (this.hour + (dt * 24) / this.dayLength) % 24;
     const a = ((this.hour - 6) / 12) * Math.PI;
     this.sunDir.set(Math.cos(a), Math.sin(a) * 1.15, Math.sin(a) * 0.62 + 0.12).normalize();
+    const air = region().waters || null; if (air) air.sun(this.sunDir);   /* the wide sea's five waters, each with a sky of its own, laid over the day's by how far in one is (world/seawaters-live.js; Session 4173) */
     const e = this.sunDir.y;
     const fair = region().fair || null, keys = fair ? fair.keys : KEYS;
     let i = 0; while (i < keys.length - 2 && e > keys[i + 1].e) i++;
     const A = keys[i], B = keys[i + 1], t = clamp((e - A.e) / (B.e - A.e), 0, 1);
     for (const n of KEYSN) for (let c = 0; c < 3; c++) this.k[n][c] = lerp(A[n][c], B[n][c], t);
-    const sunI = lerp(A.sunI, B.sunI, t), ambI = lerp(A.ambI, B.ambI, t);
+    const own = air ? air.paint(this, this.k, e) : null, sunI = lerp(A.sunI, B.sunI, t) * (own ? own.sun : 1), ambI = lerp(A.ambI, B.ambI, t) * (own ? own.amb : 1);
     const night = smooth(0.02, -0.16, e);
     const m = this.mat.uniforms, k = this.k;
     m.uZenith.value.fromArray(k.zen); m.uHorizon.value.fromArray(k.hor); m.uGlow.value.fromArray(k.glow);
     m.uCloudLit.value.fromArray(k.cl); m.uCloudDark.value.fromArray(k.cd);
     m.uSunDir.value.copy(this.sunDir); m.uMoonDir.value.set(-this.sunDir.x * 0.8, Math.max(0.35, -this.sunDir.y), -this.sunDir.z * 0.6 + 0.3).normalize();
     if (this.moonAt) m.uMoonDir.value.copy(this.moonAt);   /* one night's own moon, and how full it is (`moon`): game/chase.js sets both and clears them; Session 3652 */
-    m.uNight.value = night; m.uCover.value = this.cover; m.uBank.value = fair ? fair.bank : 0; this.fair = fair; if (fair) { const p = A.away || A.hor, q = B.away || B.hor; m.uAway.value.setRGB(lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)); } m.uSunDisc.value = 34 * smooth(-0.03, 0.05, e);
+    m.uNight.value = night; m.uCover.value = this.cover; m.uBank.value = fair ? fair.bank : 0; this.fair = fair; if (fair) { const p = A.away || A.hor, q = B.away || B.hor; m.uAway.value.setRGB(lerp(p[0], q[0], t), lerp(p[1], q[1], t), lerp(p[2], q[2], t)); } m.uSunDisc.value = 34 * smooth(-0.03, 0.05, e); if (own) { m.uBank.value = own.bank; m.uSunDisc.value *= own.disc; m.uAway.value.copy(m.uHorizon.value); }
 
     // by day the sun lights the land; by night the moon does, from the other side
     this.lightDir.copy(e > -0.04 ? this.sunDir : m.uMoonDir.value);
@@ -157,7 +158,7 @@ export class Sky {
       if (fair) { const w = m.uAway.value; U.uFogColor.value.setRGB(lerp(lerp(w.r, k.hor[0], 0.3), k.zen[0], 0.2), lerp(lerp(w.g, k.hor[1], 0.3), k.zen[1], 0.2), lerp(lerp(w.b, k.hor[2], 0.3), k.zen[2], 0.2)); }   /* the haze is the low sky's away from the sun; toward it, uFogSun */
       if (c > 0) { const g = U.uFogColor.value; const l = g.r * 0.3 + g.g * 0.55 + g.b * 0.15; g.lerp(new THREE.Color(l * 0.95, l * 0.85, l * 1.05), c * 0.8); }
       U.uFogSun.value.setRGB(k.glow[0] * 0.8 + k.hor[0] * 0.4, k.glow[1] * 0.8 + k.hor[1] * 0.4, k.glow[2] * 0.8 + k.hor[2] * 0.4);
-      U.uFogDensity.value = lerp(0.00042, 0.0007, night) * (1 + c * 1.2) * (fair ? fair.fog : 1); U.uFogHeight.value.set(0, 0.011);
+      U.uFogDensity.value = lerp(0.00042, 0.0007, night) * (1 + c * 1.2) * (fair ? fair.fog : own ? own.fog : 1); U.uFogHeight.value.set(0, 0.011);
       U.uSkyColor.value.setRGB(k.amb[0] * ambI * 0.5, k.amb[1] * ambI * 0.5, k.amb[2] * ambI * 0.5);
     }
     U.uSunDir.value.copy(this.lightDir); U.uNight.value = it ? 1 : smooth(0.12, -0.08, e); this.night = night; this.elev = e;

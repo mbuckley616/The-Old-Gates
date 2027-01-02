@@ -25,11 +25,13 @@ import { Fog } from './fogbank.js';
 import { buildRings } from './fiverings.js'; import { Rings } from './fiverings-live.js';   /* the five rings (Session 3837) */
 import { Island } from './seaisle-live.js';   /* the island that breathes (Session 3854) */
 import { buildPerch } from './seaperch.js'; import { Perch } from './seaperch-live.js';   /* the ship on the rock (Session 3838) */
+import { Waters, buildBergs } from './seawaters-live.js';   /* the five waters of the wide sea (Session 4173) */
 import { iceAt, into } from './seaice.js'; import { Ice } from './seaice-live.js';   /* the blue ice (Session 3819) */
 
 export const SEA = {
   id: 'sea', name: 'The Open Sea', origin: [0, 0], late: true, ways: [], roads: {}, fields: [], places: { arrive: { x: 0, z: 0 } }, river: null, holes: [], high: 1e4, tier: () => 1, get names() { return Fog.pinned ? [[0, 0, 150, 'The Fog That Stays']] : Light.pinned ? [[0, 0, 62, Light.lit ? 'The Lighthouse' : 'The Dark Lighthouse']] : Ice.pinned ? [[0, 0, 100, 'The Blue Ice']] : Perch.pinned ? [[0, 0, 60, 'The Ship on the Rock']] : Rings.pinned ? [[0, 0, 260, 'The Five Rings']] : Town.pinned ? [[16.8, 22.4, 95, 'The Drowned Town']] : []; }, foes: [], packs: [], haze: 0.96,
   swell: (x, z, y) => Town.level(x, z, y) ?? Swell.at(x, z) /* how high the water stands (world/swell.js; Session 3805) */,
+  waters: Waters /* the sky over each of the five waters (render/sky.js; Session 4173) */, heard: () => Waters.heard() /* and what its beds are told (game/play.js) */,
   raw: () => BED, forest: () => 0, paint() {}, flora: { town: () => 1e9, scree: () => 0, autumn: () => 0, swept: () => true },
 };
 /* the ground under a place in the world: the lighthouse's own rock, or the rough islands' */
@@ -42,7 +44,7 @@ function rough(wx, wz) {
     const H = s.H, u = (wx - s.x0) / s.cell, v = (wz - s.z0) / s.cell, i = Math.floor(u), j = Math.floor(v); if (!H || i < 0 || j < 0 || i >= s.nx - 1 || j >= s.nz - 1) continue;
     const a = u - i, b = v - j, k = j * s.nx + i; return lerp(lerp(H[k], H[k + 1], a), lerp(H[k + s.nx], H[k + s.nx + 1], a), b);
   }
-  return BED;
+  return Waters.bed(wx, wz);   /* open water, or the sand of the Green Shoals (Session 4173) */
 }
 
 /* ---------------- the islands on the horizon ---------------- */
@@ -108,6 +110,7 @@ export const Seas = {
     Fog.build(root);   /* the eleven ships in the fog that stays (world/fogbank.js; Session 3817) */
     thing('arch', SMALL.arch.x, SMALL.arch.z, BUILD.arch); thing('stacks', SMALL.stacks.x, SMALL.stacks.z, BUILD.stacks); for (let i = 0; i < 3; i++) thing('whale' + i, SMALL.whales.x + i * 19, SMALL.whales.z - i * 27, BUILD.whale).whale = i;
     thing('aurenne', HARBOURS.aurenne.x + 60, HARBOURS.aurenne.z + 60, BUILD.aurenne); thing('slige', HARBOURS.slige.x - 80, HARBOURS.slige.z + 60, BUILD.slige);
+    buildBergs(thing); Waters.build(root);   /* (Session 4173) */
   },
   /* the sea seen from the sea, or from a region whose shore a ship lies off (`region`, whose own square is then left out). Nobody sailing: nothing */
   show(zone) {
@@ -122,6 +125,7 @@ export const Seas = {
     Fog.settle(); Island.settle();
   },
   update(t) {
+    Waters.step(this.at0 === undefined ? 0 : clamp(t - this.at0, 0, 0.1), SEA.origin); this.at0 = t;   /* (Session 4173) */
     if (!root || !root.visible) return; const o = REGIONS[G.zone === 'sea' ? 'sea' : G.region].origin, eye = G.camera.position;
     for (const q of things) {
       if (q.whale !== undefined) q.y = -3.4 + 3.6 * Math.max(0, Math.sin(t * 0.42 + q.whale * 1.7)) * (G.sail && G.sail.on ? smooth(26, 60, Math.hypot(G.sail.x - q.x + o[0], G.sail.z - q.z + o[1])) : 1);   /* up to breathe, and down; and down it stays with a ship over it, which it stopped dead under full sail with nothing to be seen there (Session 3860) */
