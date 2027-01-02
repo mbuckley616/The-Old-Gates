@@ -106,10 +106,10 @@ export const CALLS = {
   greedy: 'Captain, raiders! It’ll be a fair fight. I think the greedy captain leads them.',
   quiet: 'Captain, raiders! They’re very dangerous. I think the quiet captain leads them.',
 };
-/* the crew in a fight on your deck (world/crewfight.js): `won`, once the raiders have given up; `sore`, the same, for one who was knocked down in it */
+/* the crew in a fight on your deck (world/crewfight.js): `down`, as one of them is knocked down. They say nothing about winning it (Michael, 31 Dec 2026; Session 4145) */
 export const FOUGHT = {
-  sera: { won: 'The raiders have given up, Captain. The last time I had to fight for a place, we lost the village. We didn’t lose the ship.', sore: 'I’m all right, Captain. One of the raiders knocked me down. I’ll be sore tomorrow, and so will he.', quay: 'I’ll watch the others, Captain. Go and hear what their captain has to say.', down: 'I’m all right! Keep fighting!' },
-  mildred: { won: 'We won! I’ve fought beside raiders and I’ve fought against them. Against them is better. The food is better, too.', sore: 'I’m fine! I’ve been knocked down by better raiders than that one.', down: 'I’m only sitting down for a moment! Hit the raiders for me!' },
+  sera: { down: 'I’m all right! Keep fighting!' },
+  mildred: { down: 'I’m only sitting down for a moment! Hit the raiders for me!' },
   idir: { pot: 'Get off our ship! That was my good pot!' },
   wilf: { hides: 'Captain, there are raiders! I’m going to hide in my bunk! I’ll come out when you’ve beaten them!' },
 };

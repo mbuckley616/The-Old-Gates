@@ -1,0 +1,207 @@
+{
+ "name": "A raider captain, beaten",
+ "title": "Draft, 1 Jan. Any of the five raider captains, when you have beaten them at sea and have not been on your own knees first. They ask for mercy, or for a quick death. One short talk that fits all five.",
+ "kind": "draft",
+ "order": 153,
+ "build": "",
+ "at": "2027-01-01T22:30:00.000Z",
+ "src": "docs/story/talk/draft-raid-captain.json",
+ "starts": [
+  {
+   "when": "when some of the crew still stand",
+   "to": "crew"
+  },
+  {
+   "when": "when nobody is left but the captain",
+   "to": "alone"
+  }
+ ],
+ "nodes": {
+  "crew": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The captain is down on one knee. On both ships, everybody has stopped to watch."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "That’s enough. You’ve won. My crew only came because I told them to. Let them go home."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why did you come after my ship?",
+     "to": "why",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "And what about you?",
+     "to": "you",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Go home, all of you.",
+     "to": "mercy",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "They can go. You can’t.",
+     "to": "death",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "alone": {
+   "tell": [
+    {
+     "when": "",
+     "text": "The captain is down on one knee, and looks round. Nobody else is left."
+    }
+   ],
+   "say": [
+    {
+     "when": "",
+     "text": "That’s enough. You’ve won. There’s only me now. Let me go, or make it quick."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Why did you come after my ship?",
+     "to": "why",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "Go home.",
+     "to": "mercy",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "I’ll make it quick.",
+     "to": "death",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "why": {
+   "say": [
+    {
+     "when": "",
+     "text": "You were the only ship out here, and we thought we’d win. We usually do."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Go home, all of you.",
+     "to": "mercy",
+     "when": "with some of the crew still standing",
+     "does": []
+    },
+    {
+     "label": "They can go. You can’t.",
+     "to": "death",
+     "when": "with some of the crew still standing",
+     "does": []
+    },
+    {
+     "label": "Go home.",
+     "to": "mercy",
+     "when": "with nobody left but the captain",
+     "does": []
+    },
+    {
+     "label": "I’ll make it quick.",
+     "to": "death",
+     "when": "with nobody left but the captain",
+     "does": []
+    }
+   ]
+  },
+  "you": {
+   "say": [
+    {
+     "when": "",
+     "text": "That’s for you to say. Let me go with them, or make it quick. They’ll put up no more fight, either way."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Go home, all of you.",
+     "to": "mercy",
+     "when": "",
+     "does": []
+    },
+    {
+     "label": "They can go. You can’t.",
+     "to": "death",
+     "when": "",
+     "does": []
+    }
+   ]
+  },
+  "mercy": {
+   "say": [
+    {
+     "when": "with some of the crew still standing",
+     "text": "Thank you. Up, all of you! We’re going home. What’s in our chest is yours."
+    },
+    {
+     "when": "with nobody left but the captain",
+     "text": "Thank you. I’m going. What’s in the chest is yours."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "Go.",
+     "to": "",
+     "when": "",
+     "does": [
+      "they get up and go home over the rail, the captain last"
+     ]
+    }
+   ]
+  },
+  "death": {
+   "say": [
+    {
+     "when": "with some of the crew still standing",
+     "text": "All right. Thank you for letting them go. One blow, please. I won’t move."
+    },
+    {
+     "when": "with nobody left but the captain",
+     "text": "All right. One blow, please. I won’t move."
+    }
+   ],
+   "does": [],
+   "opts": [
+    {
+     "label": "(You strike, once.)",
+     "to": "",
+     "when": "",
+     "does": [
+      "the captain is dead; the crew go home"
+     ]
+    },
+    {
+     "label": "No. Get up, and go home.",
+     "to": "mercy",
+     "when": "",
+     "does": []
+    }
+   ]
+  }
+ }
+}

@@ -3,13 +3,13 @@
 // quay (world/quayraid.js), one rule for both, and one Sera:
 //   while the raider comes on   Mildred stands at the rail on her side and Sera is in the bow. Once there are arrows in the air they are down behind the wood, and nothing is aimed at them
 //   when they come aboard       each who fights is a fighting body, stood in the place of the one you talk to (`Hand`: actors/ally.js's, as the Crown's soldiers are): Sera with the sword she
-//                               had at Ashenmoor, Mildred with her axe. They go first for a raider who is not on you. A raider goes for whoever is nearest or hurt him last (`crownMark`,
-//                               actors/crown.js), and the two who may strike at once are counted for each mark, so what comes at them does not come at you.
+//                               had at Ashenmoor, Mildred with her axe. They go first for a raider who is not on you. A raider turns on whoever is hitting him, and otherwise goes for whoever is nearest (`marks`, below, asked
+//                               by `targetOf`, actors/foes.js), and the two who may strike at once are counted for each mark, so what comes at them does not come at you.
 //                               A raider at sea carries two more men for each of them, or it is no fight (`MORE`, world/raidcrew.js)
 //   help, and not a victory     their blows are light. Their captain is yours: they leave him for last, and leave him alone once he is near his end
 //   knocked down                they sit, and nobody touches them. They get up when it is over. Nobody of the crew dies
 //   the others                  Gervase is at his work below, and heard. Idir comes to the cabin's door once and throws a pot. Wilf is in his bunk, and says so
-//   when it is over             a word each, and back to their places on foot. They keep to your ship: nobody of hers goes over to the raider's deck with you
+//   when it is over             not a word about it (Michael, 31 Dec 2026: "corny and not adding much value"; Session 4145), and back to their places on foot. They keep to your ship: nobody of hers goes over to the raider's deck with you
 //   yield, or fall              while you are on one knee they stand still. Say no, and they fight on. If you are in the water, or dead, they hold the deck until the raid ends
 // And before any of it, `Hail`: Mildred calls to you, once, what kind of raiders they are and who most likely leads them (`kind`, world/raidcaptains.js). It is your half minute's warning. Nothing is said
 // between her and them (Michael, 29 Dec 2026: "Them calling out to her and her having a back and forth with them is too much"; Session 4123)
@@ -23,9 +23,10 @@ import { person } from '../actors/people.js';
 import { HumanAnim } from '../actors/anim.js';
 import { heldItem } from '../actors/rig.js';
 import { FAR } from '../core/seashipsounds.js';
-import { Shouts, shout } from '../ui/shout.js';
+import { Shouts, shout, tell } from '../ui/shout.js';
 import { CALLS, FOUGHT } from '../game/crew-raid-words.js';
 import { hers } from '../game/crew.js';
+import { Captain } from '../game/raid-captain.js'; import { Danger } from '../game/raid-danger.js';   /* a captain who is beaten, and the very dangerous crew (Session 4145) */
 import { S } from '../game/state.js';
 import { SHIP } from './ship.js';
 import { Mesher, SURF } from './kit.js';
@@ -33,9 +34,9 @@ import { damp, dampAngle, lerp, rng, smooth } from '../core/util.js';
 
 const V3 = THREE.Vector3, _a = new V3(), _b = new V3(), D = SHIP.waist, FO = SHIP.fore;
 /* metres, seconds and shares; first guesses, measured (docs/devlog/4068.md). `yours`: how much further off a raider counts who is on you already; `shared`: the same of one the other has;
-   `captain`: of theirs; `lead`: how much further off you may be than one of them and still be whom a raider goes for; `grudge`: how long he goes for whoever struck him last;
+   `captain`: of theirs; `lead`: how much further off you may be than one of them and still be whom a raider goes for, when nobody is hitting him; `grudge`: how long he goes for one who struck him;
    `spare`: under this much of his health he is left to you; `light`: at sea their blows are worth so much of what they are at the quay, so that most of the work is yours (Session 4123) */
-export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, light: 0.4, keep: 2.5, lead: 12, grudge: 0.5, word: 2.2, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
+export const BESIDE = { yours: 3.5, shared: 3, captain: 6, spare: 0.35, light: 0.4, keep: 2.5, lead: 4, grudge: 4, home: 6.5, pot: 7, throws: 9.5, hail: 5, far: 235 };
 /* `post`: where each waits between two waves, [toward the raider's side, along her] */
 export const WHO = {
   sera: { look: 'sera_crew', grip: 'ironsword', hp: 90, power: 10, voice: ['woman', 1.06], post: [1.75, -5.0] },
@@ -141,7 +142,7 @@ const Hail = {
   tick(dt, R) {
     this.calls = Math.max(0, this.calls - dt); if (!R || !R.on || !R.q || !hers('mildred') || (G.hull && G.hull.sink.down)) { this.st = 0; if (R) R.hush = false; return; }
     if (this.q !== R.q) {
-      const w = CALLS[(R.cap || {}).id]; if (w && (R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) {
+      const w = !Captain.none && CALLS[(R.cap || {}).id]; if (w && (R.phase === 'hunt' || R.phase === 'shoot') && R.d < BESIDE.far && (R.clock > BESIDE.hail || R.d < 110) && !G.talking) {
         const m = G.crewmates && G.crewmates.F.mildred; this.q = R.q; this.st = 1; this.calls = 3.5; shout('Mildred', 'you', w, 7); if (m) { feel(m, 'wary', 7); if (G.sound) G.sound.play('seaship_hail2', { at: m.pos, vol: 0.8, pitch: 1.2, carry: FAR.hail }); }
       }
     } else if (this.st && !Shouts.on) this.st = 0;
@@ -149,14 +150,26 @@ const Hail = {
   },
 };
 
-/* whom a raider goes for. It is your ship, and you are who they came for: by so many metres sooner than one of the crew who is as near (`lead`); but one who has struck him has him for a while */
+/* whom a raider goes for (Michael, 31 Dec 2026: "Raiders often prioritize trying to attack me even if they have my crewmates actively attacking them": the one who struck him had him for half a second,
+   and then you did, from twelve metres; Session 4145). Whoever is hitting him: of two who both are, the one he has; and a blow of his own, once begun, is finished on whom it was begun at. With nobody
+   hitting him, the nearest, you counting as a little nearer than you are (`lead`): it is your ship, and you are who they came for */
+const fit = (e, h, p) => h && !h.dead && !h.sat && h.zone === e.zone && (h === p || G.crown.includes(h)), sore = new WeakMap();
+G.on('hit', (a, f) => { if (f && f.raid && a && (a === G.player || a.who1)) { let L = sore.get(f); if (!L) sore.set(f, L = new Map()); L.set(a, G.t); } });
 function marks(e, p) {
-  const h = e.hate; if (e.ai === 'fight' && h && !h.dead && h.zone === e.zone && (h === p || G.crown.includes(h)) && G.t - e.hateT < BESIDE.grudge) return e.mark = h;
+  const was = fit(e, e.mark, p) ? e.mark : null; if (was && e.act && e.act.def.hit && e.act.t < e.act.def.hit[1]) return was;
+  const L = e.ai === 'fight' && sore.get(e); if (L) { let h = null, at = -1e9; for (const [a, t] of L) if (G.t - t >= BESIDE.grudge || !fit(e, a, p)) L.delete(a); else if (a === was) return was; else if (t > at) { at = t; h = a; } if (h) return e.mark = h; }
   let best = p, bd = e.dist(p) - BESIDE.lead; for (const s of G.crown) { if (s.dead || s.zone !== e.zone) continue; const d = e.dist(s); if (d < bd) { best = s; bd = d; } }
   const m = e.mark; if (m && m !== best && !m.dead && m.zone === e.zone && (m === p || G.crown.includes(m)) && e.dist(m) - (m === p ? BESIDE.lead : 0) - 2.5 <= bd) return m; return e.mark = best;
 }
 let asked = null;
 function ask() { if (G.crownMark && G.crownMark !== asked) { const was = G.crownMark; asked = (e, p, a) => (e.raid && Beside.hands.length ? marks(e, p) : was(e, p, a)); G.crownMark = asked; } }
+
+/* what the raid tells you (`note`, world/searaid.js and world/quayraid.js) is told where everything in a raid is said, and not among the small notes. `AT_ONCE`: what you have to do something about.
+   That they have given up is not told where their captain is about to say so */
+const AT_ONCE = /harpoon|coming aboard|take up their axes/;
+function told(t) { if (!G.player.dead && !(this.phase === 'yield' && !Captain.on && Captain.due(this))) tell(t, AT_ONCE.test(t)); }
+function quiet() { for (const R of [G.raid, G.quayraid]) if (R && R.note !== told) R.note = told; }
+quiet();
 
 /* ---- the whole of it, each frame */
 export const Beside = {
@@ -174,25 +187,21 @@ export const Beside = {
     ask(); const dk = G.sail.ship.deck, F = G.crewmates ? G.crewmates.F : {}; for (const id of ids) {
       if (this.has(id)) continue; const f = F[id], up = f && f.aboard && f.l.y > 1.5, q = WHO[id].post, w = up ? _b.copy(f.pos) : dk.world(R.side * q[0] * 0.6, D, q[1], _b), h = new Hand(id, R, w.clone(), up ? f.yaw : dk.yaw - R.side * Math.PI / 2, f ? f.scale : SCALE[WHO[id].look] || 1);
       this.hands.push(h); G.actors.push(h); G.crown.push(h); say('equip_iron', w, 0.6);
-    } this.raid = R; this.won = false; this.t = 0; this.owed = []; this.w = S.w;
+    } this.raid = R; this.won = false; this.t = 0; this.w = S.w;
   },
   /* off their guard; and off the deck: the one you talk to stands there instead, and walks home */
   rest() { for (const h of this.hands) h.leave(); },
   clear(walk = true) {
     const dk = G.sail && G.sail.on && G.sail.ship ? G.sail.ship.deck : null; for (const h of this.hands) { h.leave(); const f = G.crewmates && G.crewmates.F[h.who1]; if (f && walk && dk && h.zone === G.zone && h.deck === dk) f.stand(dk, h.pos, h.yaw); h.dispose(); const i = G.actors.indexOf(h); if (i >= 0) G.actors.splice(i, 1); } this.hands = []; this.raid = null;
   },
-  /* the word each has, once it is over: whoever was knocked down has another */
-  words() { const quay = this.raid === G.quayraid, L = this.hands.filter((h) => !quay || h.who1 === 'sera'); return L.map((h) => [h.who1, h.hurtOnce, quay && !h.hurtOnce ? FOUGHT.sera.quay : h.hurtOnce ? FOUGHT[h.who1].sore : FOUGHT[h.who1].won]); },
-  owed: [], wait: 0,
-  tell(dt) { if (!this.owed.length || G.player.dead) { this.owed = this.owed.length ? [] : this.owed; this.wait = BESIDE.word; return; } if (G.talking || Shouts.on || (this.wait -= dt) > 0) return; const [id, sore, w] = this.owed.shift(), b = this.hands.find((h) => h.who1 === id) || (G.crewmates && G.crewmates.F[id]); this.wait = 0.6; shout(NAME[id], 'you', w, 5.5); if (b) feel(b, sore ? 'wry' : 'pleased', 5); },
   tick(dt) {
-    Shouts.tick(dt); const R = this.at, sea = R && R === G.raid; Hail.tick(dt, sea ? R : null); Pot.tick(dt, R); if (!R) Pot.end();
-    if (this.w && this.w !== S.w) { this.clear(false); this.w = null; this.owed = []; Shouts.clear(); Pot.end(); } if (G.player.dead) Shouts.clear();
+    quiet(); Shouts.tick(dt); const R = this.at, sea = R && R === G.raid; if (sea) { Captain.lead(R); Captain.watch(R); Danger.tick(dt, R); } Hail.tick(dt, sea ? R : null); Pot.tick(dt, R); if (!R) Pot.end();
+    if (this.w && this.w !== S.w) { this.clear(false); this.w = null; Shouts.clear(); Pot.end(); } if (G.player.dead) Shouts.clear();
     if (R && this.was !== R.q) { if (R.phase === 'lashed') { this.was = R.q; Pot.rang = false; if (hers('wilf')) shout('Wilf', 'you', FOUGHT.wilf.hides); } } else if (!R) this.was = null;
     if (sea && R.phase === 'lashed' && R.mine && !this.hands.length && !G.player.dead) this.raise(R, this.FIGHTS.filter(hers));
-    this.tell(dt); if (!this.hands.length) return; if (!this.raid.on || this.raid.phase === 'away') { this.clear(); return; } const H = this.raid;
-    if (H.phase === 'yield') { if (!this.won) { this.won = true; this.t = 0; this.rest(); for (const h of this.hands) h.sat = false; this.owed = this.words(); } this.t += dt; if (sea && !this.owed.length && !Shouts.on && this.t > BESIDE.home) this.clear(); }
-    else if (this.won) { /* one with his hands up was struck, and it is on again */ this.won = false; this.owed = []; for (const h of this.hands) h.back(); }
+    if (!this.hands.length) return; if (!this.raid.on || this.raid.phase === 'away') { this.clear(); return; } const H = this.raid;
+    if (H.phase === 'yield') { if (!this.won) { this.won = true; this.t = 0; this.rest(); for (const h of this.hands) h.sat = false; } if (Captain.open) this.t = 0; /* (they stand and watch, until their captain has had an answer) */ this.t += dt; if (sea && this.t > BESIDE.home) this.clear(); }
+    else if (this.won) { /* one with his hands up was struck, and it is on again */ this.won = false; for (const h of this.hands) h.back(); }
   },
 };
 G.beside_crew = Beside; G.on('parry', (a) => { if (a.parried) a.parried(); });
