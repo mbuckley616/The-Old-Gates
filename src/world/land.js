@@ -107,6 +107,13 @@ export const ASHEN = {
     { wall: 'fold', x: -103.4, z: 163.3, w: 2.4, bare: true, way: [[-103.3, 159.5], [-103.4, 163.3], [-104, 176]] }, { wall: 'fold', x: -96.8, z: 162.8, w: 2, field: true, way: [[-96.5, 159.5], [-96.8, 162.8], [-97, 165]] }, { wall: 'fold', x: -78, z: 161.3, w: 2.4, field: true, shut: true },
     { wall: 'c3-orchard', x: -71, z: 223.45, w: 1.5, bare: true }, { wall: 'c4-orchard', x: -31, z: 231.7, w: 1.5, bare: true },
   ],
+  /* the green in the square, its oak, and the gardens' beds [x, z, yaw, half its length, half its depth, what grows in it] (Session 4194; raised by world/ashenmoor-green.js) */
+  green: { x: -45.1, z: 150.3, r: 9.6 }, oak: { x: -52.65, z: 148.7 },
+  beds: [
+    [-76, 211, 1.5708, 2.4, 1.3, 'kale'], [-37.6, 217.3, 0, 2.8, 1.5, 'kale'], [-37.8, 212.6, 0, 3, 1.5, 'kale'], [-38.5, 228.4, 0, 3.2, 1.5, 'beans'], [-34.5, 208, 0, 3, 1.5, 'turnips'],
+    [-34.3, 197, 0, 2.6, 1.6, 'herbs'], [-27.5, 196.5, 0, 2.2, 1.2, 'lavender'], [-67, 141, 1.5708, 3.6, 1.6, 'physic'], [-71, 143.5, 1.5708, 2.2, 1.2, 'herbs'],
+    [-98.5, 147, 0, 2.6, 1.4, 'beans'], [-34.5, 99, 0.9, 2.6, 1.3, 'leeks'], [-37.5, 114.8, 0, 2.2, 1.1, 'turnips'],
+  ],
 };
 
 let heights = null;                      // the loaded region's, as every grid below: `use` sets them, `look` for as long as something is worked out
@@ -467,6 +474,9 @@ function valePaint(g, { X, Z, stroke, disc, cut }) {
   stroke(ROADS.main.filter((p) => p.z > 84 && p.z < 214), 7, '#00c000', 2);
   stroke(ROADS.west.filter((p) => p.x > -96), 6, '#00c000', 2);
   stroke(ROADS.farm.filter((p) => p.x < 0), 6, '#00c000', 2);
+  /* the green in the square is laid over the cobbles: grass, with trodden earth under the oak's seat; and the turned earth of the gardens' beds (Session 4194) */
+  { const q = ASHEN.green, o = ASHEN.oak; cut(X(q.x) - q.r, Z(q.z) - q.r, X(q.x) + q.r, Z(q.z) + q.r, 8, () => { g.globalCompositeOperation = 'source-over'; g.filter = 'blur(0.6px)'; g.fillStyle = '#0c0000'; g.beginPath(); g.arc(X(q.x), Z(q.z), q.r, 0, 7); g.fill(); }); disc(o.x, o.z, 2, '#a00000', 0.7);
+    for (const [x, z, a, w, d] of ASHEN.beds) { const c = Math.cos(a) * (w - d), s = Math.sin(a) * (w - d); stroke([{ x: x - c, z: z + s }, { x: x + c, z: z - s }], d * 2 + 0.8, '#900000', 0.6); } }
   disc(60, -396, 20, '#009000', 7);
   disc(60, -428, 26, '#00d000', 5);
   cut(X(21), Z(-514), X(99), Z(-430), 16, () => { g.filter = 'blur(3px)'; g.fillStyle = '#00ff00'; g.fillRect(X(21), Z(-514), X(99) - X(21), Z(-430) - Z(-514)); });
