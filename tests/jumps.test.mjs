@@ -820,6 +820,22 @@ try {
   t.check('one who only clicks loses the bouts at the tiltyard; and on its day a Duelist looks on, takes no side, and bows for the last of them',
     last.click === 'loses' && last.great === 'loses' && last.calm === 'idle,idle,idle|idle' && last.broken === 'fight,fight,fight|idle' && last.bows && !last.errs, JSON.stringify(last));
 
+  // the sword court's three Duelists hold bouts as the tiltyard's outlaws do: one at a time, and all at once, with no bow, when one who waits is struck; and one who only clicks is beaten by the second at the latest (Session 4156; world/duelcourt.js)
+  const school = await page.evaluate(() => {
+    const was = G.noDraw, out = {}, men = () => G.foes.filter((f) => f.id.startsWith('duelcourt:')), ai = () => men().map((f) => (f.dead ? 'dead' : f.ai)).join(), to = (id) => { G.jump(id); G.noDraw = true; G.run(20, 1 / 30); };
+    to('duelcourt'); out.calm = ai(); men()[0].aggro(); G.run(60, 1 / 30); out.one = ai(); out.bows = men()[0].bowing; men()[0].onDie(G.player, 0, 0); G.run(60, 1 / 30); out.rest = ai(); G.run(300, 1 / 30); out.next = ai();
+    to('duelcourt'); men()[2].hp -= 1; G.run(3, 1 / 30); out.all = ai(); G.run(30, 1 / 30); out.still = ai() + men().some((f) => f.bowing);
+    to('duelcourt-third'); out.third = men().map((f) => f.id + f.ai).join();
+    to('duelcourt'); const p = G.player; let t = 0, next = 0;
+    for (; t < 90 && !p.dead && !men()[1].dead; t += 1 / 60) {
+      const f = men().find((o) => !o.dead), near = p.dist(f) < 2; G.cam.yaw = p.yawTo(f); if (near && t >= next) { next = t + 0.2; G.tap('attack'); } G.hold('forward', !near); G.step(1 / 60);
+    }
+    G.hold('forward', false); out.click = p.dead ? 'loses' : 'has beaten two'; out.errs = G.errs.length;
+    G.jump('crypt'); G.noDraw = true; G.run(30, 1 / 30); G.noDraw = was; return out;
+  });
+  t.check('the sword court’s three Duelists fight one at a time, each with a bow; strike one who waits and all three come without one; and one who only clicks is beaten by the second at the latest',
+    school.calm === 'idle,idle,idle' && school.one === 'fight,idle,idle' && school.bows && school.rest === 'dead,idle,idle' && school.next === 'dead,fight,idle' && school.all === 'fight,fight,fight' && school.still === 'fight,fight,fightfalse' && school.third === 'duelcourt:2idle' && school.click === 'loses' && !school.errs, JSON.stringify(school));
+
   // one who only clicks loses to the Warden and to the sentinel, by either way of clicking: swinging all the way in, or walking up first and then swinging (his A on #3105; Sessions 3613 and 3791)
   const clicks = await page.evaluate(() => {
     const was = G.noDraw, out = []; G.noDraw = true;

@@ -214,33 +214,42 @@ export const BOUTS = {
     { weapon: 'sword', shield: true, hp: 68, fights: { parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 2.4 } } },
     { weapon: 'sword', shield: true, hp: 180 /* (160 until a chain's last blow into an opening was worth more; Session 4077) */, power: 13, posture: 100, scale: 1.06, fights: { gap: [0.55, 1.2], parked: { within: 2, swung: 1.6, secs: 9, cools: 1, knocks: 2, knock: 1.2, firm: 2, keeps: 0.4, earned: 1, missed: 0.8, steady: 5, trade: 3.8 } } }],
   beat: 3, pace: 2.4, sight: 12, call: 24, meet: 5, overs: 2.6, over: 45,
+  band: 'tiltyard', look: [4, 7],   /* whose bouts they are, and which way the one in the ring looks for the next comer */
 };
-/* `broken`: somebody laid a hand on one who was only looking on. Forgotten when the bodies are made anew */
-const Terms = { broken: false };
-G.on('foes', (add) => { if (!add) Terms.broken = false; });
-export const termsBroken = () => Terms.broken;
-const lists = () => G.foes.filter((o) => o.boutN !== undefined && !o.dead);
-export function boutAt(f, hour, out = {}, dl, tg) {
-  if (f.boutN === undefined) { f.boutN = +f.id.split(':').pop(); f.k = { ...f.k, ...BOUTS.men[f.boutN].fights, overs: BOUTS.overs }; }
+/* The bouts themselves, for any place that holds them (Session 4156: the sword court, world/duelcourt.js, is the second). `B` is what the tiltyard's numbers above are,
+   and `at` takes the place's own frame to the world's; a man may have a way round of his own (`way` in his row of `men`). `done`, if there is one, is told of each who comes because the terms were broken.
+   What comes back is the rows' `at`, and `broken()`: somebody laid a hand on one who was only looking on. Forgotten when the bodies are made anew */
+export function boutsOf(B, at, done) {
+  const Terms = { broken: false };
+  G.on('foes', (add) => { if (!add) Terms.broken = false; });
+  const lists = () => G.foes.filter((o) => o.boutN !== undefined && o.band === B.band && !o.dead);
+  const bout = (f, hour, out, dl, tg) => boutOf(B, at, Terms, lists, done, f, out || {}, tg);
+  bout.broken = () => Terms.broken; return bout;
+}
+const tiltBouts = boutsOf(BOUTS, tiltAt);
+export const termsBroken = () => tiltBouts.broken();
+export const boutAt = (f, hour, out, dl, tg) => tiltBouts(f, hour, out, dl, tg);
+function boutOf(B, at, Terms, lists, done, f, out, tg) {
+  if (f.boutN === undefined) { f.boutN = +f.id.split(':').pop(); f.k = { ...f.k, ...B.men[f.boutN].fights, overs: B.overs }; }
   /* a Duelist, on a day one is here, has the last bout: it stands with those who look on, is in no hurry to help them if the terms are
      broken, and comes when the three are down. Struck while it waits, it fights, and so does everybody else */
-  const B = BOUTS, i = f.boutN, dt = Math.min(0.1, Math.max(0, G.t - (f.boutT ?? G.t))); f.boutT = G.t;
+  const i = f.boutN, dt = Math.min(0.1, Math.max(0, G.t - (f.boutT ?? G.t))); f.boutT = G.t;
   const left = lists(), mine = !left.some((o) => o.boutN < i), d = tg ? f.dist(tg) : 1e9;
   if (Terms.broken && d > B.over && left.every((o) => o.ai !== 'fight')) Terms.broken = false;
-  const rouse = () => { Terms.broken = true; for (const o of left) if (!o.last) { o.waits = false; o.sight = o.k.sight; o.aggro(true, true); } };
+  const rouse = () => { Terms.broken = true; for (const o of left) if (!o.last) { o.waits = false; o.sight = o.k.sight; o.aggro(true, true); if (done) done(o); } };
   if (f.last && !mine && f.ai === 'fight' && !Terms.broken) rouse();
   const broken = Terms.broken && !f.last;
   if (!broken && !mine && !(f.last && f.ai === 'fight')) {
     f.waits = true; f.sight = 0; f.boutS = 0; f.boutU = 0;
     /* struck, shot or burned while he looks on: that is the end of the terms, and everybody left comes */
     if (!f.last && (f.hp < f.hpMax || f.ai === 'fight') && f.ai !== 'return') rouse();
-    [out.x, out.z] = tiltAt(...B.rail[i]); out.pace = 0;
-    const on = left.find((o) => o.ai === 'fight'); out.yaw = on ? f.yawTo(on) : tg && !tg.sneak && d < B.sight ? f.yawTo(tg) : facing(out.x, out.z, tiltAt(...B.ring));
+    [out.x, out.z] = at(...B.rail[i]); out.pace = 0;
+    const on = left.find((o) => o.ai === 'fight'); out.yaw = on ? f.yawTo(on) : tg && !tg.sneak && d < B.sight ? f.yawTo(tg) : facing(out.x, out.z, at(...B.ring));
     return out;
   }
   f.waits = false;
   /* his turn: round by the gap to the ring, unless nobody is near enough to see him walk it. The way does not run on ahead of him */
-  const L = f.boutL || (f.boutL = i ? [B.rail[i], ...B.way, B.ring] : [B.ring, B.ring]); let q = along(L, f.boutS || 0);
+  const L = f.boutL || (f.boutL = i ? [B.rail[i], ...(B.men[i]?.way || B.way), B.ring] : [B.ring, B.ring]); let q = along(L, f.boutS || 0);
   if (i && !broken && !q.end) {
     f.boutU = (f.boutU || 0) + dt;
     if (d >= 120) f.boutS = 1e3; else if (f.boutU > B.beat && f.ai === 'idle' && f.distHome() < 1.6) f.boutS = (f.boutS || 0) + B.pace * dt;
@@ -251,8 +260,8 @@ export function boutAt(f, hour, out = {}, dl, tg) {
     if (q.end && tg && !tg.dead && !tg.sneak && d < B.call && f.ai === 'idle') { f.sight = f.k.sight; f.aggro(true); }
   } else f.sight = f.ai === 'fight' || broken ? f.k.sight : B.sight;
   if (broken) q = along(L, 1e3);
-  [out.x, out.z] = tiltAt(q.x, q.z); out.pace = q.end || (f.boutU || 0) <= B.beat ? 0 : B.pace;
-  const [ex, ez] = tiltAt(q.x + q.dx, q.z + q.dz); out.yaw = q.end ? (tg && !tg.sneak && d < B.sight ? f.yawTo(tg) : facing(out.x, out.z, tiltAt(4, 7))) : out.pace ? facing(out.x, out.z, [ex, ez]) : tg ? f.yawTo(tg) : 0;
+  [out.x, out.z] = at(q.x, q.z); out.pace = q.end || (f.boutU || 0) <= B.beat ? 0 : B.pace;
+  const [ex, ez] = at(q.x + q.dx, q.z + q.dz); out.yaw = q.end ? (tg && !tg.sneak && d < B.sight ? f.yawTo(tg) : facing(out.x, out.z, at(...B.look))) : out.pace ? facing(out.x, out.z, [ex, ez]) : tg ? f.yawTo(tg) : 0;
   return out;
 }
 /* (`band` with nothing said of it in actors/band.js: they are of no group that wakes together, and are given their way home round the tilt) */
