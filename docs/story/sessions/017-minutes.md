@@ -358,3 +358,69 @@ Three versions came out of round one, and all three writers had them: F, with th
 - **My pick for Michael:** TWO, because you get your friend back by telling somebody who he was, and it ends in a laugh.
 - **The strongest thing against it:** it costs you nothing. Nina put Tobin first because getting them back cost her something, and a name over supper is cheap. And if the joke isn’t funny there’s no scene, so try it on her first.
 
+### Derek, with the code open
+He read the code and ran nothing. The pieces are guesses.
+
+**The twelve, where he disagrees or a rule was missing**
+
+**1.** Supper, but it isn’t certain today. The table is laid from seven to half past eight, only with crew aboard, and sitting is your choice. Rules:
+- Its own supper: any hour, crew or none.
+- It comes on the first crossing home, or before any gate that would make six alike. Some players finish abroad and never sail home.
+- Don’t shut them out of port. The coast’s mist already lasts until the land is ready, so let it last until you’ve eaten.
+- She doesn’t sail without your friends.
+- You may refuse Oswin’s company, never his passage. So a player who walks alone still loses someone: the priest they ignored. With nobody aboard there is no scene, so that must never happen.
+
+**4.** You’re seated and unarmed. Make the swing an answer: “(You go for him.)”
+
+**7.** ONE fails as written. One harbour, Redmouth, is in the Vale. Land there, walk to the last gate, and Tobin has lived minutes. Fix: the last offer of the pen comes at the bottom of that gate, not its door. He fights down there beside you first. If it must be the door, drop ONE.
+
+**12.** Edmund’s co-op line hides the warning. “Sit down to supper? Your friend’s own story hasn’t come this far.”
+
+**TWO.** “Nobody” is fair if she asks again every supper, but it’s a delay, not a choice. The real one is “I’d take it off him if I could”, with the price said first. That’s Varek’s own question, and it’s good.
+
+**THREE.** Rosa’s right. I drop the fine: put it in the fighting and players do sums. He loses the joke, or the doors. But then THREE is TWO without the laugh. Drop it.
+
+**The bill** (files under `src/`)
+
+*Common: 6, not 5.* “The table saves building a place. Getting everybody to it costs more than that.”
+- **1, who is gone.** NEW: `game/state.js`, `game/journal.js`.
+- **1, the first act without Oswin.** CHANGED: `game/act-one-talk.js`, `world/act-one-people.js`, `world/burned.js`.
+- **2, the scene.**
+  - READY: table, lamp, seated poses, the view turning to the speaker (`world/crew-berths.js`, `world/crew-table.js`); talk box (`game/quests.js`); Varek sitting, writing, striking out, showing the page (`actors/varek.js`).
+  - CHANGED: the dark lights two and needs three (`fx/hush.js`, `render/post.js`). Six places exist and a full ship needs nine, so some eat on the bunks. His table scene is on a test link only (`game/feast.js`).
+  - NEW: the going, and the words.
+- **1, getting there.** CHANGED: `world/crew-aboard.js`, `game/crossing.js`.
+- **1, the save before it, gear, errands, a friend’s game.** CHANGED: `game/save.js`. The rest NEW.
+
+*ONE: 5 more, 11 in all.*
+- **2, Tobin.** READY: body and fighting (`actors/ally.js`), a goat (`actors/goat.js`). NEW: face, lines, habits.
+- **1, everyone knows him,** journal too. NEW.
+- **1, the pen.** CHANGED: `game/rest.js`. NEW: the bottom of the gate.
+- **1, both endings.** NEW.
+
+*TWO: 4 more, 10 in all.*
+- **1, three unfinished things,** planted early. NEW.
+- **1, Mildred’s question** and her stand-ins. CHANGED: `world/crew-table.js`. Words NEW.
+- **1, the hand,** with a friend or nobody on it. READY: being floored (`actors/player.js`). NEW: one body hauling another up.
+- **1, the three made cheerful,** words only. NEW.
+
+*THREE: 4 more, 10 in all.*
+- **1, what each friend told you,** remembered. NEW.
+- **1, the page you write.** CHANGED: `story/page.js`.
+- **1, Edna, the knock, the door.** NEW.
+- **1, the three made cheerful.** NEW.
+
+*Before any of it:* the three companions, with bodies, lines and places aboard. Today there is one nameless soldier, and the save holds one name. Also Aurenne, the night two towns fail, and the last gate with Varek’s fight. None is built.
+
+**Half price: 5 in all.** It never leaves the ship.
+1. Supper. They go. The crew pass the bread. “I keep budging up. Who for?” Their pages are gone from the journal.
+2. You stand at the rail alone.
+3. Raiders at dawn. You’re floored. A hand hauls you up, with the end of the joke. All three are back before you land.
+
+*Cost:* the scene 2, getting there and the save 1, hiding their pages 1, the raid and the hand 1. The raid exists on test links only (`world/searaid.js`). No town needs a line, and the first act stays as it is.
+
+*What you lose:* the decision. “It’s a very good cutscene.”
+
+- **My pick:** ONE, with Halfpay’s lost joke in Tobin’s mouth, because it’s the only one where you do something you can’t take back.
+- **The strongest thing against it:** it hangs on liking a new man within an hour, and if you don’t, it’s eleven pieces for a button. So give the nameless soldier Tobin’s lines first, one piece, and play half an hour. If nobody minds losing him, build TWO.
+
