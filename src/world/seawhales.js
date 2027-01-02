@@ -128,7 +128,7 @@ class Whale {
     for (let i = 0; i < NODES; i++) {
       const k = i * 3, u = i / (NODES - 1), l = u * 26.6, e = Math.pow(u, 2.3), lift = this.up * smooth(0.3, 0.68, u); let x = N[k], z_ = N[k + 2], y = N[k + 1] + _H[i] + e * 1.55 * z * this.beat * Math.sin(this.ph - l * 0.13) + 0.1 * z * this.beat * Math.sin(this.ph + 0.9) * (1 - u); if (lift > 0) y = lerp(y, Math.max(y, _H[i] + (u - 0.74) * 21 * z), lift);   /* (the stock stood up out of the water, as far as the chain lets it) */
       if (i) { let dx = x - px, dy = y - py, dz = z_ - pz; const q = s / (Math.hypot(dx, dy, dz) || 1); x = px + dx * q; y = py + dy * q; z_ = pz + dz * q; }
-      if (lidAt) y = Math.min(y, lidAt(x, z_, z) + _W[i]);
+      if (lidAt) y = Math.min(y, lidAt(x, z_, z, y - _W[i]) + _W[i]);
       P[k] = x - o[0]; P[k + 1] = y; P[k + 2] = z_ - o[1]; px = x; py = y; pz = z_;
     }
     turns(P, this.rolls, this.Q, this.yaw);
@@ -145,6 +145,8 @@ class Whale {
 }
 
 /* ---------------- a hand on one ---------------- */
+/* a swimmer's own room off a whale's skin: at the chest, the knees and the head */
+const ROOM = [[0.9, 0.42], [0.35, 0.14], [1.5, 0.2]];
 const Touch = {
   w: null, k: 0, t: 0, side: 1, at: new V3(), nor: new V3(), told: 0,
   begin(w) { const p = G.player; if (this.w || p.settle) return; this.w = w; this.k = this.t = this.told = 0; this.off = false; p.settle = (rig, dt) => this.reach(rig, dt); if (p.armed) { p.armed = false; p.keepOut = false; } this.side = 1;   /* (the right: a shield is on the other) */ },
@@ -230,9 +232,9 @@ export const WhaleRoad = {
   ring(x, z) { this.mx = x; this.mz = z; const L = this.all.filter((w) => !w.of).map((w) => { w.out = Math.hypot(w.x - x, w.z - z); return w; }).sort((a, b) => a.out - b.out); L.forEach((w, i) => { w.ring = i < 6 ? 40 : i < 14 ? 62 : 86; w.ring += (w.seed - 0.5) * 7; }); let n = 0; for (const w of L) { const a = Math.atan2(w.z - z, w.x - x); n += Math.sign((-Math.sin(w.yaw)) * -Math.sin(a) + (-Math.cos(w.yaw)) * Math.cos(a)); } this.hand = n >= 0 ? 1 : -1; },
 
   /* how high its middle may be at a place in the world, for one of that size: under her keel, and not under one who swims. Nothing is said of it elsewhere (9) */
-  lid(x, z, size) {
-    let m = 9; const h = this.H; if (h) { const dx = x - h.x, dz = z - h.z, lx = Math.abs(dx * h.c - dz * h.s), lz = dx * h.s + dz * h.c, a = Math.max(lx - 3.9, 0), b = lz < 0 ? Math.max(-lz - 14.5, 0) * h.ahead : Math.max(lz - 14.5, 0), d = Math.hypot(a, b) - 2.8 * size; m = lerp(-5.4 - 2.5 * size, 9, smooth(2.5, 13, d)); }
-    const s = this.W; if (s) { const d = Math.hypot(x - s.x, z - s.z) - 2.75 * size; if (d < 1.6) m = Math.min(m, s.over - lerp(2.1 * size + 0.9, 0, smooth(0.2, 1.6, d))); }
+  lid(x, z, size, y) {
+    let m = 9; const h = this.H; if (h) { const dx = x - h.x, dz = z - h.z, lx = Math.abs(dx * h.c - dz * h.s), lz = dx * h.s + dz * h.c, a = Math.max(lx - 3.9, 0), b = lz < 0 ? Math.max(-lz - 14.5, 0) * h.ahead : Math.max(lz - 14.5, 0), d = Math.hypot(a, b) - 2.8 * size; m = d < 13 ? lerp(-5.4 - 2.5 * size, 4.6, smooth(2.5, 13, d)) : 9; }
+    const s = this.W; if (s) { const d = Math.hypot(x - s.x, z - s.z) - 2.75 * size; if (d < 2.8) m = Math.min(m, lerp(9, s.over - 2.1 * size - 0.9, (1 - smooth(0.2, 2.8, d)) * (1 - smooth(s.over - 0.4 * size, s.over + 1.2 * size, y)))); }   /* (one that is over him already stays over him) */
     return m;
   },
   move(dt) {
@@ -252,6 +254,7 @@ export const WhaleRoad = {
       /* out of a ship's way: aside, and if she comes fast, down */
       if (this.H && !this.fled) {
         const H = this.H, dx = w.x - H.x, dz = w.z - H.z, lx = dx * H.c - dz * H.s, lz = dx * H.s + dz * H.c, s = Math.sign(lx) || 1, side = Math.abs(lx), ahead = lz < 12 && lz > -30 - H.v * 9, k = (1 - smooth(13, 27, side)) * (lz > -60 - H.v * 5 && lz < 46 ? 1 : 0); if (k > 0) { wx += H.c * s * 2.2 * k; wz += -H.s * s * 2.2 * k; }
+        if (Math.abs(H.v) < 2) { const ez = lz - clamp(lz, -12, 12), e = Math.hypot(lx, ez) || 1, j = 4.5 * (1 - smooth(18, 33, e)); if (j > 0) { const ux = lx / e, uz = ez / e; wx += (H.c * ux + H.s * uz) * j; wz += (-H.s * ux + H.c * uz) * j; } }   /* (a ship that lies still is gone round, whoever they are with) */
         const shy = this.fast > 0.3 && ahead && side < 95 ? 1 : 0; w.shy = damp(w.shy, shy, shy ? 1.5 : 0.25, dt); if (w.shy > 0.05) { w.aim = Math.min(w.aim, lerp(w.aim, -17, sat(w.shy * 1.4))); wx += H.c * s * 2.4 * w.shy; wz += -H.s * s * 2.4 * w.shy; }
       } else w.shy = damp(w.shy, 0, 0.5, dt);
       /* and not near one in the water, but the one that came */
@@ -259,11 +262,11 @@ export const WhaleRoad = {
       /* nor through one another */
       for (const u of this.all) { if (u === w || w.of === u || u.of === w || Math.abs(u.y - w.y) > 5.5) continue; if (Math.abs(u.x - w.x) > 46 || Math.abs(u.z - w.z) > 46) continue; for (const j of [1, 5, 9]) { const dx = w.x - u.N[j * 3], dz = w.z - u.N[j * 3 + 2], l = Math.hypot(dx, dz) || 1, r = 6.5 * (w.size + u.size); if (l < r) { const q = (1 - l / r) * 2.4; wx += dx / l * q; wz += dz / l * q; if (f) continue; w.aim = Math.min(w.aim, w.i > u.i ? w.aim - 4 * (1 - l / r) : w.aim); } } }
       w.top = by > 0 ? lerp(PACE.most + 2, 1.5, by) : 0; if (this.fled && !this.ended) w.top = lerp(6.5, 3, by); w.hurry = this.H && w.shy > 0.3 ? 2.6 : 0;
-      w.steer(dt, wx, wz, this.lid(w.x, w.z, w.size) - 0.3); this.antic(w, dt); w.follow(dt, by);
+      w.steer(dt, wx, wz, this.lid(w.x, w.z, w.size, w.y) - 0.3); this.antic(w, dt); w.follow(dt, by);
     }
     /* last: no height over its lid, no side in her way, no swimmer inside one */
     if (sw) this.W = { x: X, z: Z, over: py + 0.15 };
-    const lid = (x, z, s) => this.lid(x, z, s), H = this.H;
+    const lid = (x, z, s, y) => this.lid(x, z, s, y), H = this.H;
     for (const w of this.all) { const q = w.friend; const own = this.W; if (q || (w.of && w.of.friend)) this.W = null; /* (the one beside you keeps off by its side: a lid would have it bow under you) */
       w.lay(o, (H && Math.hypot(w.x - H.x, w.z - H.z) < 90) || (this.W && Math.hypot(w.x - X, w.z - Z) < 45) ? lid : null); this.W = own; }
     if (sw) this.keepOff(dt);
@@ -313,9 +316,9 @@ export const WhaleRoad = {
     const p = G.player, q = p.pos; this.near = null; let b = 1.35;
     for (let n = 0; n < 2; n++) for (const w of this.all) {
       if (Math.abs(w.P[18] - q.x) > 34 || Math.abs(w.P[20] - q.z) > 34) continue; const top = p.mode !== 'dive';
-      for (const y of top ? [0.9] : [0.9]) {
-        const d = w.skin(_n.set(q.x, q.y + y, q.z), _c2, _n2); if (!n && d < b && !this.fled) { b = d; this.near = w; this.spot.x = q.x; this.spot.z = q.z; this.spot.y = q.y; if (!Touch.w) Touch.at.copy(_c2); }
-        const in_ = 0.42 - d; if (in_ <= 0) continue; const top_ = q.y + 1 > w.P[1] + 2.1 * w.size + 1.2; if (top_) continue;   /* (over it in the air: on his way down) */
+      for (const [y, room] of ROOM) {
+        const d = w.skin(_n.set(q.x, q.y + y, q.z), _c2, _n2); if (!n && y === 0.9 && d < b && !this.fled) { b = d; this.near = w; this.spot.x = q.x; this.spot.z = q.z; this.spot.y = q.y; if (!Touch.w) Touch.at.copy(_c2); }
+        const in_ = room - d; if (in_ <= 0) continue; const top_ = q.y + 1 > w.P[1] + 2.1 * w.size + 1.2; if (top_) continue;   /* (over it in the air: on his way down) */
         if (top) { const l = Math.hypot(_n2.x, _n2.z); if (l > 0.12) { q.x += _n2.x / l * in_; q.z += _n2.z / l * in_; } else { const s = (q.x - w.P[12]) * Math.cos(w.yaw) - (q.z - w.P[14]) * Math.sin(w.yaw) >= 0 ? 1 : -1; q.x += Math.cos(w.yaw) * s * Math.min(in_, 3 * dt); q.z -= Math.sin(w.yaw) * s * Math.min(in_, 3 * dt); } } else q.addScaledVector(_n2, in_);
         const v = p.vel.x * _n2.x + p.vel.z * _n2.z; if (v < 0) { p.vel.x -= _n2.x * v; p.vel.z -= _n2.z * v; }
       }
