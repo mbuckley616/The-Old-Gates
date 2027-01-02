@@ -164,13 +164,15 @@ you sailed the boat.
 Everybody sitting gets up, and all seven come for you, to kill you. They follow you over the snow as far as the keep’s door, and until you put it right any captain who sees you draws. None of them can be killed there either: one who is driven down kneels, and is up again the next day.
 **To put it right** you walk into the hall while the whole keep is eating, and ask again, out loud. Inga: “Somebody ran from the ring. We won’t say who.” Then you may start again, from Osk.
 
-**If you lose.** You go down on one knee and it stops. You wake on a bench in their hall under Gunnar’s cloak, and they are having supper. Ketil: “Your sword’s by the door. I picked it up.” Your seven tasks stand and nothing is taken from you. Where you begin again tomorrow is the second question for him, below.
+**If you lose.** You go down on one knee and it stops. You wake on a bench in their hall under Gunnar’s cloak, and they are having supper. Ketil: “Your sword’s by the door. I picked it up.” Your seven tasks stand and nothing is taken from you. Tomorrow you begin again from Osk, and every one of them fights you whole. **Michael, 2 January:** “You should have to start fresh each time - no shortcuts. It should be a challenge to complete this.”
 
 **If you win.** Each of them puts a token in your hand, seven in all: each is one piece of gear made of adamant, the hardest thing there is, and it is theirs to give and nobody else’s. Then they walk you up to the gate, all seven, and lift the bar.
 
 > **Eirik:** “We’ve never sent anyone.”
 
 ## Questions for Michael
+*Both answered, 2 January 2027: 1, A, keep all seven. 2, A, from the first, but with no half fights: “no shortcuts”.*
+
 **1. Which of these would you cut?** Whoever’s task goes gives you their word as soon as you ask, in one funny line.
 - **A. None: keep all seven.** The room’s pick.
 - **B. Osk’s sledge.** The newcomer’s weakest, twice: “it’s guarding a cart from trolls, and I’ve done that in a dozen games.” She would sooner lose the trolls than the lie. It is also the only one that is mainly a fight.
@@ -217,6 +219,7 @@ off the cliffs. Home from each is a fade.
 
 **The ring as the fights are now cannot be won in a row.** By `docs/devlog/4103.md`, a careful fighter who does not know the habits won 6 of 10 against Osk, 5 of 10 against Svala, 1 of 3 against Inga, and none of two against Gunnar or Eirik. Multiplied, that is nought; with Gunnar at his own session’s 6 in 10 and
 Eirik left out, 3 in 100. One who knows every habit won nearly all. Seven fights at nine in ten are 48 in 100; at eight in ten, 21. So: health and flasks fill between fights; each captain is brought to about nine in ten for somebody who has done the tasks and plays to the habit; about twelve minutes in all.
+**Since his answer of 2 January** nobody gives in early the second time, so this is the whole of what makes the ring fair; that health and flasks fill between fights is the one thing left that he might call a shortcut, and the ring’s brief asks him.
 The habits are taught by the tasks (Osk hits every rock; Eirik waits) and by what the beaten shout.
 
 **What the game says today that this changes**

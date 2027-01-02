@@ -3,7 +3,7 @@
 **On main by 31 Dec 2026:** 3 (4123), 4 (4118), 5’s first half (4119), 6 but for the line at the baths (4117), 7 (4120) and 10 (4124); the two code faults left over are 4125. His "Land both" (31 Dec) took 1 (4116) and 5’s second half (4121). **To be made again, by his notes on the cards:** 6’s cliff stair (4130) and 10 (4131). The metalworker’s three lines about the knocking are not true now that no stone falls in her room: his to decide. The pilot is closed (`pilot-round.md`). His words are whole at the top of *Answered* in `docs/decisions.md` ("Everything on the desk"): a brief quotes them from there. A piece is one session, and a new one: the
 sessions that built these are at the end of their context and are not woken. Seats are those of `docs/team/README.md`.
 
-**In the queue since Session 4135** (`docs/ops/queue/`): 2 (4141), 12 (4143), 13’s list (4151), 14 (4145), 15 (4139), 16 (4140), 18’s page (4153), 20 (4146), and the lamps below (4148). **Not yet briefs:** 8 (his to choose first), 9, 11, 17, 19 (its lines first), 21 (after 4146) and 22 (after his look at the court); the wide sea and fishing. The producer takes them from here.
+**In the queue since Session 4135** (`docs/ops/queue/`): 2 (4141), 12 (4143), 13’s list (4151), 14 (4145), 15 (4139), 16 (4140), 18’s page (4153), 20 (4146), and the lamps below (4148). Since then 19 (4168), 22 (4156), the five waters (4173) and fishing (4174). **Not yet briefs:** 8 (his to choose first), 9, 11 (local: it needs his computer), 17 and 21 (after 4146). The producer takes them from here.
 
 ## Pieces, in the order I would take them
 | | Piece | Seat | See it | What is known |
@@ -37,9 +37,9 @@ sessions that built these are at the end of their context and are not woken. Sea
 
 ## Left over from round twenty-three
 - Breeches show through a coat's skirt (`all-off`, dressed again): begun, nothing pushed.
-- `coast-kit.js`'s `lay` calls `drain` without importing it. `fogkit` (`src/game/shipjumps.js`) hands `setFlag('icebound', undefined)`, which sets the flag: it wants `false`.
-- `node tools/preload.mjs` has not been run since round twenty-two. Whoever closes the pilot runs it, once its eight are in.
+- `coast-kit.js`'s `drain` and `fogkit`'s flag: both found mended, 1 January 2027.
+- `node tools/preload.mjs` has not been run since round twenty-two: brief 4175.
 - Lamps that hang from nothing, indoors, by `tools/hang.mjs` and looked at by nobody: 7 of 134 in Ironhaven's rooms (the Lake Gate's fire first), 24 of 209 in the Coast's (the mages' library first). Checks.
 - Ferrying people between islands as part of quests: his thought of 28 Dec, no page yet.
-- The Dialog tab's copy is of 29 Dec, 08:47 UTC. It is made again after #3707 and #3677.
+- **The seven captains (18), after his answer on card writers-16:** his second question goes to him next (you lose to the fifth captain: where do you start tomorrow?); then their talk as trees for the Dialog tab (writers); then the builders, in the order at the foot of `docs/story/the-seven-captains.md`. Any quest on the Mark meets the 165 m of deadly water between the mine and the city, with no boat.
 - Raiders' hunt, the captains, Mildred's warning and the crew's fighting are on links only, until he says they go into the ordinary sea.
