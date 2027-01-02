@@ -86,3 +86,70 @@ Edmund would fight for A, “because you get them back by remembering them truly
 
 Rosa would fight for D, “because anybody can miss a friend, but being asked ‘Anything bad?’ and having to decide whether to say it is the thing a player will still be talking about in the pub.”
 
+### E — It Wasn’t Me (Derek)
+1. Portclare quay, on the way home. Finn shouts your name. Every companion you still have is with you. Varek sits on the harbour wall.
+2. You argue about what is real. He strikes out a line in his book. Their shadows go. The talk box opens: Oswin’s name, no words. Then he’s gone. You shout. He blames whoever made the world.
+3. Finn: “Just you? It’s always just you.” Left behind: one bed too many aboard. Gervase: “Why did I build that?”
+4. At the inn they want the night you saved the town. Say, “It wasn’t me. It was Oswin.” Somebody must have done it. By morning he’s on the quay.
+5. It’s his now. Finn shouts his name, not yours. One deed, one friend. Give a shameful deed and he believes he did it, and doors shut on him.
+6. Companions only. Mildred: “You were alone. I’d know.”
+
+- **Cost: 5 pieces, on top of the 5 any version needs (below).**
+  - 1: telling the story at the inn. New: a list of your own deeds to pick from. Every player has some, because everybody has decided gates by then.
+  - 2: whose deed it is, remembered. New: who did it is saved, the journal entry is rewritten, and about three people in each town change what they say.
+  - 1: the shameful version. Doors shut, and he apologises for something you did.
+  - 1: each friend’s return, and a few lines about “his” deed.
+- **Picture:** `3953-supper.jpg`. “You sit with your back to us and three faces are turned your way. That is somebody about to tell a story. So I made the story do the work.”
+- **What could sink it:** players may hand over a deed they don’t care about. So only deeds a town talks about go on the list.
+
+### F — The Man Who Was Always There (Derek)
+1. A cliff road at dusk, on the way home. One companion beside you, your ship below with its lamps lit. Varek in the road.
+2. You argue. Your companion steps in: “You will not—” He strikes out a line. Shadow, voice, then them. Below, a lamp goes out for each of the others. You shout: can your gods make people as easily? “Let’s see.” He writes. A stranger walks up: “—see rain before we’re home.”
+3. Everyone knows Tobin. Your journal has him all along. Left behind: he opens every door first, and can’t say why.
+4. Third night, Tobin asleep, Varek holds out the pen. “One line for one line.” Strike Tobin out and every friend walks in.
+5. Or don’t, and they stay gone. Three friends against one man, or one against one, by how you played.
+6. Companions only. The crew keep Tobin. Mildred likes him best.
+
+- **Cost: 5 pieces, on top of the same 5.**
+  - 2: Tobin. His body and fighting are nearly free: he is the nameless soldier on the test link. New: a face, about forty lines, and one habit from whoever he replaced. Oswin’s is opening doors. Halfpay’s is cutting notches without knowing what he’s counting. Nadira’s is writing everything down.
+  - 1: the world knowing him. It is mostly the same lines with another name in them, which is why this is cheap.
+  - 1: the fire and the pen. Varek’s body already writes, strikes out a line and holds out a book.
+  - 1: afterwards, both ways. If you struck him out, nobody but you remembers Tobin. If you kept him, he comes to the last gate.
+- **Rules for it:** the pen stays yours until the last gate, so a “no” is never a trap. If you walk alone, Oswin asks to come ashore that evening.
+- **Picture:** `3922-day-book.jpg`. “One page is written and one is blank. You look at the blank one and wait for a name.”
+- **Flag for Ruth:** “Varek making a man is mine. Michael’s note only asks the question: ‘Can they create as easily as they destroy?’” *Tobin* is a draft; nothing uses the name.
+
+Derek would fight for F, “because ‘is he real, and does that matter’ stops being something Varek says and becomes a man asleep by your fire while you hold the pen.”
+
+## What any version costs, and what the player is owed (Derek, with the code open)
+He searched and ran nothing; the prices are guesses, and take it that the three companions are built already. Tonight none of them is.
+
+**Five pieces, whichever is chosen:**
+- **1: the switch.** One list of who is gone, which everybody who speaks asks. A journal entry today holds day, hour, words and quest, and not who it is about. “Make that rule before Halfpay’s first line is written. Afterwards it costs three.”
+- **1: Oswin alone.** “He is the trap. About twenty files already name him, and Edna sends you to him. Every one of those needs a version without him.”
+- **2: the debate and the wiping.** The dark lights two people today, and this needs more.
+- **1: the game’s own save before it,** and the rules below.
+
+**What the player loses, honestly:**
+
+*(a) Gear.* Everything you gave them is back in your pack the moment they go, in a list you can read: they never existed, so you never gave it. Arrows and potions they used stay used. What was theirs goes with them. Nothing you own is ever taken. A thing they gave you stays, and only its story changes. Oswin’s day-book stays with every page blank, and fills again if he returns.
+
+*(b) Errands.* Theirs, half done: it leaves the journal. If they return, it returns at the same step; things you gathered for it stay in your pack. Theirs, finished: what it changed in the world stays, and so does the pay. One they were sent on: it is undone, and what they carried is yours again. No errand from anybody else may ever need a companion to finish it.
+
+*(c) The one on the ship.* All companions go at the same moment, and you always see it. Nobody is ever found missing later. The crew stay. Supper, mending the ship and the lookout hang on them, so wiping them takes away your ship as well. “Four people remembering it wrong is also worse than four empty bunks.”
+
+*(d) The next fight.* No fight you must take for the first hour. The first one after that has enemies counted for one person, and the game does not announce it. Nobody is stood up by Oswin any more. “The first time you would have been, you fall, and the game says nothing clever about it.”
+
+*(e) An old save.* It loads whole: friends, journal, gear, everything. The scene comes again when you reach it. Varek never touches an old save, and never mentions one. And the game saves by itself just before, in a place of its own, marked with the day, not counted in your eight and never written over; the one it writes now is overwritten all the time, so it won’t do. It saves again the moment the scene ends.
+
+*(f) Dying in the first hour.* You wake near where it happened, and they are still gone. The scene never plays twice. For a builder: today, dying or resting puts your companion back beside you. “Shut that off, or the first death undoes the whole thing.”
+
+*(g) A friend in your world.* Before it starts, both of you are asked: “Something is about to happen here that your friend may not have seen.” Go on, or another night. Only the host’s companions go. The friend’s own companions, gear and journal are untouched. The friend stands lit beside you, sees it all, and remembers. The host picks the answers. It never starts while either of you is fighting or trading.
+
+*(h) The journal.*
+- **Goes:** their page, the “first met” line, their errands, and every entry only about them.
+- **Rewritten:** an entry that names them among other things. It says you were alone (in F, it says Tobin).
+- **Stays:** everything else, word for word, with its day. A day that was all theirs is simply not there.
+- **So that nobody thinks it broke:** the journal opens once by itself and you watch the ink go. One new entry appears in your own hand, dated today: “I had friends with me this morning. Nobody else knows it. I am writing their names while I have them.” Then the names. And somebody says it to your face within two minutes.
+- “Ruth: point 2 puts names back in a book Michael says has none. I think it is fair, because you remember. Ask him.”
+
