@@ -39,7 +39,8 @@ function one(kit, p) {
   const b = bounds(g); if (b.isEmpty()) throw new Error('nothing was drawn');
   const y0 = at[1], low = o.hang ? b.min.y : Math.max(b.min.y, Math.min(y0, b.max.y - 0.01)), size = [b.max.x - b.min.x, b.max.z - b.min.z, b.max.y - low];
   b.min.y = Math.max(b.min.y, y0 - (o.under || 0.02)); if (b.max.y <= b.min.y) b.max.y = b.min.y + 0.02;
-  return { g, b, y0, size: lone ? lone.size : size, solid: lone ? lone.solid : touch(zone), name, what, o, back: !!(o.back ?? kit.back) };
+  const up = o.hang ? [b.min.y - at[1], b.max.y - at[1]] : null; /* (read before the picture trims it) */
+  return { g, b, y0, up: lone ? lone.up : up, call: asked(p), size: lone ? lone.size : size, solid: lone ? lone.solid : touch(zone), name, what, o, back: !!(o.back ?? kit.back) };
 }
 
 function shoot(r, t) {
@@ -59,6 +60,9 @@ function shoot(r, t) {
   g.traverse((m) => { if (m.isMesh) m.geometry.dispose(); });
 }
 
+/* the call as the sheet makes it, where it is one plain call: what its numbers come to can then be read beside its size */
+function asked(p) { const s = (p[3] && p[3].one || p[2]).toString().replace(/\s+/g, ' '), m = s.match(/^\(\w+(?:, \w+)*\) => (?:\w+\.ink\([^()]*\)\.|\w+\.THINGS\.|\w+\.)(\w+)(\(.*\))$/); return m && m[1] === p[0].split(/[ ,]/)[0].replace('THINGS.', '') && m[2].length < 90 && !/=>|at\[/.test(m[2]) ? m[1] + m[2].replace(/\b(IN|PC|FC|CC)\./g, (q) => ({ IN: 'W.', PC: 'P.', FC: 'C.', CC: 'C.' })[q.slice(0, 2)]) : ''; }
+
 /* one kit: its sheets as JPEG data URLs and a row for each piece */
 window.kitSheets = function kitSheets(id, most) {
   const kit = KITS.find((k) => k.id === id), R = G.renderer, rows = [], sheets = [], bad = [];
@@ -72,7 +76,7 @@ window.kitSheets = function kitSheets(id, most) {
       const dx = (i % cols) * TW, dy = HEAD + Math.floor(i / cols) * (TH + LABEL);
       try { shoot(r, (el) => x.drawImage(el, dx + 2, dy, TW - 4, TH)); } catch (e) { bad.push(`${id}: ${r.name}: drawn: ${e.message}`); }
       const s = r.size.map(m2).join(' × '); x.fillStyle = '#f0e8d6'; x.font = 'bold 15px Georgia, serif'; x.fillText(r.name, dx + 6, dy + TH + 16, TW - 12); x.fillStyle = '#bdb29c'; x.font = '12.5px Georgia, serif'; x.fillText(s + (r.solid === 'no' ? '' : '   ·   ' + r.solid), dx + 6, dy + TH + 33, TW - 12);
-      rows.push({ name: r.name, what: r.what, size: s, solid: r.solid });
+      rows.push({ name: r.name, what: r.what, size: s, solid: r.solid, call: r.call, up: r.up && r.up.map((v) => v.toFixed(2)) });
     });
     let q = 0.86, url; do { url = c.toDataURL('image/jpeg', q); q -= 0.06; } while (url.length * 0.75 > most && q > 0.4); sheets.push(url);
   }
