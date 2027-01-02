@@ -90,3 +90,45 @@ Later, through his window: one plate, or two, and the neighbours’ shutters nai
 - **New to build, 4 pieces:** the scratched pictures, the copy, Edna’s line (½); the door in the ground, falling in behind the four, one room with its ring (2, the bottom of the range, because it is one room with no boss); the old man, and his house in the harbour town both ways (1); the lamp (½). The isle, the stones and the four dead are built already.
 - **Picture:** `3706-places.jpg`, the isle of seven stones with the harbour town across the water. “It is close enough that somebody could row over every night.”
 
+# 2. Nina, cold
+
+She was given the six by letter, unsigned, with six lines on who she is in the game and nothing of the lore.
+
+**1. What I’d do, and why I’d care**
+- **A:** I follow three dead people through a door and fight a suit of armour. Later there’s an empty suit down there in my size. That gave me a proper chill. Lost at “if you undo it”: who’s on the wall, who’s on the road? I read it twice.
+- **B:** I find a candle with a note saying please leave it. I’d leave it, and I’d worry about her all night. Lost at “She came by the bridge. It was whole last week.” What bridge? And how did she get from that hole to an island?
+- **C:** A woman is fishing down a chimney with a kettle. I go and see what’s under it, hit a suit of armour, and tug her string. It tugs back. I’m in. Never lost.
+- **D:** I walk behind a dead man so his wife can see him. “I know what’s right. I’m asking you anyway” got me. Lost at “the door opens for five”. Why five? Who decided that?
+- **E:** I light a fire for everyone or keep a hot sword. Then a cold kid asks to warm her hands on it. Ouch. Never lost. But why did I go in? “You go down under the hill” isn’t a reason.
+- **F:** An old man wants his dead wife back. Lost at line one: three rings, crossed out, seven stones like a stair. That’s homework.
+
+**2. Best to worst**
+1. **C:** I know who, what and why in ten seconds, and it’s funny.
+2. **E:** the only choice I’d really sweat over.
+3. **A:** best last line of the lot, muddiest rules.
+4. **D:** lovely people, too much counting.
+5. **B:** great note, then it wanders off.
+6. **F:** D again, with a puzzle stuck on the front.
+
+C has a hole, though. Nobody robs the kettle lady for twenty magicka. Give her E’s choice: her fire, or my glowing sword. And put the kid in. That’s the one I’d play.
+
+**3. Seen before**
+F. Dead wife comes home and the neighbours nail up their shutters: that’s Pet Sematary. D is close behind. E is a bit BioShock, save the little girl or help yourself, but the sword makes it fresh.
+
+**4. One or more?**
+One. Make it one I’d tell somebody about at work. If you say “two”, I hear “a list”, and I’ve got a list. If there’s ever a second, it has to be a different night: no armour, no long way down.
+
+**5. Most annoyed by at 9 pm**
+Twenty minutes down, a boss, then a ring in the floor and “mend it or take it” when nobody’s told me what either one does. I’d pick at random and go to bed. Tell me in one line, before I choose, who it’s for and what I get. And don’t make me walk all the way back down to change my mind.
+
+# 3. The argument
+
+Before round one the chair laid seven things on the table that the board had not said, found in the game since:
+1. Hearthwick, the next town, is 270 metres from the small gate: a minute’s walk, and smoke from the clearing would be seen from its street.
+2. Four people of the burned village are in Hearthwick after the fire, built and passed: Nessa, Barnaby, Mira and Tom. So nobody may be asleep in the clearing who is already standing in the town.
+3. Hearthwick has a smith, Dunstan, built and passed: shy, apologises. Six years Bram’s apprentice, and Bram never mentions him. He has made one good pair of tongs in his life and wants Bram to see them. Bram dies first. No scene is written for what he does next.
+4. The sword you win from the empty armour runs down: sixty blows that land, and the lit writing goes cold.
+5. Walking in at the small gate’s door already fills it up again, for nothing. The game does this without a word, so nobody has noticed. The idea was Michael’s (7 Dec 2026): “Maybe the only way to do that is inside of a gate or something?”
+6. The four dead on the isle are ordinary enemies today. No dead person in the game has ever spoken, had a name, or sat at a table.
+7. Varek’s best reason is that if the gates are undone the dead can stay. Nothing in the game lets a player see one who stayed.
+
