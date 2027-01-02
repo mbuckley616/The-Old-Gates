@@ -85,7 +85,7 @@ float lumps(vec3 p){
   return l * 0.3 + min(m * 2.0, 1.0) * 0.34 + min(h * 1.6, 1.0) * 0.1;
 }
 /* how deep in the cloud a place is: metres in from its skin, of a body broad at its foot that draws in and breaks up as it climbs */
-float skin(vec3 p, float n){ float h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), r = length(vec2(p.x / ${SQUALL.long.toFixed(2)}, p.z)) / uSize, w = R * (1.06 - 0.1 * smoothstep(0.0, 0.3, h) - 0.5 * h * h * h); return w - r + (n - 0.5) * mix(300.0, 900.0, smoothstep(0.0, 0.6, h)) - 260.0 * smoothstep(0.75, 1.0, h); }
+float skin(vec3 p, float n){ float h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), r = length(vec2(p.x / ${SQUALL.long.toFixed(2)}, p.z)) / uSize, w = R * (1.06 - 0.1 * smoothstep(0.0, 0.3, h) - 0.5 * h * h * h); return w - r + (n - 0.5) * mix(300.0, 900.0, smoothstep(0.0, 0.6, h)) - 700.0 * smoothstep(0.72, 1.05, h); }
 void main(){
   if (gl_FrontFacing) discard;
   vec3 eye = cameraPosition, dir = normalize(vP - eye), o = eye - uMid, q; vec2 g = uGo;
@@ -98,13 +98,13 @@ void main(){
   float away = length(o.xz), sea = q.y < -1e-5 && t1 > -o.y / q.y - 1.0 ? 1.0 : 0.0, n = float(uSteps), dt = (t1 - t0) / n, j = fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))));
   vec3 col = vec3(0.0); float a = 1.0, mean = 0.0;
   vec3 s = normalize(vec3(uSunDir.x * g.x + uSunDir.z * g.y, uSunDir.y + 0.25, uSunDir.z * g.x - uSunDir.x * g.y));
-  vec3 under = uCloudDark * vec3(0.11, 0.125, 0.15), lit = uCloudLit * vec3(0.6, 0.62, 0.66) + uSunColor * 0.05, rainy = mix(uCloudDark * vec3(0.18, 0.205, 0.23), uHorizon * vec3(0.25, 0.27, 0.29), 0.45);
+  vec3 under = uCloudDark * vec3(0.11, 0.125, 0.15), lit = uCloudLit * vec3(0.5, 0.52, 0.56) + uSunColor * 0.04, rainy = mix(uCloudDark * vec3(0.18, 0.205, 0.23), uHorizon * vec3(0.25, 0.27, 0.29), 0.45);
   for (int i = 0; i < 32; i++) {
     if (i >= uSteps || a < 0.02) break;
     vec3 p = o + q * (t0 + (float(i) + j) * dt); vec3 c = vec3(0.0); float den = 0.0;
     if (p.y > BASE - 130.0) {
       float k = lumps(p), in_ = skin(p, k), foot = smoothstep(BASE - 50.0, BASE + 40.0, p.y + (k - 0.5) * 260.0); den = smoothstep(0.0, 70.0, in_) * foot * 0.014;
-      if (den > 0.0) { float k2 = lumps(p + s * 120.0), in2 = skin(p + s * 120.0, k2), h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), li = clamp(0.42 - (in2 - in_) / 300.0, 0.0, 1.0); c = mix(under, lit, smoothstep(0.1, 0.85, h + 0.3 * (li - 0.5)) * (0.12 + 0.88 * li) + 0.07 * li * li); }
+      if (den > 0.0) { float k2 = lumps(p + s * 120.0), in2 = skin(p + s * 120.0, k2), h = clamp((p.y - BASE) / (TOP - BASE), 0.0, 1.0), li = clamp(0.42 - (in2 - in_) / 300.0, 0.0, 1.0); c = mix(under, lit, smoothstep(0.22, 0.95, h + 0.3 * (li - 0.5)) * (0.12 + 0.88 * li) + 0.07 * li * li); }
     }
     if (p.y < BASE + 60.0) {
       /* the rain: it hangs in curtains, falls behind the cloud as it comes down, and thins toward its edge */
