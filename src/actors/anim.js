@@ -766,7 +766,7 @@ export class HumanAnim {
       /* gliding, the arm on the inside of a bank is swept back and the other a little forward, and each drifts */
       const sweep = gl > 0.001 ? (R ? -roll * (roll > 0 ? 0.22 : 0.1) : roll * (roll < 0 ? 0.22 : 0.1)) + Math.sin(this.t * 1.9 + (R ? 0 : 2.4)) * 0.04 * gl : 0;
       const busy = R ? !!this.item && this.inHand && !bow : !!this.shield || torch || (bow && this.inHand), eb = R ? C.eR : C.eL, loose = busy ? 0 : calm;
-      this.wide[i] = damp(this.wide[i], cut && upright ? lerp(cut.hang[i], cut.swing[i], sat(v)) * sat(1.6 - eb) : 0, 6, dt);
+      this.wide[i] = damp(this.wide[i], cut && upright && !busy ? lerp(cut.hang[i], cut.swing[i], sat(v)) * sat(1.6 - eb) : 0, 6, dt);
       arm.quaternion.setFromEuler(_E.set((R ? C.aR : C.aL) + mine.sw[i] * loose, 0, sd * (Math.max(C.ab, this.wide[i]) + mine.ab[i] * loose + sweep), 'XYZ'));
       const turn = (HAND.roll + mine.roll[i]) * loose; fore.quaternion.setFromEuler(_E.set(eb + mine.el[i] * loose, sd * turn * 0.5, 0, 'XYZ'));
       hand.quaternion.setFromEuler(_E.set(0, sd * turn * 0.5, -sd * (HAND.drop + mine.drop[i]) * loose, 'XYZ')); if (air) air.arm(arm, fore, hand, i, gl, s.hover || 0);

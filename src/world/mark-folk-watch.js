@@ -15,7 +15,7 @@ import { lambert, RIM } from '../render/shared.js';
 import { Zones } from './collide.js';
 import { addRound, Patrol, PATROL } from './patrol.js';
 import { LOOKS, WORE, dressed, inks, lookOf, newLook } from './ironhaven-folk-body.js';
-import { lookName } from './mark-folk-body.js';
+import { bare } from '../actors/emptyhand.js'; import { lookName } from './mark-folk-body.js';
 import { front, level, on, QUAY } from './mark-plan.js';
 import { at as street } from './mark-street-draw.js';
 import { angDelta, dampAngle, rng } from '../core/util.js';
@@ -48,7 +48,7 @@ const items = (i, lit) => [spear(), lit ? heldItem('torch') : shield(i)];
 /* three of them have a great axe on the shoulder and neither shield nor torch: the two at the door of the keep's hall, and one at the captains' by day (Session 4078) */
 const GREAT = new Set(['door:0', 'door:1', 'hall:1']), greatAxe = () => [heldItem('steelgreataxe'), null];
 const shouldered = (w) => (w.bear || (w.bear = (P) => {
-  const t = G.t * 0.11 + w.ph, k = Math.sin(t); P.rw = 1; P.rh.set(0.27, 1.13 + 0.008 * k, -0.27); P.rd.set(0.12, 0.8, 0.52); P.lw = 0.85; P.lh.set(-0.27, 0.98, -0.12); P.twist = 0.05 * Math.sin(t * 0.7); P.lean = -0.02; P.head = P.head || 0;
+  const t = G.t * 0.11 + w.ph, k = Math.sin(t); P.rw = 1; P.rh.set(0.27, 1.13 + 0.008 * k, -0.27); P.rd.set(0.12, 0.8, 0.52); P.lw = 0.85; P.lh.set(-0.27, 0.98, -0.12); bare(P, null, [1, -0.1, 0.25], 0.4); P.twist = 0.05 * Math.sin(t * 0.7); P.lean = -0.02; P.head = P.head || 0;
   const n = (G.t - w.nodT) / 0.9; if (n > 0 && n < 1) P.head -= 0.4 * Math.sin(n * Math.PI);
 }));
 

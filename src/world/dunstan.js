@@ -25,7 +25,7 @@ import { SMITHY, STALLS } from './hearthwick.js';
 import { Mesher, SURF } from './kit.js';
 import { heightAt } from './land.js';
 import { homeward } from './wat.js';
-import { swing, lifted, OLD } from '../actors/hammering.js';
+import { joined } from '../actors/emptyhand.js'; import { swing, lifted, OLD } from '../actors/hammering.js';
 import { NOT_THERE, shopRow, trades } from '../game/trade.js';
 import { Rack } from './smithrack.js';
 
@@ -78,7 +78,7 @@ const heat = (P, t) => { const s = 0.03 * Math.sin(t * 1.1); P.lw = 1; P.lh.set(
 const laying = (P, t) => { const k = ease(0.35, 1.5, G.t - T.since); P.rw = P.lw = 1; P.rh.set(0.2, 1.24 - 0.2 * k, -0.36 - 0.24 * k); P.lh.set(-0.2, 1.24 - 0.2 * k, -0.36 - 0.24 * k); P.rd.set(-0.2, -0.3, -0.9); P.lean = 0.08 + 0.14 * k; P.head = -0.3 + 0.2 * ease(1.7, 2.4, G.t - T.since); };
 const lifting = (P, t) => { const k = ease(0.4, 1.2, G.t - T.since); P.rw = 1; P.rh.set(0.1, 0.99 + 0.16 * k, -0.56 + 0.02 * k); P.rd.set(-0.3, -0.4, -0.8); P.lw = 0.6; P.lh.set(-0.22, 1.0, -0.3); P.lean = 0.2 - 0.06 * k; P.head = -0.3; };
 const empty = (P) => { P.rw = P.lw = 0.75; P.rh.set(0.2, 0.92, -0.2); P.lh.set(-0.2, 0.92, -0.2); P.head = -0.03; };
-const behind = (P) => { const k = ease(0.1, 0.9, G.t - T.since); P.rw = P.lw = 1; P.rh.set(0.3 - 0.22 * k, 0.94 + 0.06 * k, -0.1 + 0.36 * k); P.lh.set(-0.3 + 0.22 * k, 0.92 + 0.06 * k, -0.1 + 0.38 * k); P.rd.set(0, -1, 0.1); P.lean = -0.02; P.head = -0.08; };
+const behind = (P) => { const k = ease(0.1, 0.9, G.t - T.since); P.rw = P.lw = 1; P.rh.set(0.3 - 0.22 * k, 0.94 + 0.06 * k, -0.1 + 0.36 * k); P.lh.set(-0.3 + 0.22 * k, 0.92 + 0.06 * k, -0.1 + 0.38 * k); P.rd.set(0, -1, 0.1); if (k > 0.6) joined(P, 2); P.lean = -0.02; P.head = -0.08; };
 /* opened, and shut, and held so */
 const REACH = 1.3, gape = (e) => { const u = (e - REACH - 0.9) % 3.4; return e < REACH + 0.9 ? 0.25 : u < 0.9 ? ease(0, 0.9, u) : u < 1.5 ? 1 - ease(0.9, 1.4, u) : 0; };
 const shows = (P) => { const e = G.t - T.since, k = ease(0.2, REACH * 0.8, e) * (1 - ease(REACH, REACH + 0.8, e)), a = T.line === 'dead' ? gape(e) : 0; P.rw = P.lw = 1; P.rh.set(0.081 + 0.055 * a, 1.12 - 0.1 * k, -0.36 - 0.26 * k); P.lh.set(-0.081 - 0.055 * a, 1.12 - 0.1 * k, -0.36 - 0.26 * k); P.rd.set(0, 0.72, -0.69); P.lean = 0.05 + 0.15 * k; P.head = -0.3; };
