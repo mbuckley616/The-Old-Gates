@@ -499,3 +499,69 @@ Y and then X: 6¼. All four: 8¾. If X goes first, Y after it is 2¾, and the to
 - The roof leans on none of this.
 
 **Y in two sessions.** What stays: two ships that exist only while the cloud does (½), two masters of their own (¼), the cloud stops ageing (¼), the two ships drift with it (¼), lamps and bell in the rain (¼), two talks at half length with two ends (¼), her row, a link, a check (¼). What goes: the passenger; Redmouth, the mallet and the boots; the free mending; bringing her to her mother. “Kenza is hiding until she’s worked out how to say it. ‘Say you saw rain.’ Tell, and next time the two ships sail side by side. Lie, and her mother is in every black cloud until you tell her. What it costs him: the passenger he asked for, and ‘In those shoes?’ It doesn’t pay for X either. X after it is still 3¼. If two sessions is all there is, build it. The lie survives, and the lie is what Nina would have gone back for.”
+
+## Nina again
+She was given Y, X and *A Bit of Quiet* in plain steps, without the costs or the argument, and the merchant’s half of Y as a conversation to press her way through.
+
+**1. The talk.** I pressed trade first, because I would, and left. Came back: “She’s still in it, look.” Who is? In what? I’m lost. AGAIN never offers LOST, so every question is about a ship nobody’s told me exists.
+
+Odd, depending on order:
+- **YES** straight after LOST: “Don’t say I sent you.” Say to whom? No daughter’s been mentioned. LOOKS too: “I gave *her* the good one.”
+- **PAY** twice: the same two men come back along the plank again.
+- **BACK:** “You’re wet,” even if I turn up days later. “She’s going to Redmouth,” when I may have already dropped her there. And “to build ships”? The girl said he mends boats.
+- **SAID** stops with her mother fetching the parcel. Who got it? If nobody did, AFTER tells me off for not delivering it.
+
+There are eight buttons under LOST, ten later, and the ones I’ve asked never go away. I’d stop reading them.
+
+Cut GOING. I said I’m going. Let me go.
+
+Laughed at KNOW (the linen cupboard) and “You’re dry” in LOOKING.
+
+Does it push me about? Constantly: sit down, drink that, lemons loaded before I’ve agreed. But that’s her doing it, not the game, so fine. She’s lovely, and a bit frightening. NO is the scary one: “Of course you can’t, you’re busy.” I’d have gone. Then BOOTS. She’d had them ready for ages. That got me, and nobody explained it. Don’t.
+
+**2. Y’s choice.** *Get your bag.* “I’ve been packed since spring” did it. It cost me nothing: one trip, then free repairs. So yes, there’s a right answer: take her, tell the truth, collect. The only thing that costs is saying I saw rain, because SOAKED (“We like the rain”) is horrible, in the good way.
+
+Also, where’s the other ship? If I take the girl, there’s still a whole ship of men in that cloud. They’d sail out and tell her mum by teatime.
+
+**3. Rank.**
+- **Y:** “Her mum had the boots ready the whole time.”
+- **X:** “We chased her sister all night and it was a star.” Easiest to tell, and I’ve never seen it before. Less to go back for.
+- **Q:** “A woman hid in the fog to get away from the chat.” Also, there’s no wind. How am I sailing off?
+
+**4. Too small or too long.** Q’s too small. “I’m quiet!” is a good joke, but it’s one joke, and nothing’s different afterwards. Y isn’t too long once the buttons thin out. All three start with a merchant who’s lost the other ship, so don’t put them all in the game. By the third I’d say “this again.”
+
+**5. The one thing.** Kenza says “You needn’t say anything.” So I don’t, and she sits down, and the only button that tells her mum is mine. That makes her a liar and me the grown-up. Let me keep quiet twice, and have Kenza say it herself.
+
+# 4. The cut (Ruth)
+
+**To Michael, two and not three:** **A, in the cloud** (Y), and **B, the steady lamp** (X). The pick is **A**: Rosa and Derek for it, Edmund for B, and Nina put it first once she had walked the talk. The page is [her-sister-ship.md](../her-sister-ship.md).
+
+**What was mended in the talk after Nina,** in the file `talk/draft-sister-yamina.json`:
+- Coming back after only trading, you are told from the beginning what she has lost.
+- The lines that named “her” before you knew there was a daughter have a second version for that.
+- The two men cross the plank once. “You’re wet” is only for somebody who has come straight from the cloud. What you tell her differs if Kenza is at Redmouth already. It is *mending boats* everywhere.
+- Questions about the daughter are asked where she is mentioned, and not in every list. There are nine answers at the most, and mostly seven. The ones already asked stay, because Michael asked for that.
+- Her “I know you are, drink that first” is cut. You can go.
+- Keep quiet twice, and Kenza says it herself. Her mother gives her the boots then and there.
+- The men in the cloud: Edmund had answered it. The old mate keeps the ship under the clouds, sooner than face her mother. So her mother is right to go on looking there, and only wrong about who she will find.
+
+**Dropped, and why**
+- **A Bit of Quiet.** Ten minutes and one joke, on the way to an island where you cannot tie up yet; the brief asks for about twenty. The old woman who wants some quiet may come back as a small find.
+- **She Got In.** Its own writer would not send it: you carry a message, nothing turns on you, and it would be the fifth strange ship on this sea. Its last picture is kept as an idea at the foot of the page: a house with a ship’s bow for a roof.
+- **Mother Has the Wheel.** You sit, and then you report. It works only beside the Drum.
+- **Half a Mile Behind.** Solved before she has finished asking. Its shabby oak ship went into B.
+- **Which of Us Was Lost.** Two people asking to be marked, in a water no crossing goes through.
+
+**For him, and not for the card**
+- A can be had in two sessions, without the girl sailing with you, Redmouth or the boots.
+- Brief 4189 wants three words more (*when*, *once*, *holds*), so that she is a row in its list and nothing is built twice. That is the producer’s to put in, since it is in the queue now.
+
+**The chair’s mistakes**
+- The first board said there were more traders out on a day than there are, and that two of one sort can be drawn with two crews. Put right before the pitches.
+- The pitches were sent out without saying that no crossing goes through the Long Blue, the Shoals, the Drum or the Floes. Two of the six were set in waters a player has to go out of their way for.
+- Edmund’s name for the mother’s ship, the *Patience*, went through two rounds. It is the name the harbour master offers you for your own. It is dropped, and her ship has no name.
+- Nobody noticed until the page was written that the game has no lemons, only oranges. They are one new ware.
+
+**To Michael:** you meet a merchant far out at sea who has lost sight of the ship she sails with. What do you find, and what do you tell her?
+
+**Next:** if A or B is his, a brief for the kept ship and the errand, after 4189. If A, Kenza’s half of the talk as a second tree, before it is built.
