@@ -13,6 +13,7 @@
 import { Cape } from './cape.js';
 import { lambert, mergeGeos } from '../render/shared.js';
 import { yokeAt } from './figure-shape.js';
+import { halfway } from './figure-lay.js';
 export const yokeMaterial = () => lambert({ vertexColors: true, side: THREE.DoubleSide }, { key: 'cloak-yoke' });
 
 const hx = (h) => new THREE.Color(h), mixc = (a, b, t) => a.clone().lerp(b, Math.min(1, Math.max(0, t)));
@@ -119,12 +120,47 @@ function yokeShape(spec, rig) {
   const armW = (x) => { const k = Math.min(1, Math.max(0, (Math.abs(x) - 0.14) / 0.12)); return 0.75 * k * k * (3 - 2 * k); };
   return { at, armW, RX };
 }
+/* The cloak's own two shoulders (Session 4163). It went with the upper arm itself, and on a downswing, when the arm is thrown back and out, its edge was thrown up over the shoulder and the cloth opened behind the
+   arm. `HALF` of what went with the arm goes with a bone that stands where the arm's joint is and turns half as far, as the body's own shoulder does (`half`, figure.js). They are the cloak's and go with it */
+const HALF = 0.75, DOWN = new THREE.Vector3(0, -1, 0), _d = new THREE.Vector3(), _a = new THREE.Vector3(), _l = new THREE.Vector3();
+function shoulder(arm, sx) {
+  const b = new THREE.Bone(); b.name = 'cloak' + (sx > 0 ? 'R' : 'L');
+  b.updateMatrix = function () { _d.copy(DOWN).applyQuaternion(arm.quaternion); const h = halfway(_d.x, _d.y, _d.z, sx); this.quaternion.setFromUnitVectors(DOWN, _d.fromArray(h)); this.position.copy(arm.position); this.matrix.compose(this.position, this.quaternion, this.scale); this.matrixWorldNeedsUpdate = true; };
+  arm.parent.add(b); b.updateWorldMatrix(true, false); return b;
+}
+function shouldered(rig) {
+  const k = rig.mesh.skeleton, I = (n) => k.boneInverses[k.bones.indexOf(rig.bones[n])];
+  return new THREE.Skeleton([...k.bones, shoulder(rig.bones.armR, 1), shoulder(rig.bones.armL, -1)], [...k.boneInverses, I('armR'), I('armL')]);
+}
+/* the sheet, hung from those shoulders and kept on the body's side of a shield that is on the arm */
+class Cloak extends Cape {
+  on(q, out) {
+    super.on(q, out); if (!(q.w > 0) || !this.own) return out;
+    const b = this.own[q.arm], ra = this.rig.rest[q.arm], a = this.rig.bones[q.arm], k = q.w * HALF; _a.set(q.p[0] - ra.x, q.p[1] - ra.y, q.p[2] - ra.z); _l.copy(_a).applyMatrix4(a.matrixWorld); _a.applyMatrix4(b.matrixWorld);
+    return out.add(_a.sub(_l).multiplyScalar(k));
+  }
+  update(dt, t) {
+    const L = this.rig.bones.foreL.children; let sh = null; for (let i = 0; i < L.length; i++) if (L[i].isMesh && /shield/.test(L[i].userData.kind || '')) sh = L[i];
+    if (sh) { sh.updateWorldMatrix(false, false); const g = sh.geometry; if (!g.boundingBox) g.computeBoundingBox(); const e = sh.matrixWorld.elements, B = g.boundingBox; this.disc = { e, cy: (B.max.y + B.min.y) / 2, cz: (B.max.z + B.min.z) / 2, ry: (B.max.y - B.min.y) / 2, rz: (B.max.z - B.min.z) / 2, k: 1 / (e[0] * e[0] + e[1] * e[1] + e[2] * e[2]) }; const c = this.rig.bones.chest.matrixWorld.elements; if ((c[12] - e[12]) * e[0] + (c[13] - e[13]) * e[1] + (c[14] - e[14]) * e[2] > 0) this.disc = null;   /* (laid by on the ground, face up, it is nobody's) */ } else this.disc = null;
+    super.update(dt, t);
+  }
+  shun(a, A, s, r0, r1) { super.shun(a, A, s, r0, r1); if (s === 12 && this.disc) this.inside(this.p, a, this.q); }
+  /* a point that is in the shield, or has gone by it, is set back behind it: all the way within the rim, and less and less over a hand's breadth beyond it */
+  inside(p, a, q) {
+    const { e, cy, cz, ry, rz, k } = this.disc, x = p[a] - e[12], y = p[a + 1] - e[13], z = p[a + 2] - e[14], X = (x * e[0] + y * e[1] + z * e[2]) * k; if (X < -GAP || X > 0.32) return;
+    const r = Math.hypot(((x * e[4] + y * e[5] + z * e[6]) * k - cy) / ry, ((x * e[8] + y * e[9] + z * e[10]) * k - cz) / rz); if (r > 1.3) return;
+    const m = -(X + GAP) * (r < 1.1 ? 1 : (1.3 - r) / 0.2); p[a] += e[0] * m; p[a + 1] += e[1] * m; p[a + 2] += e[2] * m; if (q) { q[a] += e[0] * m * 0.9; q[a + 1] += e[1] * m * 0.9; q[a + 2] += e[2] * m * 0.9; }
+  }
+  lay() { super.lay(); if (this.disc) for (let a = this.RW * 3 * 2; a < this.rp.length; a += 3) this.inside(this.rp, a, null); }
+  dispose() { super.dispose(); if (this.own) { for (const n in this.own) this.own[n].parent?.remove(this.own[n]); this.collar.skeleton.dispose(); } }
+}
+const GAP = 0.04;
 /* what holds it shut at the throat, by the cloak: a round pin, a cord, two toggles or a knot of its own cloth */
 const CLASP = { blue: 'pin', sack: 'knot', hide: 'toggles', striped: 'cord', check: 'pin', fur: 'toggles', crimson: 'pin', moth: 'cord', feather: 'cord', ember: 'pin', rings: 'pin' };
 function yoke(rig, spec, k, colourAt) {
-  const { at, armW } = yokeShape(spec, rig), NA = 40, NT = 7, pos = [], col = [], idx = [], si = [], sw = [], sk = rig.mesh.skeleton, B = (n) => sk.bones.indexOf(rig.bones[n]);
+  const { at, armW } = yokeShape(spec, rig), NA = 40, NT = 7, pos = [], col = [], idx = [], si = [], sw = [], sk = shouldered(rig), B = (n) => sk.bones.indexOf(rig.bones[n]);
   const bc = B('chest'), bl = B('armL'), br = B('armR'), c = new THREE.Color();
-  const put = (p, hex, w) => { pos.push(p[0], p[1], p[2]); c.set(hex); col.push(c.r, c.g, c.b); const wa = w === undefined ? armW(p[0]) : w; si.push(bc, p[0] < 0 ? bl : br, 0, 0); sw.push(1 - wa, wa, 0, 0); return pos.length / 3 - 1; };
+  const put = (p, hex, w) => { pos.push(p[0], p[1], p[2]); c.set(hex); col.push(c.r, c.g, c.b); const wa = w === undefined ? armW(p[0]) : w; const N = sk.bones.length - 2; si.push(bc, p[0] < 0 ? bl : br, p[0] < 0 ? N + 1 : N, 0); sw.push(1 - wa, wa * (1 - HALF), wa * HALF, 0); return pos.length / 3 - 1; };
   for (let j = 0; j <= NT; j++) for (let i = 0; i <= NA; i++) {
     const a = i / NA * Math.PI * 2, t = j / NT, p = at(a, t), shade = (0.86 + 0.14 * Math.cos(a * 9 + 1) * t) * (j === NT && Math.cos(a) > 0.2 ? 0.8 : 1) * (0.9 + 0.1 * t);
     c.copy(colourAt(a, t)).multiplyScalar(shade); put(p, c.getHex());
@@ -158,8 +194,9 @@ export function cloakFor(rig, spec) {
   const heat = { w: 1 }, kind = spec.cloak;
   const pic = (w) => picture(kind, k, w);
   const paint = (u, v, x, y, last) => { return _white.setRGB(1, 1, 1).multiplyScalar(1 - 0.3 * Math.sqrt(v) * (0.5 - 0.5 * Math.cos(u * Math.PI * 2 * (k.folds || 4)))); };   /* (soft folds, in the shade: deeper toward the hem) */
-  const cape = new Cape(rig, { length: k.len, width: 0.2, girth: Math.max(1, spec.bulk || 1) - 1 + 0.3 * (spec.mass || 0), cut, cloth: k.cloth, paint, map: pic(1), pins, seam, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
+  const cape = new Cloak(rig, { length: k.len, width: 0.2, girth: Math.max(1, spec.bulk || 1) - 1 + 0.3 * (spec.mass || 0), cut, cloth: k.cloth, paint, map: pic(1), pins, seam, cutout: k.hem === 'split', folds: k.folds || 4, foldD: (k.cloth && k.cloth.stiff ? 0.008 : 0.024) * Math.min(1, k.len / 0.7), flare: ((k.flare || 1.75) - 1) / 7 });
   /* the yoke is the colour the cloth has at its top, there, and the front the same */
   cape.collar = yoke(rig, spec, k, (a, t) => { const u = Math.min(1, Math.max(0, (a - A0) / (A1 - A0))), c = k.paint((u - 0.5) * 0.57, 0.004, u, 0.005, false, 1); return c.isColor ? c.clone() : hx(c); });
+  { const B = cape.collar.skeleton.bones, n = B.length; cape.own = { armR: B[n - 2], armL: B[n - 1] }; }
   cape.kind = spec.cloak; cape.warmth = (w) => { w = Math.round(w * 4) / 4; if (w !== heat.w) { heat.w = w; cape.mesh.material.map = pic(w); } }; return cape;
 }

@@ -71,6 +71,7 @@ import { sitterJumps } from './sitterjumps.js';   /* the four by the old stones 
 import { wickJumps } from './wickjumps.js';   /* Hearthwick's people (Session 3901), on a line of its own */
 import { voiceJumps } from './voicejump.js';   /* the recorded voices (Session 3935), on a line of its own */
 import { mapJumps } from './mapjumps.js';   /* the towns' maps (Session 3975) */
+import { waterJumps } from '../world/seawaters-jumps.js';   /* the five waters of the wide sea (Session 4173) */
 import { roadJumps } from './roadjumps.js';   /* the small things on the long roads (Session 3870) */
 import { metalJumps } from './metaljumps.js';   /* the ladder of metals (Session 3950) */
 import { treasureJumps } from './treasurejumps.js';   /* the eight treasures (Session 3859) */
@@ -786,12 +787,12 @@ export const JUMPS = {
     say: 'The road up the right-hand side leads to the archers. The chest is on the pillar at the back.',
     at: facing(...quarryAt(QUARRY.from.u, QUARRY.from.v), ...quarryAt(QUARRY.pillar.u, 0)), setup() { seasoned(); } },
   /* the ring fort (Session 3551; world/rath.js): on the causeway outside its gap, looking in; and at the souterrain's stair foot */
-  rath: { name: 'The ring fort', what: 'A new place in the wood under the west scarp: an old ring fort, a round bank and ditch grown over, with two standing stones at the gap on the east. Inside, the footing of a round house, its roof fallen in, the stump of a hut and a lone hawthorn. In the round house’s floor a stone stair goes down into the dark: a passage under the fort, and at its end a stone chamber with a chest. Four of the dead kneel down there with their backs to the way in: crouch, and each can be come up on; walk in, and all four come.', hour: 10,
+  rath: { name: 'The ring fort', what: 'A new place in the wood under the west scarp: an old ring fort, a round bank and ditch grown over, with two standing stones at the gap on the east. Inside, the footing of a round house, its roof fallen in, the stump of a hut and a lone hawthorn. In the round house’s floor a broad stone stair goes down: a high stone passage under the fort, and at its end a round chamber with a chest, where daylight comes in past the hawthorn’s roots. Four of the dead kneel down there with their backs to the way in: crouch, and each can be come up on; walk in, and all four come.', hour: 10,
     say: 'Go in between the two standing stones. A stair goes down in the ruined house’s floor.',
     at: facing(RATH.from.x, RATH.from.z, RATH.x, RATH.z), setup() { seasoned(); } },
-  'rath-in': { name: 'The ring fort, underground', what: 'At the foot of the stair under the ring fort’s round house, with the day behind you down the well. The passage runs on south in the dark, turns left, and ends in a round stone chamber with the chest at its back. Four of the dead kneel along it, their backs to you, the first just past the turn. Crouched, a heavy blow from behind puts one down before it knows of you. A torch is in your pack: without it they are only shapes.', hour: 10,
+  'rath-in': { name: 'The ring fort, underground', what: 'At the foot of the stair under the ring fort’s round house, with the day behind you down the stair. The passage is wide and high enough to fight in. It runs on south, turns left, and ends in a round stone chamber with the chest at its back, where daylight falls in through a hole in the roof. Four of the dead kneel along it, their backs to you, the first just past the turn. Crouched, a heavy blow from behind puts one down before it knows of you. A torch is in your pack, for the night.', hour: 10,
     say: 'Crouch. The dead ahead have their backs to you. There is a torch in your pack.',
-    at: [RATH.stair.x, RATH.stair.z + RATH.stair.n * RATH.stair.tread + 0.4, Math.PI], y: RATH.F - RATH.deep, setup() { seasoned(); give('torch', 1, true); } },
+    at: [RATH.stair.x, RATH.stair.z + 0.4, Math.PI], y: RATH.F - RATH.deep, setup() { seasoned(); give('torch', 1, true); } },
   /* the whale's bones (Session 3557; world/whale.js): on the strand below the arch, the bones ahead along the tide line */
   whale: { name: 'The whale’s bones', what: 'A new place on the strand of the south-east shore, under the wooded headland: the bones of a great whale bleached on the shingle. Its skull lies at the far end with its jaws fallen beside it, its spine arches over a cage of ribs, and its tail sinks into the stones. On the sea side three ribs are gone: that is the way in, and there is a chest inside against the far ribs. Walk up the spine from where the tail goes into the ground. Up the bank behind you, two jawbones stand as an arch over the path down from the wood. Four outlaws live in the bones and watch the sea, one of them with a bow and a horn on top of the spine.', hour: 10,
     say: 'Go down to the bones. The way in is on the side that faces the sea.',
@@ -1390,6 +1391,7 @@ export const JUMPS = {
   ...wickJumps({ seasoned, facing }),   /* Wat, Oda and the nine horses (Session 3901): written in game/wickjumps.js */
   ...sitterJumps({ blooded, facing, cornered: CORNERED }),   /* the four by the old stones (Session 3830): written in game/sitterjumps.js */
   ...shipJumps({ seasoned }),   /* a ship to steer (Session 3698): written in game/shipjumps.js */
+  ...waterJumps({ seasoned }),   /* the five waters (Session 4173): written in world/seawaters-jumps.js */
   ...burnedJumps(cityward),   /* the burned village (Session 3687): written in game/burnedjumps.js */
   /* (and the chase over the roofs before `wood-map`, with them) */
   /* the map of the region you are in (Session 3492): the book opens at it by itself, a moment after you stand */

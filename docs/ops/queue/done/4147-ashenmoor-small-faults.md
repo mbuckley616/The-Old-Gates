@@ -1,7 +1,7 @@
 ---
 role: finisher
 order: 10
-files: src/world/build.js, src/world/ashenmoor-ways.js
+files: src/world/build.js, src/world/ashenmoor-ways.js, src/actors/folk.js
 from: his notes on the first act, 30 Dec 2026 (`docs/ops/act-one-notes.md`)
 ---
 # Ashenmoor: the stumps, the inn’s passage, the well

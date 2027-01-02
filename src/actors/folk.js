@@ -71,7 +71,7 @@ export class Folk extends Actor {
     if (!off) { this.vel.x = damp(this.vel.x, this.fx * sp, 8, dt); this.vel.z = damp(this.vel.z, this.fz * sp, 8, dt); }
     this.physics(dt);
     // people are solid enough not to be walked through
-    if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
+    if (d < 0.8 && !p.dead && Math.abs(p.pos.y - this.pos.y) < 1.5) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - this.pos.x) * k; p.pos.z += (p.pos.z - this.pos.z) * k; }
     const s = this.st;
     s.x = this.pos.x; s.y = this.pos.y; s.z = this.pos.z; s.yaw = this.yaw; s.vx = this.vel.x; s.vz = this.vel.z; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = gesture === 'hammer'; s.block = false; s.action = null; s.gesture = gesture; s.mark = this.mark; s.iron = this.errand ? IRON.thick : 0; s.look = look;
     this.anim.update(dt, s); if (this.errand) this.errand.draw(gesture);
@@ -194,7 +194,7 @@ export class Townsfolk extends Actor {
     if (d < 5 && !p.dead) { look = p.headPos(_a); if (q.there && d < 2.6 && gesture !== 'pray' && !gesture?.keep) gesture = null; }
     /* a door they are going through is held open for them, as it opens for you (world/build.js) */
     if (!q.there) for (const o of G.built.doors) if (o.y == null && Math.hypot(o.x - pos.x, o.z - pos.z) < 2.4) o.pass = 0.4;
-    if (d < 0.8 && !p.dead) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
+    if (d < 0.8 && !p.dead && Math.abs(p.pos.y - pos.y) < 1.5) { const k = (0.8 - d) / (d || 1); p.pos.x += (p.pos.x - pos.x) * k; p.pos.z += (p.pos.z - pos.z) * k; }
     const s = this.st;
     s.x = pos.x; s.y = pos.y; s.z = pos.z; s.yaw = this.yaw; s.vx = vx; s.vz = vz; s.vy = 0; s.mode = 'move'; s.u = 0; s.armed = tool; s.block = false; s.action = null; s.gesture = gesture; s.mark = this.mark; s.look = look;
     this.anim.update(dt, s);
