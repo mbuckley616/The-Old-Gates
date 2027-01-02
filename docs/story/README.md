@@ -46,6 +46,7 @@ and text moves into them only at his word.
 - [the-ship.md](the-ship.md): how the ship becomes yours: who offers her, her three missing parts, her name and the launch (Session 3902), with four drafts
   (`talk/draft-ship-*.json`). **A draft for him to read.**
 - [the-crew.md](the-crew.md): who sails with you once the ship is yours, and what you do to get them aboard. **A proposal (session 13, 28 Dec 2026); with him.**
+- [the-seven-captains.md](the-seven-captains.md): the rite on the Mark: what each of the seven captains asks of you, and the ring where you fight all seven in a row. **A proposal (session 15, 1 Jan 2027); with him.**
 - `talk/`: conversations not yet in the game, each a tree the control room shows as a draft
   (`tools/control-room/README.md`, "The Dialog tab").
 - `sessions/`: one board and one set of minutes a session, the argument kept whole. Session 1: the story's sentence.
@@ -56,4 +57,4 @@ and text moves into them only at his word.
   his A that night). Session 10: the Wind gate, and where light goes (24 Dec 2026; his A that
   day). Session 11: who runs over the roofs of Ironhaven (26 Dec 2026; his B that
   day). Session 12: where you earn the moves, and the mages' guild (27 Dec 2026; his A that
-  day). Session 13: the ship's crew (28 Dec 2026; with him). Session 14: the first hour’s talk, a repair and not a vote (1 Jan 2027; with him).
+  day). Session 13: the ship's crew (28 Dec 2026; with him). Session 14: the first hour’s talk, a repair and not a vote (1 Jan 2027; with him). Session 15: the seven captains’ tasks (1 Jan 2027; with him).
