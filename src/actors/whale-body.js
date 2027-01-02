@@ -154,7 +154,7 @@ const FLIGHT = /* glsl */`
 { vec3 wn = normalize((vec4(normal, 0.0) * viewMatrix).xyz); outgoingLight += diffuseColor.rgb * uSkyColor * 0.3 * (0.5 - 0.5 * wn.y); float up = vWPos.y - vTop, out_ = smoothstep(-0.05, 0.25, up); vec3 V = normalize(vViewPosition), S = normalize((viewMatrix * vec4(uSunDir, 0.0)).xyz), Y = (viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz; float F = pow(max(1.0 - max(dot(normal, V), 0.0), 0.0), 4.0), rn = nz(vBody.xy * vec2(0.9, 0.35) + vec2(uTime * 0.02, uTime * 0.16)).r;
   vec3 H = normalize(V + S); float sp = max(dot(normal, H), 0.0); outgoingLight += out_ * (vColor.r * uSkyColor * (0.03 + 0.6 * F) * (0.5 + 0.5 * dot(reflect(-V, normal), Y)) * (0.75 + 0.5 * rn) + uSunColor * (pow(sp, 110.0) * 0.55 + pow(sp, 22.0) * 0.035) * (0.4 + 1.2 * rn) * step(0.0, dot(normal, S)));
   outgoingLight += wWet * (uSunColor * pow(sp, 160.0) * 0.8 + uSkyColor * pow(max(dot(normal, normalize(V + Y)), 0.0), 120.0) * 0.7);
-  float fo = nz(vWPos.xz * 0.31 + uTime * 0.03).a + 0.4 * nz(vWPos.xz * 1.1 - uTime * 0.05).b; outgoingLight = mix(outgoingLight, (uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28) * vec3(0.82, 0.88, 0.9), uFroth * smoothstep(0.42, 0.0, abs(up - 0.05)) * smoothstep(0.35, 0.85, fo) * 0.75); }
+  float fo = nz(vWPos.xz * 0.31 + uTime * 0.03).a + 0.4 * nz(vWPos.xz * 1.1 - uTime * 0.05).b; outgoingLight = mix(outgoingLight, (uSkyColor * 1.1 + uSunColor * max(uSunDir.y, 0.0) * 0.28) * vec3(0.82, 0.88, 0.9), uFroth * smoothstep(0.2, 0.0, abs(up - 0.02)) * smoothstep(0.35, 0.85, fo) * 0.7); }
 `;
 const VARY_EYE = 'varying float vEye;\n';
 /* what is seen of them from over the water: more of it gone the longer the way through it */

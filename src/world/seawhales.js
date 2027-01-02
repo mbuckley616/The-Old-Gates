@@ -90,16 +90,16 @@ class Whale {
   }
   /* how deep its middle wants to be, and the blow at the top of it */
   breathe(dt, pod) {
-    this.t += dt; const z = this.size, still = this.friend && this.friend.k === 'lie';
+    const z = this.size, still = this.friend && this.friend.k === 'lie'; this.t += dt; if (this.cy === 'up' && this.y < -4.4 * z) this.t = Math.min(this.t, 0.16 * this.long);   /* (not before it is there) */
     if (this.cy === 'up') {
-      const u = this.t / this.long, top = Math.exp(-(((u - 0.45) / 0.15) ** 2));
+      const u = this.t / this.long, top = Math.exp(-(((u - 0.45) / 0.17) ** 2));
       if (!this.blew && u > 0.43) { this.blew = true; if (this.y > -1.5 * z - 0.5) pod.blow(this); }
       if (u >= 1) { this.t = 0; this.blew = false; this.long = this.R.range(8.5, 13) * (still ? 1.35 : 1); if (--this.blows <= 0 && !still) { this.cy = 'dive'; this.long = (27 * z) / Math.max(this.v, 1.6) + 2.5; this.deep = pod.mill ? this.R.range(7, 12) : lerp(this.R.range(12, 19), this.R.range(7, 11), pod.trust); } }
-      return still ? lerp(-1.42, -1.18, top) * z : lerp(lerp(-2.7, -2.0, pod.trust), -0.8, top) * z;
+      return still ? lerp(-1.42, -1.18, top) * z : lerp(lerp(-2.7, -2.1, pod.trust), -0.15, top) * z;
     }
     if (this.cy === 'dive') {   /* over, and the tail after it */
-      const u = this.t / this.long; this.tail = this.size > 0.6 ? smooth(0.3, 0.62, u) * (1 - smooth(0.86, 1, u)) : 0; if (!this.sank && u > 0.84) { this.sank = true; if (this.size > 0.6) pod.sank(this); }
-      if (u >= 1) { this.cy = 'down'; this.t = 0; this.sank = false; this.tail = 0; this.long = pod.trust > 0.5 || pod.mill ? this.R.range(9, 20) : this.R.range(30, 65); } return -this.deep;
+      const u = this.t / this.long; this.tail = this.size > 0.6 ? smooth(0.2, 0.38, u) * (1 - smooth(0.9, 1, u)) : 0; if (!this.sank && u > 0.88) { this.sank = true; if (this.size > 0.6) pod.sank(this); }
+      if (u >= 1) { this.cy = 'down'; this.t = 0; this.sank = false; this.tail = 0; this.long = pod.trust > 0.5 || pod.mill ? this.R.range(9, 20) : this.R.range(30, 65); } return -this.deep - 13 * z * (1 - smooth(0.7, 1, u));
     }
     if (this.t >= this.long) { this.cy = 'up'; this.t = 0; this.blew = false; this.long = this.R.range(9, 12); this.blows = pod.trust > 0.5 ? this.R.int(6, 11) : this.R.int(3, 6); }
     return -this.deep + 1.2 * Math.sin(this.t * 0.3 + this.seed * 9);
@@ -108,7 +108,7 @@ class Whale {
   steer(dt, wx, wz, lid) {
     const want = Math.hypot(wx, wz), fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw), on = want > 0.05 ? (wx * fx + wz * fz) / want : 1, go = want * (0.45 + 0.55 * Math.max(on, 0)); this.v = damp(this.v, clamp(go, 0.05, this.top || PACE.most + 1), want < this.v ? 0.45 : 0.6, dt);
     const r = (0.07 + this.v * 0.034) / (0.35 + 0.65 * this.size), to = want > 0.05 ? clamp(angDelta(this.yaw, Math.atan2(-wx, -wz)) * 0.7, -r, r) : 0; this.turn = damp(this.turn, to, 1.3, dt); this.yaw += this.turn * dt;
-    const z = this.want = Math.min(this.aim, lid), m = Math.max(this.v, 1.1), vy = clamp((z - this.y) * 0.75, -Math.max(m * 0.86, this.hurry || 0), m * 0.6); this.vy = damp(this.vy, vy, 1.7, dt); this.pitch = Math.asin(clamp(this.vy / Math.hypot(m, this.vy), -0.95, 0.95));
+    const z = this.want = Math.min(this.aim, lid), m = Math.max(this.v, 1.1), vy = clamp((z - this.y) * 1.5, -Math.max(m * 0.68, this.hurry || 0), m * 0.55); this.vy = damp(this.vy, vy, 3.2, dt); this.pitch = Math.asin(clamp(this.vy / Math.hypot(m, this.vy), -0.95, 0.95));
     const c = Math.cos(this.pitch); this.x += -Math.sin(this.yaw) * this.v * c * dt; this.z += -Math.cos(this.yaw) * this.v * c * dt; this.y += this.vy * dt;
   }
   /* the body after the head; `near`: 0 to 1, how near a swimmer is, who is not to be met by a tail */
@@ -126,7 +126,7 @@ class Whale {
     for (let i = 0; i < NODES; i++) { _W[i] = W[i] = Swell.at(N[i * 3] - o[0], N[i * 3 + 2] - o[1]); }
     for (let i = 0; i < NODES; i++) { let h = 0, n = 0; for (let j = Math.max(0, i - 3); j <= Math.min(NODES - 1, i + 3); j++) { h += _W[j]; n++; } _H[i] = h / n * lerp(1, 0.3, sat(-N[i * 3 + 1] / 16)); }
     for (let i = 0; i < NODES; i++) {
-      const k = i * 3, u = i / (NODES - 1), l = u * 26.6, e = Math.pow(u, 2.3), lift = this.up * smooth(0.5, 1, u); let x = N[k], z_ = N[k + 2], y = N[k + 1] + _H[i] + e * 1.55 * z * this.beat * Math.sin(this.ph - l * 0.13) + 0.1 * z * this.beat * Math.sin(this.ph + 0.9) * (1 - u) + lift * 9.5 * z * smooth(0.42, 1, u);
+      const k = i * 3, u = i / (NODES - 1), l = u * 26.6, e = Math.pow(u, 2.3), lift = this.up * smooth(0.3, 0.68, u); let x = N[k], z_ = N[k + 2], y = N[k + 1] + _H[i] + e * 1.55 * z * this.beat * Math.sin(this.ph - l * 0.13) + 0.1 * z * this.beat * Math.sin(this.ph + 0.9) * (1 - u); if (lift > 0) y = lerp(y, Math.max(y, _H[i] + (u - 0.74) * 21 * z), lift);   /* (the stock stood up out of the water, as far as the chain lets it) */
       if (i) { let dx = x - px, dy = y - py, dz = z_ - pz; const q = s / (Math.hypot(dx, dy, dz) || 1); x = px + dx * q; y = py + dy * q; z_ = pz + dz * q; }
       if (lidAt) y = Math.min(y, lidAt(x, z_, z) + _W[i]);
       P[k] = x - o[0]; P[k + 1] = y; P[k + 2] = z_ - o[1]; px = x; py = y; pz = z_;
