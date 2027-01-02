@@ -25,6 +25,7 @@ import { SITES, FOLK, TALL } from './layout.js';
 import { heightAt } from './land.js';
 import { GATE2 } from './gate2.js';
 import { RATH } from './rath.js';
+import { place as ways } from './valefour.js';
 import { FARMSTEAD, farmAt } from './farmstead.js';
 import { STRUCK as SAID, TALKS, wireDoor } from '../game/act-one-talk.js';
 import { Mesher, SURF } from './kit.js';
@@ -166,11 +167,14 @@ function spotsOnce() {
 /* who is not here while the act is on: the Warden, who is a man outside, and what an opened ring let out at this door, which is shut
    (the hall's dead go by its own guard's flag: world/gatekeepers.js) */
 const keep = (rows) => (acting() ? kneeling(rows.filter((o) => o.id !== 'warden' && !/^torn:/.test(o.id))) : rows);
-/* the ring fort's dead, in the act: all of them on their knees toward the great gate, by the compass and through the rock, and a fifth at
+/* the ring fort's dead, in the act: all of them on their knees toward the great gate, by the compass and through the rock, and a fifth by
    the foot of the stair with its face to a bare wall, so that the first thing seen down there is one of the dead praying at nothing (Session 3799) */
+/* and the ways through it, for whoever follows you (world/valefour.js, `place`): the chamber, the gallery, the broad stair up east, the house and its door, the green (Session 4138) */
+{ const S = RATH.stair, W = RATH.well, D = RATH.F - RATH.deep, F = RATH.F, H = RATH.house, z = RATH.line[1][1], up = W.x + W.n * W.tread;
+  ways('rath', { x: RATH.x, z: RATH.z, r: 20, at: () => [[-884.2, z, D], [-888, z, D], [-891, z, D], [S.x, z, D], [S.x, S.z, D], [W.x - 0.6, S.z, D], [up + 0.7, S.z, F], [H.x + H.r + 0.7, S.z, F], [-882, -325, F], [-890, -327, F], [-896.5, -324, F], [-896.5, -315, F], [-888, -311.5, F], [-879, -319.8, F]] }); }
 const toGate = (x, z) => Math.atan2(-(X - x), -(SLIT.z - z));
 function kneeling(rows) {
-  const out = [], K = RATH.stair, F = { x: K.x + 0.25, z: RATH.line[0][1] + 0.5 }; let last = -1;
+  const out = [], F = { x: RATH.stair.x + 1.7, z: RATH.stair.z + 2.4 }; let last = -1;
   /* the four at the burnt farm are the first errand there is, met at level 1 with what the crypt gave: a little less in each than an outlaw has (Session 3799) */
   if (stage(SPINE.bram) < 15) rows = rows.map((o) => (/^farmstead:[0-2]$/.test(o.id) ? { ...o, hp: 42 } : o));
   for (const o of rows) { if (/^rath:[0-3]$/.test(o.id)) { out.push({ ...o, yaw: toGate(o.x, o.z), sight: 5, alone: true, knees: true /* (of 12.5, and deaf to its neighbours: its face is to a wall and it is at its prayers. Go quietly and they are met one or two at a time) */ }); last = out.length - 1; if (o.id === 'rath:3') out.push({ ...o, id: 'rath:4', x: F.x, z: F.z, yaw: toGate(F.x, F.z), lead: false, sight: 5, alone: true, knees: true }); } else out.push(o); }

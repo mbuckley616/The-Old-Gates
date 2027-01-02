@@ -43,7 +43,7 @@ export const RATH = {
   hut: { x: -886, z: -329.5, r: 2.7, th: 0.6 },
   stair: { x: -894.8, z: -319.6 },
   well: { x: -892.2, z: -319.6, hw: 1.1, n: 18, rise: 5 / 18, tread: 0.32, under: 0.8 },
-  line: [[-894.8, -321.6], [-894.8, -313.6], [-887.5, -313.6]], hw: 2.6, up: 3.0, crown: 4.1,
+  line: [[-894.8, -323.8], [-894.8, -313.6], [-887.2, -313.6]], hw: 2.6, up: 3.0, crown: 4.1,
   chamber: { x: -884.2, z: -313.6, r: 4.2, up: 2.8, gone: { x: 1.22, z: 0.79, hx: 0.6, hz: 0.55 } },
   deep: 5,
   thorn: { x: -881.4, z: -311.8 },
@@ -78,10 +78,12 @@ export function bare(x, z, P = P0) {
   const way = x > P.x ? smooth(8, 4, Math.abs(z - P.z)) * smooth(P.counter[2] + 16, P.counter[2] + 8, x - P.x) : 0;
   return Math.max(out, way);
 }
-/* where the land is not drawn: over the stair's well, and over the hole in the chamber's crown (world/land.js, `HOLES`; render/terrain.js) */
+/* where the land is not drawn: over the stair's well, and over the hole in the chamber's crown (world/land.js, `HOLES`; render/terrain.js). And,
+   under the turf alone (`top`), nowhere over the plan: the ground is drawn in squares whose edges hang down some way, and two such edges cross the gallery */
 export function rathHoles(P = P0) {
   const W = P.well, a = W.x + W.under, b = headOf(W), C = P.chamber, O = C.gone;
-  return [{ x: (a + b) / 2, z: W.z, hx: (b - a) / 2 + 0.04, hz: W.hw + 0.08, yaw: 0 }, { x: C.x + O.x, z: C.z + O.z, hx: O.hx, hz: O.hz, yaw: 0 }];
+  return [{ x: (a + b) / 2, z: W.z, hx: (b - a) / 2 + 0.04, hz: W.hw + 0.08, yaw: 0 }, { x: C.x + O.x, z: C.z + O.z, hx: O.hx, hz: O.hz, yaw: 0 },
+    { x: (G0.w + C.x + C.r) / 2, z: (G0.n + C.z + C.r) / 2, hx: (C.x + C.r - G0.w) / 2 + 1, hz: (C.z + C.r - G0.n) / 2 + 1, yaw: 0, top: TOP }];
 }
 /* What the fort does to the vale's paint (world/land.js, `valePaint`, which hands in its brushes): no tree or strewn rock
    on it or in it, and a trodden way in from the gap to the round house's door */
@@ -91,7 +93,7 @@ export function rathPaint(g, { X, Z, stroke, disc }, P = P0) {
   stroke(way, 2.4, '#400000', 1.6); stroke(way, 1.2, '#600000', 0.8);
   disc(P.house.x, P.house.z, P.house.r - 0.6, '#480000', 1.2);
   /* and no grass through the two holes, as through the floor of a house one goes into */
-  for (const h of rathHoles(P)) { g.save(); g.filter = 'none'; g.fillStyle = '#00ff00'; g.fillRect(X(h.x - h.hx - 0.3), Z(h.z - h.hz - 0.3), X(h.x + h.hx + 0.3) - X(h.x - h.hx - 0.3), Z(h.z + h.hz + 0.3) - Z(h.z - h.hz - 0.3)); g.restore(); }
+  for (const h of rathHoles(P)) { if (h.top) continue; g.save(); g.filter = 'none'; g.fillStyle = '#00ff00'; const e = h.hx < 1 ? 0 : 0.3; g.fillRect(X(h.x - h.hx - e), Z(h.z - h.hz - e), X(h.x + h.hx + e) - X(h.x - h.hx - e), Z(h.z + h.hz + e) - Z(h.z - h.hz - e)); g.restore(); }
 }
 
 const STONE = [0x77736a, 0x6b675f, 0x837e73, 0x706a5e, 0x5f5a51], DARKST = [0x4f4a42, 0x58524a, 0x48443d, 0x5d574d];
@@ -101,12 +103,12 @@ const MOSS = [0x5d6a3a, 0x52603a, 0x66703f], EARTH = 0x3b3128, POLE = 0x4d3f31, 
    its leg east with the chamber, as two boxes under the green. Dusk and not night by day, deepening from the stair's foot; a light
    at that foot, and one under the hole in the chamber's crown, each with a little of the moon in it by night */
 export function darkRath({ gloomVolume, glow, deep, DAYLIT }, P = P0) {
-  const W = P.well, C = P.chamber, O = C.gone, m = [W.x + 0.4, W.z], dark = deep(0.72), ramp = [0.5, 9], x1 = G0.e + 0.6, pad = 0.5;
+  const W = P.well, C = P.chamber, O = C.gone, m = [W.x + 0.4, W.z], dark = deep(0.58), ramp = [0.5, 9], x1 = G0.e + 0.6, pad = 0.5;
   gloomVolume({ zone: 'vale', x: (G0.w - pad + x1) / 2, z: (G0.n + G0.s) / 2, hx: (x1 - G0.w + pad) / 2, hz: (G0.s - G0.n) / 2 + pad, top: TOP - 0.05, dark, mouth: m, ramp });
   gloomVolume({ zone: 'vale', x: (x1 + C.x + C.r + pad) / 2, z: C.z, hx: (C.x + C.r + pad - x1) / 2, hz: C.r + pad, top: TOP - 0.05, dark, mouth: m, ramp });
   const day = (r, reach, moon) => { const d = DAYLIT(r, reach); return { r, reach, get color() { const c = d.color; return [Math.max(c[0], 0.5 * moon), Math.max(c[1], 0.62 * moon), Math.max(c[2], 0.8 * moon)]; } }; };
-  glow('vale', W.x - 1.0, FLOOR + 2.3, W.z, day(0.5, 13, 0.22));
-  glow('vale', C.x + O.x * 0.8, FLOOR + 3.1, C.z + O.z * 0.8, day(0.55, 13, 0.25));
+  glow('vale', W.x - 1.0, FLOOR + 2.3, W.z, day(0.7, 14, 0.2));
+  glow('vale', C.x + O.x * 0.8, FLOOR + 2.5, C.z + O.z * 0.8, day(0.8, 14, 0.25));
 }
 
 export function buildRath(scene, P = P0) {
@@ -199,18 +201,19 @@ export function buildRath(scene, P = P0) {
     const x = head - (i + 0.5) * W.tread, y = F - (i + 1) * W.rise; if (y <= FLOOR + 0.01) { Z.floor(x, W.z, W.tread / 2, W.hw, 0, FLOOR); continue; }
     M.ink(R.pick(STONE), SURF.block, 0.1).at(0, 0, 0, 0).box(x, y - 0.13, W.z, W.tread / 2 + 0.02, 0.13, W.hw, 0, 0.8);
     M.ink(R.pick(DARKST), SURF.block, 0.1).at(0, 0, 0, 0).box(x, (y - 0.26 + FLOOR) / 2, W.z, W.tread / 2, Math.max(0.02, (y - 0.26 - FLOOR) / 2), W.hw - 0.02, 0, 0.7);
-    Z.floor(x, W.z, W.tread / 2, W.hw, 0, y);
+    Z.floor(x, W.z, W.tread / 2, W.hw, 0, y); Z.box(x, W.z, W.tread / 2, W.hw, 0, FLOOR - 1, y - 0.22);   /* (solid, for the eye that follows one up; low enough under each tread that no body meets the next but one) */
   }
   /* a wall of dry stone from `bot` up to `top`, along a run from (ax, az) to (bx, bz), its face to the side `n` points to:
      courses of rough stone on a dark backing, solid behind its face. `e`: how far its back runs on past each end, where that is a corner one is inside of */
   const wall = (ax, az, bx, bz, nx, nz, top, { solid = top, bot = FLOOR, e = [0.3, 0.3] } = {}) => {
     const len = Math.hypot(bx - ax, bz - az), tx = (bx - ax) / len, tz = (bz - az) / len, yaw = Math.atan2(-tz, tx), o = (e[1] - e[0]) / 2, hl = (len + e[0] + e[1]) / 2, mx = (ax + bx) / 2 + tx * o - nx * 0.3, mz = (az + bz) / 2 + tz * o - nz * 0.3;
-    M.ink(0x1a1714, SURF.block, 0.04).at(0, 0, 0, 0).box(mx, (bot + top) / 2, mz, hl, (top - bot) / 2, 0.22, yaw, 0.9);
+    { const a = e[0] || -0.16, b = e[1] || -0.16, q = (b - a) / 2;   /* (short of a corner that stands out, where it would show past the other wall's stones) */
+      M.ink(0x1a1714, SURF.block, 0.04).at(0, 0, 0, 0).box((ax + bx) / 2 + tx * q - nx * 0.3, (bot + top) / 2, (az + bz) / 2 + tz * q - nz * 0.3, (len + a + b) / 2, (top - bot) / 2, 0.18, yaw, 0.9); }
     for (let y = bot, row = 0; y < top - 0.04; row++) {
       let ch = R.range(0.24, 0.4); if (top - y - ch < 0.14) ch = top - y;
       for (let s = row % 2 ? -0.3 : 0; s < len;) {
         const l = Math.min(len - Math.max(0, s), R.range(0.42, 0.95)), m = Math.max(0, s) + l / 2, dp = R.range(0.03, 0.1);
-        if (l > 0.08) stone(ax + tx * m - nx * (0.1 - dp), y + ch / 2, az + tz * m - nz * (0.1 - dp), l / 2 - 0.012, ch / 2 - 0.012, 0.11, yaw, y < FLOOR + 0.6 ? R.pick(DARKST) : R.pick(STONE));
+        if (l > 0.08) stone(ax + tx * m - nx * (0.19 - dp), y + ch / 2, az + tz * m - nz * (0.19 - dp), l / 2 - 0.012, ch / 2 - 0.012, 0.11, yaw, y < FLOOR + 0.6 ? R.pick(DARKST) : R.pick(STONE));
         s = Math.max(0, s) + l;
       }
       y += ch;
@@ -227,7 +230,7 @@ export function buildRath(scene, P = P0) {
   const UP = FLOOR + P.up, CROWN = FLOOR + P.crown, K = 3, CH = (P.crown - P.up) / K, door = [W.z - W.hw, W.z + W.hw], over = UP + 2 * CH;   /* `over`: the lintel's underside, over the stair's foot */
   /* the stair's well, lined to the green: its sides, its head, and what stands over its lintel; a kerb of flat stones round its lip */
   wall(W.x, door[0], head, door[0], 0, 1, F + 0.05, { solid: F - 0.2, e: [0, 0.3] }); wall(W.x, door[1], head, door[1], 0, -1, F + 0.05, { solid: F - 0.2, e: [0, 0.3] });
-  wall(head, door[0], head, door[1], -1, 0, F - W.rise - 0.02, { solid: F - W.rise - 0.05 });
+  wall(head, door[0], head, door[1], -1, 0, F - 0.01, { solid: F - W.rise - 0.05 });
   stone((W.x + lid) / 2, over + 0.24, W.z, W.under / 2 + 0.03, 0.24, W.hw + 0.5, 0, 0x6a645a); wall(lid, door[0], lid, door[1], 1, 0, F + 0.05, { bot: over + 0.46, solid: F - 0.2 });
   Z.box((W.x + lid) / 2, W.z, W.under / 2, W.hw + 0.5, 0, over, TOP);
   for (let x = lid - 0.1; x < head + 0.1; x += 0.52) for (const s of [-1, 1]) stone(x + 0.25, F + 0.04, W.z + s * (W.hw + 0.25), 0.25, 0.07, 0.24, R.range(-0.1, 0.1));
@@ -249,7 +252,7 @@ export function buildRath(scene, P = P0) {
   };
   caps(P.line[0][0], G0.n, P.line[1][0], G0.s, 1.95); caps(P.line[1][0] + 1.95, C.z, G0.to, C.z, 1.95);
   /* the floor: beaten earth with flags laid in it */
-  { const flags = (x0, x1, z0, z1) => { M.ink(EARTH, SURF.plain, 0.08).at(0, 0, 0, 0).box((x0 + x1) / 2, FLOOR - 0.05, (z0 + z1) / 2, (x1 - x0) / 2, 0.05, (z1 - z0) / 2, 0, 1);
+  { const flags = (x0, x1, z0, z1) => { M.ink(EARTH, SURF.plain, 0.08).at(0, 0, 0, 0).box((x0 + x1) / 2, FLOOR - 0.05, (z0 + z1) / 2, (x1 - x0) / 2 + 0.3, 0.05, (z1 - z0) / 2 + 0.3, 0, 1);
       for (let x = x0 + 0.05; x < x1 - 0.2; x += 0.98) for (let z = z0 + 0.05; z < z1 - 0.2; z += 0.9) if (R() < 0.72) { const hx = Math.min(0.46, (x1 - x) / 2 - 0.02), hz = Math.min(0.42, (z1 - z) / 2 - 0.02); stone(x + hx, FLOOR + 0.01, z + hz, hx, 0.025, hz, R.range(-0.09, 0.09), R.pick(DARKST)); } };
     flags(G0.w, G0.e, G0.n, G0.s); flags(G0.e, G0.to, G0.in, G0.s); M.ink(EARTH, SURF.plain, 0.08).at(0, 0, 0, 0).box(W.x + 0.2, FLOOR - 0.05, W.z, 0.3, 0.05, W.hw, 0, 1); }
   /* what was kept down here: crocks along the back walls, where nobody fights, one of them in pieces; and a few stones out of the wall in the north corner */
@@ -265,30 +268,32 @@ export function buildRath(scene, P = P0) {
       const a = (i + 0.5) / n * Math.PI * 2, open = off(a, Math.PI) < gapA, cx = (d) => C.x + Math.cos(a) * d, cz = (d) => C.z + Math.sin(a) * d, yaw = -a + Math.PI / 2, seg = r * 2 * Math.PI / n;
       if (!open) {
         M.ink(0x1a1714, SURF.block, 0.04).at(0, 0, 0, 0).box(cx(r + 0.36), FLOOR + up / 2, cz(r + 0.36), seg / 2 + 0.08, up / 2, 0.22, yaw, 0.9);
-        for (let y = FLOOR; y < FLOOR + up - 0.04;) { let c = R.range(0.26, 0.42); if (FLOOR + up - y - c < 0.14) c = FLOOR + up - y; const cut = R.range(0.3, 0.7); for (const [u, l] of [[-seg / 2 + seg * cut / 2, cut], [seg / 2 - seg * (1 - cut) / 2, 1 - cut]]) stone(cx(r + 0.1) - Math.sin(a) * u, y + c / 2, cz(r + 0.1) + Math.cos(a) * u, seg * l / 2 + 0.005, c / 2 - 0.012, 0.13, yaw + R.range(-0.03, 0.03), y < FLOOR + 0.5 ? R.pick(DARKST) : R.pick(STONE)); y += c; }
+        for (let y = FLOOR; y < FLOOR + up - 0.04;) { let c = R.range(0.26, 0.42); if (FLOOR + up - y - c < 0.14) c = FLOOR + up - y; const cut = R.range(0.3, 0.7); for (const [u, l] of [[-seg / 2 + seg * cut / 2, cut], [seg / 2 - seg * (1 - cut) / 2, 1 - cut]]) stone(cx(r + 0.13) - Math.sin(a) * u, y + c / 2, cz(r + 0.13) + Math.cos(a) * u, seg * l / 2 + 0.005, c / 2 - 0.012, 0.13, yaw + R.range(-0.03, 0.03), y < FLOOR + 0.5 ? R.pick(DARKST) : R.pick(STONE)); y += c; }
         Z.box(cx(r + 0.3), cz(r + 0.3), seg / 2 + 0.06, 0.3, yaw, FLOOR - 1, FLOOR + up + 0.01);
       }
       for (let k = 0; k < N; k++) {
-        const y0 = FLOOR + up + k * ch, r0 = r - (k + 1) * 0.7, r1 = r0 + 1.0; if (open && y0 < CROWN - 0.15) continue;   /* (over the way in, the first course is its lintel) */
+        const y0 = FLOOR + up + k * ch, r0 = r - (k + 1) * 0.7, sill = open && y0 < CROWN + 0.15, r1 = sill ? r + 0.25 : r0 + 1.0; if (open && y0 < CROWN - 0.15) continue;   /* (over the way in, the first course is its lintel) */
         if (k > 2 && off(a, ao) < 0.47) continue;
         stone(cx((r0 + r1) / 2), y0 + ch / 2, cz((r0 + r1) / 2), r1 * Math.PI / n + 0.02, ch / 2 - 0.006, (r1 - r0) / 2 + R.range(-0.03, 0.03), yaw, R.pick(STONE));
-        Z.box(cx(r0 + 0.65), cz(r0 + 0.65), (r0 + 0.5) * Math.PI / n + 0.05, 0.65, yaw, y0, y0 + ch + 0.01);
+        Z.box(cx((r0 + Math.max(r1, r0 + 1.3)) / 2), cz((r0 + Math.max(r1, r0 + 1.3)) / 2), (sill ? r1 : r0 + 0.5) * Math.PI / n + 0.05, (Math.max(r1, r0 + 1.3) - r0) / 2, yaw, y0, y0 + ch + 0.01);
       }
     }
+    for (const s of [-1, 1]) for (let y = FLOOR; y < FLOOR + up - 0.04;) { let c = R.range(0.3, 0.5); if (FLOOR + up - y - c < 0.16) c = FLOOR + up - y; stone(G0.to - 0.1 + R.range(-0.02, 0.02), y + c / 2, C.z + s * (P.hw + 0.27), R.range(0.17, 0.2), c / 2 - 0.012, 0.3, 0, R.pick(STONE)); y += c; }   /* the jambs of the way in */
     /* the crown: what is left of its flat stone */
     stone(C.x - 0.28, cap - 0.1, C.z - 0.2, 0.72, 0.1, 0.85, 0.4, 0x5a554c); Z.box(C.x - 0.28, C.z - 0.2, 0.72, 0.85, 0.4, cap - 0.2, TOP - 0.02);
     /* behind the stones, dark: a lid under the turf with the hole left in it, and the dark between each course and the next */
     { const x0 = C.x - r - 1.2, x1 = C.x + r + 0.6, z0 = C.z - r - 0.6, z1 = C.z + r + 0.6, L = (a, b, c, d) => M.ink(0x0d0b09, SURF.plain, 0.02).at(0, 0, 0, 0).box((a + b) / 2, TOP - 0.02, (c + d) / 2, (b - a) / 2, 0.03, (d - c) / 2, 0, 1);
       L(x0, ox - O.hx, z0, z1); L(ox + O.hx, x1, z0, z1); L(ox - O.hx, ox + O.hx, z0, oz - O.hz); L(ox - O.hx, ox + O.hx, oz + O.hz, z1); }
-    for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, p = (a, d, y) => [C.x + Math.cos(a) * d, y, C.z + Math.sin(a) * d]; M.ink(0x15120f, SURF.block, 0.04).at(0, 0, 0, 0).quad(p(a0, r + 0.5, FLOOR + up), p(a1, r + 0.5, FLOOR + up), p(a1, r - 0.9, TOP), p(a0, r - 0.9, TOP), 0.8, 0.8, 1, 1); }
+    for (let i = 0; i < n; i++) { const a0 = i / n * Math.PI * 2, a1 = (i + 1) / n * Math.PI * 2, p = (a, d, y) => [C.x + Math.cos(a) * d, y, C.z + Math.sin(a) * d]; if (off((a0 + a1) / 2, Math.PI) < gapA) continue; M.ink(off((a0 + a1) / 2, ao) < 0.62 ? 0x3a2e22 : 0x15120f, SURF.plain, 0.06).at(0, 0, 0, 0).quad(p(a0, r + 0.5, FLOOR + up), p(a1, r + 0.5, FLOOR + up), p(a1, r - 0.9, TOP), p(a0, r - 0.9, TOP), 0.8, 0.8, 1, 1); }
     /* the hole: earth in its sides up to the grass, and the tree's roots over it, through it and hanging */
-    for (const s of [-1, 1]) { M.ink(0x3a2e22, SURF.plain, 0.1).at(0, 0, 0, 0).box(ox + s * (O.hx + 0.05), F - 0.1, oz, 0.08, 0.14, O.hz + 0.12, 0, 0.9).box(ox, F - 0.1, oz + s * (O.hz + 0.05), O.hx + 0.12, 0.14, 0.08, 0, 0.9); }
+    for (const s of [-1, 1]) M.ink(0x3a2e22, SURF.plain, 0.1).at(0, 0, 0, 0).box(ox + s * (O.hx + 0.05), F - 0.15, oz, 0.08, 0.14, O.hz + 0.12, 0, 0.9).box(ox, F - 0.15, oz + s * (O.hz + 0.05), O.hx + 0.12, 0.14, 0.08, 0, 0.9);
+    for (let i = 0; i < 17; i++) { const a = i / 17 * Math.PI * 2, q = 1 / Math.max(Math.abs(Math.cos(a)) / (O.hx + 0.04), Math.abs(Math.sin(a)) / (O.hz + 0.04)), x = ox + Math.cos(a) * q, z = oz + Math.sin(a) * q; if (i % 3 === 1) stone(x, F + 0.03, z, R.range(0.12, 0.22), R.range(0.05, 0.1), R.range(0.1, 0.17)); else M.ink(R.pick(MOSS), SURF.thatch, 0.16).at(0, 0, 0, 0).box(x, F - 0.01, z, R.range(0.13, 0.22), R.range(0.05, 0.1), R.range(0.1, 0.18), R.range(0, 6), 0.75); }
     const T = P.thorn, root = (pts, w) => { M.ink(BARK, SURF.wood, 0.14); for (let i = 0; i < pts.length - 1; i++) { const a = pts[i], b = pts[i + 1], dx = b[0] - a[0], dy = b[1] - a[1], dz = b[2] - a[2]; frame(a[0], a[1], a[2], Math.atan2(-dz, dx), Math.atan2(dy, Math.hypot(dx, dz)) - Math.PI / 2).drum(0, 0, 0, w * (1 - i / pts.length), w * (1 - (i + 1) / pts.length), Math.hypot(dx, dy, dz) + 0.02, 6, false, 0.85); } };
     for (const [u, v, fall, w, sw] of [[0.42, -0.3, 1.5, 0.075, 0.2], [0.2, 0.36, 2.0, 0.065, -0.25], [-0.42, 0.1, 1.1, 0.055, 0.15], [-0.1, -0.42, 0.8, 0.045, -0.1], [0.5, 0.3, 1.2, 0.05, -0.3]]) { const x = ox + u, z = oz + v; root([[T.x, F + 0.2, T.z], [(T.x + x) / 2, F + 0.2, (T.z + z) / 2 + sw * 0.5], [x, F + 0.06, z], [x - 0.1, F - 0.45, z + sw * 0.3], [x - 0.18, F - 0.3 - fall * 0.6, z + sw], [x - 0.1, F - 0.3 - fall, z + sw * 0.6]], w); }
-    for (const [u, v, a] of [[0, 0.1, 0.5], [-0.1, -0.2, 0.9], [0.1, 0.3, -0.7]]) { M.ink(BARK, SURF.wood, 0.14); frame(ox + u, F + 0.1, oz + v, a, 0.04).log(0, 0, 0, 0.055, 0.95, 6); }
+    for (const [u, v, b] of [[-0.75, -0.35, 0.2], [0.35, -0.8, -0.15], [-0.35, 0.85, 0.2]]) { const x = ox + u, z = oz + v; root([[T.x, F + 0.15, T.z], [T.x * 0.55 + x * 0.45 + b, F + 0.2, T.z * 0.55 + z * 0.45 - b], [x + 0.2, F + 0.12, z + b * 0.5], [x - 0.35, F - 0.06, z - b * 0.4]], 0.09); }
     Z.box(ox, oz, O.hx + 0.1, O.hz + 0.1, 0, F - 0.1, F + 0.5);   /* (nobody walks on the air over it) */
     /* its floor, flagged; and under the hole what came down through it */
-    M.ink(EARTH, SURF.plain, 0.08).at(C.x, FLOOR - 0.1, C.z, 0).drum(0, 0, 0, r + 0.15, r + 0.15, 0.1, n, true, 1);
+    M.ink(EARTH, SURF.plain, 0.08).at(C.x, FLOOR - 0.1, C.z, 0).drum(0, 0, 0, r + 0.4, r + 0.4, 0.1, n, true, 1);
     for (let i = 0; i < 26; i++) { const k = i < 1 ? 0 : i < 7 ? 1 : i < 15 ? 2 : 3, m = [1, 6, 8, 11][k], a = (i - [0, 1, 7, 15][k]) / m * Math.PI * 2 + k * 0.4, d = k * 1.18; if (k === 3 && R() < 0.3) continue; stone(C.x + Math.cos(a) * d, FLOOR + 0.01, C.z + Math.sin(a) * d, R.range(0.36, 0.5), 0.025, R.range(0.34, 0.46), -a + R.range(-0.2, 0.2), R.pick(DARKST)); }
     for (let i = 0; i < 9; i++) { const a = R.range(0, 6.28), d = R.range(0, 0.75); stone(ox + 0.5 + Math.cos(a) * d, FLOOR + 0.06, oz + 1.35 + Math.sin(a) * d * 0.7, R.range(0.1, 0.24), R.range(0.05, 0.1), R.range(0.1, 0.18)); }
     for (let i = 0; i < 6; i++) M.ink(R.pick(MOSS), SURF.thatch, 0.14).at(0, 0, 0, 0).box(ox + 0.2 + R.range(-0.5, 0.7), FLOOR + 0.03, oz + 0.9 + R.range(-0.4, 0.8), R.range(0.12, 0.3), 0.02, R.range(0.1, 0.24), R.range(0, 6), 0.9);
